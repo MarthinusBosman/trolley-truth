@@ -45,3 +45,12 @@ test("a refusal is told apart from a broken answer", async () => {
   await expect(setup(async () => new Response("", { status: 500 })).http.text("a", "https://a.co.za/", { delayMs: 0 })).rejects.toBeInstanceOf(BadAnswer);
   await expect(setup(async () => ok("<html>")).http.json("a", "https://a.co.za/", { delayMs: 0 })).rejects.toThrow("unreadable");
 });
+
+test("a slow store is asked less often, and an overloaded one is left alone", async () => {
+  let t = 0; const waits: number[] = [];
+  const http = new Http({ now: () => t, sleep: async (ms) => { waits.push(ms); t += ms; }, fetchFn: async () => { t += 20_000; return new Response("{}"); } });
+  for (let i = 0; i < 3; i++) await http.text("a", "https://a.co.za/", { delayMs: 3000 });
+  expect(waits).toEqual([40_000, 40_000]); // twice the 20 seconds it needed
+  const busy = new Http({ fetchFn: async () => new Response("", { status: 503 }) });
+  await expect(busy.text("a", "https://a.co.za/", { delayMs: 0 })).rejects.toBeInstanceOf(StoreRefused);
+});

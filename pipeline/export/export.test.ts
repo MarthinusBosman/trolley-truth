@@ -1,3 +1,4 @@
+import { FLAG_STALE } from "@tt/shared/types";
 import { Database } from "bun:sqlite";
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -153,9 +154,24 @@ describe("files", () => {
 
 describe("runs", () => {
   const run = (back: number, items = 1000, error: string | null = null) => ({ day: addDays(DEMO_DAY, -back), items, error });
+  test("days between two turns are not a hole", () => {
+    expect(holes([addDays(DEMO_DAY, -8), addDays(DEMO_DAY, -5), addDays(DEMO_DAY, -2)], DEMO_DAY)).toEqual([]);
+  });
+  test("stores read on different days all stay in the basket and count as fresh; an ended special does not", () => {
+    const back = (i: SrcItem, n: number): SrcItem => ({ ...i, lastSeen: addDays(DEMO_DAY, -n), rows: i.rows.filter((r) => r.day <= addDays(DEMO_DAY, -n)) });
+    const id = src.stores[0]!.id, all = build(src);
+    const later: Source = { ...src, stores: src.stores.map((s) => (s.id === id ? { ...s, lastDay: addDays(DEMO_DAY, -2) } : s)), items: src.items.map((i) => (i.store === id && i.lastSeen === DEMO_DAY ? back(i, 2) : i)).filter((i) => i.rows.length) };
+    const b = build(later);
+    expect(b.meta.stores.find((s) => s.id === id)!.ok).toBe(true);
+    expect(Object.keys(b.basket.days.at(-1)!.stores)).toContain(id);
+    expect(Object.keys(b.basket.days.at(-1)!.stores).length).toBe(Object.keys(all.basket.days.at(-1)!.stores).length);
+    const stale = (x: ReturnType<typeof build>) => x.index.products.flatMap((p) => p[9]).filter((p) => p[0] === 0 && p[5] & FLAG_STALE).length;
+    const ended = build({ ...later, items: later.items.map((i) => (i.store === id ? { ...i, promoEnds: addDays(DEMO_DAY, -1) } : i)) });
+    expect(stale(ended)).toBeGreaterThan(stale(b));
+  });
   test("a failed or half-finished run is a hole", () => {
-    const g = goodDays([run(6), run(5), run(4, 0, "HTTP 503"), run(3, 200), run(2), run(1)]);
-    expect(holes(g, DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -4), addDays(DEMO_DAY, -3)], [DEMO_DAY, DEMO_DAY]]);
+    const g = goodDays([run(12), run(9), run(6, 0, "HTTP 503"), run(5, 200), run(3)]);
+    expect(holes(g, DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -8), addDays(DEMO_DAY, -4)], [addDays(DEMO_DAY, -2), DEMO_DAY]]);
   });
   test("partial and flagged runs only count when they got nearly everything", () => {
     const s = (back: number, items: number, status: string) => ({ ...run(back, items), status });

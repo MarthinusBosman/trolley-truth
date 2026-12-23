@@ -1,7 +1,8 @@
 /**
  * Reads the stores and updates the price database.
  *
- *   bun pipeline/crawl.ts [--stores checkers,clicks] [--resume] [--max-pages n]
+ *   bun pipeline/crawl.ts [--resume] [--max-pages n]     the stores whose turn it is today (turns.ts)
+ *   bun pipeline/crawl.ts --stores checkers,clicks       these stores, whether or not it is their turn
  *   bun pipeline/crawl.ts --import-pnp work/raw/pnp      store pages that were saved earlier today
  *   bun pipeline/crawl.ts --titles                       only rewrite work/raw/titles.jsonl
  *   bun pipeline/crawl.ts --export file.gz | --import file.gz
@@ -19,6 +20,7 @@ import { extraStores } from "./config.ts";
 import { EXTRA_ADAPTERS } from "./stores/extra/index.ts";
 import { ADAPTERS as USUAL } from "./stores/index.ts";
 import { pnpPage, pnpUnits } from "./stores/pnp.ts";
+import { notDue } from "./turns.ts";
 
 const WORK = new URL("../work/", import.meta.url).pathname;
 const RAW_DAYS_KEPT = 3;
@@ -66,7 +68,7 @@ export async function crawlStore(a: Adapter, ctx: CrawlContext): Promise<Summary
       try { return await f(); } catch (e) {
         if (e instanceof StoreRefused || e instanceof WindowClosed || n >= 3) throw e;
         log(`${a.name}: ${what} failed (${(e as Error).message}), trying again`);
-        await http.sleep(n * 15_000);
+        await http.sleep(n * 60_000);
       }
     }
   };
@@ -172,7 +174,13 @@ async function main(argv: string[]): Promise<number> {
       const http = new Http();
       const ctx: CrawlContext = { db, http, rawDir, day, resume: argv.includes("--resume"), maxPages: max == null ? undefined : Number(max), log: (l) => console.log(`${new Date().toISOString().slice(11, 19)} ${l}`) };
       // Stores run side by side; http.ts keeps the pause per site (Checkers and Shoprite share one).
-      await Promise.all(ADAPTERS.filter((a) => !ids || ids.includes(a.id)).map(async (a) => {
+      const turn = ADAPTERS.filter((a) => {
+        if (ids) return ids.includes(a.id);
+        const why = notDue(db, a.id, day);
+        if (why) console.log(`${a.id.padEnd(11)} left alone: ${why}`);
+        return !why;
+      });
+      await Promise.all(turn.map(async (a) => {
         const s = await crawlStore(a, ctx);
         tidyRaw(rawDir, a.id);
         done.push(s);

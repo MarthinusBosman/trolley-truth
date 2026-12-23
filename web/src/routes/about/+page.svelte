@@ -14,7 +14,7 @@
 	<p class="lead">Shops print the pack price big and the price per litre small. We turn that around. It is free, there are no ads, and nobody pays to be on top.</p>
 
 	<h2>Where the prices come from</h2>
-	<p>Once a day we read the public web shops of these stores, slowly and under our own name. We keep to each site’s robots.txt, never log in and never work around a block. Using this website never sends anything to a store: you only see our saved copy.</p>
+	<p>We read each store’s web shop about once every three days, slowly and under our own name, so a price can be a few days old. The date is always next to it. We keep to each site’s robots.txt, never log in and never work around a block. Using this website never sends anything to a store: you only see our saved copy.</p>
 	{#if data.stores.length}
 		<ul class="sheet not-prose my-4 divide-y divide-line">
 			{#each data.stores as s (s.id)}

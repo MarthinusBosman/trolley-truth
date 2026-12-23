@@ -7,7 +7,7 @@ export const USER_AGENT =
 
 export type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
 
-/** The store said no (401, 403, 429). The run for that store ends; nothing is worked around. */
+/** The store said no (401, 403, 429) or is overloaded (503). The run for that store ends; nothing is worked around. */
 export class StoreRefused extends Error { constructor(message: string, readonly status: number) { super(message); } }
 /** Outside the hours the site's robots.txt allows. */
 export class WindowClosed extends Error {}
@@ -52,6 +52,15 @@ export class Http {
     if (wait > 0) await this.sleep(wait);
   }
 
+  /**
+   * The pause starts when the answer is in, and is at least twice as long as the store needed for it: a store that is
+   * slow today is asked less often (up to 2 minutes apart).
+   */
+  private rest(bucket: string, asked: number, delayMs: number): void {
+    const now = this.now(), pause = Math.max(delayMs, Math.min(2 * (now - asked), 120_000));
+    this.next.set(bucket, Math.max(this.next.get(bucket) ?? 0, now + pause));
+  }
+
   async text(bucket: string, url: string, r: Request): Promise<string> {
     let target = new URL(url);
     let init: RequestInit = {
@@ -64,6 +73,7 @@ export class Http {
       if (needsWindow(target.hostname) && !inVisitWindow(new Date(this.now())))
         throw new WindowClosed(`${target.hostname} may only be read between 04:00 and 08:45 UTC`);
       this.requests++;
+      const asked = this.now();
       const res = await this.fetchFn(target.href, { ...init, signal: AbortSignal.timeout(r.timeoutMs ?? this.o.timeoutMs ?? 45_000) });
       const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
       if (loc) {
@@ -77,10 +87,13 @@ export class Http {
       }
       if (!res.ok) {
         await res.body?.cancel().catch(() => {});
-        if ([401, 403, 429].includes(res.status)) throw new StoreRefused(`${target.hostname} refused (HTTP ${res.status})`, res.status);
+        this.rest(bucket, asked, r.delayMs);
+        if ([401, 403, 429, 503].includes(res.status)) throw new StoreRefused(`${target.hostname} refused (HTTP ${res.status})`, res.status);
         throw new BadAnswer(`${target.hostname} answered HTTP ${res.status}`);
       }
-      return readCapped(res, r.maxBytes ?? this.o.maxBytes ?? 8 * 1024 * 1024, target.hostname);
+      const text = await readCapped(res, r.maxBytes ?? this.o.maxBytes ?? 8 * 1024 * 1024, target.hostname);
+      this.rest(bucket, asked, r.delayMs);
+      return text;
     }
   }
 

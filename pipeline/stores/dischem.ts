@@ -56,10 +56,10 @@ export function parseDischem(d: any): StoreItem[] {
 
 const good = (d: any) => Array.isArray(d?.queryResults?.[0]?.records);
 async function search(http: Http, group: string, offset: number): Promise<any> {
-  const call = () => http.json("klevu", `https://${host}/cs/v2/search`, { method: "POST", body: klevuBody(group, offset), delayMs: 3_000 });
+  const call = () => http.json("klevu", `https://${host}/cs/v2/search`, { method: "POST", body: klevuBody(group, offset), delayMs: 6_000 });
   let refused: unknown;
   try { const d = await call(); if (good(d)) return d; } catch (e) {
-    if (!(e instanceof StoreRefused) || e.status === 429) throw e;
+    if (!(e instanceof StoreRefused) || e.status === 429 || e.status === 503) throw e;
     refused = e;
   }
   // The public key may have changed: read it once from the home page, which robots.txt allows.

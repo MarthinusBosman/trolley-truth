@@ -3,6 +3,7 @@
  * The list follows the staples in well-known South African household food baskets; the sizes are what a family usually buys.
  */
 import { addDays, dayNum, daysBetween } from "@tt/shared/format";
+import { STALE_AFTER_DAYS } from "./turns.ts";
 import { unitPrice } from "@tt/shared/price";
 import type { BasketFile, Unit } from "@tt/shared/types";
 import type { Source, SrcItem, SrcRow } from "./export/source.ts";
@@ -73,15 +74,18 @@ export function buildBasket(src: Source, staples: readonly Staple[] = STAPLES): 
     return list;
   });
   const gaps = Object.entries(src.gaps).map(([store, g]) => [store, g.map(([a, b]) => [dayNum(a), dayNum(b)] as const)] as const);
+  // Stores are read on different days. One we read a few days ago keeps those prices until its next turn.
+  const last = new Map(src.stores.map((s) => [s.id, s.lastDay && daysBetween(s.lastDay, src.day) <= STALE_AFTER_DAYS ? s.lastDay : null]));
+  const upTo = (store: string, day: string) => { const l = last.get(store); return l && day > l ? l : day; };
   const days: BasketFile["days"] = [];
   for (const day of sampleDays(src.historyFrom, src.day)) {
     const n = dayNum(day), closed = new Set(gaps.filter(([, g]) => g.some(([a, b]) => n >= a && n <= b)).map(([s]) => s));
     const cost: Record<string, (number | null)[]> = {};
-    for (const s of src.stores) if (!closed.has(s.id) && (!s.lastDay || day <= s.lastDay)) cost[s.id] = staples.map(() => null);
+    for (const s of src.stores) if (!closed.has(s.id) && (!s.lastDay || upTo(s.id, day) <= s.lastDay)) cost[s.id] = staples.map(() => null);
     fits.forEach((list, k) => {
       const seen: { store: string; c: number }[] = [];
       for (const { item, per } of list) {
-        const r = cost[item.store] ? rowOn(item, day) : null;
+        const r = cost[item.store] ? rowOn(item, upTo(item.store, day)) : null;
         if (r && r.inStock !== false && r.price > 0) seen.push({ store: item.store, c: per(r.price) });
       }
       const sorted = seen.map((x) => x.c).sort((a, b) => a - b), mid = sorted[sorted.length >> 1] ?? 0;

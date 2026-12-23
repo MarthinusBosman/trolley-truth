@@ -31,10 +31,10 @@ const params = (p: Record<string, string>) => JSON.stringify({ params: new URLSe
 
 async function query(http: Http, p: Record<string, string>): Promise<any> {
   const call = () => http.json("algolia", `https://${app.toLowerCase()}-dsn.algolia.net/1/indexes/Prod_ProductIndex/query`, {
-    method: "POST", body: params(p), delayMs: 3_000, headers: { "x-algolia-application-id": app, "x-algolia-api-key": key },
+    method: "POST", body: params(p), delayMs: 6_000, headers: { "x-algolia-application-id": app, "x-algolia-api-key": key },
   });
   try { return await call(); } catch (e) {
-    if (!(e instanceof StoreRefused) || e.status === 429) throw e;
+    if (!(e instanceof StoreRefused) || e.status === 429 || e.status === 503) throw e;
     // The public search key may have changed: read it once from the site's own script (inside visiting hours only).
     const found = findClicksKey(await http.text("clicks", SCRIPT, { delayMs: 10_000, headers: { accept: "*/*" } }));
     if (!found || (found.key === key && found.app === app)) throw e;

@@ -15,7 +15,7 @@ price per litre first, across Pick n Pay, Checkers, Shoprite, Woolworths, Clicks
 Your list, stores and cards stay in your browser.
 
 ## How it works
-A home computer collects each store's online prices lightly and slowly, works out what every product is (rules first,
+A home computer reads each store's online prices once every three days, slowly, works out what every product is (rules first,
 Claude Haiku for names it has never seen), matches products across stores, and writes plain JSON files. The website is only
 those files plus a static app, so **visitors never cause a request to a store's website**.
 

@@ -68,9 +68,9 @@ export function parseWoolies(d: any): StoreItem[] {
 }
 
 async function browse(http: Http, page: number) {
-  const o = { delayMs: 3_000 };
+  const o = { delayMs: 6_000 };
   try { return await http.json("constructor", browseUrl(page), o); } catch (e) {
-    if (!(e instanceof StoreRefused) || e.status === 429) throw e;
+    if (!(e instanceof StoreRefused) || e.status === 429 || e.status === 503) throw e;
     // The public key may have changed: read it once from a food page, which robots.txt allows.
     const found = findWooliesKey(await http.text("woolworths", `${BASE}/browse/food-south-africa/milk-dairy-eggs/milk`, { ...o, headers: { accept: "text/html" } }));
     if (!found || found === key) throw e;

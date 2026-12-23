@@ -46,10 +46,10 @@
 	const latest = $derived(b?.days.at(-1));
 </script>
 
-<Head title="The staple basket: which store is cheapest?" description="The same basic groceries priced at every store, every day: maize meal, bread, milk, eggs, oil and more. See which store is cheapest and how food prices move." path="/basket" og="basket" />
+<Head title="The staple basket: which store is cheapest?" description="The same basic groceries priced at every store: maize meal, bread, milk, eggs, oil and more. See which store is cheapest and how food prices move." path="/basket" og="basket" />
 <DataNote loud />
 <h1>Which store is cheapest for the basics?</h1>
-<p class="mt-2 mb-5 max-w-prose text-muted">We price the same basic groceries at every store, every day. Only things that every store here sells are added up, so the totals are fair.</p>
+<p class="mt-2 mb-5 max-w-prose text-muted">We price the same basic groceries at every store, from our last visit to each. Only things that every store here sells are added up, so the totals are fair.</p>
 
 {#if data.status === 'failed' || failed}<Failed what="basket" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 {:else if !b}<div class="skeleton h-80" aria-hidden="true"></div>

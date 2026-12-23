@@ -5,20 +5,28 @@ Checked on 23 December 2026. Every request says who we are:
 No logins, cookies, proxies, captcha solving or pretending to be a browser. A store that blocks us is left out.
 Prices are each store's online prices; a branch can differ.
 
-| Store | How we read it | Pause | Requests a day | Items kept |
+| Store | How we read it | Pause | Requests a visit | Items kept |
 |---|---|---|---|---|
-| Pick n Pay | the site's product search, per category, 100 a page | 10 s, 04:00-08:45 UTC only | about 240 | about 19 400 |
-| Checkers | the site's catalogue call, per department, 700 a page | 3 s (shared with Shoprite) | 37 | about 17 200 |
-| Shoprite | same as Checkers | 3 s (shared with Checkers) | 24 | about 8 150 |
-| Woolworths | Constructor.io, the whole Food group, 200 a page | 3 s | 43 | about 7 450 |
-| Clicks | Algolia, per category, up to 1 000 a page | 3 s | 41 | about 6 900 |
-| Dis-Chem | Klevu, per product group, 100 a page | 3 s | 118 | about 10 250 |
+| Pick n Pay | the site's product search, per category, 100 a page | 10 s or more, 04:00-08:45 UTC only | about 240 | about 19 400 |
+| Checkers | the site's catalogue call, per department, 200 a page | 8 s or more (shared with Shoprite) | about 100 | about 17 200 |
+| Shoprite | same as Checkers | 8 s or more (shared with Checkers) | about 55 | about 8 150 |
+| Woolworths | Constructor.io, the whole Food group, 200 a page | 6 s or more | 43 | about 7 450 |
+| Clicks | Algolia, per category, up to 1 000 a page | 6 s or more | about 50 | about 6 900 |
+| Dis-Chem | Klevu, per product group, 100 a page | 6 s or more | about 145 | about 10 250 |
+
+## As little load as possible
+- People using the website never cause a request to a store. They read our saved files.
+- `pipeline/turns.ts`: each store is read once every three days, two stores a day. Checkers and Shoprite share servers and never
+  come on the same day. A missed turn is made up once, not tried day after day.
+- The pause starts when the answer is in and is at least twice the time the store needed for it, so a slow store is asked less.
+- 503 (overloaded), 401, 403 or 429 ends the run at once, and that store is left alone for a week.
+- Every request asks one shelf's list once; product pages and pictures are never fetched.
 
 ## Rules in the code
 - `pipeline/stores/http.ts`: pause per site, visiting hours for anything on pnp.co.za and clicks.co.za, 45-60 s timeout,
   a cap on the size of an answer (8 MB; 40 MB for Checkers and Shoprite, whose pages really are 10-14 MB), redirects only
   within the same site over https.
-- A page that fails is tried again after a pause. Three failures in a row, or one refusal (401, 403, 429), end that
+- A page that fails is tried again after a pause. Three failures in a row, or one refusal (401, 403, 429, 503), end that
   store's run. What was read is kept.
 - A run that is not complete never marks anything as gone, and the next day's run starts at the list where it stopped.
 - `guard` in `pipeline/db.ts`: a complete run with under 60% of the previous complete run's items, or any run where over 30%
@@ -100,7 +108,7 @@ ClubCard offer), Dis-Chem 4. Pick n Pay was not checked against product pages.
 
 ## Commands
 ```
-bun pipeline/crawl.ts                                   all stores
+bun pipeline/crawl.ts                                   the stores whose turn it is
 bun pipeline/crawl.ts --stores checkers,clicks          some stores
 bun pipeline/crawl.ts --resume                          go on with today's run
 bun pipeline/crawl.ts --max-pages 2                     a trial (counts as partial)

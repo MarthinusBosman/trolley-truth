@@ -4,7 +4,8 @@
  */
 import { barcode, cents, lower, promoText, saDayOf, SKIP_CATEGORY, squash, type Adapter, type StoreItem, type Unit } from "./adapter.ts";
 
-const PAGE = 700;
+/** Smaller than the site allows: 700 at a time made answers of 10-14 MB. */
+const PAGE = 200;
 /** Department ids are the same on both sites (from the public display-category sitemap). */
 const DEPARTMENTS: [string, string][] = [
   ["Fruit, Veg & Salads", "67075da3ff9878113640070b"], ["Milk, Dairy & Eggs", "67075e27ff987811364007a9"], ["Bakery", "670437dc7a8738098af92e27"],
@@ -85,7 +86,7 @@ function brand(id: string, name: string, host: string): Adapter {
     units: async () => DEPARTMENTS.map(([n, key]): Unit => ({ key, name: n })),
     async page(http, unit, page) {
       const d = await http.json("shoprite-group", `${base}/api/catalogue/get-products-filter`, {
-        method: "POST", body: shopriteBody(unit.key, unit.name, page), delayMs: 3_000, maxBytes: 40 * 1024 * 1024, timeoutMs: 60_000,
+        method: "POST", body: shopriteBody(unit.key, unit.name, page), delayMs: 8_000, maxBytes: 40 * 1024 * 1024, timeoutMs: 60_000,
       });
       if (!Array.isArray(d?.products) || typeof d.totalCount !== "number") throw new Error(`${name}'s answer has changed shape`);
       return { items: parseShoprite(d, id, base), rows: d.products.length, total: d.totalCount, pages: Math.ceil(d.totalCount / PAGE) };

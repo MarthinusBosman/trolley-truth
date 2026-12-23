@@ -12,7 +12,7 @@ Live: https://trolleytruth.pages.dev (Cloudflare Pages, free). Code: github.com/
    say so; never call a special fake or genuine without evidence.
 3. **Private by design.** Lists, stores, cards and alerts live in the browser (localStorage). No tracking, no cookies.
 4. **Polite collection.** Honest bot User-Agent with a link to the repo, robots.txt respected (paths, crawl-delay,
-   visit-time), one pass a day, no logins, cookies, proxies, captcha solving or header tricks. A store that blocks us is
+   visit-time), one pass per store every three days, no logins, cookies, proxies, captcha solving or header tricks. A store that blocks us is
    left out. A store can ask to be removed (README + About page).
 5. **No store logos or product photos** (copyright). Store names as text with a colour chip; our own category icons.
 6. **Costs nothing to run.** Static files only: no server, database or paid API at request time.

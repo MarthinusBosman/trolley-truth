@@ -1,4 +1,5 @@
 /** Turns the source data into the files the website reads (formats in shared/types.ts). Pure: no disk, no database. */
+import { STALE_AFTER_DAYS } from "../turns.ts";
 import { daysBetween, addDays } from "@tt/shared/format";
 import { parsePromo } from "@tt/shared/deals";
 import { isSpecial, lowestEach, packAttrs, packPrice, storeBest, unitPrice } from "@tt/shared/price";
@@ -15,7 +16,7 @@ import type { Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 /** An item missing from a store's list for longer than this is dropped from the site. */
 export const DROP_AFTER_DAYS = 14;
 /** A store not read for this many days gets the stale flag on all its prices. */
-export const STALE_AFTER_DAYS = 2;
+export { STALE_AFTER_DAYS } from "../turns.ts";
 /** Most rows in specials.json per store and verdict, so thousands of small deals at one store can't push out the rest. */
 const MAX_SPECIALS = { genuine: 300, watching: 250, beaten: 100, weak: 50, fake: 150 } as const;
 const MAX_MOVERS = 400, MOVER_DAYS = 14;
@@ -77,7 +78,9 @@ export function build(src: Source): Built {
       cardPrice: x.cardPrice, card: x.card, deal: x.deal, promo: row.promo, promoEnds: item.promoEnds, perKg: item.perKg, inStock: row.inStock,
       seen: item.lastSeen, truth: null, history: toHistory(points),
     };
-    const live = { item, offer, points, stale: staleStore.get(item.store)! || item.lastSeen < lastDay.get(item.store)! || daysBetween(item.lastSeen, src.day) > STALE_AFTER_DAYS };
+    // A special that ended after our last visit: we don't know today's price, so it can't win anything.
+    const ended = !!item.promoEnds && item.promoEnds < src.day && item.lastSeen <= item.promoEnds;
+    const live = { item, offer, points, stale: ended || staleStore.get(item.store)! || item.lastSeen < lastDay.get(item.store)! || daysBetween(item.lastSeen, src.day) > STALE_AFTER_DAYS };
     (byProduct.get(item.productId) ?? byProduct.set(item.productId, []).get(item.productId)!).push(live);
     counts.set(item.store, (counts.get(item.store) ?? 0) + 1); itemCount++;
   }
