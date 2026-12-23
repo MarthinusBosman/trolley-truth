@@ -6,9 +6,9 @@ import { rand, sizeText } from '@tt/shared/format';
 import { lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup, type Buy } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unitShow, unpackRow, type CatalogItem } from '@tt/shared/price';
 import { complete, makeLexicon, nameWords, parseQuery, rank, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
-import { findSwaps } from '@tt/shared/swaps';
+import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import type { IndexFile, ListItem, Meta, TaxonomyType, TypesFile, Unit } from '@tt/shared/types';
-import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
+import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { attrLabel, nice, packSize } from './words.ts';
 
 type Want = NonNullable<ListItem['want']>;
@@ -128,6 +128,7 @@ export class Engine {
 		const otherSize = winner && read.qty && fit.get(winner.id) === 1 ? sizeText(read.qty, read.unit) : null;
 		return {
 			q, reading: this.#title(read), otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
+			stores: winner ? perStore(sure.filter((r) => fit.get(r.id) === fit.get(winner.id))) : [],
 			rows: rows.slice(0, limit), total: rows.length, facets: this.#facets(all, main, passes, inStores, filters, mine),
 			tryThese: rows.length ? [] : this.#near(q), ms: Math.round((performance.now() - t0) * 10) / 10
 		};
@@ -309,6 +310,22 @@ export class Engine {
 		});
 	}
 
+	/** Is this a good price today? Needs no history: it counts how many of the same kind cost less per litre, kilogram or item. */
+	standing(id: number, who: Shopper): Standing | null {
+		const c = this.look.byId.get(id), t = this.#type.get(c?.type ?? '');
+		// In a mixed family, or when the title leaves out what matters, a place in the row would mean nothing.
+		if (!c?.unit || !t || t.loose || t.keyAttrs.some((k) => !c.attrs[k])) return null;
+		const trip = { stores: this.#stores(who), cards: who.cards }, own = bestUnit(c, trip);
+		if (!own) return null;
+		const all = (this.look.byType.get(t.slug) ?? []).flatMap((x) => { const b = x.unit === c.unit && sameKind(c, x, t) ? bestUnit(x, trip) : null; return b ? [{ x, b }] : []; });
+		if (all.length < 5) return null;
+		all.sort((a, b) => a.b.unitPrice - b.b.unitPrice || a.x.id - b.x.id);
+		const top = all[0]!, row = this.#row(top.x, who, new Set([top.b.offer.store]))!;
+		const show = unitShow(c.unit, all.map((a) => a.x.qty ?? 0), t.slug);
+		const what = describe(t, Object.fromEntries(t.keyAttrs.map((k) => [k, c.attrs[k]!])));
+		return { cheaper: all.filter((a) => a.b.unitPrice < own.unitPrice - 0.5).length, of: all.length, what: what[0]!.toLowerCase() + what.slice(1), unitLabel: show.label, factor: show.factor, best: { id: row.id, name: row.name, size: row.size, offer: row.offers[0]! } };
+	}
+
 	/**
 	 * Reads a slice of the product names ahead of time, so the first search on words alone is quick too.
 	 * Returns where to go on, or null when done.
@@ -326,11 +343,22 @@ export class Engine {
 		return FRONT.flatMap((q) => {
 			const a = this.search(q, {}, who, 1);
 			const u = a.winner?.offers[0]?.unitPrice;
-			return a.winner && u && a.reading ? [{ q, name: nice(q), unitLabel: a.unitLabel, unitPrice: u * a.factor, row: a.winner }] : [];
+			return a.winner && u && a.reading ? [{ q, name: nice(q), unitLabel: a.unitLabel, unitPrice: u * a.factor, factor: a.factor, stores: a.stores, row: a.winner }] : [];
 		});
 	}
 }
 
+/** The cheapest usable offer at every store. Over twice the best price is not the same thing any more (puffed rice, lactose-free milk): such a store is left out. */
+function perStore(rows: Row[]): StoreBest[] {
+	const best = new Map<string, StoreBest>();
+	for (const r of rows) for (const o of r.offers) {
+		if (!usable(o) || o.unitPrice === null) continue;
+		const b = best.get(o.store);
+		if (!b || o.unitPrice < b.offer.unitPrice!) best.set(o.store, { id: r.id, name: r.name, size: r.size, offer: o });
+	}
+	const all = [...best.values()].sort((a, b) => a.offer.unitPrice! - b.offer.unitPrice!);
+	return all.filter((s) => s.offer.unitPrice! <= 2 * all[0]!.offer.unitPrice!);
+}
 export function describe(t: TaxonomyType, attrs: Record<string, string>, variant?: string | null, qty?: number | null, unit?: Unit | null): string {
 	// "full cream milk", but "nappies, nappy size 4".
 	const pairs = Object.entries(attrs), plain = pairs.filter(([, v]) => !/^\d/.test(v)).map(([, v]) => v.replace(/-/g, ' '));

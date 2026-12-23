@@ -55,7 +55,7 @@
 {:else if !b}<div class="skeleton h-80" aria-hidden="true"></div>
 {:else if !rank || !top}<div class="sheet p-5"><h2>No basket yet</h2><p class="mt-1 text-muted">We need more of the basics at more stores before a fair total is possible.</p></div>
 {:else}
-	<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-2">
+	<div class={['grid grid-cols-[minmax(0,1fr)] items-start gap-6', days > 1 ? 'md:grid-cols-2' : 'max-w-xl']}>
 		<section class="slip p-4 pb-7" aria-label="Totals per store">
 			<ol>
 				{#each ranked as s, i (s.store)}
@@ -65,15 +65,16 @@
 			<p class="mt-3 border-t-2 border-dashed border-edge pt-3">{#if dearest && dearest !== top}{storeName(top.store)} is <b>{rand(dearest.total! - top.total!)}</b> cheaper than {storeName(dearest.store)} for these {rank.compared.length} things.{/if} Prices of {shortDay(rank.day, data.today)}, scaled to the same size, without loyalty cards.</p>
 			{#if others.length}<p class="mt-2 text-[0.9375rem] text-muted">Left out because they lack too many of the basics: {others.map((o) => `${storeName(o.store)} (${plural(o.missing.length, 'thing')} missing)`).join(', ')}.</p>{/if}
 		</section>
-		<section aria-labelledby="time">
-			<h2 id="time" class="mb-2">{days > 1 ? 'The basket over time' : 'How far apart they are'}</h2>
+		<!-- One day of prices would only repeat the slip above. -->
+		{#if days > 1}<section aria-labelledby="time">
+			<h2 id="time" class="mb-2">The basket over time</h2>
 			<div class="sheet p-4">
 				<StepChart {series} label="Basket total per store over time. {change.map((c) => `${c.s.name}: now ${rand(c.now)}`).join('. ')}." />
 				{#if days > 20}
 					<ul class="mt-3 border-t border-line pt-3 text-[0.9375rem]">{#each change as c (c.s.id)}<li>{c.s.name}: {c.now === c.from[1] ? 'no change' : `${rand(Math.abs(c.now - c.from[1]))} ${c.now > c.from[1] ? 'more' : 'less'}`} than on {shortDay(c.from[0], data.today)}</li>{/each}</ul>
-				{:else if days > 1}<p class="mt-3 border-t border-line pt-3 text-[0.9375rem] text-muted">{plural(days, 'day')} of prices so far. Food inflation shows up over months, so come back.</p>{/if}
+				{:else}<p class="mt-3 border-t border-line pt-3 text-[0.9375rem] text-muted">{plural(days, 'day')} of prices so far. Food inflation shows up over months, so come back.</p>{/if}
 			</div>
-		</section>
+		</section>{/if}
 	</div>
 	{#if latest}
 		<section class="mt-9" aria-labelledby="inside">

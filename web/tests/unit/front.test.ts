@@ -1,0 +1,58 @@
+/** Run with: bun test web/tests/unit */
+import { describe, expect, test } from 'bun:test';
+import type { IndexFile, Meta, SpecialRow, TypesFile } from '@tt/shared/types';
+import { Engine } from '../../src/lib/engine.ts';
+import { oncePerStore } from '../../src/lib/offers.ts';
+import { gap, pickTraps } from '../../src/lib/traps.ts';
+
+const meta = { builtAt: 'x', day: '2026-12-23', historyFrom: '2026-12-23', counts: { items: 0, products: 0, specials: 0 },
+	stores: ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), colour: '#000', items: 1, lastDay: '2026-12-23', ok: true, note: '', cards: [] })) } as Meta;
+const types: TypesFile = { v: 1, types: [{ slug: 'rice', name: 'Rice', aisle: 'Food cupboard', synonyms: ['rice'], unit: 'g', attrs: {}, keyAttrs: [] }] };
+/** Rice of 1 kg at the given price per store. */
+const rice = (id: number, name: string, prices: [number, number][]) => [id, `${name} Rice 1kg`, name, 0, '', '', 1000, 1, 1, prices.map(([s, p]) => [s, p, 0, 0, 0, 0])];
+const engine = (rows: unknown[]) => new Engine({ v: 1, products: rows } as IndexFile, types, meta);
+const all = { stores: [], cards: [] };
+
+describe('the best price at each store', () => {
+	test('is the cheapest product there, cheapest store first, and starts with the winner', () => {
+		const a = engine([rice(1, 'Dear', [[0, 3000], [1, 2500]]), rice(2, 'Cheap', [[0, 2000]]), rice(3, 'Other', [[2, 3900]])]).search('rice', {}, all);
+		expect(a.stores.map((s) => [s.offer.store, s.id, s.offer.each])).toEqual([['a', 2, 2000], ['b', 1, 2500], ['c', 3, 3900]]);
+		expect(a.winner!.id).toBe(a.stores[0]!.id);
+	});
+	test('leaves out a store that only has something over twice as dear', () => {
+		const a = engine([rice(1, 'Plain', [[0, 2000]]), rice(2, 'Puffed', [[2, 4001]])]).search('rice', {}, all);
+		expect(a.stores.map((s) => s.offer.store)).toEqual(['a']);
+	});
+});
+
+describe('is it a good price today', () => {
+	const rows = [2000, 2100, 2200, 2300, 2400, 2500].map((p, i) => rice(i + 1, `R${i}`, [[i % 3, p]]));
+	test('counts how many of the same kind cost less', () => {
+		const e = engine(rows);
+		expect(e.standing(1, all)).toMatchObject({ cheaper: 0, of: 6 });
+		expect(e.standing(4, all)).toMatchObject({ cheaper: 3, of: 6, what: 'rice', best: { id: 1 } });
+	});
+	test('only looks at the shopper’s own stores, and says nothing when there is too little to compare', () => {
+		expect(engine(rows).standing(1, { stores: ['a'], cards: [] })).toBeNull();
+		expect(engine(rows).standing(99, all)).toBeNull();
+	});
+});
+
+describe('specials on the front page', () => {
+	const s = (id: number, type: string, there: string, less: string, x: Partial<SpecialRow> = {}) => ({ id, store: 'a', name: `P${id}`, type, price: 1, was: null, card: null, deal: null, savePct: 0, ends: null, unitPrice: null, unit: null,
+		truth: { verdict: 'beaten', why: `B sells the same product for R${there} without a special, R${less} less.`, daysWatched: 1 }, ...x }) as SpecialRow;
+	const aisles = { honey: 'Breakfast & spreads', milk: 'Dairy & eggs', perfume: 'Toiletries' };
+	test('reads the gap from the evidence', () => {
+		expect(gap(s(1, 'milk', '15.00', '5.00'))).toBeCloseTo(0.25);
+		expect(gap(s(1, 'milk', '1 200.00', '300.00'))).toBeCloseTo(0.2);
+	});
+	test('one per kind, groceries only, and no gap that is too big to believe', () => {
+		const got = pickTraps([s(1, 'milk', '18.00', '2.00'), s(2, 'milk', '15.00', '5.00'), s(3, 'honey', '20.00', '30.00'), s(4, 'perfume', '15.00', '5.00'), s(5, 'honey', '90.00', '10.00'), s(6, 'honey', '80.00', '20.00', { card: 'x' })], aisles);
+		expect(got.map((x) => x.id)).toEqual([2, 5]);
+	});
+});
+
+test('a store that lists one product twice is shown once, with its best line', () => {
+	const l = (store: string, price: number) => ({ o: { store }, price });
+	expect(oncePerStore([l('a', 1), l('b', 2), l('a', 3)])).toEqual([l('a', 1), l('b', 2)]);
+});

@@ -20,6 +20,15 @@ for (const line of readFileSync(path.join(root, '_headers'), 'utf8').split('\n')
 }
 return rules;
 }
+/** Text goes out compressed, as it does online, so that timings mean something. */
+const packed = new Map<string, { at: number; bytes: Uint8Array<ArrayBuffer> }>();
+function zipped(file: string): Uint8Array<ArrayBuffer> {
+	const at = statSync(file).mtimeMs, have = packed.get(file);
+	if (have?.at === at) return have.bytes;
+	const bytes = Bun.gzipSync(readFileSync(file));
+	packed.set(file, { at, bytes });
+	return bytes;
+}
 const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
 
 const server = Bun.serve({
@@ -41,6 +50,10 @@ const server = Bun.serve({
 		if (!file) return new Response(Bun.file(path.join(root, '404.html')), { status: 404, headers });
 		const body = Bun.file(file);
 		headers.set('content-type', body.type);
+		if (/\.(html|js|css|json|svg|webmanifest)$/.test(file) && req.headers.get('accept-encoding')?.includes('gzip')) {
+			headers.set('content-encoding', 'gzip');
+			return new Response(zipped(file), { headers });
+		}
 		return new Response(body, { headers });
 	}
 });

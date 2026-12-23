@@ -120,17 +120,17 @@
 		text-wrap: balance;
 	}
 	h1 {
-		font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
-		line-height: 1.08;
+		font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+		line-height: 1;
 		font-weight: 800;
-		font-stretch: 82%;
-		letter-spacing: -0.01em;
+		font-stretch: 70%;
+		letter-spacing: -0.005em;
 	}
 	h2 {
-		font-size: 1.25rem;
-		line-height: 1.2;
-		font-weight: 750;
-		font-stretch: 88%;
+		font-size: 1.375rem;
+		line-height: 1.15;
+		font-weight: 800;
+		font-stretch: 78%;
 	}
 	p {
 		text-wrap: pretty;
@@ -161,6 +161,33 @@
 }
 
 @layer components {
+	/* A headline as on a hand-lettered shop window. */
+	.shout {
+		font-size: clamp(2.375rem, 11.2vw, 4rem);
+		font-stretch: 64%;
+		line-height: 0.95;
+		letter-spacing: -0.005em;
+	}
+	/* Sits above the menu at the bottom of the screen and stays in reach of a thumb. */
+	.dock {
+		position: sticky;
+		bottom: calc(4.5rem + env(safe-area-inset-bottom));
+		z-index: 10;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 4.25rem;
+		padding: 0.625rem 0.625rem 0.625rem 1rem;
+		border-radius: 4px;
+		background: var(--bar);
+		color: var(--bar-ink);
+		box-shadow: 0 4px 20px rgb(0 0 0 / 0.25);
+	}
+	@media (min-width: 768px) {
+		.dock {
+			bottom: 1rem;
+		}
+	}
 	/* Condensed heavy figures, as printed on shelf labels. */
 	.fig {
 		font-stretch: 68%;
@@ -190,6 +217,10 @@
 	}
 	.btn:hover {
 		border-color: var(--ink);
+	}
+	.btn:active,
+	.chip:active {
+		translate: 0 1px;
 	}
 	.btn-main {
 		background: var(--ink);

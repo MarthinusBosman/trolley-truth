@@ -9,12 +9,60 @@ test('“whole milk” answers with the best price per litre, then a list from c
 	await expect(label).toContainText(/R\d+\.\d\d per litre/);
 	await expect(label).toContainText(/seen 2\d Dec/);
 	await expect(page).toHaveURL(/\?q=whole\+milk$/);
+	const best = cents((await label.locator('.figure .fig').textContent())!);
+	// Then the best buy at every other store, dearer as you go down.
+	const others = (await label.locator('.other .fig').allTextContents()).map(cents);
+	expect(others.length).toBeGreaterThan(1);
+	expect([best, ...others]).toEqual([best, ...others].sort((a, b) => a - b));
 	const rows = page.getByRole('main').locator('ol > li');
 	expect(await rows.count()).toBeGreaterThan(3);
 	const prices = (await rows.filter({ hasNotText: 'Older price' }).locator('.unit .fig').allTextContents()).map(cents);
 	expect(prices).toEqual([...prices].sort((a, b) => a - b));
-	expect(cents((await label.locator('.figure .fig').textContent())!)).toBe(prices[0]);
-	for (const name of await rows.locator('.name').allTextContents()) expect(name).toMatch(/full cream/i);
+	expect(best).toBeLessThanOrEqual(prices[0]!);
+	// The winner is on the ticket and is not said again.
+	const winner = (await label.locator('.what a').textContent())!;
+	const names = await rows.locator('.name').allTextContents();
+	expect(names).not.toContain(winner);
+	for (const name of names) expect(name).toMatch(/full cream/i);
+});
+
+test('the front page shows real prices without waiting for the price file', async ({ page }) => {
+	await setUp(page, { welcomed: false });
+	await page.route('**/data/**', () => {}); // never answers, like a very slow phone
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Who has the cheapest…');
+	const label = page.getByRole('article').first();
+	await expect(label).toContainText(/Full cream milk, cheapest today/);
+	await expect(label).toContainText(/R\d+\.\d\d per litre/);
+	await expect(label.locator('.other').first()).toContainText(/R\d+\.\d\d more|same price/);
+	expect(await page.locator('.thing').count()).toBeGreaterThan(5);
+	await page.getByRole('link', { name: /^Eggs/ }).click();
+	await expect(page.getByRole('status').filter({ hasText: /Getting today’s prices \(\d+\.\d MB\)/ })).toBeVisible();
+});
+
+test('the front page never says something else than the search', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/');
+	await expect(page.locator('footer')).toContainText('Prices seen');
+	const eggs = page.getByRole('link', { name: /^Eggs/ });
+	const said = await eggs.locator('.fig').textContent();
+	await eggs.click();
+	await expect(page.getByRole('article').first().locator('.figure .fig')).toHaveText(said!);
+});
+
+test('the menu: four pages on the phone bar, the rest behind “More”', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'the wide header has no “More”');
+	await setUp(page);
+	await page.goto('/');
+	const more = page.getByRole('button', { name: 'More' });
+	await more.click();
+	await expect(page.getByRole('navigation', { name: 'More' }).getByRole('link', { name: 'Stores and cards' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.locator('#more')).toHaveCount(0);
+	await more.click();
+	await page.locator('#more').getByRole('link', { name: 'Shrinking packs' }).click();
+	await expect(page).toHaveURL(/\/shrink$/);
+	await expect(page.locator('#more')).toHaveCount(0);
 });
 
 test('filters narrow the list, live in the address and survive a reload', async ({ page }) => {
@@ -74,7 +122,7 @@ test('typing mistakes, half words, Afrikaans and a size nobody has', async ({ pa
 	const label = page.getByRole('article').first();
 	for (const [text, want] of [['melk', /milk/i], ['toiletpaper', /toilet paper/i], ['mil', /milk/i], ['yogurt', /yoghurt/i]] as const) {
 		await box(page).fill(text);
-		await expect(label.getByRole('link'), text).toContainText(want);
+		await expect(label.locator('.what a'), text).toContainText(want);
 	}
 	await box(page).fill('full cream milk 3l');
 	await expect(page.getByText('Nobody has 3 l right now')).toBeVisible();

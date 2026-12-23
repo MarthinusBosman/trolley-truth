@@ -4,7 +4,7 @@ test('a product shows a price per store, its history and the proof for a special
 	await setUp(page);
 	await page.goto('/specials?verdict=genuine');
 	const first = page.locator('ol > li').first();
-	const why = (await first.locator('p.text-muted').last().textContent())!;
+	const why = (await first.locator('.why').textContent())!.replace('Real saving', '');
 	await first.getByRole('link').click();
 	await expect(page.getByRole('heading', { name: 'Is the special real?' })).toBeVisible();
 	await expect(page.getByRole('main')).toContainText(why.trim());
@@ -44,6 +44,35 @@ test('specials filter by verdict and store, and the choice is in the address', a
 	const rows = page.locator('ol > li');
 	expect(await rows.count()).toBeGreaterThan(0);
 	for (const t of await rows.allTextContents()) { expect(t).toContain('Fake special'); expect(t).toContain('Checkers'); }
+});
+
+test('find a special by name; when there is none, the search goes on', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/specials');
+	const find = page.getByRole('searchbox', { name: 'Find a special' });
+	await find.fill('milk');
+	await expect(page).toHaveURL(/q=milk/);
+	const rows = page.locator('ol > li');
+	expect(await rows.count()).toBeGreaterThan(0);
+	for (const x of await rows.locator('a').allTextContents()) expect(x).toMatch(/milk/i);
+	await find.fill('milk zzqx');
+	await expect(page.getByRole('heading', { name: 'No specials like that today' })).toBeVisible();
+	await page.getByRole('link', { name: 'Search all prices' }).click();
+	await expect(page).toHaveURL(/\/\?q=milk\+zzqx|\/\?q=milk%20zzqx/);
+});
+
+test('a product says whether it is a good price today, and survives a store that lists it twice', async ({ page }) => {
+	await setUp(page);
+	await page.route('**/data/p/1.json*', async (r) => {
+		const shard = await (await r.fetch()).json();
+		shard[1].offers.push(shard[1].offers[0]);
+		await r.fulfill({ json: shard });
+	});
+	await page.goto('/product?id=1');
+	await expect(page.getByRole('heading', { name: 'Is it a good price today?' })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText(/Of \d+ kinds of full cream fresh milk at your stores/);
+	const stores = await page.locator('.offer > div:first-child > p:first-child').allTextContents();
+	expect(new Set(stores).size).toBe(stores.length);
 });
 
 test('basket and shrinking packs have real content', async ({ page }) => {

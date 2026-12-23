@@ -39,6 +39,24 @@ export interface Row {
 	/** Cheapest first, only the shopper's stores. */
 	offers: RowOffer[];
 }
+/** The best buy at one store for the question that was asked. */
+export interface StoreBest {
+	id: number;
+	name: string;
+	size: string;
+	offer: RowOffer;
+}
+/** Where a product stands today among everything of its kind, any brand and size. */
+export interface Standing {
+	/** How many cost less per unit, out of how many. */
+	cheaper: number;
+	of: number;
+	/** "full cream fresh milk" */
+	what: string;
+	unitLabel: string;
+	factor: number;
+	best: StoreBest;
+}
 export interface FacetOption {
 	value: string;
 	label: string;
@@ -69,6 +87,8 @@ export interface Answer {
 	factor: number;
 	winner: Row | null;
 	small: Row | null;
+	/** The best price at each store, cheapest first; the first one is the winner. Empty when there is no winner. */
+	stores: StoreBest[];
 	rows: Row[];
 	total: number;
 	facets: Facet[];
@@ -112,6 +132,8 @@ export interface StapleTag {
 	name: string;
 	unitLabel: string;
 	unitPrice: number;
+	factor: number;
+	stores: StoreBest[];
 	row: Row;
 }
 export type EngineState = { meta: Meta; from: 'phone' | 'network' };
