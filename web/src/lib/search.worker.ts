@@ -32,7 +32,7 @@ const at = (file: string, id: string) => `/data/${file}?v=${encodeURIComponent(i
 async function whole(first: IndexFile, id: string, read: (url: string) => Promise<Response>): Promise<{ index: IndexFile; urls: string[] }> {
 	const urls = (first.more ?? []).filter((f) => /^index-\d+\.json$/.test(f)).map((f) => at(f, id));
 	const rest = await Promise.all(urls.map(async (u) => (await (await read(u)).json()) as IndexFile));
-	return { index: { v: first.v, products: first.products.concat(...rest.map((r) => r.products)) }, urls };
+	return { index: { v: first.v, products: first.products.concat(...rest.map((r) => r.products)), moved: first.moved }, urls };
 }
 
 async function openCache(): Promise<Cache | null> {
@@ -59,7 +59,7 @@ function use(meta: Meta, index: IndexFile, types: TypesFile, from: EngineState['
 		if (next !== null) warm(next);
 	}, 30);
 	warm(0);
-	post({ event: 'ready', state: { meta, from } satisfies EngineState });
+	post({ event: 'ready', state: { meta, from, moved: index.moved ?? [] } satisfies EngineState });
 }
 
 async function fromPhone(cache: Cache | null): Promise<void> {

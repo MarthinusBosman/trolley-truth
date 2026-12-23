@@ -11,7 +11,7 @@
 	import { data, product, rowsById, shopper, standing, storeName, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
 	import { oncePerStore } from '#lib/offers.ts';
-	import { mine } from '#lib/store.svelte.ts';
+	import { mine, nowId } from '#lib/store.svelte.ts';
 	import { say } from '#lib/toast.svelte.ts';
 	import { forSize, packSize } from '#lib/words.ts';
 	import AddButton from '#lib/ui/AddButton.svelte';
@@ -46,6 +46,7 @@
 		const want = id;
 		if (want === null || !data.build) return;
 		if (want < 0) { stage = 'missing'; return; }
+		if (nowId(want) !== want) { id = nowId(want); return; } // an old link: this product is part of another one now
 		if (p?.id !== want) { stage = 'loading'; better = []; kind = null; place = null; }
 		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});

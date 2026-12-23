@@ -70,7 +70,7 @@
 	</main>
 	<footer class="mx-auto w-full max-w-5xl px-4 pt-6 pb-8 text-sm text-muted">
 		<DataNote />
-		<nav id="all" class="-ml-2 mt-2 flex flex-wrap" aria-label={tr().nav.more}>
+		<nav id="all" class="-ml-2 mt-2 flex flex-wrap" aria-label={tr().nav.all}>
 			{#each rest as i (i.href)}<a class="foot" href={i.href}>{i.name}</a>{/each}
 			<a class="foot" href={lang() === 'af' ? '/af/pryse' : '/prices'} data-sveltekit-reload>{tr().nav.groceries}</a>
 			<a class="foot" href={lang() === 'af' ? '/af/vergelyk' : '/compare'} data-sveltekit-reload>{tr().nav.compare}</a>

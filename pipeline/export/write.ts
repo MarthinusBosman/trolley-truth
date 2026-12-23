@@ -26,7 +26,7 @@ export function toFiles(b: Built, indexLimit = MAX_FILE * 0.9): Map<string, stri
   const put = (name: string, v: unknown) => f.set(name, JSON.stringify(v));
   put("meta.json", b.meta); const [first, ...more] = splitIndex(b.index.products, indexLimit).map((products) => ({ v: 1, products }));
   const names = more.map((_, i) => `index-${i + 2}.json`);
-  put("index.json", names.length ? { ...first, more: names } : first); more.forEach((m, i) => put(names[i]!, m));
+  put("index.json", { ...first, ...(b.index.moved ? { moved: b.index.moved } : {}), ...(names.length ? { more: names } : {}) }); more.forEach((m, i) => put(names[i]!, m));
   put("types.json", b.types); put("specials.json", b.specials);
   put("movers.json", b.movers); put("shrink.json", b.shrink); put("basket.json", b.basket);
   put("meals.json", buildMeals(b));

@@ -4,6 +4,7 @@
 	import { readBarcode } from '@tt/shared/shelf/barcode';
 	import { data, rowsById } from '#lib/data.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { nowId } from '#lib/store.svelte.ts';
 	import { barcodes } from '#lib/scan/barcodes.ts';
 	import Compare from '#lib/scan/Compare.svelte';
 	import Found from '#lib/scan/Found.svelte';
@@ -33,6 +34,7 @@
 	}
 	onMount(() => { fromAddress(); ready = true; });
 	afterNavigate((n) => { if (n.type !== 'enter') fromAddress(); });
+	$effect(() => { if (data.build && id !== null && nowId(id) !== id) id = nowId(id); }); // an old link
 	$effect(() => {
 		// Fetched as soon as the page is open, so the next scan works between the shelves without signal.
 		if (data.build) barcodes(data.build).catch(() => {});

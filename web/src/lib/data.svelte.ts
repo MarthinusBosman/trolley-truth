@@ -57,6 +57,7 @@ export function start() {
 			// First visit: pages with a small file of their own need not wait for the big search index.
 			data.meta = m.meta;
 		} else if (m.event === 'ready') {
+			mine.follow(m.state.moved ?? []); // before the screens ask for prices again
 			data.meta = m.state.meta;
 			data.from = m.state.from;
 			data.status = 'ready';

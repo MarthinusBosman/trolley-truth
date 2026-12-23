@@ -98,7 +98,8 @@ export type IndexRow = [
   vat0?: 1 /* no VAT on this product; left out otherwise */,
 ];
 /** `more` names further files in the same folder (index-2.json, ...) when one would be too big; each is an IndexFile without `more`. */
-export interface IndexFile { v: 1; products: IndexRow[]; more?: string[] }
+/** `moved`: product ids of before that are now part of another product, [old, new], so saved lists and links keep working. */
+export interface IndexFile { v: 1; products: IndexRow[]; more?: string[]; moved?: [number, number][] }
 /** data/types.json */
 export interface TypesFile { v: 1; types: TaxonomyType[] }
 

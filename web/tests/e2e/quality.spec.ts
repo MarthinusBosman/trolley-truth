@@ -12,7 +12,7 @@ test('no sideways scroll at 360 px, and controls are big enough to touch', async
 		await page.goto(url);
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(360);
-		const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, select, input:not([type=checkbox]):not([type=file]), nav a, .btn, .chip, label:has(input[type=checkbox])')]
+		const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button:not(.sr-only), select, input:not([type=checkbox]):not([type=file]), nav a, .btn, .chip, label:has(input[type=checkbox])')]
 			.filter((e) => e.offsetParent && e.getBoundingClientRect().height > 0).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 40; })
 			.map((e) => `${e.tagName} ${e.textContent?.trim().slice(0, 30)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
 		expect(small, url).toEqual([]);

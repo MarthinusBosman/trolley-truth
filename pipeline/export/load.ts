@@ -94,6 +94,7 @@ export function loadSource(db: Database, o: LoadOptions): Source {
       return { ...s, lastDay, ok: behind != null && behind <= 1, note: behind == null ? "We have not managed to read this store yet." : behind > 1 ? `We could not read this store for ${behind} days, so its prices may be old.` : "" };
     }),
     sizeChanges,
+    moved: columns(db, "moved").size ? (db.query("SELECT old_id AS a, new_id AS b FROM moved ORDER BY old_id").all() as { a: number; b: number }[]).map((r) => [r.a, r.b]) : [],
   };
 }
 

@@ -124,6 +124,7 @@ export function build(src: Source): Built {
   }
   specials.sort(rankSpecials);
   movers.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct) || a.id - b.id);
+  const shown = new Set(index.map((r) => r[0])), moved = (src.moved ?? []).filter(([a, b]) => !shown.has(a) && shown.has(b));
   const half = MAX_MOVERS / 2, listed = new Map<string, number>();
 
   return {
@@ -132,7 +133,7 @@ export function build(src: Source): Built {
       stores: src.stores.map((s) => ({ ...s, ok: s.ok && !staleStore.get(s.id), items: counts.get(s.id) ?? 0 })),
       counts: { items: itemCount, products: index.length, specials: specials.length },
     },
-    index: { v: 1, products: index }, types: { v: 1, types: src.types }, shards,
+    index: { v: 1, products: index, ...(moved.length ? { moved } : {}) }, types: { v: 1, types: src.types }, shards,
     specials: specials.filter((s) => { const k = `${s.store} ${s.truth.verdict}`, n = (listed.get(k) ?? 0) + 1; listed.set(k, n); return n <= MAX_SPECIALS[s.truth.verdict]; }),
     movers: [...movers.filter((m) => m.pct > 0).slice(0, half), ...movers.filter((m) => m.pct < 0).slice(0, half)],
     shrink: findShrink(src), basket: buildBasket(src), barcodes: packBarcodes(barcodes),

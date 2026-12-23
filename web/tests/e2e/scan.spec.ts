@@ -54,7 +54,7 @@ for (const [name, look] of Object.entries(LOOKS)) test(`camera: reads a pack ${n
 		await expect(page).toHaveURL(new RegExp(`/scan\\?id=${p.id}$`));
 		expect(await streams(page)).toEqual(['ended']); // and the camera is off again
 		expect(bad).toEqual([]);
-		expect(sent.filter((s) => !/^GET \/(_app|data|fonts)\/|^GET \/(scan|theme\.js|service-worker\.js|icon|manifest|list|specials|basket|settings|about|shrink|product|404|$)/.test(s))).toEqual([]);
+		expect(sent.filter((s) => !/^GET \/(_app|data|fonts)\/|^GET \/(scan|meals|theme\.js|service-worker\.js|icon|manifest|list|specials|basket|settings|about|shrink|product|404|$)/.test(s))).toEqual([]);
 	} finally { await browser.close(); }
 });
 

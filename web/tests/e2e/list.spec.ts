@@ -103,3 +103,19 @@ test('save to a file, delete everything, bring it back', async ({ page }, info) 
 	await expect(page.getByRole('status').filter({ hasText: 'Brought back 3 list items' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Smart Shopper card' })).toBeChecked();
 });
+
+test('a product that got another number stays on the list, in alerts and behind an old link', async ({ page }) => {
+	await page.route('**/data/index.json*', async (r) => { const j = await (await r.fetch()).json(); await r.fulfill({ json: { ...j, moved: [[900001, 1], [900002, 1]] } }); });
+	await setUp(page, {}, [{ productId: 900001, count: 2, label: 'Old name' }, { productId: 900002, count: 1, label: 'Other old name' }, { productId: 2, count: 1, label: 'Two' }]);
+	await page.addInitScript(() => { if (!localStorage.getItem('tt.alerts')) localStorage.setItem('tt.alerts', JSON.stringify([{ id: 900001, below: 100, name: 'Old name', since: '2026-12-01' }])); });
+	await page.goto('/list');
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!).map((i: { productId: number; count: number }) => [i.productId, i.count]))).toEqual([[1, 3], [2, 1]]);
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt.alerts')!)[0].id)).toBe(1);
+	await expect(page.getByText('None of your stores has it now')).toHaveCount(0);
+	await page.goto('/product?id=1');
+	const name = await page.getByRole('heading', { level: 1 }).innerText();
+	await page.goto('/product?id=900002');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+	await page.goto('/scan?id=900002');
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+});

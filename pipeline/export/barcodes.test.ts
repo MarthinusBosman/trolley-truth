@@ -30,3 +30,10 @@ test("the check stops a barcode that leads nowhere, and an export without the fi
   const half = structuredClone(built); half.barcodes!.n++; expect(checkBuilt(half).errors.join()).toContain("not complete");
   const old = structuredClone(built); delete old.barcodes; expect(checkBuilt(old).errors).toEqual([]); expect(toFiles(old).has("barcodes.json")).toBe(false); expect(toFiles(built).has("barcodes.json")).toBe(true);
 });
+test("products that became part of another one: only from a number that is gone to one that is there", () => {
+  const s = demoSource(), ids = built.index.products.map((r) => r[0]), [a, b] = ids as [number, number];
+  s.moved = [[900001, a], [900002, 900003], [b, a]];
+  const x = build(s); expect(x.index.moved).toEqual([[900001, a]]); expect(JSON.parse(toFiles(x).get("index.json")!).moved).toEqual([[900001, a]]);
+  expect(JSON.parse(toFiles(x, 40_000).get("index.json")!)).toMatchObject({ moved: [[900001, a]], more: expect.arrayContaining(["index-2.json"]) });
+  expect("moved" in built.index).toBe(false);
+});

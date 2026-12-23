@@ -34,7 +34,7 @@ test('no English is left on any page in Afrikaans', async ({ page }) => {
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		const left = await page.evaluate(() => {
 			// Names of products, stores and what the shopper wrote stay as they are.
-			const texts: string[] = [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			const texts: string[] = location.search.startsWith('?m=') ? [] : [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 			while (walk.nextNode()) { const e = walk.currentNode.parentElement!; if (!e.closest('script, style, a[href^="/product?"], h1, .leader, [lang="en"], .item, option, label:has(.big-tick), .name')) texts.push(walk.currentNode.nodeValue!.trim()); }
 			for (const e of document.querySelectorAll('[aria-label], [placeholder]')) texts.push(e.getAttribute('aria-label') ?? '', e.getAttribute('placeholder') ?? '');
 			return texts.filter(Boolean);

@@ -100,6 +100,18 @@ const cleanRegular = (v: unknown): Regular | null => {
 };
 const unique = (items: SavedItem[]) => [...new Map(items.map((i) => [i.key, i])).values()];
 
+// ---------------------------------------------------------------- products that became part of another one
+let moved = new Map<number, number>();
+/** The number a product has now. The number in an old link or list may be of before two products turned out to be the same. */
+export const nowId = (id: number): number => moved.get(id) ?? id;
+const follow = (i: SavedItem): SavedItem => (i.productId === undefined || nowId(i.productId) === i.productId ? i : { ...i, productId: nowId(i.productId), key: `p${nowId(i.productId)}` });
+/** Two that became one are one line, for as many as both together. */
+function together(items: SavedItem[]): SavedItem[] {
+	const by = new Map<string, SavedItem>();
+	for (const i of items.map(follow)) { const x = by.get(i.key); by.set(i.key, x ? { ...x, count: Math.min(99, x.count + i.count), done: x.done && i.done } : i); }
+	return [...by.values()];
+}
+
 // ---------------------------------------------------------------- live state
 class Mine {
 	prefs = $state<FullPrefs>(cleanPrefs(read('tt.prefs')));
@@ -118,6 +130,19 @@ class Mine {
 		});
 	}
 
+	/** New prices came in, with the products that got another number: nothing a shopper saved may fall off. */
+	follow(pairs: readonly [number, number][]) {
+		moved = new Map(pairs);
+		const old = (i: { productId?: number }) => i.productId !== undefined && moved.has(i.productId);
+		if (this.items.some(old)) { this.items = together(this.items); this.#saveList(); }
+		if (this.alerts.some((a) => moved.has(a.id))) { this.alerts = [...new Map(this.alerts.map((a) => [nowId(a.id), { ...a, id: nowId(a.id) }])).values()]; write('tt.alerts', this.alerts); }
+		if (this.regulars.some((r) => old(r.item))) {
+			const by = new Map<string, Regular>();
+			for (const r of this.regulars) { const item = follow(r.item), x = by.get(item.key); by.set(item.key, x ? { ...x, times: x.times + r.times, last: x.last > r.last ? x.last : r.last } : { ...r, item }); }
+			this.regulars = [...by.values()];
+			write('tt.regulars', this.regulars);
+		}
+	}
 	setPrefs(change: Partial<FullPrefs>) {
 		this.prefs = { ...this.prefs, ...change };
 		write('tt.prefs', this.prefs);
@@ -195,7 +220,8 @@ class Mine {
 		this.#saveList();
 	}
 	takeList(items: SavedItem[], how: 'add' | 'replace') {
-		this.items = unique(how === 'replace' ? items : [...this.items, ...items]);
+		const extra = together(items);
+		this.items = unique(how === 'replace' ? extra : [...this.items, ...extra]);
 		this.#saveList();
 	}
 	/** The shop is done: what was ticked leaves the list and counts as bought. */

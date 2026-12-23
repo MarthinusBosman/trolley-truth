@@ -37,7 +37,7 @@ export const en = {
 	name: 'English', html: 'en-ZA', og: 'en_ZA',
 	nav: {
 		skip: 'Skip to the page', main: 'Main', more: 'More', close: 'Close', prices: 'Prices', specials: 'Specials', list: 'My list', meals: 'Meals', scan: 'Scan in the shop', basics: 'Basics', stores: 'Stores and cards', allStores: (n: number) => `All ${n} stores`, myStores: (n: number) => plural(n, 'store'),
-		find: 'Find a price', how: 'How it works', shrink: 'Shrinking packs', privacy: 'Privacy', source: 'Source code', groceries: 'Cheapest groceries', compare: 'Stores compared', language: 'Language', demo: 'Demo with made-up products and prices.'
+		find: 'Find a price', how: 'How it works', shrink: 'Shrinking packs', privacy: 'Privacy', source: 'Source code', all: 'All pages', groceries: 'Cheapest groceries', compare: 'Stores compared', language: 'Language', demo: 'Demo with made-up products and prices.'
 	},
 	/** Pages made in advance: /prices, /compare and their Afrikaans twins. `day` is written out: "23 December 2026". */
 	pages: {

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
+import { openDb } from "../db.ts";
 import { BrandBook } from "../facts/brands.ts";
 import { decide } from "../facts/decide.ts";
+import { noteMoved } from "../match.ts";
 import { candidatePairs, cluster, keepIds, type Pair } from "./cluster.ts";
 import { compare, goodBarcode, type Item, prepare } from "./compare.ts";
 import { checkPair } from "./haiku.ts";
@@ -103,4 +105,14 @@ test("sister shops share house brands, by barcode only", () => {
   const h = (store: string, barcode: string) => { const i = item(store, "Medirite Vitamin C Tablets 30 Pack", "Medirite", { barcode, price: 3999 }); i.facts = { ...i.facts, house: "shoprite" }; return i; };
   const ask = (a: Item, b: Item) => compare(prepare(a), prepare(b)).v;
   expect(ask(h("checkers", "6001224125559"), h("shoprite", "6001224125559"))).toBe("same"); expect(ask(h("checkers", "6001224125559"), h("dischem", "6001224125559"))).toBe("different");
+});
+test("an id that disappears is written down, also when its new product moves again", () => {
+  const db = openDb(":memory:"), link = db.query("INSERT OR REPLACE INTO item_product VALUES(?,?,'rule',1)"), moved = () => db.query("SELECT old_id, new_id FROM moved ORDER BY old_id").values();
+  const now = () => new Map((db.query("SELECT item_id AS i, product_id AS p FROM item_product").all() as { i: number; p: number }[]).map((r) => [r.i, r.p]));
+  db.exec("PRAGMA foreign_keys = OFF");
+  for (const [i, p] of [[1, 10], [2, 10], [3, 20], [4, 20], [5, 20], [6, 30]] as const) link.run(i, p);
+  let old = now();
+  link.run(3, 10); link.run(4, 30); link.run(5, 30); noteMoved(db, old); expect(moved()).toEqual([[20, 30]]); // where most of it went
+  old = now(); for (const i of [4, 5, 6]) link.run(i, 10); noteMoved(db, old); expect(moved()).toEqual([[20, 10], [30, 10]]);
+  old = now(); noteMoved(db, old); expect(moved()).toHaveLength(2); // a quiet day changes nothing
 });

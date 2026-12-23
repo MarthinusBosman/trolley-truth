@@ -9,6 +9,8 @@ import { installedChromium } from './browser.ts';
 
 const out = process.argv[2] ?? 'shots', base = process.argv[3] ?? 'http://127.0.0.1:8862', only = process.argv[4]?.split(',');
 const PRODUCT = process.env.PRODUCT ?? '99';
+/** SHOT_LANG=af takes them in Afrikaans. */
+const LANG = process.env.SHOT_LANG ?? '';
 mkdirSync(out, { recursive: true });
 const ITEMS = 'full cream milk 2l x2, brown bread, eggs 18, maize meal, white sugar, sunflower oil, chicken breasts, potatoes, toilet paper, rooibos tea, peanut butter, birthday candles';
 
@@ -19,7 +21,7 @@ const SHOTS: Record<string, Shot> = {
 	product: { url: `/product?id=${PRODUCT}` }, gone: { url: '/product?id=99999999' },
 	empty: { url: '/list' }, list: { url: '/list', list: true }, where: { url: '/list?view=where', list: true }, shop: { url: '/list?view=shop', list: true, fold: true },
 	typing: { url: '/list', list: true, fold: true, act: (p) => p.getByRole('combobox').pressSequentially('butter') },
-	specials: { url: '/specials', fold: true }, basket: { url: '/basket' }, scan: { url: '/scan' }, 'scan-found': { url: `/scan?id=${PRODUCT}` }, 'scan-compare': { url: '/scan?view=compare' }, meals: { url: '/meals', fold: true }, meal: { url: '/meals?m=pap-mince-gravy' }, week: { url: '/meals?view=plan&p=pap-mince-gravy,butternut-soup' }, shrink: { url: '/shrink' }, about: { url: '/about' }, settings: { url: '/settings' }, missing: { url: '/nope' },
+	specials: { url: '/specials', fold: true }, basket: { url: '/basket' }, scan: { url: '/scan' }, 'scan-found': { url: `/scan?id=${PRODUCT}` }, 'scan-compare': { url: '/scan?view=compare' }, meals: { url: '/meals', fold: true }, meal: { url: '/meals?m=pap-mince-gravy' }, week: { url: '/meals?view=plan&p=pap-mince-gravy,butternut-soup' }, shrink: { url: '/shrink' }, about: { url: '/about' }, settings: { url: '/settings' }, missing: { url: '/nope' }, prices: { url: '/prices/full-cream-milk' }, compare: { url: '/compare' },
 	offline: { url: '/list?view=shop', list: true, fold: true, mode: 'offline' }, 'offline-basket': { url: '/basket', mode: 'offline' }, failed: { url: '/?q=whole+milk', mode: 'failed' }
 };
 
@@ -45,11 +47,12 @@ async function shoot(ctx: BrowserContext, name: string, s: Shot, tag: string, ph
 	const page = await ctx.newPage();
 	if (!s.mode && name !== 'missing') page.on('console', (m) => { if (m.type() === 'error') console.log(name, tag, m.text().slice(0, 200)); });
 	page.on('pageerror', (e) => console.log(name, tag, 'PAGE ERROR', e.message));
-	await page.addInitScript(([list, prefs]) => {
+	await page.addInitScript(([list, prefs, lang]) => {
+		if (lang) localStorage.setItem('tt.lang', lang);
 		localStorage.setItem('tt.list', list!);
 		if (prefs) localStorage.setItem('tt.prefs', prefs);
 		else localStorage.removeItem('tt.prefs');
-	}, [s.list ? saved : '[]', s.fresh ? '' : JSON.stringify({ welcomed: true, cards: ['xtra-savings'], stores: [] })] as const);
+	}, [s.list ? saved : '[]', s.fresh ? '' : JSON.stringify({ welcomed: true, cards: ['xtra-savings'], stores: [] }), LANG] as const);
 	if (s.mode === 'failed') await page.route('**/data/**', (r) => r.abort());
 	if (s.mode === 'offline') {
 		await page.goto(`${base}/`);

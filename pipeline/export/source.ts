@@ -22,4 +22,6 @@ export interface Source {
   /** Days a store was not read at all. */
   gaps: Record<StoreId, [string, string][]>;
   sizeChanges?: SizeChange[];
+  /** Product ids that are no longer used, and the product they became part of. */
+  moved?: [number, number][];
 }

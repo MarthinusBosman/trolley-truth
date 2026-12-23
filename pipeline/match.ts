@@ -109,6 +109,15 @@ export function describe(c: Cluster): Product {
 
 export interface MatchReport { items: number; products: number; shared: number; perStores: Record<number, number>; methods: Record<string, number>; asked: number; pairs: number; isNew: number; usage: Usage }
 
+/** An id whose items all went to other products: people have it in lists, alerts and links, so write down where it went (where most of its items are now). */
+export function noteMoved(db: Database, old: ReadonlyMap<number, number>): void {
+  const now = new Map((db.query("SELECT item_id, product_id FROM item_product").all() as { item_id: number; product_id: number }[]).map((r) => [r.item_id, r.product_id])), live = new Set(now.values());
+  const went = new Map<number, Map<number, number>>();
+  for (const [item, id] of old) { const to = now.get(item); if (live.has(id) || to === undefined) continue; const n = went.get(id) ?? went.set(id, new Map()).get(id)!; n.set(to, (n.get(to) ?? 0) + 1); }
+  const put = db.query("INSERT OR REPLACE INTO moved(old_id, new_id) VALUES(?,?)"), on = db.query("UPDATE moved SET new_id = ? WHERE new_id = ?");
+  for (const [id, to] of went) { const best = [...to].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0]; put.run(id, best); on.run(best, id); }
+}
+
 export async function match(db: Database, o: { ask?: Asker | null; log?: (s: string) => void; dry?: boolean; /** list every corrected size */ show?: boolean } = {}): Promise<MatchReport> {
   const log = o.log ?? (() => {}), usage: Usage = { calls: 0, failed: 0, in: 0, out: 0 };
   const read = loadWork(db), all = loadItems(db, read), items = all.filter((i) => i.facts.grocery);
@@ -131,6 +140,7 @@ export async function match(db: Database, o: { ask?: Asker | null; log?: (s: str
     // No longer a grocery to us: it leaves the site, its history stays.
     const drop = db.query("DELETE FROM item_product WHERE item_id = ?");
     for (const i of all) if (!i.facts.grocery) drop.run(i.id);
+    noteMoved(db, old);
   })();
   const r: MatchReport = { items: items.length, products: groups.length, shared: 0, perStores: {}, methods: {}, asked, pairs, isNew: kept.filter((k) => k.isNew).length, usage };
   for (const g of groups) { const n = new Set(g.items.map((i) => i.store)).size; r.perStores[n] = (r.perStores[n] ?? 0) + 1; if (n > 1) { r.shared++; r.methods[g.method] = (r.methods[g.method] ?? 0) + 1; } }

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS prices(
 CREATE TABLE IF NOT EXISTS facts(title_key TEXT PRIMARY KEY, json TEXT NOT NULL, source TEXT NOT NULL, version INTEGER NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, slug TEXT NOT NULL, json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS item_product(item_id INTEGER PRIMARY KEY REFERENCES items(id), product_id INTEGER NOT NULL, method TEXT, confidence REAL);
+CREATE TABLE IF NOT EXISTS moved(old_id INTEGER PRIMARY KEY, new_id INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pack_sizes(item_id INTEGER, day TEXT, name TEXT, qty REAL, unit TEXT, PRIMARY KEY(item_id, day)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS runs(
   store TEXT NOT NULL, day TEXT NOT NULL, started TEXT NOT NULL, ended TEXT, pages INTEGER NOT NULL DEFAULT 0, items INTEGER NOT NULL DEFAULT 0,
@@ -129,9 +130,9 @@ export function applyItems(db: Database, store: StoreId, day: string, items: Sto
 
 // ------------------------------------------------------------------ the copy for the data branch
 
-/** `facts` holds what Haiku answered (titles and pairs), `products` and `item_product` the product ids people have in their lists. */
-const TABLES = ["items", "prices", "facts", "products", "item_product", "runs", "pack_sizes"] as const;
-const KEYS: Record<(typeof TABLES)[number], string> = { items: "id", prices: "item_id, day", facts: "title_key", products: "id", item_product: "item_id", runs: "store, day", pack_sizes: "item_id, day" };
+/** `facts` holds what Haiku answered (titles and pairs), `products` and `item_product` the product ids people have in their lists, `moved` where an id went when two products turned out to be one. */
+const TABLES = ["items", "prices", "facts", "products", "item_product", "moved", "runs", "pack_sizes"] as const;
+const KEYS: Record<(typeof TABLES)[number], string> = { items: "id", prices: "item_id, day", facts: "title_key", products: "id", item_product: "item_id", moved: "old_id", runs: "store, day", pack_sizes: "item_id, day" };
 
 /** Everything needed to rebuild the database, as gzipped lines: a header, then per table its columns and rows. Written piece by piece, so years of history need no more memory. */
 export async function exportHistory(db: Database, file: string): Promise<{ rows: number; bytes: number }> {

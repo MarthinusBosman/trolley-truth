@@ -78,10 +78,11 @@ test("export and import give the same database, and import never overwrites", as
   db.query("INSERT INTO item_product VALUES(1, 7, 'rule', 0.9)").run();
   db.query("INSERT INTO facts VALUES('milk', '{}', 'rule', 1, '2026-12-01')").run();
   db.query("INSERT INTO pack_sizes VALUES(1, '2026-12-01', 'Item a 1L', 1000.5, 'ml')").run();
+  db.query("INSERT INTO moved VALUES(5, 7)").run();
   await exportHistory(db, `${dir}/h.gz`);
   const copy = openDb(":memory:");
   await importHistory(copy, `${dir}/h.gz`);
-  for (const t of ["items", "prices", "facts", "products", "item_product", "runs", "pack_sizes"]) expect(copy.query(`SELECT * FROM ${t}`).values()).toEqual(db.query(`SELECT * FROM ${t}`).values());
+  for (const t of ["items", "prices", "facts", "products", "item_product", "moved", "runs", "pack_sizes"]) expect(copy.query(`SELECT * FROM ${t}`).values()).toEqual(db.query(`SELECT * FROM ${t}`).values());
   await expect(importHistory(copy, `${dir}/h.gz`)).rejects.toThrow("empty");
 });
 

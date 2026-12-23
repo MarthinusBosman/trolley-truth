@@ -34,7 +34,7 @@ export const af: Strings = {
 	name: 'Afrikaans', html: 'af-ZA', og: 'af_ZA',
 	nav: {
 		skip: 'Slaan oor na die bladsy', main: 'Hoofkieslys', more: 'Meer', close: 'Maak toe', prices: 'Pryse', specials: 'Aanbiedings', list: 'My lysie', meals: 'Etes', scan: 'Skandeer in die winkel', basics: 'Basies', stores: 'Winkels en kaarte', allStores: (n) => `Al ${n} winkels`, myStores: stores,
-		find: 'Soek ’n prys', how: 'Hoe dit werk', shrink: 'Pakke wat krimp', privacy: 'Privaatheid', source: 'Bronkode', groceries: 'Goedkoopste kruideniersware', compare: 'Winkels vergelyk', language: 'Taal', demo: 'Demonstrasie met uitgedinkte produkte en pryse.'
+		find: 'Soek ’n prys', how: 'Hoe dit werk', shrink: 'Pakke wat krimp', privacy: 'Privaatheid', source: 'Bronkode', all: 'Alle bladsye', groceries: 'Goedkoopste kruideniersware', compare: 'Winkels vergelyk', language: 'Taal', demo: 'Demonstrasie met uitgedinkte produkte en pryse.'
 	},
 	pages: {
 		groceriesTitle: (day) => `Goedkoopste kruideniersware in Suid-Afrika, ${day}`, groceriesH1: 'Goedkoopste kruideniersware in Suid-Afrika',
