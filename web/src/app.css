@@ -109,6 +109,16 @@
 		-webkit-text-size-adjust: 100%;
 		scroll-padding-top: 5rem;
 	}
+	/* theme.js sets this when the page must still change to the shopper's language. */
+	html[data-wait] body {
+		visibility: hidden;
+		animation: tt-show 0s linear 3s forwards;
+	}
+	@keyframes tt-show {
+		to {
+			visibility: visible;
+		}
+	}
 	body {
 		font-size: 1rem;
 		line-height: 1.45;

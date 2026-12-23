@@ -2,8 +2,11 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { buyOrWait, historyPoints } from '@tt/shared/cycle';
-	import { rand, shortDay, sizeText } from '@tt/shared/format';
-	import { lowestEach, unitPrice, unitShow } from '@tt/shared/price';
+	import { rand as plainRand } from '@tt/shared/format';
+	import { rand, shortDay, sizeText, unitName, unitShow } from '#lib/i18n/format.ts';
+	import { tr } from '#lib/i18n/index.svelte.ts';
+	import Rich from '#lib/i18n/Rich.svelte';
+	import { lowestEach, unitPrice } from '@tt/shared/price';
 	import type { Offer, ProductDetail } from '@tt/shared/types';
 	import { data, product, rowsById, shopper, storeName, swaps } from '#lib/data.svelte.ts';
 	import type { Row, SwapRow } from '#lib/model.ts';
@@ -71,41 +74,41 @@
 	const series = $derived(lines.filter((l) => l.o.history.length).slice(0, 6).map((l) => ({
 		id: l.o.store, name: storeName(l.o.store), colour: data.stores.find((s) => s.id === l.o.store)?.colour ?? '#777', until: l.o.seen, points: l.o.history.map((h): [string, number] => [h[0], h[2]])
 	})));
-	const chartWords = $derived(series.map((s) => { const v = s.points.map((x) => x[1]); return `${s.name}: now ${rand(v.at(-1)!)}, lowest ${rand(Math.min(...v))}, highest ${rand(Math.max(...v))}`; }).join('. '));
+	const chartWords = $derived(series.map((s) => { const v = s.points.map((x) => x[1]); return tr().product.historyOf(s.name, rand(v.at(-1)!), rand(Math.min(...v)), rand(Math.max(...v))); }).join('. '));
 	const alert = $derived(mine.alerts.find((a) => a.id === id));
 	const suggestion = $derived(top ? Math.floor((top.best.each * 0.9) / 100) : 0);
 
 	function setAlert(e: SubmitEvent) {
 		e.preventDefault();
 		const n = Math.round(Number(below.replace(/^r/i, '').replace(/\s/g, '').replace(',', '.')) * 100);
-		if (!p || !(n > 0)) { say('Type a price, for example 25 or 24.99'); return; }
+		if (!p || !(n > 0)) { say(tr().product.typePrice); return; }
 		mine.setAlert({ id: p.id, name: p.name, below: n, since: data.today });
-		say(top && top.best.each <= n ? `It is already ${rand(top.best.each)}. We will keep watching.` : `We will tell you when it is ${rand(n)} or less`);
+		say(top && top.best.each <= n ? tr().product.already(rand(top.best.each)) : tr().product.willTell(rand(n)));
 		below = '';
 	}
 	const report = $derived.by(() => {
 		if (!p) return '';
 		const body = ['What is wrong? (wrong size, wrong price, two different products shown as one, ...)', '', '', '---', `Product: ${p.name} (id ${p.id})`, `Read as: ${p.type ?? 'unknown kind'}, ${sizeText(p.qty, p.unit, p.packs) || 'unknown size'}, brand ${p.brand ?? 'unknown'}`,
-			...p.offers.map((o) => `${storeName(o.store)}: ${o.name}, ${rand(o.price)}, seen ${o.seen}, ${o.url}`)].join('\n');
+			...p.offers.map((o) => `${storeName(o.store)}: ${o.name}, ${plainRand(o.price)}, seen ${o.seen}, ${o.url}`)].join('\n');
 		return `https://github.com/MarthinusBosman/trolley-truth/issues/new?title=${encodeURIComponent(`Mistake: ${p.name}`)}&body=${encodeURIComponent(body)}`;
 	});
 	async function share() {
 		const url = `${location.origin}/product?id=${id}`;
 		if (navigator.share) await navigator.share({ title: p?.name, url }).catch(() => {});
-		else { await navigator.clipboard.writeText(url); say('Link copied'); }
+		else { await navigator.clipboard.writeText(url); say(tr().product.copied); }
 	}
 	const safe = (u: string) => (u.startsWith('https://') ? u : undefined);
 </script>
 
-<Head title={p ? `${p.name}: price per store` : 'Product prices'} description={p && top ? `${p.name} from ${rand(top.best.each)} at ${storeName(top.o.store)}. Price per store, price history and whether the special is real.` : 'One product, every store: today’s price, the price history and whether the special is real.'} path="/product" og="product" />
+<Head title={p ? tr().product.titleFor(p.name) : tr().product.title} description={p && top ? tr().product.descriptionFor(p.name, rand(top.best.each), storeName(top.o.store)) : tr().product.description} path="/product" og="product" />
 <DataNote loud />
 
 {#if data.status === 'failed' || stage === 'failed'}
 	<Failed what="product" again={() => { if (data.status === 'failed') location.reload(); else tries++; }} />
 {:else if stage === 'missing'}
-	<h1>We can’t find this product</h1>
-	<p class="mt-2 max-w-prose text-muted">Stores stop selling things, and then we drop them too. Search for something like it instead.</p>
-	<a href="/" class="btn btn-main mt-4">Search prices</a>
+	<h1>{tr().product.missing}</h1>
+	<p class="mt-2 max-w-prose text-muted">{tr().product.missingText}</p>
+	<a href="/" class="btn btn-main mt-4">{tr().error.search}</a>
 {:else if !p || !top && !elsewhere}
 	<div aria-hidden="true"><div class="skeleton h-9 w-3/4"></div><div class="skeleton mt-4 h-40"></div><div class="skeleton mt-4 h-56"></div></div>
 {:else}
@@ -113,15 +116,15 @@
 		<Icon name={aisleIcon(kind?.aisle ?? p.type)} size={34} class="mt-1 hidden sm:block" />
 		<div class="min-w-0 flex-1">
 			<h1>{p.name}</h1>
-			<p class="mt-1.5 text-muted">{[p.brand, size === 'one' ? '' : size || 'size not known', p.vat0 ? 'no VAT on this' : ''].filter(Boolean).join(' · ')}</p>
-			{#if kind?.typeName}<a class="link -mb-2 inline-flex min-h-11 items-center font-semibold" href="/?q={encodeURIComponent(kind.typeName.toLowerCase())}">Compare all {kind.typeName.toLowerCase()}</a>{/if}
+			<p class="mt-1.5 text-muted">{[p.brand, size === tr().size.one ? '' : size || tr().size.unknown, p.vat0 ? tr().product.noVat : ''].filter(Boolean).join(' · ')}</p>
+			{#if kind?.typeName}<a class="link -mb-2 inline-flex min-h-11 items-center font-semibold" href="/?q={encodeURIComponent(kind.find ?? '')}">{tr().product.compareAll(kind.typeName.toLowerCase())}</a>{/if}
 		</div>
-		<button class="btn btn-icon" onclick={share} aria-label="Share this product"><Icon name="share" /></button>
+		<button class="btn btn-icon" onclick={share} aria-label={tr().product.share}><Icon name="share" /></button>
 	</div>
 
 	{#if top}
 		<section class="mt-5" aria-labelledby="stores">
-			<h2 id="stores" class="sr-only">Price per store</h2>
+			<h2 id="stores" class="sr-only">{tr().product.perStore}</h2>
 			<ul class="grid gap-[3px]">
 				{#each lines as l (l.o.store)}
 					{const first = $derived(l.best.each === top!.best.each && !l.old && l.o.inStock !== false)}
@@ -130,42 +133,42 @@
 							<p class="text-lg leading-tight"><Store id={l.o.store} strong /></p>
 							<p class="mt-0.5 text-[0.9375rem] leading-snug">
 								<Needs needs={l.best.needs} />
-								{#if l.best.each < l.o.price}<span class="block opacity-80">normally {rand(l.o.price)}{l.o.perKg ? ' per kg' : ''}</span>{/if}
+								{#if l.best.each < l.o.price}<span class="block opacity-80">{tr().product.normally(rand(l.o.price))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
 								{#if l.o.cardPrice && l.o.card && l.o.cardPrice < l.best.each}<span class="block opacity-80">{rand(l.o.cardPrice)} <Needs needs={{ card: l.o.card, buy: null }} class="font-normal" /></span>{/if}
-								<span class="block opacity-80">seen {shortDay(l.o.seen, data.today)}{#if l.old}, may have changed{/if}{#if l.o.promoEnds}{' '}· special ends {shortDay(l.o.promoEnds, data.today)}{/if}</span>
-								{#if l.o.inStock === false}<b class="block">Out of stock</b>{/if}
+								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old}, {tr().product.changed}{/if}{#if l.o.promoEnds}{' '}· {tr().product.ends(shortDay(l.o.promoEnds, data.today))}{/if}</span>
+								{#if l.o.inStock === false}<b class="block">{tr().row.out}</b>{/if}
 							</p>
 						</div>
 						<div class="text-right">
 							{#if l.unit !== null}
 								<p class="text-[2.25rem] leading-none"><Price cents={l.unit * show.factor} raised={first} /></p>
-								<p class="text-sm font-semibold">{l.o.perKg ? 'per kg' : show.label}</p>
-								{#if !l.o.perKg && size !== 'one'}<p class="mt-1 text-[0.9375rem] leading-tight">{rand(l.best.each)} {size ? forSize(size) : 'each'}</p>{/if}
+								<p class="text-sm font-semibold">{l.o.perKg ? unitName('per kg') : show.label}</p>
+								{#if !l.o.perKg && size !== tr().size.one}<p class="mt-1 text-[0.9375rem] leading-tight">{rand(l.best.each)} {size ? forSize(size) : tr().row.each}</p>{/if}
 							{:else}
-								<p class="text-[2.25rem] leading-none"><Price cents={l.best.each} raised={first} /></p><p class="text-sm font-semibold">each</p>
+								<p class="text-[2.25rem] leading-none"><Price cents={l.best.each} raised={first} /></p><p class="text-sm font-semibold">{tr().row.each}</p>
 							{/if}
 						</div>
-						{#if safe(l.o.url)}<a class="shop -my-1 inline-flex min-h-11 items-center gap-1.5 justify-self-start text-[0.9375rem] font-semibold underline underline-offset-3" href={safe(l.o.url)} rel="noopener nofollow">See it at {storeName(l.o.store)}<Icon name="out" size={16} /></a>{/if}
+						{#if safe(l.o.url)}<a class="shop -my-1 inline-flex min-h-11 items-center gap-1.5 justify-self-start text-[0.9375rem] font-semibold underline underline-offset-3" href={safe(l.o.url)} rel="noopener nofollow">{tr().product.seeAt(storeName(l.o.store))}<Icon name="out" size={16} /></a>{/if}
 					</li>
 				{/each}
 			</ul>
-			{#if elsewhere}<p class="mt-2 text-sm text-muted">Also at {elsewhere} {elsewhere === 1 ? 'store' : 'stores'} you did not pick. <a href="/settings" class="link">Change stores</a></p>{/if}
+			{#if elsewhere}<p class="mt-2 text-sm text-muted">{tr().product.elsewhere(elsewhere)} <a href="/settings" class="link">{tr().home.change}</a></p>{/if}
 			<div class="mt-4 flex flex-wrap gap-2">
 				<AddButton wide item={{ productId: p.id, count: 1, label: p.name }} name={p.name} />
 			</div>
 		</section>
 	{:else}
-		<div class="sheet mt-5 p-5"><h2>Not at your stores</h2><p class="mt-1 text-muted">{p.offers.map((o) => storeName(o.store)).join(', ')} {p.offers.length === 1 ? 'sells' : 'sell'} it.</p><a href="/settings" class="btn mt-3">Change my stores</a></div>
+		<div class="sheet mt-5 p-5"><h2>{tr().product.notMine}</h2><p class="mt-1 text-muted">{tr().product.sells(p.offers.map((o) => storeName(o.store)).join(', '), p.offers.length)}</p><a href="/settings" class="btn mt-3">{tr().product.changeMine}</a></div>
 	{/if}
 
 	<div class="mt-9 grid grid-cols-[minmax(0,1fr)] gap-9 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 		<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-9">
 			{#if checks.length}
 				<section aria-labelledby="truth">
-					<h2 id="truth" class="mb-2">Is the special real?</h2>
+					<h2 id="truth" class="mb-2">{tr().product.real}</h2>
 					<ul class="sheet divide-y divide-line">
 						{#each checks as l (l.o.store)}
-							<li class="p-4"><p class="flex flex-wrap items-center gap-2"><Verdict verdict={l.o.truth!.verdict} /><Store id={l.o.store} />{#if l.o.promo}<span class="text-[0.9375rem] text-muted">“{l.o.promo}”</span>{/if}</p><p class="mt-1.5">{l.o.truth!.why}</p>
+							<li class="p-4"><p class="flex flex-wrap items-center gap-2"><Verdict verdict={l.o.truth!.verdict} /><Store id={l.o.store} />{#if l.o.promo}<span class="text-[0.9375rem] text-muted">“{l.o.promo}”</span>{/if}</p><p class="mt-1.5">{tr().evidence(l.o.truth!.why)}</p>
 							{#if l.o.truth!.verdict === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}</li>
 						{/each}
 					</ul>
@@ -173,9 +176,9 @@
 			{/if}
 			{#if series.length}
 				<section aria-labelledby="history">
-					<h2 id="history" class="mb-2">Price history</h2>
-					<div class="sheet p-4"><StepChart {series} usual={checks[0]?.o.truth?.usual ?? null} label="Price history. {chartWords}." />
-						{#if cycle}<p class="mt-3 border-t border-line pt-3"><b>{cycle.advice === 'buy' ? 'Buy now.' : cycle.advice === 'wait' ? 'Wait if you can.' : 'No rush either way.'}</b> {cycle.why}</p>{/if}
+					<h2 id="history" class="mb-2">{tr().product.history}</h2>
+					<div class="sheet p-4"><StepChart {series} usual={checks[0]?.o.truth?.usual ?? null} label={tr().product.historyLabel(chartWords)} />
+						{#if cycle}<p class="mt-3 border-t border-line pt-3"><b>{tr().product[cycle.advice]}</b> {tr().evidence(cycle.why)}</p>{/if}
 					</div>
 				</section>
 			{/if}
@@ -183,13 +186,13 @@
 		<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-9">
 			{#if better.length}
 				<section aria-labelledby="swaps">
-					<h2 id="swaps" class="mb-2">Cheaper swaps</h2>
+					<h2 id="swaps" class="mb-2">{tr().product.swaps}</h2>
 					<ul class="sheet divide-y divide-line">
 						{#each better as s (s.row.id)}
 							{const o = $derived(s.row.offers[0]!)}
 							<li><a href="/product?id={s.row.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-sunk">
-								<span class="min-w-0 flex-1 leading-snug"><b class="font-[650]">{s.row.name}</b><span class="mt-0.5 block text-[0.9375rem]"><Store id={o.store} /> <span class="text-muted">· {rand(o.each)}</span></span><Needs needs={o.needs} class="block text-[0.9375rem]" />{#if s.otherVariant}<span class="block text-sm text-muted">Not the same flavour or kind</span>{/if}</span>
-								<span class="text-right"><b class="fig text-2xl leading-none text-good">{Math.round(s.save * 100)}% less</b><span class="block text-sm text-muted">{rand((o.unitPrice ?? 0) * show.factor)} {show.label}</span></span>
+								<span class="min-w-0 flex-1 leading-snug"><b class="font-[650]">{s.row.name}</b><span class="mt-0.5 block text-[0.9375rem]"><Store id={o.store} /> <span class="text-muted">· {rand(o.each)}</span></span><Needs needs={o.needs} class="block text-[0.9375rem]" />{#if s.otherVariant}<span class="block text-sm text-muted">{tr().product.otherVariant}</span>{/if}</span>
+								<span class="text-right"><b class="fig text-2xl leading-none text-good">{tr().product.less(Math.round(s.save * 100))}</b><span class="block text-sm text-muted">{rand((o.unitPrice ?? 0) * show.factor)} {show.label}</span></span>
 							</a></li>
 						{/each}
 					</ul>
@@ -197,22 +200,22 @@
 			{/if}
 			{#if top}
 				<section aria-labelledby="alert">
-					<h2 id="alert" class="mb-2">Tell me when it is cheaper</h2>
+					<h2 id="alert" class="mb-2">{tr().product.alert}</h2>
 					<div class="sheet p-4">
 						{#if alert}
-							<p>You will see it on the front page when it is <b>{rand(alert.below)}</b> or less.</p>
-							<button class="btn mt-3" onclick={() => mine.dropAlert(alert.id)}><Icon name="bin" size={18} />Stop watching</button>
+							<p><Rich text={tr().product.alertSet} values={{ price: rand(alert.below) }} /></p>
+							<button class="btn mt-3" onclick={() => mine.dropAlert(alert.id)}><Icon name="bin" size={18} />{tr().product.stop}</button>
 						{:else}
 							<form onsubmit={setAlert} class="flex items-end gap-2">
-								<label class="flex-1 font-semibold">Price, in rand<input class="field mt-1" inputmode="decimal" bind:value={below} placeholder={String(suggestion)} autocomplete="off" /></label>
-								<button class="btn btn-main"><Icon name="bell" size={18} />Watch</button>
+								<label class="flex-1 font-semibold">{tr().product.price}<input class="field mt-1" inputmode="decimal" bind:value={below} placeholder={String(suggestion)} autocomplete="off" /></label>
+								<button class="btn btn-main"><Icon name="bell" size={18} />{tr().product.watch}</button>
 							</form>
-							<p class="mt-2 text-sm text-muted">Checked when you open this app. We can’t send messages, because we don’t know who you are.</p>
+							<p class="mt-2 text-sm text-muted">{tr().product.alertNote}</p>
 						{/if}
 					</div>
 				</section>
 			{/if}
-			<a class="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-3" href={report} rel="noopener"><Icon name="flag" size={18} />Report a mistake</a>
+			<a class="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-3" href={report} rel="noopener"><Icon name="flag" size={18} />{tr().product.report}</a>
 		</div>
 	</div>
 {/if}

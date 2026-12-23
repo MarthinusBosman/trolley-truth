@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { shortDay } from '@tt/shared/format';
+	import { shortDay, unitName } from '../i18n/format.ts';
 	import { data, storeName } from '../data.svelte.ts';
+	import { tr } from '../i18n/index.svelte.ts';
 	import type { Row } from '../model.ts';
 	import { forSize } from '../words.ts';
 	import AddButton from './AddButton.svelte';
@@ -17,16 +18,16 @@
 	<div class="top">
 		<p class="kicker">{title}</p>
 		<p class="figure"><Price cents={unit} raised /> <span class="per">{unitLabel}</span></p>
-		<p class="at"><span class="font-medium">at</span> <Store id={offer.store} strong /></p>
+		<p class="at"><span class="font-medium">{tr().row.at}</span> <Store id={offer.store} strong /></p>
 	</div>
 	<div class="strip">
 		<div class="min-w-0 flex-1">
 			<a href="/product?id={row.id}" class="link leading-tight font-bold">{row.name}</a>
 			<p class="mt-1 text-[0.9375rem] leading-snug text-muted">
-				<Price cents={offer.each} class="text-lg text-ink" />{#if offer.needs.buy && offer.needs.buy > 1}{' '}each{/if} {offer.perKg ? 'per kg' : forSize(row.size)}
+				<Price cents={offer.each} class="text-lg text-ink" />{#if offer.needs.buy && offer.needs.buy > 1}{' '}{tr().row.each}{/if} {offer.perKg ? unitName('per kg') : forSize(row.size)}
 				<Needs needs={offer.needs} class="text-ink" />
-				<span class="whitespace-nowrap">· seen {offer.seen ? shortDay(offer.seen, data.today) : ''}</span>
-				{#if row.vat0}<span class="whitespace-nowrap">· no VAT</span>{/if}
+				<span class="whitespace-nowrap">· {tr().row.seen(offer.seen ? shortDay(offer.seen, data.today) : '')}</span>
+				{#if row.vat0}<span class="whitespace-nowrap">· {tr().row.noVat}</span>{/if}
 			</p>
 		</div>
 		<AddButton item={{ productId: row.id, count: 1, label: row.name }} name={row.name} />
