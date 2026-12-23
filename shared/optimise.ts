@@ -5,6 +5,7 @@
 import type { BasketFile, CardId, ListItem, StoreId, TaxonomyType } from "./types.ts";
 import { priceForCount, type CatalogItem, type CatalogOffer, type Needs } from "./price.ts";
 import { nameWords } from "./query.ts";
+import { says } from "./search-words.ts";
 import { sizeText } from "./format.ts";
 import { oddOne } from "./odd.ts";
 
@@ -78,7 +79,7 @@ const usable = (o: CatalogOffer) => o.inStock && !o.stale;
 /** `loose` accepts products that don't say (a "Tastic Rice 2kg" for white rice) and other brands: good enough as a stand-in only. */
 function fits(c: CatalogItem, w: Want, loose = false): boolean {
   if (!loose && oddOne(c.type, c.name, `${w.text} ${w.variant ?? ""} ${Object.values(w.attrs).join(" ")}`)) return false;
-  return Object.entries(w.attrs).every(([k, v]) => c.attrs[k] === v || (loose && c.attrs[k] == null)) && (!w.words?.length || w.words.every((x) => nameWords(c).has(x))) && (!w.variant || norm(c.variant) === norm(w.variant)) && (loose || !w.brand || norm(c.brand) === norm(w.brand));
+  return Object.entries(w.attrs).every(([k, v]) => c.attrs[k] === v || (loose && c.attrs[k] == null)) && (!w.words?.length || w.words.every((x) => says(nameWords(c), x))) && (!w.variant || norm(c.variant) === norm(w.variant)) && (loose || !w.brand || norm(c.brand) === norm(w.brand));
 }
 
 /** How many packs of `size` make up `need`; 0 when that is not a sensible way to buy it. */

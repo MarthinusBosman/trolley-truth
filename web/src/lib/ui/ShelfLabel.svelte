@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { shortDay } from '@tt/shared/format';
+	import { rand, shortDay } from '@tt/shared/format';
 	import { data, storeName } from '../data.svelte.ts';
 	import type { Row } from '../model.ts';
 	import { forSize } from '../words.ts';
@@ -8,7 +8,7 @@
 	import Price from './Price.svelte';
 	import Store from './Store.svelte';
 	/** The answer: a yellow shelf label with the unit price big and the shelf price small. */
-	let { row, factor, unitLabel, title, small = false, wide = false }: { wide?: boolean; row: Row; factor: number; unitLabel: string; title: string; small?: boolean } = $props();
+	let { row, factor, unitLabel, title, small = false, wide = false, count = 1 }: { /** How many the shopper asked for ("2 x bread"). */ count?: number; wide?: boolean; row: Row; factor: number; unitLabel: string; title: string; small?: boolean } = $props();
 	const offer = $derived(row.offers[0]!);
 	const unit = $derived((offer.unitPrice ?? 0) * factor);
 </script>
@@ -25,11 +25,12 @@
 			<p class="mt-1 text-[0.9375rem] leading-snug text-muted">
 				<Price cents={offer.each} class="text-lg text-ink" />{#if offer.needs.buy && offer.needs.buy > 1}{' '}each{/if} {offer.perKg ? 'per kg' : forSize(row.size)}
 				<Needs needs={offer.needs} class="text-ink" />
+				{#if count > 1 && !offer.needs.buy && !offer.perKg}<span class="font-semibold whitespace-nowrap text-ink">· {rand(offer.each * count)} for {count}</span>{/if}
 				<span class="whitespace-nowrap">· seen {offer.seen ? shortDay(offer.seen, data.today) : ''}</span>
 				{#if row.vat0}<span class="whitespace-nowrap">· no VAT</span>{/if}
 			</p>
 		</div>
-		<AddButton item={{ productId: row.id, count: 1, label: row.name }} name={row.name} />
+		<AddButton item={{ productId: row.id, count, label: row.name }} name={row.name} />
 	</div>
 </article>
 

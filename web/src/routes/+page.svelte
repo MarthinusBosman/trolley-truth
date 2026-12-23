@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { rand } from '@tt/shared/format';
-	import { data, search, shopper, storeName } from '#lib/data.svelte.ts';
+	import { cardName, data, search, shopper, storeName } from '#lib/data.svelte.ts';
 	import type { Answer, Filters } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
 	import { plural } from '#lib/words.ts';
@@ -96,8 +96,14 @@
 	const spoken = $derived.by(() => {
 		const w = answer?.winner, o = w?.offers[0];
 		if (!answer) return '';
+		if (answer.parts.length) return 'One thing at a time, please';
 		if (!w || !o) return answer.total ? plural(answer.total, 'product') : 'Nothing found';
 		return `${plural(answer.total, 'product')}. Best price ${answer.unitLabel}: ${rand((o.unitPrice ?? 0) * answer.factor)} at ${storeName(o.store)}`;
+	});
+	/** The best price for someone who has the card, said in words under the label. */
+	const card = $derived.by(() => {
+		const w = answer?.cardWinner, o = w?.offers[0];
+		return w && o?.needs.card ? { row: w, offer: o, name: cardName(o.needs.card) } : null;
 	});
 	const TRY = ['whole milk', 'brown bread', 'eggs'];
 </script>
@@ -138,11 +144,13 @@
 {:else}
 	{#if answer.facets.length || Object.values(filters).some((v) => v.length)}<div class="mb-4"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
 	{#if answer.otherSize}<p class="mb-3 font-semibold">Nobody has {answer.otherSize} right now. This is the best price in other sizes.</p>{/if}
+	{#if answer.missing.length}<p class="mb-3 font-semibold">Nothing here matches “{answer.missing.join(' ')}”. This is the closest we have.</p>{/if}
 	{#if answer.winner}
 		<div class="grid gap-3 {answer.small ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}">
-			<ShelfLabel wide={!answer.small} row={answer.winner} factor={answer.factor} unitLabel={answer.unitLabel} title="Best price {answer.unitLabel}" />
+			<ShelfLabel wide={!answer.small} count={answer.count} row={answer.winner} factor={answer.factor} unitLabel={answer.unitLabel} title="Best price {answer.unitLabel}" />
 			{#if answer.small}<ShelfLabel small row={answer.small} factor={answer.factor} unitLabel={answer.unitLabel} title="Best for one small pack" />{/if}
 		</div>
+		{#if card}<p class="mt-3">With the <strong>{card.name}</strong> it is cheaper: {rand((card.offer.unitPrice ?? 0) * answer.factor)} {answer.unitLabel} at {storeName(card.offer.store)}{#if card.offer.needs.buy && card.offer.needs.buy > 1}{' '}when you buy {card.offer.needs.buy}{/if}, <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. Have the card? <a class="link" href="/settings">Tick it</a>.</p>{/if}
 	{/if}
 	{#if answer.rows.length}
 		<div class="mt-7 mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
@@ -154,6 +162,12 @@
 		</ol>
 		{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>Show more ({answer.total - answer.rows.length} left)</button>{/if}
 		{#if mine.prefs.stores.length}<p class="mt-3 text-sm text-muted">Only your {plural(mine.prefs.stores.length, 'store')}. <a class="link" href="/settings">Change stores</a></p>{/if}
+	{:else if answer.parts.length}
+		<div class="sheet p-5">
+			<h2>One thing at a time, please</h2>
+			<p class="mt-1 text-muted">Which one first?</p>
+			<div class="mt-3 flex flex-wrap gap-2">{#each answer.parts as t (t)}<button class="chip" onclick={() => typed(t)}>{t}</button>{/each}</div>
+		</div>
 	{:else}
 		<div class="sheet p-5">
 			<h2>Nothing found for “{answer.q}”</h2>

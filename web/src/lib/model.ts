@@ -36,6 +36,8 @@ export interface Row {
 	show?: { factor: number; label: string };
 	/** What the title does not say, e.g. "Fat not stated". Such a product is never called the cheapest. */
 	unsure: string[];
+	/** Sold by the length: `qty` is metres. */
+	long?: true;
 	/** Cheapest first, only the shopper's stores. */
 	offers: RowOffer[];
 }
@@ -57,6 +59,14 @@ export interface Shopper {
 }
 export interface Answer {
 	q: string;
+	/** How many were asked for ("2 x bread"); 1 when the search does not say. */
+	count: number;
+	/** Words typed that no product has ("inkomazi"); the list then shows the rest of what was asked. */
+	missing: string[];
+	/** "milk and bread": the searches in it. Then there are no rows. */
+	parts: string[];
+	/** The best price with a store card this shopper has not ticked, when it beats `winner`. */
+	cardWinner: Row | null;
 	/** How we read the search, e.g. "Full cream milk, 2 l". Null when it is only words in a name. */
 	reading: string | null;
 	/** Set when nothing has the size that was asked ("3 l") and the best price is for another size. */

@@ -8,7 +8,7 @@ Shops write titles in their own way. Before prices can be compared, each title i
 2. **Size** (`shared/size.ts`): reads `6 x 200ml`, `2 x 1L + 500ml free`, `18s`, `2 Ply 9 Pack`, `per kg`. `pipeline/facts/sizetext.ts` first puts shorthand and typing errors right (`Condoms 12`, `Cough Syrup 200m`, `1. 75kg`) and takes out numbers that are no size (the weight of a baby or a dog, a 360 cup). The title decides. Haiku may only choose between sizes the title allows. An unclear size, or one that can't be (a 194 ml lip balm), stays empty.
 3. **Facts** (`pipeline/facts/`, `bun pipeline/classify.ts`): rules read every title; Claude Haiku reads each new title once. If they disagree, Haiku looks again at a short list of choices with explanations. Answers outside the taxonomy are refused. Haiku may not fill in fat, ply, stage and similar facts that the title does not state.
 4. **Same product** (`pipeline/match/`, `bun pipeline/match.ts`): see below.
-5. **Search** (`shared/query.ts`): `parseQuery` and `rank`, small enough for the browser.
+5. **Search** (`shared/query.ts`): `parseQuery` and `rank`, small enough for the browser. Words only search needs are in `shared/search-words.ts`; extra names for kinds (translations, slang) are in `shared/taxonomy/more-words.ts`, which the title reader never sees.
 6. **Not quite it** (`shared/odd.ts`): bones for "stewing beef", a dairy snack for "yoghurt", after-sun for "sunscreen", a juice drink for "orange juice". They are shown with a note, but never win and never land on a list, unless they were asked for.
 
 Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for about 81 to 86 of 100 titles instead of 97 to 99.
@@ -57,7 +57,17 @@ So about one in five identical products is still not linked; it was one in three
 | Pairs 2 (170): right, found | 100% of 51, 80% of 64 | 100% of 62, 96.9% |
 | Titles 1 and 2 (400): kind, size | 96.5%, 100% | 96.5%, 100% |
 | Titles 3 (200): kind, size | 99.0%, 99.4% | 99.0%, 99.4% |
-| Searches (96 + 44) | all right after fixes | not changed here |
+
+**Searches**, scored on the first release's products:
+
+| Set | Result |
+|---|---|
+| Searches (96, used for tuning) | 96 right |
+| Searches written afterwards (44) | 42 right at first sight, 44 after one fix and one corrected expectation |
+| Whole answers 1 (792, used for tuning) | 792 right; the release before scores 639 of the first 782 |
+| Whole answers 2 (211) | 188 right at first sight, all after fixes and corrected expectations; the release before scores 164 |
+| Whole answers 3 (143) | 135 right at first sight, all after fixes and corrected expectations; the release before scores 89 |
+| Whole answers 4 (112, everyday words) | 110 right at first sight, 111 after one fix |
 
 **Barcodes** as a judge: hide them, match by words, then look. In one brand in five, 77.4% of the 2 082 pairs that share a barcode are found, and 88.6% of what is joined has the same barcode. Before, over all brands, that was 56.8% and 93.4%. Many of the others are one product with an old and a new barcode: same words, same price. But not all, so this is a warning sign to watch and not a measure of wrong links.
 
@@ -67,6 +77,9 @@ Notes for honest reading:
 - Pairs that can't be judged from their titles are left out of the scores (39 of the look-ups, 22 and 16 of the links). We join most of those among the links, because that is where they were drawn. They are usually a short title against a full one.
 - One person read each sample once.
 - A few older labels were corrected where they went against the written meaning of a kind (`shared/taxonomy/notes.ts`).
+- "Whole answers" run through the browser's own search over the exported data: kinds, the best price, size, count and what we say nobody has. Sets 1 to 3 had expectations corrected after reading the answers, so the late scores flatter; the first-sight numbers are the ones to trust. The release before could not say that nobody has a word, so it fails the searches that ask for that.
+- A right but far too short list ("cooldrink" gave 13 of 607 products) passed the first runs unseen. Searches with `>200` now check for it.
+- Set 4 has easier, more common words than 2 and 3.
 
 Run them again with:
 
@@ -79,6 +92,7 @@ bun pipeline/gold/why.ts pipeline/gold/lookups-held.json     # why each one is m
 bun pipeline/gold/barcodes.ts --show [--part 5] [--ask]      # --ask on a copy of the database only
 bun pipeline/gold/lookups.ts SEED COUNT questions.json       # a new sample; then lookups-label.ts
 bun pipeline/gold/links.ts SEED COUNT links.json [--words]   # links to check; then links-label.ts
+bun pipeline/gold/searches.ts --set 1,2,3,4 [--show] [--only text]
 ```
 
 ## Known weak spots
