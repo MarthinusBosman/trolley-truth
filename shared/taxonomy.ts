@@ -8,6 +8,7 @@ import { FAMILIES } from "./taxonomy/families.ts";
 import { FRESH } from "./taxonomy/fresh.ts";
 import { HOME } from "./taxonomy/home.ts";
 import { KINDS } from "./taxonomy/kinds.ts";
+import { LESS_WORDS, MORE_WORDS } from "./taxonomy/more-words.ts";
 import { LOOSE, NOTES } from "./taxonomy/notes.ts";
 import { SNACKS_DRINKS } from "./taxonomy/snacks-drinks.ts";
 import { AISLES } from "./taxonomy/aisles.ts";
@@ -68,9 +69,12 @@ export const DEFS: TypeDef[] = [FRESH, CUPBOARD, SNACKS_DRINKS, HOME, FAMILIES].
 export const DEF = new Map(DEFS.map((d) => [d.slug, d]));
 if (DEF.size !== DEFS.length) throw new Error("taxonomy: a type is listed twice");
 
-/** What the browser and the exporter use. */
-export const TAXONOMY: TaxonomyType[] = DEFS.map(({ names: _n, broad: _b, hints: _h, not: _x, weak: _w, note: _t, ...t }) => t);
-for (const s of [...LOOSE, ...Object.keys(NOTES)]) if (!DEF.has(s)) throw new Error(`taxonomy: notes name an unknown type ${s}`);
+/** What the browser and the exporter use: the names plus the search-only words of more-words.ts. */
+export const TAXONOMY: TaxonomyType[] = DEFS.map(({ names: _n, broad: _b, hints: _h, not: _x, weak: _w, note: _t, ...t }) => {
+  const less = new Set(LESS_WORDS.get(t.slug));
+  return { ...t, synonyms: [...new Set([...t.synonyms, ...(MORE_WORDS.get(t.slug) ?? [])])].filter((w) => !less.has(w)) };
+});
+for (const s of [...LOOSE, ...Object.keys(NOTES), ...MORE_WORDS.keys(), ...LESS_WORDS.keys()]) if (!DEF.has(s)) throw new Error(`taxonomy: notes name an unknown type ${s}`);
 
 /**
  * Zero VAT by the VAT Act, Schedule 2 Part B and C, for types where it depends on the attributes: brown and whole-wheat bread but

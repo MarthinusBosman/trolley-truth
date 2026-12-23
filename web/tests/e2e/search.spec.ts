@@ -87,3 +87,25 @@ test('a brand alone lists its things but does not crown a “cheapest”', async
 	await expect(page.locator('ol > li').first()).toContainText('Bergview');
 	await expect(page.getByRole('article')).toHaveCount(0);
 });
+
+test('says so when nobody has the word, and shows the closest', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/?q=inkomazi+maas');
+	await expect(page.getByText('Nothing here matches “inkomazi”')).toBeVisible();
+});
+
+test('two things in one search are offered one by one', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/?q=milk+and+eggs');
+	await expect(page.getByRole('heading', { name: 'One thing at a time, please' })).toBeVisible();
+	await page.getByRole('button', { name: 'eggs' }).click();
+	await expect(page.getByRole('article').first()).toContainText('per egg');
+});
+
+test('“2 x” puts two on the list', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/?q=2+x+whole+milk');
+	const label = page.getByRole('article').first();
+	await label.getByRole('button', { name: /to my list/ }).click();
+	await expect(label.getByRole('button', { name: /2 on your list/ })).toBeVisible();
+});

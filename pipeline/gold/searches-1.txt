@@ -1,0 +1,812 @@
+# Searches as South African shoppers type them, with what the answer must be. Set 1: used to improve the engine.
+# Line: search | kinds allowed in the first ten | checks. Written from what the words mean in a South African kitchen, before looking at any answer.
+# Changed after the first run: 14 lines where the shops write it differently ("Cream Soda") or nobody sells it, and 40 lines made stricter where a wrong answer had slipped through.
+# Checks: =/re/ the first five and the winner match; ^/re/ the winner does; !/re/ they do not; #2000ml the winner is that size (one pack, or each in a multipack);
+#         x3 that many; mixed: a brand over many kinds, so no single best price; none: nothing should be found, but there are suggestions; told: nobody has it, and the answer says so.
+# @names are groups, see searches.ts.
+
+## Everyday words
+milk | @milk | !/lactose|chocolate/
+bread | bread
+eggs | eggs | !/quail/
+butter | butter
+cheese | @cheese
+sugar | sugar | !/icing|castor/
+rice | rice
+flour | flour
+salt | salt
+oil | oil
+tea | tea-black tea-rooibos
+coffee | coffee-instant coffee-ground | !/3.?in.?1/i
+chicken | @chicken
+mince | beef-mince
+meat | @beef @lamb @pork @chicken
+fish | fish-frozen fish-fresh fish-crumbed fish-tinned
+steak | beef-steak
+wors | boerewors
+boerewors | boerewors
+chops | lamb-chops pork-chops
+bacon | bacon | !/bits|macon/
+ham | ham gammon
+polony | polony
+viennas | viennas
+russians | russians
+yoghurt | yoghurt
+cream | cream-fresh cream-uht
+margarine | margarine
+maize meal | maize-meal
+mealie meal | maize-meal
+pasta | pasta
+spaghetti | pasta | =/spag/i
+noodles | noodles-instant noodles-asian
+cereal | cereal muesli | !/malt|brew/i
+oats | oats
+jam | jam
+peanut butter | peanut-butter | !/smart food/i
+honey | honey
+tomatoes | tomatoes
+onions | onions | !/spring/i
+potatoes | potatoes
+carrots | carrots
+apples | apples
+bananas | bananas
+oranges | oranges
+avocado | avocado
+lettuce | lettuce
+cabbage | cabbage
+spinach | spinach
+mushrooms | mushrooms
+garlic | garlic
+ginger | ginger
+lemons | lemons
+grapes | grapes
+butternut | butternut
+sweet potato | sweet-potatoes
+broccoli | broccoli
+cucumber | cucumber
+peppers | peppers
+frozen vegetables | frozen-veg-mixed frozen-veg-single frozen-peas frozen-corn frozen-green-beans
+chips | chips
+biscuits | biscuits
+chocolate | chocolate-slab chocolate-bar | !/cooking|baking/i
+sweets | jelly-sweets hard-sweets toffee lollipops marshmallows
+nuts | nuts | !/coconut|nutmeg/i
+juice | juice
+water | water
+cooldrink | cola soft-drink
+ice cream | ice-cream
+toilet paper | toilet-paper
+tissues | tissues
+soap | soap-bath
+shampoo | shampoo
+conditioner | conditioner
+toothpaste | toothpaste
+toothbrush | toothbrush
+deodorant | deodorant
+washing powder | washing-powder
+dishwashing liquid | dishwashing-liquid
+bleach | bleach
+nappies | nappies
+wipes | baby-wipes moist-toilet-tissue cleaning-wipes face-wipes
+pads | pads
+candles | candles
+matches | matches | told
+batteries | batteries | !/hearing|coin/i
+dog food | dog-food-dry dog-food-wet
+cat food | cat-food-dry cat-food-wet
+baby food | baby-food baby-cereal
+vinegar | vinegar
+mayonnaise | mayonnaise
+tomato sauce | tomato-sauce
+chutney | chutney
+mustard | mustard
+stock cubes | stock
+gravy | gravy
+curry powder | curry-powder
+beans | beans-dried beans-tinned baked-beans green-beans
+lentils | lentils
+samp | samp
+soup | soup-powder soup-tinned soup-fresh
+tuna | tuna-tinned
+pilchards | pilchards
+rusks | rusks
+crackers | crackers
+
+## Slang, short forms and everyday South African words
+pap | maize-meal
+braai pap | maize-meal
+mielie meel | maize-meal
+mieliemeel | maize-meal
+mealies | sweetcorn-fresh frozen-corn
+mielies | sweetcorn-fresh frozen-corn
+cool drink | cola soft-drink
+two minute noodles | noodles-instant
+2 minute noodles | noodles-instant
+2min noodles | noodles-instant
+toilet roll | toilet-paper
+loo paper | toilet-paper
+bog roll | toilet-paper
+loo rolls | toilet-paper
+kitchen roll | kitchen-towel
+paper towel | kitchen-towel
+roller towel | kitchen-towel
+bin bags | refuse-bags
+black bags | refuse-bags
+dirt bags | refuse-bags
+rubbish bags | refuse-bags
+dish soap | dishwashing-liquid
+dishwashing soap | dishwashing-liquid
+stasoft | fabric-softener | =/sta-?soft/i
+sta soft | fabric-softener | =/sta-?soft/i
+handy andy | all-purpose-cleaner | =/handy andy/i
+vim | all-purpose-cleaner | =/vim/i
+domestos | bleach toilet-cleaner disinfectant all-purpose-cleaner | =/domestos/i
+jik | bleach | =/jik/i
+doom | insect-spray | =/doom/i
+panado | pain-tablets | =/panado/i
+grandpa | pain-tablets | =/grand-?pa/i
+grandpa powders | pain-tablets | =/grand-?pa/i
+disprin | pain-tablets | =/disprin/i
+vicks | nasal-chest muscle-rub throat-lozenges cough-syrup flu-remedy | =/vicks/i
+zambuk | skin-medicine petroleum-jelly lip-balm muscle-rub antiseptic body-lotion | =/zam-?buk/i
+vaseline | petroleum-jelly | =/vaseline/i
+sunlight | - | =/sunlight/i mixed
+sunlight bar | laundry-bar | =/sunlight/i
+green bar soap | laundry-bar
+bar soap | soap-bath
+washing liquid | washing-liquid
+washing soap | laundry-bar
+softener | fabric-softener
+hake | fish-frozen fish-fresh fish-crumbed
+fish fingers | fish-crumbed
+tin fish | pilchards fish-tinned
+tinned fish | pilchards fish-tinned tuna-tinned
+lucky star | pilchards | =/lucky star/i
+bully beef | meat-tinned | =/corned/i
+corned beef | meat-tinned cold-meat | =/corned/i
+chicken feet | chicken-offal | =/feet/i
+chicken livers | chicken-offal | =/liver/i
+gizzards | chicken-offal | =/giz/i
+tripe | beef-offal | =/tripe/i
+mogodu | beef-offal | =/tripe/i
+ox liver | beef-offal | =/liver/i
+walkie talkies | chicken-offal | =/feet/i
+skop | beef-offal | =/head/i
+mopani worms | - | none
+kota bread | bread
+niknaks | corn-snacks | =/nik ?naks/i
+nik naks | corn-snacks | =/nik ?naks/i
+ghost pops | corn-snacks | =/ghost ?pops/i
+simba | chips | =/simba/i
+lays | chips | =/lay/i
+fritos | corn-snacks | =/fritos/i
+flings | corn-snacks | =/flings/i
+doritos | corn-snacks | =/doritos/i
+bar one | chocolate-bar | =/bar[ -]?one/i
+lunch bar | chocolate-bar | =/lunch ?bar/i
+kitkat | chocolate-bar | =/kit ?kat/i
+romany creams | biscuits | =/romany/i
+tennis biscuits | biscuits | =/tennis/i
+eet sum mor | biscuits | =/eet.sum/i
+oreos | biscuits | =/oreo/i
+provita | crackers | =/provita/i
+ouma rusks | rusks | =/ouma/i
+all gold tomato sauce | tomato-sauce | =/all gold/i
+mrs balls | chutney | =/ball['’]?s/i
+mrs balls chutney | chutney | =/ball['’]?s/i
+aromat | seasoning | =/aromat/i
+rajah curry powder | curry-powder | =/rajah/i
+royco | - | =/royco/i mixed
+knorrox | stock soya-mince soup-powder | =/knorrox/i
+benny | stock seasoning spice-braai gravy | =/benny/i
+toppers soya mince | soya-mince | told
+soya mince | soya-mince
+imana | soya-mince soup-powder stock | =/imana/i
+ultramel | custard-ready | =/ultra ?mel/i
+custard | custard-ready custard-powder
+ready made custard | custard-ready
+morvite | porridge | =/morvite/i
+future life | - | =/future ?life/i mixed
+jungle oats | oats | =/jungle/i
+weetbix | cereal | =/weet.?bix/i
+weet-bix | cereal | =/weet.?bix/i
+corn flakes | cereal | =/corn ?flakes/i
+cornflakes | cereal | =/corn ?flakes/i
+all bran | cereal | =/bran/i
+coco pops | cereal | =/coco/i
+rice krispies | cereal | =/krispies/i
+pronutro | cereal porridge | =/pro-?nutro/i
+milo | hot-chocolate | =/milo/i
+nesquik | milkshake-mix | =/nesquik/i
+cremora | creamer | =/cremora/i
+creamer | creamer
+ricoffy | coffee-instant | =/ricoffy/i
+nescafe | coffee-instant | =/nescaf/i
+jacobs coffee | coffee-instant coffee-ground | =/jacobs/i !/3.?in.?1/i
+five roses | tea-black | =/five roses/i
+joko | tea-black | =/joko/i
+rooibos | tea-rooibos
+freshpak | tea-rooibos | =/freshpak/i
+oros | juice-concentrate | =/oros/i
+squash | juice-concentrate
+liquifruit | juice | =/liqui.?fruit/i
+ceres juice | juice | told
+tropika | dairy-juice | =/tropika/i
+coke | cola | =/coca|coke/i !/zero|light/i
+coke 2l | cola | =/coca|coke/i !/zero|light/i #2000ml
+fanta orange | soft-drink | =/fanta/i
+creme soda | soft-drink | =/cr[eè]a?me? soda/i
+stoney | soft-drink | =/stoney/i
+twizza | cola soft-drink | =/twizza/i
+sprite zero | soft-drink | =/sprite/i
+appletiser | sparkling-juice | =/appletiser/i
+energade | sports-drink | =/energade/i
+powerade | sports-drink | =/powerade/i
+red bull | energy-drink | =/red bull/i
+monster | energy-drink | =/monster/i
+mageu | mageu
+mahewu | mageu
+maas | maas
+amasi | maas
+inkomazi | maas | told
+biltong | biltong
+droewors | droewors
+koeksisters | tarts-puddings doughnuts cake-ready yoghurt rusks baking-mix | =/koe[ks]i?sister/i mixed
+melktert | tarts-puddings | =/milk ?tart|melktert/i
+milk tart | tarts-puddings | =/milk ?tart/i
+vetkoek | - | =/vetkoek/i
+scones | muffins baking-mix cake-ready | =/scone/i
+hot cross buns | hot-cross-buns
+rotis | wraps flatbread | =/roti/i
+chakalaka | chakalaka
+atchar | pickles
+peri peri sauce | chilli-sauce
+nandos | chilli-sauce | =/nando/i
+wellingtons | - | =/wellington/i
+
+## With a size
+2l milk | @milk | #2000ml
+2 litre milk | @milk | #2000ml
+milk 6 pack | @milk | =/6/
+long life milk 6 x 1l | milk-uht | #6000ml
+full cream milk 2l | @milk | =/full/i #2000ml
+low fat milk 2l | @milk | =/low|2%|medium/i #2000ml
+fat free milk | @milk | =/free|skim/i
+500ml cream | cream-fresh cream-uht | #500ml
+washing powder 2kg | washing-powder | #2000g
+omo 2kg | washing-powder | =/omo/i #2000g
+omo auto | washing-powder | =/omo/i
+sunlight 2kg | washing-powder | =/sunlight/i #2000g
+maq washing powder 3kg | washing-powder | =/maq/i
+surf 2kg | washing-powder | =/surf/i
+skip liquid | washing-liquid | =/skip/i
+ariel | washing-powder washing-liquid | =/ariel/i
+sunlight dishwashing liquid 750ml | dishwashing-liquid | =/sunlight/i #750ml
+rice 2kg | rice | #2000g
+rice 10kg | rice | #10000g
+tastic rice 2kg | rice | =/tastic/i #2000g
+basmati rice 1kg | rice | =/basmati/i #1000g
+brown rice | rice | =/brown/i
+jasmine rice | rice | =/jasmine/i
+sugar 2.5kg | sugar | #2500g
+white sugar 2.5kg | sugar | =/white/i #2500g
+brown sugar | sugar | =/brown/i
+selati sugar | sugar | =/selati/i
+huletts sugar 1kg | sugar | =/hulett/i #1000g
+maize meal 10kg | maize-meal | #10000g
+super maize meal 5kg | maize-meal | #5000g
+iwisa 10kg | maize-meal | =/iwisa/i #10000g
+ace maize meal 10kg | maize-meal | #10000g told
+white star 5kg | maize-meal | =/white star/i #5000g
+cake flour 2.5kg | flour | =/cake/i #2500g
+bread flour | flour | =/bread/i
+snowflake flour | flour | =/snowflake/i
+sunflower oil 2l | oil | =/sunf/i #2000ml
+cooking oil 5l | oil | #5000ml
+cooking oil | oil
+canola oil | oil | =/canola/i
+olive oil 500ml | oil-olive | #500ml
+extra virgin olive oil | oil-olive | =/virgin/i
+coconut oil | oil-coconut
+eggs 30 | eggs | #30each
+18 eggs | eggs | #18each
+6 eggs | eggs | #6each
+dozen eggs | eggs | #12each
+1 dozen large eggs | eggs | =/large/i #12each
+free range eggs | eggs | =/free.?range|pasture/i
+xl eggs | eggs | =/xl|extra.?large|x-?large/i
+brown bread | bread | =/brown/i
+white bread 700g | bread | =/white/i #700g
+albany bread | bread | =/albany/i
+sasko brown bread | bread | =/sasko/i
+rye bread | bread | =/rye/i
+gluten free bread | bread | =/gluten|gf/i
+toilet paper 18 | toilet-paper | #18each
+toilet paper 9 rolls | toilet-paper | #9each
+2 ply toilet paper | toilet-paper | =/2.?ply/i
+3 ply toilet paper | toilet-paper | =/3.?ply/i
+baby soft toilet paper | toilet-paper | =/baby ?soft/i
+twinsaver | toilet-paper kitchen-towel tissues serviettes | =/twinsaver/i
+potatoes 7kg | potatoes | #7000g
+onions 1kg | onions
+mince 500g | beef-mince
+chicken 2kg | @chicken
+chicken pieces 2kg | chicken-portions | #2000g
+chicken mixed portions 5kg | chicken-portions
+baked beans 410g | baked-beans | #410g
+koo beans | baked-beans beans-tinned | =/koo/i
+pilchards in tomato sauce 400g | pilchards | #400g
+tuna in water | tuna-tinned | =/water|brine/i
+rama 1kg | margarine | =/rama/i #1000g
+butter 500g | butter | #500g
+cheddar 900g | cheese-cheddar
+gouda | cheese-gouda
+mozzarella | cheese-mozzarella
+feta | cheese-feta
+cream cheese | cheese-cream
+cottage cheese | cheese-cottage
+halloumi | cheese-halloumi
+cheese slices | cheese-processed @cheese
+cheese spread | cheese-processed
+parmesan | cheese-parmesan
+yoghurt 1kg | yoghurt | #1000g
+plain yoghurt | yoghurt | =/plain|natural|greek/i
+greek yoghurt | yoghurt | =/greek/i
+danone | - | =/danone|yogi|nutriday|danup|danino|inkomazi|ultramel/i
+yogisip | yoghurt-drinking | =/yogi ?sip/i
+coffee 200g | coffee-instant coffee-ground | #200g
+tea bags 100 | tea-black tea-rooibos tea-green | #100each
+rooibos 160 | tea-rooibos | #160each
+water 5l | water | #5000ml
+sparkling water | water | =/spark/i
+orange juice 2l | juice | =/orange/i #2000ml
+apple juice | juice | =/apple/i
+cranberry juice | juice | =/cranberry/i
+coke zero 2l | cola | =/zero|no sugar/i #2000ml
+coke 6 pack | cola | =/6/
+vinegar 750ml | vinegar | #750ml
+mayonnaise 750g | mayonnaise
+peanut butter 1kg | peanut-butter | #1000g
+black cat peanut butter | peanut-butter | =/black cat/i
+crunchy peanut butter | peanut-butter | =/crunch/i
+jik 1.5l | bleach | =/jik/i
+bleach 750ml | bleach | #750ml
+dog food 20kg | dog-food-dry | #20000g
+cat litter 10kg | cat-litter
+coal 4kg | charcoal | =/charcoal|briq/i
+colgate 100ml | toothpaste | =/colgate/i #100ml
+
+## Baby
+huggies size 4 | nappies | =/huggies/i
+pampers size 5 | nappies | =/pampers/i
+pampers pants | nappies | =/pants/i
+newborn nappies | nappies | =/new.?born|size 1|nb/i
+nappies size 3 | nappies | =/3|midi/i
+diapers | nappies
+pull ups | nappies | =/pant|pull/i
+baby wipes | baby-wipes
+baby formula | baby-formula
+nan 1 | baby-formula | =/nan/i
+nan stage 2 | baby-formula | =/nan/i
+lactogen | baby-formula | =/lactogen/i
+s26 | baby-formula | told
+infacare | baby-formula | =/infacare/i
+baby cereal | baby-cereal
+nestum | baby-cereal | =/nestum/i
+cerelac | baby-cereal | =/cerelac/i
+purity | baby-food baby-wash baby-soap baby-lotion baby-cereal baby-snacks baby-powder baby-jelly nappy-cream | =/purity/i
+baby powder | baby-powder
+baby oil | baby-lotion hair-oil
+baby shampoo | baby-wash shampoo | =/baby|kid|child|jnr|junior|infant/i
+bum cream | nappy-cream
+baby bottle | baby-gear
+dummy | baby-gear
+gripe water | stomach | =/gripe/i
+
+## Pets
+dog food 8kg | dog-food-dry | #8000g
+puppy food | dog-food-dry dog-food-wet | =/pup/i
+bobtail 7kg | dog-food-dry | =/bobtail/i
+epol | dog-food-dry | =/epol/i
+pedigree | dog-food-dry dog-food-wet dog-treats | =/pedigree/i
+husky dog food | dog-food-wet dog-food-dry | =/husky/i
+wet dog food | dog-food-wet
+whiskas | cat-food-dry cat-food-wet | =/whiskas/i
+cat food pouches | cat-food-wet
+kitten food | cat-food-dry cat-food-wet | =/kitten/i
+cat litter | cat-litter
+bird seed | bird-food
+dog biscuits | dog-treats
+dog treats | dog-treats
+flea powder | tick-flea
+
+## Braai
+charcoal | charcoal | =/charcoal|briq/i
+briquettes | charcoal | =/briq/i
+braai wood | charcoal | =/wood|hout|log/i
+firelighters | firelighters
+blitz | firelighters | told
+braai spice | spice-braai
+braai sauce | braai-sauce
+lamb chops | lamb-chops
+pork chops | pork-chops
+braai chops | lamb-chops pork-chops
+sosaties | sosaties chicken-kebab
+t bone steak | beef-steak | =/t-?bone/i
+rump steak | beef-steak | =/rump/i
+sirloin | beef-steak beef-roast | =/sirloin/i
+fillet steak | beef-steak beef-roast | =/fillet/i
+pork ribs | pork-ribs
+spare ribs | pork-ribs
+chicken wings | chicken-wings
+garlic bread | garlic-bread
+braai broodjies | - | =/braai/i
+bread rolls | rolls
+hot dog rolls | rolls | =/dog/i
+hamburger buns | rolls | =/burger/i
+burger patties | burgers
+beef burgers | burgers
+marshmallows | marshmallows
+foil | foil
+tinfoil | foil
+paper plates | plates-disposable
+ice | ice | =/cube|block|ys/i
+potato salad | salad-prepared | =/potato/i
+coleslaw | salad-prepared | =/slaw/i
+steak and kidney pie | pies | =/kidney/i
+
+## Baking and cooking
+baking powder | baking-powder | !/bicarb/i
+bicarb | baking-powder | =/bicarb/i
+bicarbonate of soda | baking-powder | =/bicarb/i
+yeast | baking-powder baking-extras | =/yeast/i
+instant yeast | baking-powder baking-extras | =/yeast/i
+icing sugar | sugar | =/icing/i
+castor sugar | sugar | =/cast[eo]r/i
+self raising flour | flour | =/self/i
+cocoa | cocoa
+cocoa powder | cocoa
+vanilla essence | baking-extras | =/vanilla/i
+condensed milk | milk-condensed
+caramel treat | caramel-treat dairy-dessert | =/caramel/i
+evaporated milk | milk-evaporated
+buttermilk | buttermilk
+desiccated coconut | baking-extras | =/coconut/i
+baking chocolate | baking-extras chocolate-slab
+sprinkles | baking-extras | =/sprinkl|vermic|hundreds|100/i
+cake mix | baking-mix | =/cake/i
+muffin mix | baking-mix | =/muffin/i
+pancake mix | baking-mix | =/pancake|flapjack|crumpet/i
+jelly | dessert-mix | =/jelly/i
+jelly powder | dessert-mix | =/jelly/i
+instant pudding | dessert-mix | =/pudding/i
+gelatine | dessert-mix baking-extras baking-powder | =/gelatin/i
+golden syrup | syrup | =/golden/i
+maizena | - | =/maizena/i
+corn flour | - | =/corn ?flour|corn ?starch|maizena/i
+baking paper | baking-paper
+wax paper | baking-paper | =/wax/i
+puff pastry | - | =/puff/i
+coconut milk | coconut-milk
+tomato paste | tomato-paste
+tinned tomatoes | tomatoes-tinned | !/onion/i
+chopped tomatoes | tomatoes-tinned
+tomato and onion mix | tomatoes-tinned | =/onion/i
+cinnamon | spice-single | =/cinnamon/i
+turmeric | spice-single | =/tu?r?meric|borrie/i
+black pepper | pepper | =/black/i
+paprika | spice-single | =/paprika/i
+mixed herbs | herbs-dried | =/mixed/i
+soy sauce | soy-sauce
+sweet chilli sauce | chilli-sauce | =/sweet/i
+worcestershire sauce | condiment soy-sauce | =/worcester/i
+pasta sauce | pasta-sauce | !/spaghetti in|hoops/i
+brown onion soup | soup-powder | =/onion/i
+chicken stock | stock | =/chicken/i
+kidney beans | beans-tinned beans-dried | =/kidney/i
+chickpeas | beans-tinned beans-dried | =/chick.?pea/i
+butter beans | beans-tinned beans-dried | =/butter/i
+sugar beans | beans-dried beans-tinned | =/sugar|speckled/i
+split peas | lentils | =/split/i
+frozen peas | frozen-peas
+frozen chips | frozen-chips
+sweetcorn | sweetcorn-tinned sweetcorn-fresh frozen-corn
+creamstyle sweetcorn | sweetcorn-tinned | =/cream/i
+macaroni 500g | pasta | =/macaroni/i #500g
+lasagne sheets | pasta | =/lasagn/i
+penne | pasta | =/penne/i
+macaroni and cheese | ready-meal pasta-meal | =/mac/i
+pizza | pizza-ready
+wraps | wraps
+couscous | grains | =/cous/i
+quinoa | grains | =/quinoa/i
+popcorn kernels | popcorn | =/kernel|seed|popping|pop ?corn/i
+
+## Spelled wrong
+tolet paper | toilet-paper
+tiolet paper | toilet-paper
+tomatos | tomatoes
+potatos | potatoes
+bannanas | bananas
+brocolli | broccoli
+avacado | avocado
+mayonaise | mayonnaise
+mayonaisse | mayonnaise
+spagheti | pasta | =/spag/i
+yogurt | yoghurt
+yoghert | yoghurt
+chedder cheese | cheese-cheddar
+cheeze | @cheese
+margerine | margarine
+detergant | washing-powder washing-liquid
+washng powder | washing-powder
+shampo | shampoo
+condtioner | conditioner
+toothpast | toothpaste
+deoderant | deodorant
+biscits | biscuits
+choclate | chocolate-slab chocolate-bar
+cofee | coffee-instant coffee-ground
+coffe | coffee-instant coffee-ground
+suger | sugar
+chiken | @chicken
+chicken breats | chicken-breast
+boerwors | boerewors
+boerevors | boerewors
+bilton | biltong
+lettice | lettuce
+cabage | cabbage
+nappys | nappies
+panado tablts | pain-tablets | =/panado/i
+vinager | vinegar
+noodels | noodles-instant noodles-asian
+macoroni | pasta | =/macaroni/i
+peantbutter | peanut-butter
+icecream | ice-cream
+baconn | bacon
+dishwasing liquid | dishwashing-liquid
+pilchads | pilchards
+custerd | custard-ready custard-powder
+worcester sauce | condiment soy-sauce | =/worcester/i
+fabric softner 2l | fabric-softener | #2000ml
+
+## Afrikaans
+melk | @milk
+volroom melk 2l | @milk | =/full/i #2000ml
+brood | bread
+bruinbrood | bread | =/brown/i
+eiers | eggs
+botter | butter
+kaas | @cheese
+suiker | sugar
+bruin suiker | sugar | =/brown/i
+rys | rice
+meel | flour
+koekmeel | flour | =/cake/i
+bruismeel | flour | =/self/i
+sout | salt
+peper | pepper | !/salt|all in/i
+olie | oil
+kookolie | oil
+olyfolie | oil-olive
+sonneblomolie | oil | =/sunf/i
+koffie | coffee-instant coffee-ground
+tee | tea-black tea-rooibos
+rooibostee | tea-rooibos
+hoender | @chicken
+hoenderborsies | chicken-breast
+hoender borsies | chicken-breast
+hoendervlerkies | chicken-wings
+maalvleis | beef-mince
+vleis | @beef @lamb @pork @chicken
+beesvleis | @beef
+skaaptjops | lamb-chops
+lamstjops | lamb-chops
+varktjops | pork-chops
+varkvleis | @pork
+wors rolle | rolls sausages sandwiches ready-meal
+spek | bacon
+vis | fish-frozen fish-fresh fish-crumbed fish-tinned
+aartappels | potatoes
+patats | sweet-potatoes
+uie | onions
+wortels | carrots
+tamaties | tomatoes
+tamatiesous | tomato-sauce
+kool | cabbage
+blaarslaai | lettuce
+komkommer | cucumber
+pampoen | pumpkin | =/pumpkin/i
+botterskorsie | butternut
+sampioene | mushrooms
+appels | apples
+piesangs | bananas
+lemoene | oranges
+druiwe | grapes
+aarbeie | strawberries
+suurlemoene | lemons
+waatlemoen | watermelon
+spanspek | melon
+perskes | peaches
+pere | pears
+grondboontjiebotter | peanut-butter
+konfyt | jam
+heuning | honey
+stroop | syrup
+hawermout | oats
+beskuit | rusks
+koekies | biscuits
+sjokolade | chocolate-slab chocolate-bar
+lekkers | jelly-sweets hard-sweets toffee lollipops marshmallows
+roomys | ice-cream
+koeldrank | cola soft-drink
+sap | juice
+lemoensap | juice | =/orange/i
+suurmelk | maas
+karringmelk | buttermilk
+kondensmelk | milk-condensed
+vla | custard-ready custard-powder
+room | cream-fresh cream-uht
+suurroom | cream-sour
+toiletpapier | toilet-paper
+wc papier | toilet-paper
+waspoeier 2kg | washing-powder | #2000g
+skottelgoedseep | dishwashing-liquid
+seep | soap-bath
+sjampoe | shampoo
+tandepasta | toothpaste
+tandeborsel | toothbrush
+doeke | nappies
+babadoeke | nappies
+hondekos | dog-food-dry dog-food-wet
+katkos | cat-food-dry cat-food-wet
+vuurhoutjies | matches | told
+kerse | candles
+blatjang | chutney
+asyn | vinegar
+gemmer | ginger
+knoffel | garlic
+kerriepoeier | curry-powder
+houtskool | charcoal
+sop | soup-powder soup-tinned soup-fresh
+boontjies | beans-dried beans-tinned baked-beans green-beans
+ertjies | frozen-peas peas-tinned peas-fresh
+gebakte bone | baked-beans
+skyfies | chips
+
+## isiZulu, isiXhosa, Sesotho and Setswana
+ubisi | @milk
+isinkwa | bread
+isonka | bread
+amaqanda | eggs
+ushukela | sugar
+iswekile | sugar
+usawoti | salt
+ityuwa | salt
+irayisi | rice
+iriyisi | rice
+impuphu | maize-meal
+inkukhu | @chicken
+inkuku | @chicken
+inyama | @beef @lamb @pork @chicken
+amazambane | potatoes
+iitapile | potatoes
+utamatisi | tomatoes
+anyanisi | onions
+itswele | onions
+iklabishi | cabbage
+amafutha okupheka | oil
+itiye | tea-black tea-rooibos
+ikhofi | coffee-instant coffee-ground
+amanzi | water
+insipho | soap-bath
+ibhotela | butter
+ushizi | @cheese
+ubhontshisi | beans-dried beans-tinned baked-beans
+umngqusho | samp
+isitambu | samp
+bohobe | bread
+lebese | @milk
+mahe | eggs
+nama | @beef @lamb @pork @chicken
+tswekere | sugar
+letswai | salt
+kgoho | @chicken
+ditapole | potatoes
+tamati | tomatoes
+eie | onions
+metsi | water
+sesepa | soap-bath
+mafi | maas
+phofo | maize-meal flour
+dinawa | beans-dried beans-tinned baked-beans
+morogo | spinach veg-tinned
+
+## A whole shopping line
+2 x bread | bread | x2
+2x milk 2l | @milk | #2000ml x2
+3 x 2l milk | @milk | #2000ml x3
+milk 2l x 3 | @milk | #2000ml x3
+2 loaves of brown bread | bread | =/brown/i x2
+1kg mince | beef-mince
+1 kg chicken breasts | chicken-breast
+2 packets of chips | chips | x2
+4 tins baked beans | baked-beans | x4
+a loaf of white bread | bread | =/white/i
+bottle of oil | oil
+2 bottles of coke | cola | =/coca|coke/i x2
+tin of tuna | tuna-tinned
+bag of potatoes | potatoes
+6 bananas | bananas | x6
+2 avos | avocado | x2
+500g butter | butter | #500g
+3 onions | onions | x3
+2kg sugar | sugar
+half a dozen eggs | eggs | #6each
+box of teabags | tea-black tea-rooibos tea-green
+1 x toilet paper 18s | toilet-paper | #18each
+2 dozen eggs | eggs
+1l long life milk full cream | milk-uht | =/full/i #1000ml
+a bag of sugar | sugar
+one bread | bread
+two milk | @milk | x2
+10kg potatoes | potatoes | #10000g
+pack of bacon | bacon
+200g cheddar cheese | cheese-cheddar
+cheap toilet paper | toilet-paper
+cheapest milk | @milk
+milk price | @milk
+milk and bread | - | none
+
+## Toiletries, health and home
+roll on | deodorant
+nivea roll on | deodorant | =/nivea/i
+shower gel | body-wash
+bubble bath | bath-additives
+body lotion | body-lotion
+nivea | - | =/nivea/i mixed
+dove soap | soap-bath | =/dove/i
+dettol | - | =/dettol/i
+lifebuoy soap | soap-bath | =/lifebuoy/i
+protex | soap-bath body-wash hand-wash | =/protex/i
+hand wash | hand-wash
+hand sanitiser | hand-sanitiser
+sanitary towels | pads
+always pads | pads | =/always/i
+tampons | tampons
+panty liners | pantyliners
+earbuds | cotton-wool | =/bud/i
+cotton wool | cotton-wool
+razors | shaving
+sunscreen | sunscreen
+sun cream spf 50 | sunscreen | =/50/
+hair dye | hair-colour
+relaxer | relaxer
+hair food | hair-oil hair-treatment hair-styling
+mouthwash | mouthwash
+plasters | plasters
+headache tablets | pain-tablets
+cough mixture | cough-syrup
+eno | antacid | =/eno/i
+gaviscon | antacid | =/gaviscon/i
+vitamin c | vitamin-single | =/\bc\b|ascorb/i
+multivitamins | multivitamin
+condoms | condoms
+toilet cleaner | toilet-cleaner
+window cleaner | glass-cleaner
+floor cleaner | floor-cleaner
+furniture polish | furniture-polish
+shoe polish | shoe-polish
+air freshener | air-freshener
+insect spray | insect-spray
+mosquito coils | mosquito-coils
+rat poison | pest-traps
+light bulbs | light-bulbs
+aa batteries | batteries | =/\baa\b/i
+sponges | sponges-scourers
+steel wool | sponges-scourers | =/steel/i
+mop | mops-brooms | =/mop/i
+cling wrap | cling-wrap
+sandwich bags | food-bags | =/sandwich/i
+ziploc bags | food-bags
+serviettes | serviettes
