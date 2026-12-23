@@ -4,8 +4,6 @@ import { installedChromium } from './scripts/browser.ts';
 /** Another port, for when somebody else on this computer is testing too: TT_PORT=8816. */
 const port = Number(process.env.TT_PORT ?? 8862);
 const launchOptions = { executablePath: installedChromium() };
-/** Another port when 8862 is taken: `TT_PORT=8813 bunx playwright test`. */
-const port = process.env.TT_PORT ?? '8862';
 /** Runs against the real build with the real headers, on made-up data that is the same every time. */
 export default defineConfig({
 	testDir: 'tests/e2e',
