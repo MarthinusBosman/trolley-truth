@@ -57,7 +57,9 @@
 				<div class="flex flex-wrap gap-2">{#each LANGUAGES as l (l.id)}<button class="chip" lang={l.id} aria-pressed={lang() === l.id} onclick={() => setLang(l.id)}>{l.name}</button>{/each}</div>
 			</fieldset>
 		</section>
-		<section class="mt-9" aria-labelledby="backup">
+	{/if}
+		<!-- In the page from the start, because other pages link to it; shown when it has its place. -->
+		<section class={['mt-9', { invisible: !mounted }]} aria-labelledby="backup">
 			<h2 id="backup">{tr().settings.copy}</h2>
 			<p class="mt-1 text-muted">{tr().settings.copyText}</p>
 			<div class="mt-3 flex flex-wrap gap-2">
@@ -70,5 +72,4 @@
 				{:else}<button class="btn btn-quiet -ml-4 !text-bad" onclick={() => (sure = true)}>{tr().settings.delete}</button>{/if}
 			</div>
 		</section>
-	{/if}
 </div>
