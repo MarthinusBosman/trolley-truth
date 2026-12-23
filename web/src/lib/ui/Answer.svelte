@@ -16,8 +16,8 @@
 	const top = $derived(stores[0]!);
 	const unit = (s: StoreBest) => (s.offer.unitPrice ?? 0) * factor;
 	const none = $derived(asked.filter((id) => !stores.some((s) => s.offer.store === id)).map(storeName));
-	/** Compared as printed, so "R0.00 more" can't happen. */
-	const extra = (s: StoreBest) => Math.round(unit(s)) - Math.round(unit(top));
+	/** Less than 1% apart is the same price to anyone with a trolley; "R0.01 more" is noise. */
+	const extra = (s: StoreBest) => { const more = Math.round(unit(s)) - Math.round(unit(top)); return more * 100 >= unit(top) ? more : 0; };
 </script>
 
 <article class="answer" aria-label="{title}: {storeName(top.offer.store)}">

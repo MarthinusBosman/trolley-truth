@@ -313,16 +313,19 @@ export class Engine {
 	/** Is this a good price today? Needs no history: it counts how many of the same kind cost less per litre, kilogram or item. */
 	standing(id: number, who: Shopper): Standing | null {
 		const c = this.look.byId.get(id), t = this.#type.get(c?.type ?? '');
-		// In a mixed family, or when the title leaves out what matters, a place in the row would mean nothing.
-		if (!c?.unit || !t || t.loose || t.keyAttrs.some((k) => !c.attrs[k])) return null;
+		if (!c?.unit || !t || t.loose) return null;
+		const kin = this.look.byType.get(t.slug) ?? [];
+		// When the title leaves out what other titles do say (the fat of a milk), a place in the row would mean nothing.
+		// What most titles leave out (lactose) is the ordinary kind.
+		if (t.keyAttrs.some((k) => !c.attrs[k] && kin.filter((x) => x.attrs[k]).length * 2 >= kin.length)) return null;
 		const trip = { stores: this.#stores(who), cards: who.cards }, own = bestUnit(c, trip);
 		if (!own) return null;
-		const all = (this.look.byType.get(t.slug) ?? []).flatMap((x) => { const b = x.unit === c.unit && sameKind(c, x, t) ? bestUnit(x, trip) : null; return b ? [{ x, b }] : []; });
+		const all = kin.flatMap((x) => { const b = x.unit === c.unit && sameKind(c, x, t) ? bestUnit(x, trip) : null; return b ? [{ x, b }] : []; });
 		if (all.length < 5) return null;
 		all.sort((a, b) => a.b.unitPrice - b.b.unitPrice || a.x.id - b.x.id);
 		const top = all[0]!, row = this.#row(top.x, who, new Set([top.b.offer.store]))!;
 		const show = unitShow(c.unit, all.map((a) => a.x.qty ?? 0), t.slug);
-		const what = describe(t, Object.fromEntries(t.keyAttrs.map((k) => [k, c.attrs[k]!])));
+		const what = describe(t, Object.fromEntries(t.keyAttrs.flatMap((k) => (c.attrs[k] ? [[k, c.attrs[k]!]] : []))));
 		return { cheaper: all.filter((a) => a.b.unitPrice < own.unitPrice - 0.5).length, of: all.length, what: what[0]!.toLowerCase() + what.slice(1), unitLabel: show.label, factor: show.factor, best: { id: row.id, name: row.name, size: row.size, offer: row.offers[0]! } };
 	}
 

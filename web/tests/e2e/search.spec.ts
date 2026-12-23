@@ -34,7 +34,7 @@ test('the front page shows real prices without waiting for the price file', asyn
 	const label = page.getByRole('article').first();
 	await expect(label).toContainText(/Full cream milk, cheapest today/);
 	await expect(label).toContainText(/R\d+\.\d\d per litre/);
-	await expect(label.locator('.other').first()).toContainText(/R\d+\.\d\d more|same price/);
+	await expect(label.locator('.other').first()).toContainText(/R\d+\.\d\d more|about the same/);
 	expect(await page.locator('.thing').count()).toBeGreaterThan(5);
 	await page.getByRole('link', { name: /^Eggs/ }).click();
 	await expect(page.getByRole('status').filter({ hasText: /Getting today’s prices \(\d+\.\d MB\)/ })).toBeVisible();

@@ -18,7 +18,7 @@ export const words = {
 	},
 	wait: { first: (mb: string | null) => `Getting today’s prices${mb ? ` (${mb} MB)` : ''}. After this it is quick, and it works without signal.`, slow: 'Still coming in. Your connection is slow, but it will get there.' },
 	answer: {
-		at: 'at', each: 'each', perKg: 'per kg', seen: (day: string) => `seen ${day}`, rest: 'At the other stores', more: (r: string) => `${r} more`, same: 'same price',
+		at: 'at', each: 'each', perKg: 'per kg', seen: (day: string) => `seen ${day}`, rest: 'At the other stores', more: (r: string) => `${r} more`, same: 'about the same',
 		none: (stores: string) => `Nothing to compare at ${stores}.`, small: 'For one small pack:'
 	},
 	results: {
@@ -45,12 +45,14 @@ export const words = {
 	},
 	shop: { here: 'I am at', trolley: (n: number, all: number) => `in the trolley, ${n} of ${all}.`, left: (r: string) => `${r} to go.`, done: 'Finish', kept: 'Shop done. What you did not tick is still on your list.', empty: 'Shop done. Your list is empty.' },
 	standing: {
+		firstDay: (day: string) => `We saw this price for the first time on ${day}. A price chart comes here as we keep watching.`,
 		title: 'Is it a good price today?', best: (of: number, what: string) => `Yes. Of ${of} kinds of ${what} at your stores, none costs less.`, good: (n: number, of: number, what: string) => `Yes. Of ${of} kinds of ${what} at your stores, only ${n} cost${n === 1 ? 's' : ''} less.`,
 		mid: (n: number, of: number, what: string) => `Of ${of} kinds of ${what} at your stores, ${n} cost less.`, poor: (n: number, of: number, what: string) => `Not really. Of ${of} kinds of ${what} at your stores, ${n} cost less.`, cheapest: (unit: string) => `Cheapest ${unit}:`
 	},
 	specials: {
-		title: 'Is that special any good?', find: 'Find a special', lead: 'We check each special against the price before it started and against the other stores.', none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices',
-		all: 'Show all specials', count: (n: number) => plural(n, 'special'), young: (day: string) => `We started watching on ${day}. To call a special real or fake we need 21 days of prices from before it. Until then we can only say when another store is cheaper.`,
+		title: 'Is that special any good?', find: 'Find a special', lead: 'We compare each special with the other stores, and with the price before it started.', none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices',
+		on: 'On special today', alsoOn: 'Also on special', open: 'Open one to see whether it is a good price, with and without a card.',
+		all: 'Show all specials', count: (n: number) => `${plural(n, 'special')} on this page, the biggest ones`, young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`,
 		off: (n: number) => `${n}% off`, says: (n: number) => `${n}% off, says the store`, was: (r: string) => `sign says was ${r}`, ends: (d: string) => `ends ${d}`, need: (c: string) => `You need the ${c}`, showMore: (n: number) => `Show more (${n} left)`
 	}
 };

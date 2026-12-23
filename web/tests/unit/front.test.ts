@@ -36,6 +36,13 @@ describe('is it a good price today', () => {
 		expect(engine(rows).standing(1, { stores: ['a'], cards: [] })).toBeNull();
 		expect(engine(rows).standing(99, all)).toBeNull();
 	});
+	test('a title that leaves out what the others say gets no answer; what nobody says does not matter', () => {
+		const milk: TypesFile = { v: 1, types: [{ slug: 'milk', name: 'Milk', aisle: 'Dairy', synonyms: ['milk'], unit: 'ml', attrs: { fat: { values: ['full-cream'] }, lactose: { values: ['free'] } }, keyAttrs: ['fat', 'lactose'] }] };
+		const row = (id: number, attrs: string) => [id, `M${id} Milk 1l`, `M${id}`, 0, attrs, '', 1000, 0, 1, [[0, 1000 + id, 0, 0, 0, 0]]];
+		const e = new Engine({ v: 1, products: [...[1, 2, 3, 4, 5].map((n) => row(n, 'fat=full-cream')), row(6, '')] } as unknown as IndexFile, milk, meta);
+		expect(e.standing(3, all)).toMatchObject({ cheaper: 2, of: 5, what: 'full cream milk' });
+		expect(e.standing(6, all)).toBeNull();
+	});
 });
 
 describe('specials on the front page', () => {

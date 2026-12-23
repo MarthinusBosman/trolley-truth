@@ -39,7 +39,7 @@ test('specials filter by verdict and store, and the choice is in the address', a
 	await setUp(page);
 	await page.goto('/specials');
 	await page.getByRole('button', { name: /Fake special/ }).click();
-	await page.getByLabel('Store').selectOption('checkers');
+	await page.getByLabel('Store', { exact: true }).selectOption('checkers');
 	await expect(page).toHaveURL(/verdict=fake&store=checkers/);
 	const rows = page.locator('ol > li');
 	expect(await rows.count()).toBeGreaterThan(0);
@@ -59,6 +59,17 @@ test('find a special by name; when there is none, the search goes on', async ({ 
 	await expect(page.getByRole('heading', { name: 'No specials like that today' })).toBeVisible();
 	await page.getByRole('link', { name: 'Search all prices' }).click();
 	await expect(page).toHaveURL(/\/\?q=milk\+zzqx|\/\?q=milk%20zzqx/);
+});
+
+test('a special that is not in the short list of big ones is still found by name', async ({ page }) => {
+	await setUp(page);
+	await page.route('**/data/specials.json*', (r) => r.fulfill({ json: [] }));
+	await page.goto('/specials');
+	await page.getByRole('searchbox', { name: 'Find a special' }).fill('milk');
+	await expect(page.getByRole('heading', { name: 'On special today' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No specials like that today' })).toHaveCount(0);
+	await page.locator('ol > li a').first().click();
+	await expect(page.getByRole('heading', { name: 'Is the special real?' })).toBeVisible();
 });
 
 test('a product says whether it is a good price today, and survives a store that lists it twice', async ({ page }) => {

@@ -3,7 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { rand, shortDay } from '@tt/shared/format';
 	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
-	import { cardName, data, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
+	import { cardName, data, search, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
+	import type { Row } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
 	import { t } from '#lib/text.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
@@ -12,6 +13,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Needs from '#lib/ui/Needs.svelte';
 	import Price from '#lib/ui/Price.svelte';
+	import PriceRow from '#lib/ui/PriceRow.svelte';
 	import Store from '#lib/ui/Store.svelte';
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
 
@@ -61,6 +63,24 @@
 	const mineOnly = $derived((all ?? []).filter((s) => !who.stores.length || who.stores.includes(s.store)));
 	const near = $derived(mineOnly.filter((s) => (!store || s.store === store) && (!aisle || aisleOf(s) === aisle) && (!words.length || words.every((w) => fold(s.name).includes(w)))));
 	const rows = $derived(near.filter((s) => !verdict || s.truth.verdict === verdict));
+	/** The file has the biggest specials only. For a name, look through every price, so we never say "none" about a special that is there. */
+	let found = $state.raw<Row[]>([]);
+	let unit = $state.raw({ factor: 1, label: '' });
+	let looking = $state(false);
+	$effect(() => {
+		const text = q.trim(), me = shopper(), at = store;
+		let old = false;
+		if (text.length < 2 || !data.build) { found = []; looking = false; return; }
+		looking = true;
+		search(text, {}, me, 300).then((a) => {
+			if (old) return;
+			unit = { factor: a.factor, label: a.unitLabel };
+			found = a.rows.flatMap((r) => { const offers = r.offers.filter((o) => o.special && (!at || o.store === at)); return offers.length ? [{ ...r, offers }] : []; });
+			looking = false;
+		}).catch(() => { if (!old) looking = false; });
+		return () => { old = true; };
+	});
+	const others = $derived(verdict || aisle ? [] : found.filter((r) => !rows.some((s) => s.id === r.id)).slice(0, 30));
 	const count = (v: V) => near.filter((s) => s.truth.verdict === v).length;
 	const stores = $derived(data.stores.filter((s) => mineOnly.some((x) => x.store === s.id)));
 	const aisleNames = $derived([...new Set(mineOnly.map(aisleOf))].sort());
@@ -93,7 +113,7 @@
 			{#if n || verdict === v}<button class="chip" aria-pressed={verdict === v} onclick={() => { verdict = verdict === v ? '' : (v as V); limit = 50; }}><Icon name={x.icon} size={16} />{x.name} <span class="text-sm opacity-75">{n}</span></button>{/if}
 		{/each}
 	</div></div>
-	<p class="mt-2 mb-2 text-muted" role="status">{t().specials.count(rows.length)}{verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
+	<p class="mt-2 mb-2 text-muted" role="status">{rows.length ? t().specials.count(rows.length) : ''}{rows.length && verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
 	{#if rows.length}
 		<ol class="sheet divide-y divide-line">
 			{#each rows.slice(0, limit) as s (`${s.id} ${s.store}`)}
@@ -116,7 +136,8 @@
 			{/each}
 		</ol>
 		{#if rows.length > limit}<button class="btn mt-3 w-full" onclick={() => (limit += 100)}>{t().specials.showMore(rows.length - limit)}</button>{/if}
-	{:else}
+	{:else if looking}<div class="skeleton h-40" aria-hidden="true"></div>
+	{:else if !others.length}
 		<div class="sheet p-5"><h2>{t().specials.none}</h2>
 			{#if q.trim()}<p class="mt-1 text-muted">{t().specials.noneText}</p>{/if}
 			<div class="mt-3 flex flex-wrap gap-2">
@@ -124,5 +145,10 @@
 				<button class="btn" onclick={() => { verdict = ''; store = ''; aisle = ''; q = ''; }}>{t().specials.all}</button>
 			</div>
 		</div>
+	{/if}
+	{#if others.length}
+		<h2 class={rows.length ? 'mt-8' : 'mt-2'}>{rows.length ? t().specials.alsoOn : t().specials.on}</h2>
+		<p class="mb-2 text-muted">{t().specials.open}</p>
+		<ol class="sheet">{#each others as r (r.id)}<PriceRow row={r} factor={unit.factor} unitLabel={unit.label} day={data.meta?.day ?? ''} />{/each}</ol>
 	{/if}
 {/if}

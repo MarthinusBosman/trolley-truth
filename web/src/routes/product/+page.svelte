@@ -81,6 +81,8 @@
 	const series = $derived(lines.filter((l) => l.o.history.length).slice(0, 6).map((l) => ({
 		id: l.o.store, name: storeName(l.o.store), colour: data.stores.find((s) => s.id === l.o.store)?.colour ?? '#777', until: l.o.seen, points: l.o.history.map((h): [string, number] => [h[0], h[2]])
 	})));
+	/** One day of prices is not a history: it would only repeat the prices above. */
+	const firstDay = $derived(series.every((s) => s.points.length === 1 && s.points[0]![0] === s.until));
 	const chartWords = $derived(series.map((s) => { const v = s.points.map((x) => x[1]); return `${s.name}: now ${rand(v.at(-1)!)}, lowest ${rand(Math.min(...v))}, highest ${rand(Math.max(...v))}`; }).join('. '));
 	const alert = $derived(mine.alerts.find((a) => a.id === id));
 	const suggestion = $derived(top ? Math.floor((top.best.each * 0.9) / 100) : 0);
@@ -188,13 +190,15 @@
 					</ul>
 				</section>
 			{/if}
-			{#if series.length}
+			{#if series.length && !firstDay}
 				<section aria-labelledby="history">
 					<h2 id="history" class="mb-2">Price history</h2>
 					<div class="sheet p-4"><StepChart {series} usual={checks[0]?.o.truth?.usual ?? null} label="Price history. {chartWords}." />
 						{#if cycle}<p class="mt-3 border-t border-line pt-3"><b>{cycle.advice === 'buy' ? 'Buy now.' : cycle.advice === 'wait' ? 'Wait if you can.' : 'No rush either way.'}</b> {cycle.why}</p>{/if}
 					</div>
 				</section>
+			{:else if series.length}
+				<p class="text-muted">{t().standing.firstDay(shortDay(series[0]!.until))}</p>
 			{/if}
 		</div>
 		<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-9">
