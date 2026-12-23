@@ -82,7 +82,7 @@
 		</section>
 	</div>
 	{#if latest}
-		<section class="mt-9" aria-labelledby="inside">
+		<div class="mt-9">
 			<h2 id="inside" class="mb-2">{tr().basket.inside}</h2>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="sheet overflow-x-auto" tabindex="0" role="region" aria-labelledby="inside">
@@ -99,7 +99,7 @@
 				</table>
 			</div>
 			<p class="mt-2 text-sm text-muted">{tr().basket.yellow}</p>
-		</section>
+		</div>
 	{/if}
 {/if}
 
