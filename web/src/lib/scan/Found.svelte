@@ -75,6 +75,7 @@
 	const quick = $derived(row?.offers.find((o) => o.store === here.store) ?? null);
 	/** The shop's own web price for one, with the cards this shopper has. */
 	const online = $derived(offer ? priceForOne(offer, cards).each : quick ? (quick.needs.buy ? quick.shelf : quick.each) : null);
+	const onlineCard = $derived(offer ? priceForOne(offer, cards).needs.card : quick && !quick.needs.buy ? quick.needs.card : null);
 	const text = $derived(typed ?? (online ? rand(online) : ''));
 	const shelf = $derived(text ? readShelfPrice(text) : null);
 	const each = $derived(shelf ? shelf.total / shelf.count : null);
@@ -102,7 +103,11 @@
 			if (row === r && each === e) { kind = own; like = wide && { name, answer: wide }; }
 		})().catch(() => {});
 	});
-	const answer = $derived(each ? judgeProduct({ each, usual, kind, like, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }) : null);
+	const bulk = $derived.by(() => {
+		const n = shelf?.count ?? 1, list = (row?.offers ?? []).filter((o) => o.store !== here.store && allowed(o.store) && o.inStock && !o.stale && (o.needs.buy ?? 1) > n).sort((a, b) => a.each - b.each)[0];
+		return list && each && list.each < each * 0.99 ? { store: storeName(list.store), each: list.each, buy: list.needs.buy! } : null;
+	});
+	const answer = $derived(each ? judgeProduct({ each, bulk, usual, kind, like, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }) : null);
 	const lowest = $derived(prices.find((p) => p.sure && allowed(p.store)) ?? null);
 
 	/** Ways to pay in this shop, as buttons: one, the multi-buy, with the card. */
@@ -157,7 +162,7 @@
 			<p id="shelf-note" class="mt-1 text-[0.9375rem] text-muted">
 				{#if text && !shelf}<span class="font-semibold text-warn">Type a price like 54.99, or 2 for R90.</span>
 				{:else if differs}{rand(Math.abs(differs))} {differs > 0 ? 'more' : 'less'} than online at {storeName(here.store!)} ({rand(online!)}).
-				{:else if here.store && online && typed === null}The online price at {storeName(here.store)}, seen {shortDay((offer?.seen ?? quick?.seen)!, data.today)}. If the shelf says something else, type that.
+				{:else if here.store && online && typed === null}The online price at {storeName(here.store)}{onlineCard ? ` with ${cardName(onlineCard)}` : ''}, seen {shortDay((offer?.seen ?? quick?.seen)!, data.today)}. If the shelf says something else, type that.
 				{:else if here.store && !online}We have no price for this at {storeName(here.store)}. Type what the shelf says.{/if}
 			</p>
 			{#if ways.length}

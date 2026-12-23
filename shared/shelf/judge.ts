@@ -29,6 +29,8 @@ export interface ProductQuestion {
   each: number;
   /** Prices for exactly this product at other shops: in stock and not old. */
   elsewhere: readonly Elsewhere[];
+  /** The lowest price elsewhere that needs more of them than you buy here. */
+  bulk?: { store: string; each: number; buy: number } | null;
   /** What it normally costs in this shop, from our own history. Null while we have too little of it. */
   usual?: number | null;
   /** Used when no other shop has it. */
@@ -39,6 +41,11 @@ export interface ProductQuestion {
 }
 
 export function judgeProduct(q: ProductQuestion): Answer {
+  const a = judgeOne(q), b = q.bulk;
+  // "Nobody is cheaper" is only true for as many as you buy here, so name the shop that is cheaper for more.
+  return b && a.level !== "better" && b.each < q.each * (1 - SAME) ? { ...a, why: `${a.why} If you buy ${b.buy}, ${b.store} asks ${rand(b.each)} each.` } : a;
+}
+function judgeOne(q: ProductQuestion): Answer {
   const { each: p, usual } = q, list = [...q.elsewhere].sort((a, b) => a.each - b.each), low = list[0], high = list.at(-1);
   const when = (e: Elsewhere) => (e.seen ? `, seen ${shortDay(e.seen, q.today)}` : "");
   if (low && low.each <= p * (1 - CLEAR)) return { level: "better", why: `${rand(p - low.each)} less at ${low.store}: ${rand(low.each)}${when(low)}.${low.each < p / 2 ? " That is less than half, so make sure before you go there." : ""}` };
@@ -49,7 +56,7 @@ export function judgeProduct(q: ProductQuestion): Answer {
   }
   if (low && high) {
     const range = list.length === 1 ? `${low.store} asks ${rand(low.each)}${when(low)}` : low.each === high.each ? `${list.length} other shops ask ${rand(low.each)}` : `${list.length} other shops ask ${rand(low.each)} to ${rand(high.each)}`;
-    if (lowest && p <= high.each * (1 - CLEAR)) return { level: "good", why: `Nobody we know is cheaper today. ${range}.` };
+    if (lowest && p <= high.each * (1 - CLEAR)) return { level: "good", why: `Nobody we know is cheaper today${q.bulk ? " for this many" : ""}. ${range}.` };
     if (lowest) return { level: "normal", why: `About the same everywhere. ${range}.` };
     return { level: "normal", why: `Only ${rand(p - low.each)} more than the lowest: ${rand(low.each)} at ${low.store}${when(low)}.` };
   }

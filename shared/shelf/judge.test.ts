@@ -13,6 +13,10 @@ describe("one product", () => {
     const a = judgeProduct({ each: 3999, usual: 4999, elsewhere: [at("A", 4999)] }); expect(a.level).toBe("good"); expect(a.why).toBe("20% under the usual R49.99 here, and nobody is cheaper today.");
     expect(judgeProduct({ each: 3999, usual: 4999, elsewhere: [at("A", 3499)] }).level).toBe("better"); // a real special can still be beaten
   });
+  test("cheaper elsewhere only when you buy more: still a good price, and it says so", () => {
+    const a = judgeProduct({ each: 12999, elsewhere: [at("Clicks", 18000), at("A", 16999)], bulk: { store: "Clicks", each: 12500, buy: 2 } });
+    expect(a.level).toBe("good"); expect(a.why).toBe("Nobody we know is cheaper today for this many. 2 other shops ask R169.99 to R180.00. If you buy 2, Clicks asks R125.00 each.");
+  });
   test("nobody else has it", () => { expect(judgeProduct({ each: 3999, elsewhere: [] }).level).toBe("unknown"); expect(judgeProduct({ each: 3999, usual: 4999, elsewhere: [] }).level).toBe("good"); });
 });
 

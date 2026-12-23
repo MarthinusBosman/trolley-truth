@@ -13,5 +13,5 @@ test("no price in it", () => { for (const t of ["", "2 kg", "500g", "milk", "R",
 test("sizes", () => {
   const ok = (text: string, unit: "ml" | "g" | "each" | null, qty: number, u: string, packs = 1) => expect(readPackSize(text, unit), text).toEqual({ ok: true, qty, unit: u as "g", packs });
   ok("2 kg", null, 2000, "g"); ok("2kg", "g", 2000, "g"); ok("1,5 l", "ml", 1500, "ml"); ok("750ml", null, 750, "ml"); ok("6 x 330 ml", "ml", 1980, "ml", 6); ok("kg", "g", 1000, "g"); ok("18", "each", 18, "each"); ok("9 rolls", "each", 9, "each"); ok("18 eggs", "each", 18, "each");
-  expect(readPackSize("750", "ml")).toEqual({ ok: false, why: "unit" }); expect(readPackSize("1.5")).toEqual({ ok: false, why: "unit" }); expect(readPackSize("")).toEqual({ ok: false, why: "empty" }); expect(readPackSize("big")).toEqual({ ok: false, why: "unclear" }); expect(readPackSize("0", "each")).toEqual({ ok: false, why: "unit" });
+  expect(readPackSize("750", "ml")).toEqual({ ok: false, why: "unit" }); for (const t of ["1.5", "1,5"]) expect(readPackSize(t)).toEqual({ ok: false, why: "unit" }); expect(readPackSize("")).toEqual({ ok: false, why: "empty" }); expect(readPackSize("big")).toEqual({ ok: false, why: "unclear" }); expect(readPackSize("0", "each")).toEqual({ ok: false, why: "unit" });
 });
