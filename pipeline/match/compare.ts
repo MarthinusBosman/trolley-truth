@@ -18,7 +18,7 @@ export interface Item {
   vague?: boolean;
 }
 /** "different" is final. "ask" goes to Haiku, together with everything else of that brand and size. */
-export type Verdict = { v: "same" | "different" | "ask"; why: string; sure: number };
+export type Verdict = { v: "same" | "different" | "ask"; why: string; sure: number; /** Only about these two titles: the product can still be the same when its title in another shop fits. */ weak?: true };
 
 /** Words that shops add or leave out without meaning another product. */
 const SOFT = new Set(("the a an and or of in with for from to by on per at no your our new improved value pack packs saver save bulk family size bottle bottles can cans tin tinned box boxes bag bags tub jar carton cartons pouch sachet sachets tube " +
@@ -184,13 +184,13 @@ export function compare(a: Item, b: Item): Verdict {
   // One title gives no size, or the one counts and the other weighs: only a person or Haiku can say, and the price has to fit.
   if (!sized && (a.perKg || gap > SIZELESS_GAP || a.facts.sizeDoubt || b.facts.sizeDoubt || (barcodes && !equal))) return no("the size is unknown");
   const maker = brandTie(a, b);
-  if (maker === "other") return no("another brand");
+  if (maker === "other") return { ...no("another brand"), weak: true };
   const smell = scent(a.name) + scent(b.name);
   if (smell === "+-" || smell === "-+") return no("scented or not");
   const va = vessel(a.name), vb = vessel(b.name);
   if (va && vb && va !== vb) return no(`a ${va} or a ${vb}`);
   if (barcodes && gap >= 1.4) return no("another barcode and another price", 0.95);
-  if (a.doubled !== b.doubled) return no("a word said twice");
+  if (a.doubled !== b.doubled) return { ...no("a word said twice"), weak: true };
   const c = clash(a.facts, b.facts);
   if (c && FIRM.has(c.split(":")[0]!)) return no(c);
   if (!sized) {
@@ -201,7 +201,7 @@ export function compare(a: Item, b: Item): Verdict {
   const d = difference(a, b), hard = d.a.length + d.b.length, sameType = a.facts.type === b.facts.type;
   if (barcodes && hard) return no("another barcode", 0.95);
   if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
-  if ((a.vague && d.b.length) || (b.vague && d.a.length)) return no("the title fits several products");
+  if ((a.vague && d.b.length) || (b.vague && d.a.length)) return { ...no("the title fits several products"), weak: true };
   if (c) return { v: "ask", why: c, sure: 0.3 };
   if (d.a.length && d.b.length) return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };
   if (hard) return { v: "ask", why: `only one says ${[...d.a, ...d.b].join(" ")}`, sure: 0.5 };

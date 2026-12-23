@@ -17,7 +17,7 @@ import { goodBarcode, type Item, learnKin, prepare, priceGap } from "./match/com
 import { fixSizes } from "./match/sizes.ts";
 import { buildChecks, buildPicks, buildShelves, calls, lineKey, Memory, checkCalls, doubtful, type Kept, pickCalls, readChecks, questions, readPicks, readShelves, shelves, type Unit, ambiguous } from "./match/shelves.ts";
 
-const ROUND = 24;
+const ROUND = 24, ROUNDS = 3;
 
 /** All active groceries with their facts and latest price. */
 export function loadItems(db: Database, { work, book } = loadWork(db)): Item[] {
@@ -59,20 +59,29 @@ async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "check", all: Q[
 }
 
 /** Items to products: barcodes and rules first, then Haiku for what is left. Also used by the checks in gold/. */
-export async function group(db: Database, items: Item[], book: BrandBook, o: { ask?: Asker | null; log?: (s: string) => void; usage?: Usage } = {}): Promise<{ groups: Cluster[]; near: Map<Unit, Unit[]>; pairs: number; asked: number; open: number }> {
+export async function group(db: Database, items: Item[], book: BrandBook, o: { ask?: Asker | null; log?: (s: string) => void; usage?: Usage } = {}): Promise<{ groups: Cluster[]; near: Map<Unit, Unit[]>; pairs: number; asked: number }> {
   const log = o.log ?? (() => {}), pairs = candidatePairs(items), rough = cluster(items, pairs, () => null), memory = loadMemory(db), names = namer(book, items);
-  const { open, near } = shelves(rough, names, memory), usage = o.usage ?? { calls: 0, failed: 0, in: 0, out: 0 };
-  log(`${items.length} groceries, ${pairs.length} pairs looked at, ${rough.length} products by barcode and rules; ${open.length} shelves (${open.reduce((n, s) => n + s.length, 0)} lines) with something new`);
-  if (o.ask && open.length) await askAll(db, "shelf", calls(open), buildShelves, readShelves, memory, o.ask, usage, log);
-  const picks = questions(near, memory);
-  if (o.ask && picks.length) await askAll(db, "pick", pickCalls(picks), buildPicks, readPicks, memory, o.ask, usage, log);
-  const checks = doubtful(near, memory);
-  if (o.ask && checks.length) await askAll(db, "check", checkCalls(checks), buildChecks, readChecks, memory, o.ask, usage, log);
-  const asked = o.ask ? open.length + picks.length + checks.length : 0;
-  const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
-  const unit = new Map<number, Unit>(), doubt = new Map<Unit, Map<Unit, boolean>>(); for (const u of near.keys()) for (const i of u.items) unit.set(i.id, u);
+  const usage = o.usage ?? { calls: 0, failed: 0, in: 0, out: 0 };
+  log(`${items.length} groceries, ${pairs.length} pairs looked at, ${rough.length} products by barcode and rules`);
+  // The first round works on what barcodes and rules joined. Later rounds see the bigger groups, and ask about those that were never compared.
+  let groups = rough, asked = 0, near = new Map<Unit, Unit[]>();
+  const unit = new Map<number, Unit>(), doubt = new Map<Unit, Map<Unit, boolean>>();
   const unclear = (a: Item, b: Item) => { const x = unit.get(a.id), y = unit.get(b.id); if (!x || !y || x === y) return false; const m = doubt.get(x) ?? doubt.set(x, new Map()).get(x)!; if (!m.has(y)) m.set(y, ambiguous(x, y, near)); return m.get(y)!; };
-  return { groups: cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && unclear(a, b) ? "different" : s; }), near, pairs: pairs.length, asked, open: open.length };
+  for (let round = 1; round <= ROUNDS; round++) {
+    const now = shelves(groups, names, memory), before = asked;
+    if (round === 1) { near = now.near; for (const u of near.keys()) for (const i of u.items) unit.set(i.id, u); }
+    log(`Round ${round}: ${groups.length} products, ${now.open.length} shelves (${now.open.reduce((n, s) => n + s.length, 0)} lines) with something new`);
+    if (o.ask && now.open.length) await askAll(db, "shelf", calls(now.open), buildShelves, readShelves, memory, o.ask, usage, log);
+    const picks = questions(now.near, memory);
+    if (o.ask && picks.length) await askAll(db, "pick", pickCalls(picks), buildPicks, readPicks, memory, o.ask, usage, log);
+    const checks = doubtful(now.near, memory);
+    if (o.ask && checks.length) await askAll(db, "check", checkCalls(checks), buildChecks, readChecks, memory, o.ask, usage, log);
+    if (o.ask) asked += now.open.length + picks.length + checks.length;
+    const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
+    groups = cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && unclear(a, b) ? "different" : s; }, (a, b) => memory.votes(lineKey(a), lineKey(b)).filter(Boolean).length);
+    if (asked === before) break;
+  }
+  return { groups, near, pairs: pairs.length, asked };
 }
 
 /** Shops whose titles read best come first when a product needs one name. */

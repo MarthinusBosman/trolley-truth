@@ -68,31 +68,34 @@ export type Said = (a: Item, b: Item) => "same" | "different" | null;
  * Joins the surest pairs first. A join is refused when the two groups hold a pair that is known to be different, or when it
  * would put two different listings of one shop into one product. `said` is Haiku's opinion on what the rules can't settle.
  */
-export function cluster(items: Item[], pairs: Pair[], said: Said): Cluster[] {
+export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Item, b: Item) => number = () => 2): Cluster[] {
   const group = new Map<number, { items: Item[]; method: Set<string>; confidence: number }>(items.map((i) => [i.id, { items: [i], method: new Set<string>(), confidence: 1 }]));
   const known = new Map<string, Pair>(pairs.map((p) => [`${p.a.id}|${p.b.id}`, p]));
-  const verdictOf = (a: Item, b: Item): "same" | "different" | "open" => {
+  /** -9: can't be. Otherwise 1 for a yes, -1 for a no from Haiku, 0 for no opinion. */
+  const opinion = (a: Item, b: Item): number => {
     const v = known.get(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`)?.verdict ?? compare(a, b);
-    return v.v !== "ask" ? v.v : said(a, b) ?? "open";
+    if (v.v === "different") return v.weak ? 0 : -9;
+    if (v.v === "same") return 1;
+    const s = said(a, b); return s === "same" ? 1 : s ? -1 : 0;
   };
   const edges = pairs.flatMap((p) => {
     if (p.verdict.v === "same") return [{ p, sure: p.verdict.sure, how: p.verdict.why === "barcode" ? "barcode" : "rule" }];
-    if (p.verdict.v === "ask" && said(p.a, p.b) === "same") return [{ p, sure: 0.88, how: "haiku" }];
+    if (p.verdict.v === "ask" && said(p.a, p.b) === "same") return [{ p, sure: votes(p.a, p.b) > 2 ? 0.9 : 0.86, how: "haiku" }];
     return [];
   }).sort((x, y) => y.sure - x.sure || y.p.like - x.p.like || priceGap(x.p.a, x.p.b) - priceGap(y.p.a, y.p.b) || x.p.a.id - y.p.a.id || x.p.b.id - y.p.b.id);
   for (const { p, sure, how } of edges) {
     const A = group.get(p.a.id)!, B = group.get(p.b.id)!;
     if (A === B) { A.method.add(how); continue; }
+    // One title of a product can be short or odd, so the other shops' titles are heard too: most opinions must be a yes.
+    let sum = 0;
     const fine = A.items.every((x) => B.items.every((y) => {
       const code = !!x.barcode && x.barcode === y.barcode;
       // Prices this far apart are nearly always one can against a tray of cans with the same title.
       if (!code && priceGap(x, y) > MAX_GAP) return false;
-      if (x === p.a && y === p.b) return true;
-      if (x.store === y.store) return code || (x.key === y.key && priceGap(x, y) <= 1.25);
-      const v = verdictOf(x, y);
-      return v === "same" || (v === "open" && (how !== "haiku" || A.items.length + B.items.length <= 3));
+      if (x.store === y.store && !(x === p.a && y === p.b)) return code || (x.key === y.key && priceGap(x, y) <= 1.25);
+      const v = opinion(x, y); sum += v; return v > -9;
     }));
-    if (!fine) continue;
+    if (!fine || sum <= 0) continue;
     A.items.push(...B.items); B.method.forEach((m) => A.method.add(m)); A.method.add(how); A.confidence = Math.min(A.confidence, B.confidence, sure);
     for (const i of B.items) group.set(i.id, A);
   }

@@ -122,7 +122,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     if (may) { size = { qty: may.qty, unit: may.unit, packs: may.qty === read.other && read.count && read.measure ? read.count.qty : size.packs, doubt: null }; sizeDoubt = null; }
   }
   if (size?.doubt && size.doubt !== "a range of sizes") size = null; // shown, but never called the cheapest
-  const sizes = t.perKg || read.perKg ? [] : [...(read.measure && !(read.doubt && read.doubt !== "one pack or all of them" && !size) ? [`${read.measure.unit === size?.unit ? size.qty : read.measure.qty}${read.measure.unit}`] : []), ...(read.count && read.count.word !== "x" ? [`${read.count.qty}each`] : [])];
+  const sizes = t.perKg || read.perKg ? [] : [...(read.measure && !(read.doubt && read.doubt !== "one pack or all of them" && !size) ? [`${read.measure.unit === size?.unit ? size.qty : read.measure.qty}${read.measure.unit}`] : []), ...(read.count && (read.count.word !== "x" || read.count.qty > 9) ? [`${read.count.qty}each`] : [])]; // "30 x 4g" is also "30 sachets"
   const variant = cleanVariant(told?.type === type ? told?.variant ?? null : null, attrs) ?? leftover(t.name, brand, new Set([...rule.used, ...used]), type);
   return {
     grocery, type, brand, variant, attrs, qty: size?.qty ?? null, unit: size?.unit ?? null, packs: size?.packs ?? 1,

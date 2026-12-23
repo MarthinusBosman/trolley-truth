@@ -18,8 +18,12 @@ export interface Answer { lines: string[][]; groups: number[][] }
 export const lineKey = (i: Item): string => `${i.key}#${i.sizeKey}`;
 const MAX_LINES = 60, LINES_PER_CALL = 40;
 
-/** Could the two lines be one product? Not when any two of their titles exclude each other. */
-export const possible = (a: Unit, b: Unit): boolean => a.items.every((x) => b.items.every((y) => compare(x, y).v !== "different"));
+/** Could the two lines be one product? Not when two of their titles exclude each other, and at least two titles must go together. */
+export function possible(a: Unit, b: Unit): boolean {
+  let fits = false;
+  for (const x of a.items) for (const y of b.items) { const v = compare(x, y); if (v.v !== "different") fits = true; else if (!v.weak) return false; }
+  return fits;
+}
 
 /** One question of the second round: a line, the likeliest partners for it, and which of those Haiku picked. */
 export interface Pick { line: string[]; from: string[][]; same: number[] }

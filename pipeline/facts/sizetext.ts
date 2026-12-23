@@ -17,12 +17,14 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
   s = s.replace(/\b360(?:°|\s*(?:degrees?|cup|sippy|trainer|miracle))/gi, " ").replace(/\b([a-z])(\d+\s*(?:l|g|ml)\b)/gi, (m, a: string) => (/[qbckdex]/i.test(a) ? " " : m)); // a 360 cup; "Q10l" is not ten litres
   if (type === "plasters" || type === "bath-accessories" || type === "cloths") s = s.replace(/\b\d{1,3}\s*x\s*\d{1,3}(?:\s*c?m?)?\s*$/i, " "); // "Anchor 38x72", "Mat 69x39c"
   if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
+  if (type === "nappies") s = s.replace(/\(?\s*\d+(?:\s*-\s*\d+)?\s*\+?\s*kg(?:\s*(?:and up|\+))?\s*\)?/gi, " ");
   if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
   if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");
   if (/\d\s*(?:mg|mcg)\b/i.test(s) ? !/\d\s*(?:g|ml|l|s|'s)\b/i.test(s.replace(/\d+\s*(?:mg|mcg)/gi, "")) : !/\d\s*(?:kg|g|ml|l|lt|'?s|pk|pc?s?|packs?|ea)\b|\d\s*x\s*\d/i.test(s)) {
     s = s.replace(/(?<!\d\s*)\bx\s*(\d{1,3})\s*$/i, "$1 pack");
     if (unit === "each" && type && !NAMED.has(type)) s = s.replace(/^(.*[a-z)].*?\s)(\d{1,3})\s*$/i, (all, before: string, n: string) => (Number(n) >= 4 && Number(n) <= 400 && !NOT_COUNT.test(before) ? `${before}${n} pack` : all));
     // "Pampers Pants Size 4 24 Carry Pack", "Dry Comfort Jumbo Pack Size 2 74", "Mega S4 120"
+    // "Size 5 Diapers 44 Pack (15kg)": the baby's weight
     if (type === "nappies") s = s.replace(/(\b(?:size|s|no)\s*\d\+?)\s+(\d{2,3})(?=\s*$|\s+(?:carry|value|jumbo|mega|giga)?\s*pack\b)/i, "$1, $2 pack,");
   }
   return s;
