@@ -44,7 +44,7 @@ Measured on 24 December 2026 with six shops. Labels were made by reading titles,
 | The same: right among those joined | 98.5% of 65 | 95.1% of 82 at first sight |
 | Random links (160 from each version): right | 99.3% | 98.6% |
 | 200 random links without an equal barcode, drawn after the last change to the matching rules: right | | 98.4% |
-| Products sold at two or more shops | 11 599 | 12 579 |
+| Products sold at two or more shops | 11 599 | 12 580 |
 | Links by words alone | 14 198 | 21 370 |
 
 So about one in five identical products is still not linked; it was one in three. The aim of one in twelve was not reached.
