@@ -22,6 +22,6 @@ export function notDue(db: Database, store: string, day: string): string | null 
   if (tried && /refused/i.test(tried.error ?? "") && daysBetween(tried.day, day) < REST_DAYS) return `resting until ${REST_DAYS} days after ${tried.day}: it refused`;
   const age = full ? daysBetween(full.day, day) : Infinity, turn = (((dayNum(day) - START) % READ_EVERY_DAYS) + READ_EVERY_DAYS) % READ_EVERY_DAYS;
   if (turn === (TURN[store] ?? 0)) return age >= READ_EVERY_DAYS - 1 ? null : `read ${full!.day}`;
-  // A missed turn (computer off, half a run) is made up, but never by trying day after day.
-  return age > READ_EVERY_DAYS && (!tried || daysBetween(tried.day, day) >= 2) ? null : "not its turn";
+  // A missed turn (computer off, half a run) is made up, but never by trying day after day, unless we never got through at all.
+  return age > READ_EVERY_DAYS && (!tried || !tried.pages || daysBetween(tried.day, day) >= 2) ? null : "not its turn";
 }

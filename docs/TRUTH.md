@@ -38,7 +38,7 @@ Fake comes first, then beaten, then genuine or weak. A special can be real and s
   A run that found less than half of the store's normal number of products counts as a failed day.
 - If we missed a week or more in a row, or more than 15% of the days, we never say a price was "never" charged.
 - A product we first saw while it was already on special stays on "watching" until it has been at that price for six weeks.
-- Prices from a store we could not read for more than two days are marked as old, and are not used to call another store's special beaten.
+- Prices from a store we have not read for more than four days are marked as old (each store is read every third day), and are not used to call another store's special beaten.
 
 ## What we can't see
 

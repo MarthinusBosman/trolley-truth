@@ -85,7 +85,9 @@ export interface StoreMeta {
   cards: { id: CardId; name: string }[];
 }
 /** data/meta.json */
-export interface Meta { builtAt: string; day: string; historyFrom: string; stores: StoreMeta[]; counts: { items: number; products: number; specials: number } }
+export interface Meta { builtAt: string; day: string; historyFrom: string; stores: StoreMeta[]; counts: { items: number; products: number; specials: number };
+  /** One plain line about how fresh the prices are; `ok` is false when a store's prices are older than they should be. Written by the daily job. */
+  status?: { ok: boolean; text: string } }
 
 /** One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags]. */
 export type IndexPrice = [number, number, number, number, number, number];

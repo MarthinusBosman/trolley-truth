@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS pack_sizes(item_id INTEGER, day TEXT, name TEXT, qty 
 CREATE TABLE IF NOT EXISTS runs(
   store TEXT NOT NULL, day TEXT NOT NULL, started TEXT NOT NULL, ended TEXT, pages INTEGER NOT NULL DEFAULT 0, items INTEGER NOT NULL DEFAULT 0,
   error TEXT, status TEXT NOT NULL DEFAULT 'running', next_unit TEXT, PRIMARY KEY(store, day));
+CREATE TABLE IF NOT EXISTS held(
+  item_id INTEGER PRIMARY KEY REFERENCES items(id), price INTEGER NOT NULL, first_day TEXT NOT NULL, last_day TEXT NOT NULL, times INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS items_seen ON items(store, active, last_seen);
 CREATE INDEX IF NOT EXISTS item_product_product ON item_product(product_id);
 `;
@@ -62,29 +64,79 @@ export const lastRun = (db: Database, store: StoreId, status?: RunStatus, before
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
 
+/** R20 000 for one grocery item is a misread price. */
+export const TOO_DEAR = 2_000_000;
+const whole = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0;
+
+/**
+ * An item we can use, or null. A claimed "was" of more than five times the price, or a card price under a fifth of it, is a
+ * misreading: the item stays and only that claim goes.
+ */
+export function usable(it: StoreItem): StoreItem | null {
+  if (!it || typeof it.sku !== "string" || !it.sku || typeof it.name !== "string" || !it.name.trim() || !whole(it.price) || it.price > TOO_DEAR || !/^https:\/\/[^/]+\.[^/]+/.test(it.url ?? "")) return null;
+  const was = whole(it.was) && it.was > it.price && it.was <= it.price * 5 ? it.was : null, cardPrice = whole(it.cardPrice) && it.cardPrice < it.price && it.cardPrice >= it.price * 0.2 ? it.cardPrice : null;
+  return was === (it.was ?? null) && cardPrice === (it.cardPrice ?? null) ? it : { ...it, was, cardPrice };
+}
+
+const near = (a: number, b: number, by: number) => Math.abs(a - b) <= b * by;
+/**
+ * A price that is a third or less, or three times or more, of the last one we know: usually a misreading (cents for rands, a single
+ * for a case). A deep special that names the old price as its "was" is fine, down to a fifth, and so is going back up from one.
+ */
+export function wild(now: { price: number; was?: number | null }, old: { price: number; was?: number | null }): boolean {
+  const r = now.price / old.price;
+  if (r > 1 / 3 && r < 3) return false;
+  return !(r < 1 ? r >= 0.2 && !!now.was && near(now.was, old.price, 0.25) : r <= 5 && !!old.was && near(now.price, old.was, 0.25));
+}
+
+/** What a complete visit usually finds: the middle of the last five. */
+export function usualCount(db: Database, store: StoreId, before = "9999"): number | null {
+  const l = (db.query("SELECT items FROM runs WHERE store = ? AND status = 'complete' AND day < ? ORDER BY day DESC LIMIT 5").all(store, before) as { items: number }[]).map((r) => r.items).sort((a, b) => a - b);
+  return l.length ? l[l.length >> 1]! : null;
+}
+/**
+ * A visit that reached the end but found clearly fewer products than usual (60-85%): keep what it found, but don't believe that the rest is
+ * gone. The third time in a row with about the same number, that is simply the store's new size.
+ */
+export function fewer(db: Database, store: StoreId, day: string, found: number): string | null {
+  const usual = usualCount(db, store, day);
+  if (!usual || found >= usual * 0.85) return null;
+  const last = db.query("SELECT items, status FROM runs WHERE store = ? AND day < ? ORDER BY day DESC LIMIT 2").all(store, day) as { items: number; status: string }[];
+  if (last.length === 2 && last.every((r) => r.status === "partial" && near(r.items, found, 0.1))) return null;
+  return `Fewer products than usual: ${found}, usually ${usual}`;
+}
+
 /**
  * Does this result look like the store, or like a broken page? Returns the reason when it must not be stored.
  * Item counts are only compared for complete runs; prices on every item we also saw on an earlier day.
  */
 export function guard(db: Database, store: StoreId, day: string, items: StoreItem[], complete: boolean): string | null {
-  const before = lastRun(db, store, "complete", day);
-  if (complete && before && items.length < before.items * 0.6)
-    return `only ${items.length} items, against ${before.items} on ${before.day}`;
-  const last = db.query(`SELECT p.price FROM items i JOIN prices p ON p.item_id = i.id WHERE i.store = ? AND i.sku = ? AND p.day < ? ORDER BY p.day DESC LIMIT 1`);
-  let known = 0, moved = 0;
+  const before = lastRun(db, store, "complete", day), usual = usualCount(db, store, day);
+  if (complete && before && usual && items.length < Math.max(usual, before.items) * 0.6)
+    return `only ${items.length} items, against ${Math.max(usual, before.items)} ${usual > before.items ? "usually" : `on ${before.day}`}`;
+  const last = db.query(`SELECT p.price, p.was FROM items i JOIN prices p ON p.item_id = i.id WHERE i.store = ? AND i.sku = ? AND p.day < ? ORDER BY p.day DESC LIMIT 1`);
+  let known = 0, moved = 0, far = 0;
   for (const it of items) {
-    const old = (last.get(store, it.sku, day) as { price: number } | null)?.price;
-    if (!old) continue;
+    const old = last.get(store, it.sku, day) as { price: number; was: number | null } | null;
+    if (!old?.price) continue;
     known++;
-    if (Math.abs(it.price - old) > old * 0.5) moved++;
+    if (Math.abs(it.price - old.price) > old.price * 0.5) moved++;
+    if (wild(it, old)) far++;
   }
   if (known >= 20 && moved > known * 0.3) return `${moved} of ${known} known prices moved by more than half`;
+  if (far >= 15 && far > known * 0.04) return `${far} of ${known} known prices are three times higher or lower than before`;
+  // New product codes for everything would get past all of the above: there is nothing left to compare with.
+  if (before && items.length >= 100 && known < items.length * 0.4) return `only ${known} of ${items.length} products are ones we know`;
   return null;
 }
 
-export interface Applied { items: number; added: number; changed: number; gone: number }
+export interface Applied { items: number; added: number; changed: number; gone: number; /** Prices kept back until a later visit gives them again. */ held?: number }
 
-/** Store one run. Running it again for the same day with the same items changes nothing. */
+/**
+ * Store one run. Running it again for the same day with the same items changes nothing. A wild jump in one price is kept back: the item
+ * keeps its last price and the day we saw it, so the site marks it as old, until the next visit gives about the same price
+ * again (two more visits when it is eight times off or more: that is nearly always cents read as rands).
+ */
 export function applyItems(db: Database, store: StoreId, day: string, items: StoreItem[], complete: boolean): Applied {
   const find = db.query("SELECT id, first_seen, last_seen FROM items WHERE store = ? AND sku = ?");
   const insert = db.query(`INSERT INTO items(store, sku, name, brand_raw, url, store_category, size_text, per_kg, first_seen, last_seen, active, card, promo_ends, in_stock, barcode)
@@ -94,17 +146,30 @@ export function applyItems(db: Database, store: StoreId, day: string, items: Sto
   const today = db.query("SELECT price, was, card_price, promo FROM prices WHERE item_id = ? AND day = ?");
   const put = db.query("INSERT OR REPLACE INTO prices(item_id, day, price, was, card_price, promo, in_stock) VALUES(?,?,?,?,?,?,?)");
   const drop = db.query("DELETE FROM prices WHERE item_id = ? AND day = ?");
+  const getHeld = db.query("SELECT price, last_day, first_day, times FROM held WHERE item_id = ?"), free = db.query("DELETE FROM held WHERE item_id = ?");
+  const hold = db.query("INSERT OR REPLACE INTO held(item_id, price, first_day, last_day, times) VALUES(?,?,?,?,?)");
   const same = (a: any, b: any) => !!a && a.price === b.price && a.was === b.was && a.card_price === b.card_price && a.promo === b.promo;
-  const r: Applied = { items: 0, added: 0, changed: 0, gone: 0 };
+  const r: Applied = { items: 0, added: 0, changed: 0, gone: 0, held: 0 };
   db.transaction(() => {
     const seen = new Set<string>();
-    for (const it of items) {
-      if (it.store !== store || seen.has(it.sku)) continue;
+    for (const raw of items) {
+      const it = usable(raw);
+      if (!it || it.store !== store || seen.has(it.sku)) continue;
       seen.add(it.sku);
       const stock = it.inStock == null ? null : Number(it.inStock);
       const cat = it.category?.length ? JSON.stringify(it.category) : null;
       const old = find.get(store, it.sku) as { id: number; last_seen: string } | null;
       if (old && old.last_seen > day) continue; // never write an older day over a newer one
+      const was = old && (before.get(old.id, day) as { price: number; was: number | null } | null);
+      if (old && was) {
+        if (wild(it, was)) {
+          const h = getHeld.get(old.id) as { price: number; first_day: string; last_day: string; times: number } | null, again = !!h && near(it.price, h.price, 0.1);
+          const times = again ? h.times + Number(h.last_day < day) : 1, off = Math.max(it.price / was.price, was.price / it.price);
+          if (times < (off >= 8 ? 3 : 2)) { hold.run(old.id, it.price, again ? h.first_day : day, day, times); r.held!++; continue; }
+          // Accepted: the row stays in `held` for the rest of the day, so that the same day again gives the same answer.
+          hold.run(old.id, it.price, h!.first_day, day, times);
+        } else free.run(old.id);
+      }
       let id: number;
       if (old) {
         id = old.id;
@@ -130,8 +195,8 @@ export function applyItems(db: Database, store: StoreId, day: string, items: Sto
 // ------------------------------------------------------------------ the copy for the data branch
 
 /** `facts` holds what Haiku answered (titles and pairs), `products` and `item_product` the product ids people have in their lists. */
-const TABLES = ["items", "prices", "facts", "products", "item_product", "runs", "pack_sizes"] as const;
-const KEYS: Record<(typeof TABLES)[number], string> = { items: "id", prices: "item_id, day", facts: "title_key", products: "id", item_product: "item_id", runs: "store, day", pack_sizes: "item_id, day" };
+const TABLES = ["items", "prices", "facts", "products", "item_product", "runs", "pack_sizes", "held"] as const;
+const KEYS: Record<(typeof TABLES)[number], string> = { items: "id", prices: "item_id, day", facts: "title_key", products: "id", item_product: "item_id", runs: "store, day", pack_sizes: "item_id, day", held: "item_id" };
 
 /** Everything needed to rebuild the database, as gzipped lines: a header, then per table its columns and rows. Written piece by piece, so years of history need no more memory. */
 export async function exportHistory(db: Database, file: string): Promise<{ rows: number; bytes: number }> {
