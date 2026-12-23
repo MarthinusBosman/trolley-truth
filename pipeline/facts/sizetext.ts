@@ -1,0 +1,27 @@
+/**
+ * Shorthand and typing errors that hide a size, put right before the size is read: "Multi-Vitamin 30-Tablets" (not vitamin number 30),
+ * "Condoms 12", "Lollipops x 48", "Cough Syrup 200m", "Ferrero Rocher T16". Only for kinds where the number can mean nothing else.
+ */
+import type { Unit } from "../../shared/types.ts";
+
+/** Razors have a number in their name (Fusion 5, Hydro 3, Mach3), and these kinds have codes and sizes of people. */
+const NAMED = new Set(["shaving", "dental-care", "toothbrush", "batteries", "light-bulbs", "eye-ear", "talc", "kitchen-storage", "cloths", "mops-brooms", "laundry-tools", "baby-gear", "health-devices", "pet-accessories", "hair-colour"]);
+/** The number after these says something else than how many. */
+const NOT_COUNT = /(?:\b(?:size|sz|no|nr|number|stage|spf|step|level|regulation|drops?|age|type|formula|phase|part|gen|generation|vitamin|omega|factor|day|days|hour|hours|q|b|c|d|k|ph|plus)|[+\-/.#%])\s*$/i;
+
+export function sizeText(name: string, type: string | null, unit: Unit | null): string {
+  let s = name.replace(/\bmulti[\s-]?vitamins?\b/gi, "multivit").replace(/\blozengers\b/gi, "lozenges").replace(/(\d)\s*lL\b/g, "$1L")
+    .replace(/(\d+)\s+(?:chew(?:y|able)?|vag(?:inal)?|film[\s-]coated|dispersible|sublingual|slow[\s-]release)\s+(tab\w*|caps?\w*|suppositor\w*)/gi, "$1 $2");
+  s = s.replace(/\+\s*\d+\s*applicators?/gi, "").replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b(?!\s*(?:g|ml))/gi, " "); // a rabbit cage of 700 x 440 x 80
+  if (type && NAMED.has(type)) s = s.replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*$/i, " ");
+  if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
+  if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
+  if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");
+  if (/\d\s*(?:mg|mcg)\b/i.test(s) ? !/\d\s*(?:g|ml|l|s|'s)\b/i.test(s.replace(/\d+\s*(?:mg|mcg)/gi, "")) : !/\d\s*(?:kg|g|ml|l|lt|'?s|pk|pc?s?|packs?|ea)\b|\d\s*x\s*\d/i.test(s)) {
+    s = s.replace(/(?<!\d\s*)\bx\s*(\d{1,3})\s*$/i, "$1 pack");
+    if (unit === "each" && type && !NAMED.has(type)) s = s.replace(/^(.*[a-z)].*?\s)(\d{1,3})\s*$/i, (all, before: string, n: string) => (Number(n) >= 4 && Number(n) <= 400 && !NOT_COUNT.test(before) ? `${before}${n} pack` : all));
+    // "Pampers Pants Size 4 24 Carry Pack", "Dry Comfort Jumbo Pack Size 2 74", "Mega S4 120"
+    if (type === "nappies") s = s.replace(/(\b(?:size|s|no)\s*\d\+?)\s+(\d{2,3})(?=\s*$|\s+(?:carry|value|jumbo|mega|giga)?\s*pack\b)/i, "$1, $2 pack,");
+  }
+  return s;
+}

@@ -8,19 +8,20 @@ import { DEF, kindKey, TAXONOMY_VERSION } from "../shared/taxonomy.ts";
 import { loadWork } from "./classify.ts";
 import { openDb } from "./db.ts";
 import { shownName, slugOf } from "./export/names.ts";
+import { type BrandBook, brandKey } from "./facts/brands.ts";
 import { decide, type FullFacts, titleKey } from "./facts/decide.ts";
-import { type Asker, jsonArray, llmCommand, makeAsker, type Usage } from "./facts/llm.ts";
+import { type Asker, jsonArray, llmCommand, makeAsker, type Prompt, type Usage } from "./facts/llm.ts";
 import { readType } from "./facts/rules.ts";
-import { candidatePairs, cluster, type Cluster, keepIds, type Pair } from "./match/cluster.ts";
-import { goodBarcode, type Item, prepare, priceGap } from "./match/compare.ts";
+import { candidatePairs, cluster, type Cluster, keepIds, toldPairs } from "./match/cluster.ts";
+import { goodBarcode, type Item, learnKin, prepare, priceGap } from "./match/compare.ts";
 import { fixSizes } from "./match/sizes.ts";
-import { buildPairs, checkPair } from "./match/haiku.ts";
+import { buildChecks, buildPicks, buildShelves, calls, lineKey, Memory, checkCalls, doubtful, type Kept, pickCalls, readChecks, questions, readPicks, readShelves, shelves, type Unit, ambiguous } from "./match/shelves.ts";
 
-const PAIRS_PER_CALL = 50, ROUND = 48;
+const ROUND = 24;
 
 /** All active groceries with their facts and latest price. */
-export function loadItems(db: Database): Item[] {
-  const { work, book } = loadWork(db), known = new Map(work.map((w) => [w.key, w]));
+export function loadItems(db: Database, { work, book } = loadWork(db)): Item[] {
+  const known = new Map(work.map((w) => [w.key, w]));
   const rows = db.query(`SELECT i.id, i.store, i.name, i.brand_raw, i.size_text, i.per_kg, i.barcode, i.store_category AS cat,
       (SELECT price FROM prices p WHERE p.item_id = i.id ORDER BY day DESC LIMIT 1) AS price FROM items i WHERE i.active = 1 ORDER BY i.id`)
     .all() as { id: number; store: string; name: string; brand_raw: string | null; size_text: string | null; per_kg: number; barcode: string | null; cat: string | null; price: number | null }[];
@@ -31,51 +32,47 @@ export function loadItems(db: Database): Item[] {
   });
 }
 
-const pairKey = (p: Pair) => `pair:${[`${p.a.key}#${p.a.sizeKey}`, `${p.b.key}#${p.b.sizeKey}`].sort().join(" <> ")}`;
-
-/**
- * The open pairs worth asking about: their groups are still apart and share no shop (a shop's second listing is another
- * product), the titles overlap enough, and it is one of the two best candidates of an item in that shop.
- */
-export function worthAsking(open: Pair[], rough: Cluster[]): Pair[] {
-  const of = new Map<number, Cluster>(), stores = new Map<Cluster, Set<string>>(), n = new Map<string, number>();
-  for (const g of rough) { stores.set(g, new Set(g.items.map((i) => i.store))); for (const i of g.items) of.set(i.id, g); }
-  return open.filter((p) => {
-    const A = of.get(p.a.id)!, B = of.get(p.b.id)!; if (A === B) return false;
-    for (const s of stores.get(B)!) if (stores.get(A)!.has(s)) return false;
-    return p.like >= (p.verdict.why.includes(" / ") ? 0.4 : 0.25) || p.verdict.why.startsWith("same barcode");
-  }).sort((x, y) => y.like - x.like || x.a.id - y.a.id || x.b.id - y.b.id).filter((p) => {
-    const k1 = `${p.a.id}|${p.b.store}`, k2 = `${p.b.id}|${p.a.store}`, x = n.get(k1) ?? 0, y = n.get(k2) ?? 0;
-    if (x >= 2 && y >= 2) return false;
-    n.set(k1, x + 1); n.set(k2, y + 1); return true;
-  });
+/** Brand names by which a listing is found on a shelf. */
+export function namer(book: BrandBook, items: Item[]): (i: Item) => string[] {
+  const family = learnKin(items), cache = new Map<string, string[]>();
+  return (i) => {
+    let l = cache.get(i.key);
+    if (!l) { const own = i.brand!, first = brandKey((i.facts.brand ?? "").split(/[\s-]+/)[0] ?? ""); l = [...new Set([own, ...(first.length >= 4 ? [first] : []), ...book.mentions(i.name)].filter(Boolean).map((b) => family.get(b) ?? b))]; cache.set(i.key, l); }
+    return l;
+  };
 }
 
-/** Answers for the open pairs: from the cache, and from Haiku for the new ones. */
-async function opinions(db: Database, open: Pair[], ask: Asker | null, usage: Usage, log: (s: string) => void): Promise<Map<Pair, boolean>> {
-  const get = db.query("SELECT json FROM facts WHERE title_key = ?"), out = new Map<Pair, boolean>(), todo = new Map<string, Pair[]>();
-  for (const p of open) {
-    const k = pairKey(p), r = get.get(k) as { json: string } | null;
-    if (r) out.set(p, (JSON.parse(r.json) as { same: boolean }).same); else (todo.get(k) ?? todo.set(k, []).get(k)!).push(p);
-  }
-  if (!ask || !todo.size) return out;
+export function loadMemory(db: Database): Memory {
+  return new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
+}
+/** Sends the questions in rounds and keeps the answers as they arrive, in the memory and in the database. */
+async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "check", all: Q[][], build: (q: Q[]) => Prompt, read: (rows: unknown[] | null, q: Q[]) => Kept[] | null, memory: Memory, ask: Asker, usage: Usage, log: (s: string) => void): Promise<void> {
   const put = db.query("INSERT OR REPLACE INTO facts(title_key, json, source, version, at) VALUES(?,?,'haiku',?,?)");
-  // Side by side by brand, so Haiku sees the whole range at once.
-  const list = [...todo.values()].sort((x, y) => (x[0]!.a.brand! + x[0]!.a.name).localeCompare(y[0]!.a.brand! + y[0]!.a.name));
-  const calls = Array.from({ length: Math.ceil(list.length / PAIRS_PER_CALL) }, (_, i) => list.slice(i * PAIRS_PER_CALL, (i + 1) * PAIRS_PER_CALL));
-  for (let i = 0; i < calls.length; i += ROUND) {
-    const round = calls.slice(i, i + ROUND);
-    const u = await ask(round.map((c) => buildPairs(c.map(([p]) => ({ a: p!.a.name, b: p!.b.name, priceA: p!.a.price, priceB: p!.b.price, brand: p!.a.facts.brand })))), (k, text) => db.transaction(() => {
-      for (const row of (text && jsonArray(text)) || []) {
-        const r = checkPair(row, round[k]!.length); if (!r) continue;
-        const ps = round[k]![r.id - 1]!; put.run(pairKey(ps[0]!), JSON.stringify({ same: r.same }), TAXONOMY_VERSION, new Date().toISOString());
-        for (const p of ps) out.set(p, r.same);
-      }
+  for (let i = 0; i < all.length; i += ROUND) {
+    const round = all.slice(i, i + ROUND);
+    const u = await ask(round.map(build), (k, text) => db.transaction(() => {
+      for (const a of read(text === null ? null : jsonArray(text), round[k]!) ?? []) { memory.add(a); put.run(`pair:${kind}:${Bun.hash(JSON.stringify("from" in a ? [a.line, a.from] : "ok" in a ? [a.a, a.b] : a.lines)).toString(36)}`, JSON.stringify(a), TAXONOMY_VERSION, new Date().toISOString()); }
     })());
     usage.calls += u.calls; usage.in += u.in; usage.out += u.out; usage.failed += u.failed;
-    log(`Haiku: second opinion on ${Math.min(list.length, (i + ROUND) * PAIRS_PER_CALL)} of ${list.length} pairs`);
+    log(`Haiku, ${kind}: ${Math.min(all.length, i + ROUND)} of ${all.length} calls, ${usage.in} tokens in, ${usage.out} out`);
   }
-  return out;
+}
+
+/** Items to products: barcodes and rules first, then Haiku for what is left. Also used by the checks in gold/. */
+export async function group(db: Database, items: Item[], book: BrandBook, o: { ask?: Asker | null; log?: (s: string) => void; usage?: Usage } = {}): Promise<{ groups: Cluster[]; near: Map<Unit, Unit[]>; pairs: number; asked: number; open: number }> {
+  const log = o.log ?? (() => {}), pairs = candidatePairs(items), rough = cluster(items, pairs, () => null), memory = loadMemory(db), names = namer(book, items);
+  const { open, near } = shelves(rough, names, memory), usage = o.usage ?? { calls: 0, failed: 0, in: 0, out: 0 };
+  log(`${items.length} groceries, ${pairs.length} pairs looked at, ${rough.length} products by barcode and rules; ${open.length} shelves (${open.reduce((n, s) => n + s.length, 0)} lines) with something new`);
+  if (o.ask && open.length) await askAll(db, "shelf", calls(open), buildShelves, readShelves, memory, o.ask, usage, log);
+  const picks = questions(near, memory);
+  if (o.ask && picks.length) await askAll(db, "pick", pickCalls(picks), buildPicks, readPicks, memory, o.ask, usage, log);
+  const checks = doubtful(near, memory);
+  if (o.ask && checks.length) await askAll(db, "check", checkCalls(checks), buildChecks, readChecks, memory, o.ask, usage, log);
+  const asked = o.ask ? open.length + picks.length + checks.length : 0;
+  const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
+  const unit = new Map<number, Unit>(), doubt = new Map<Unit, Map<Unit, boolean>>(); for (const u of near.keys()) for (const i of u.items) unit.set(i.id, u);
+  const unclear = (a: Item, b: Item) => { const x = unit.get(a.id), y = unit.get(b.id); if (!x || !y || x === y) return false; const m = doubt.get(x) ?? doubt.set(x, new Map()).get(x)!; if (!m.has(y)) m.set(y, ambiguous(x, y, near)); return m.get(y)!; };
+  return { groups: cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && unclear(a, b) ? "different" : s; }), near, pairs: pairs.length, asked, open: open.length };
 }
 
 /** Shops whose titles read best come first when a product needs one name. */
@@ -103,15 +100,12 @@ export interface MatchReport { items: number; products: number; shared: number; 
 
 export async function match(db: Database, o: { ask?: Asker | null; log?: (s: string) => void; dry?: boolean; /** list every corrected size */ show?: boolean } = {}): Promise<MatchReport> {
   const log = o.log ?? (() => {}), usage: Usage = { calls: 0, failed: 0, in: 0, out: 0 };
-  const all = loadItems(db), items = all.filter((i) => i.facts.grocery);
+  const read = loadWork(db), all = loadItems(db, read), items = all.filter((i) => i.facts.grocery);
   items.forEach(prepare);
   const fixes = fixSizes(items);
   log(`${fixes.filter((f) => f.to).length} sizes corrected by barcode, ${fixes.filter((f) => !f.to).length} left open because of the price`);
   if (o.show) for (const f of fixes) log(`  ${f.item.store}: ${f.item.name}, R${(f.item.price! / 100).toFixed(2)}: ${f.from} -> ${f.to ?? "open"} (${f.why})`);
-  const pairs = candidatePairs(items), open = worthAsking(pairs.filter((p) => p.verdict.v === "ask"), cluster(items, pairs, () => null));
-  log(`${items.length} groceries, ${pairs.length} pairs looked at, ${open.length} need a second opinion`);
-  const told = await opinions(db, open, o.ask ?? null, usage, log);
-  const groups = cluster(items, pairs, (p) => { const t = told.get(p); return t === undefined ? null : t ? "same" : "different"; });
+  const { groups, pairs, asked } = await group(db, items, read.book, { ask: o.ask, log, usage });
   const old = new Map((db.query("SELECT item_id, product_id FROM item_product").all() as { item_id: number; product_id: number }[]).map((r) => [r.item_id, r.product_id]));
   const last = (db.query("SELECT max(m) AS m FROM (SELECT max(id) AS m FROM products UNION ALL SELECT max(product_id) FROM item_product)").get() as { m: number | null }).m ?? 0;
   const kept = keepIds(groups, old, last + 1);
@@ -127,7 +121,7 @@ export async function match(db: Database, o: { ask?: Asker | null; log?: (s: str
     const drop = db.query("DELETE FROM item_product WHERE item_id = ?");
     for (const i of all) if (!i.facts.grocery) drop.run(i.id);
   })();
-  const r: MatchReport = { items: items.length, products: groups.length, shared: 0, perStores: {}, methods: {}, asked: told.size, pairs: pairs.length, isNew: kept.filter((k) => k.isNew).length, usage };
+  const r: MatchReport = { items: items.length, products: groups.length, shared: 0, perStores: {}, methods: {}, asked, pairs, isNew: kept.filter((k) => k.isNew).length, usage };
   for (const g of groups) { const n = new Set(g.items.map((i) => i.store)).size; r.perStores[n] = (r.perStores[n] ?? 0) + 1; if (n > 1) { r.shared++; r.methods[g.method] = (r.methods[g.method] ?? 0) + 1; } }
   return r;
 }

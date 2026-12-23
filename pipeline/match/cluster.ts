@@ -3,10 +3,16 @@ import { compare, type Item, learnKin, MAX_GAP, prepare, priceGap, type Verdict 
 
 export interface Pair { a: Item; b: Item; verdict: Verdict; /** how much the two titles share; the best go first */ like: number }
 
-const likeness = (a: Item, b: Item): number => {
+export const likeness = (a: Item, b: Item): number => {
   const B = new Set(b.tokens), n = a.tokens!.filter((w) => B.has(w)).length;
   return n / Math.max(1, a.tokens!.length + b.tokens!.length - n);
 };
+/** Marks the titles that one shop uses for several products: other barcodes, or without barcodes other prices. */
+export function markVague(items: Item[]): void {
+  const by = new Map<string, Item[]>();
+  for (const i of items) { const k = `${i.store}|${i.key}`; (by.get(k) ?? by.set(k, []).get(k)!).push(i); }
+  for (const g of by.values()) { const vague = g.length > 1 && (new Set(g.map((i) => i.barcode)).size > 1 || g.some((i) => !i.barcode && priceGap(i, g[0]!) > 1.05)); for (const i of g) i.vague = vague; }
+}
 /** At most this many candidates per item and other shop are looked at closely. */
 const PER_STORE = 4;
 
@@ -14,6 +20,7 @@ const PER_STORE = 4;
 export function candidatePairs(items: Item[]): Pair[] {
   items.forEach(prepare);
   const family = learnKin(items);
+  markVague(items);
   const out = new Map<string, Pair>();
   const put = (a: Item, b: Item, verdict = compare(a, b)) => { const [x, y] = a.id < b.id ? [a, b] : [b, a]; const k = `${x.id}|${y.id}`; if (!out.has(k)) out.set(k, { a: x, b: y, verdict, like: likeness(x, y) }); };
   const group = (key: (i: Item) => string | null) => { const m = new Map<string, Item[]>(); for (const i of items) { const k = key(i); if (k) { const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); } } return m; };
@@ -41,23 +48,38 @@ export function candidatePairs(items: Item[]): Pair[] {
 
 export interface Cluster { items: Item[]; method: string; confidence: number }
 
+/** The pairs that Haiku put together, as far as the rules still allow them. */
+export function toldPairs(items: Item[], together: readonly (readonly string[][])[], keyOf: (i: Item) => string): Pair[] {
+  const by = new Map<string, Item[]>(), out: Pair[] = [];
+  for (const i of items) { const k = keyOf(i); (by.get(k) ?? by.set(k, []).get(k)!).push(i); }
+  for (const lines of together) {
+    const l = lines.map((keys) => keys.flatMap((k) => by.get(k) ?? []));
+    for (let x = 0; x < l.length; x++) for (let y = x + 1; y < l.length; y++) for (const p of l[x]!) for (const q of l[y]!) {
+      if (p.store === q.store) continue;
+      const [a, b] = p.id < q.id ? [p, q] : [q, p], verdict = compare(a, b);
+      if (verdict.v === "ask") out.push({ a, b, verdict, like: likeness(a, b) });
+    }
+  }
+  return out;
+}
+
+export type Said = (a: Item, b: Item) => "same" | "different" | null;
 /**
  * Joins the surest pairs first. A join is refused when the two groups hold a pair that is known to be different, or when it
- * would put two different listings of one shop into one product.
+ * would put two different listings of one shop into one product. `said` is Haiku's opinion on what the rules can't settle.
  */
-export function cluster(items: Item[], pairs: Pair[], answer: (p: Pair) => "same" | "different" | null): Cluster[] {
+export function cluster(items: Item[], pairs: Pair[], said: Said): Cluster[] {
   const group = new Map<number, { items: Item[]; method: Set<string>; confidence: number }>(items.map((i) => [i.id, { items: [i], method: new Set<string>(), confidence: 1 }]));
-  const said = new Map<string, Pair>(pairs.map((p) => [`${p.a.id}|${p.b.id}`, p]));
+  const known = new Map<string, Pair>(pairs.map((p) => [`${p.a.id}|${p.b.id}`, p]));
   const verdictOf = (a: Item, b: Item): "same" | "different" | "open" => {
-    const p = said.get(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`), v = p?.verdict ?? compare(a, b);
-    if (v.v !== "ask") return v.v;
-    return (p && answer(p)) ?? "open";
+    const v = known.get(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`)?.verdict ?? compare(a, b);
+    return v.v !== "ask" ? v.v : said(a, b) ?? "open";
   };
   const edges = pairs.flatMap((p) => {
     if (p.verdict.v === "same") return [{ p, sure: p.verdict.sure, how: p.verdict.why === "barcode" ? "barcode" : "rule" }];
-    if (p.verdict.v === "ask" && answer(p) === "same") return [{ p, sure: 0.88, how: "haiku" }];
+    if (p.verdict.v === "ask" && said(p.a, p.b) === "same") return [{ p, sure: 0.88, how: "haiku" }];
     return [];
-  }).sort((x, y) => y.sure - x.sure || y.p.like - x.p.like || x.p.a.id - y.p.a.id || x.p.b.id - y.p.b.id);
+  }).sort((x, y) => y.sure - x.sure || y.p.like - x.p.like || priceGap(x.p.a, x.p.b) - priceGap(y.p.a, y.p.b) || x.p.a.id - y.p.a.id || x.p.b.id - y.p.b.id);
   for (const { p, sure, how } of edges) {
     const A = group.get(p.a.id)!, B = group.get(p.b.id)!;
     if (A === B) { A.method.add(how); continue; }
@@ -68,7 +90,7 @@ export function cluster(items: Item[], pairs: Pair[], answer: (p: Pair) => "same
       if (x === p.a && y === p.b) return true;
       if (x.store === y.store) return code || (x.key === y.key && priceGap(x, y) <= 1.25);
       const v = verdictOf(x, y);
-      return v === "same" || (v === "open" && how !== "haiku") || (v === "open" && x.sizeKey === y.sizeKey && sure >= 0.88 && A.items.length + B.items.length <= 3);
+      return v === "same" || (v === "open" && (how !== "haiku" || A.items.length + B.items.length <= 3));
     }));
     if (!fine) continue;
     A.items.push(...B.items); B.method.forEach((m) => A.method.add(m)); A.method.add(how); A.confidence = Math.min(A.confidence, B.confidence, sure);

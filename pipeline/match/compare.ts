@@ -3,7 +3,7 @@
  * A wrong "same" is far worse than a missed one, so every word that one title has and the other lacks must be explained.
  */
 import { DEF } from "../../shared/taxonomy.ts";
-import { distance, foldAll } from "../../shared/words.ts";
+import { distance, fold, foldAll, words } from "../../shared/words.ts";
 import { brandKey } from "../facts/brands.ts";
 import type { FullFacts } from "../facts/decide.ts";
 
@@ -14,7 +14,10 @@ export interface Item {
   category: string;
   /** Filled by `prepare`. */
   brand?: string; tokens?: string[]; sizeKey?: string; doubled?: string;
+  /** Its shop has other products under these very words ("Sanex Shower Gel 500ml", three times), so the words can't tell which one it is. */
+  vague?: boolean;
 }
+/** "different" is final. "ask" goes to Haiku, together with everything else of that brand and size. */
 export type Verdict = { v: "same" | "different" | "ask"; why: string; sure: number };
 
 /** Words that shops add or leave out without meaning another product. */
@@ -24,14 +27,14 @@ const SOFT = new Set(("the a an and or of in with for from to by on per at no yo
 /** Never soft, even though they look like filler: they do name another version. */
 const HARD = new Set(["zero", "light", "lite", "diet", "extra", "mini", "max", "plus", "decaf", "unsalted", "sensitive", "mild", "hot", "refill", "kids", "men", "women", "baby", "junior", "adult", "puppy", "kitten", "senior", "night", "day", "gold", "white", "dark", "milk"]);
 /** Pairs of words that say the same thing in the same place. */
-const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"]];
+const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"], ["toothbrush", "tbrush"], ["softener", "conditioner"], ["soluble", "instant"], ["liner", "pantyliner"]];
 const same2 = new Set(SAME_WORDS.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
 
 const NUMBER = /^\d/;
 /** Numbers that are part of the product's name (SPF 50, 70% cocoa, Stage 2, 3 in 1) stay; the size was read already. */
 function strip(name: string, f: FullFacts): string[] {
   const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
-    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ");
+    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ");
   const brand = new Set(foldAll(f.brand ?? ""));
   return foldAll(s).filter((w) => !brand.has(w) || HARD.has(w));
 }
@@ -40,7 +43,8 @@ export function prepare(i: Item): Item {
   i.brand = brandKey(i.facts.brand ?? "");
   const all = strip(i.name, i.facts);
   i.tokens = [...new Set(all)];
-  i.doubled = all.filter((w, k) => all[k + 1] === w).join(" "); // "Extra Extra Hot"
+  const said = words(i.name);
+  i.doubled = said.filter((w, k) => said[k + 1] === w && HARD.has(fold(w)) && w !== "milk").join(" "); // "Extra Extra Hot"
   i.sizeKey = i.perKg ? "kg" : i.facts.qty ? `${i.facts.qty}${i.facts.unit}` : "";
   return i;
 }
@@ -93,6 +97,9 @@ export function difference(a: Item, b: Item): Diff {
   };
 }
 
+/** All words of a product's titles together, to see what one line says that another doesn't. */
+export const merged = (items: readonly Item[]): Item => (items.length === 1 ? items[0]! : { ...items[0]!, tokens: [...new Set(items.flatMap((i) => i.tokens!))] });
+
 const clash = (a: FullFacts, b: FullFacts): string | null => {
   if (a.type !== b.type) return null;
   for (const [k, v] of Object.entries(a.attrs)) if (b.attrs[k] && b.attrs[k] !== v && !["kind", "for", "form", "juiceType", "taste", "gender"].includes(k)) return `${k}: ${v} or ${b.attrs[k]}`;
@@ -107,8 +114,14 @@ export function sizeMatch(a: Item, b: Item): "equal" | "other" | "unknown" {
   if (a.perKg && b.perKg) return "equal";
   const unit = (s: string) => s.replace(/^[\d.]+/, ""), A = a.facts.sizes, B = b.facts.sizes;
   if (!A.length && !B.length && a.facts.qty === 1 && b.facts.qty === 1) return "equal"; // one broom, one broom
+  // A toothbrush without a number is one toothbrush.
+  const many = (i: Item) => i.facts.unit === "each" && i.facts.qty! > 1, one = (i: Item) => !i.facts.sizes.length && i.facts.unit === "each" && i.facts.qty === 1;
+  if ((one(a) && many(b)) || (one(b) && many(a))) return "other";
   if (a.facts.sizeDoubt || b.facts.sizeDoubt) return A.join() === B.join() && A.length ? "equal" : "unknown";
   for (const x of A) for (const y of B) if (unit(x) === unit(y) && x !== y) return "other";
+  // Creams and yoghurt: 400 g in one shop, 400 ml in the next.
+  const weight = (l: string[]) => l.find((s) => /\d(?:g|ml)$/.test(s)), wa = weight(A), wb = weight(B);
+  if (wa && wb && unit(wa) !== unit(wb)) return parseFloat(wa) === parseFloat(wb) ? "equal" : "other";
   if (a.facts.dims && b.facts.dims && a.facts.dims !== b.facts.dims) return "other";
   return A.some((x) => B.includes(x)) ? "equal" : "unknown";
 }
@@ -124,9 +137,24 @@ export function learnKin(items: Item[]): Map<string, string> {
   for (const [k, c] of n) if (c >= 2) { KIN.add(k); const [a, b] = k.split("|") as [string, string], x = find(a), y = find(b); if (x !== y) root.set(x > y ? x : y, x > y ? y : x); }
   return new Map([...root.keys()].map((k) => [k, find(k)]));
 }
+/**
+ * "same": one brand, or two names the barcodes show to be one maker. "maybe": the title of one names the brand of the other ("Nestle
+ * Smarties", "Smarties"), or one name starts with the other ("Citro", "Citro-Soda") or is a typing error of it.
+ */
+export function brandTie(a: Item, b: Item): "same" | "maybe" | "other" {
+  const x = a.brand!, y = b.brand!; if (x === y || kin(x, y)) return "same";
+  const inside = (p: Item, q: Item) => foldAll(p.facts.brand!).every((w) => foldAll(q.name).includes(w)), ab = inside(a, b), ba = inside(b, a);
+  if (ab && ba) return "same";
+  const short = Math.min(x.length, y.length);
+  return ab || ba || (short >= 4 && (x.startsWith(y) || y.startsWith(x))) || (short >= 6 && distance(x, y, 1) <= 1) ? "maybe" : "other";
+}
+/** Attributes that a title states in so many words, so that two values are two products. Others can be a misreading: Haiku decides. */
+const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "eggSize", "ply", "breadColour", "caffeine", "lactose", "salt", "deoForm"]);
 /** How many times dearer one is than the other. */
 export const priceGap = (a: Item, b: Item): number => (a.price && b.price ? Math.max(a.price / b.price, b.price / a.price) : 1);
 export const MAX_GAP = 2.5;
+/** Without a size to compare, prices further apart than this may well be another size. */
+export const SIZELESS_GAP = 1.35;
 /** One company with two names; they sell each other's house brands ("Medirite", "Pot O' Gold"). */
 const SISTERS = new Set(["checkers", "shoprite"]);
 
@@ -148,27 +176,31 @@ export function compare(a: Item, b: Item): Verdict {
     if (!sized) return gap > 1.6 ? { v: "ask", why: "same barcode, one size unknown, prices far apart", sure: 0.5 } : { v: "same", why: "barcode", sure: 0.96 };
     return gap > MAX_GAP ? { v: "ask", why: "same barcode, prices far apart", sure: 0.6 } : { v: "same", why: "barcode", sure: 0.995 };
   }
-  if (!sized) return no("the size is unknown");
   if (!a.brand || !b.brand) return no("no brand");
-  if (a.brand !== b.brand) {
-    const inside = (x: Item, y: Item) => foldAll(x.facts.brand!).every((w) => foldAll(y.name).includes(w));
-    if (!(inside(a, b) && inside(b, a)) && !kin(a.brand, b.brand)) return no("another brand");
-  }
+  // One title gives no size, or the one counts and the other weighs: only a person or Haiku can say, and the price has to fit.
+  if (!sized && (a.perKg || gap > SIZELESS_GAP || a.facts.sizeDoubt || b.facts.sizeDoubt || (barcodes && !equal))) return no("the size is unknown");
+  const maker = brandTie(a, b);
+  if (maker === "other") return no("another brand");
   const smell = scent(a.name) + scent(b.name);
   if (smell === "+-" || smell === "-+") return no("scented or not");
   const va = vessel(a.name), vb = vessel(b.name);
   if (va && vb && va !== vb) return no(`a ${va} or a ${vb}`);
   if (barcodes && gap >= 1.4) return no("another barcode and another price", 0.95);
-  if (a.doubled !== b.doubled) return no("a word said twice", 0.8);
+  if (a.doubled !== b.doubled) return no("a word said twice");
   const c = clash(a.facts, b.facts);
-  if (c) return no(c);
+  if (c && FIRM.has(c.split(":")[0]!)) return no(c);
+  if (!sized) {
+    const d = difference(a, b);
+    if (!a.facts.sizes.length && !b.facts.sizes.length && a.facts.type === b.facts.type && !d.a.length && !d.b.length && d.shared >= 2) return { v: "same", why: "same words, no size", sure: 0.9 };
+    return { v: "ask", why: "the size is unknown", sure: 0.3 };
+  }
   const d = difference(a, b), hard = d.a.length + d.b.length, sameType = a.facts.type === b.facts.type;
   if (barcodes && hard) return no("another barcode", 0.95);
-  if (d.a.length && d.b.length) {
-    if (d.shared < 1 || hard > 5) return no(`${d.a.join(" ")} / ${d.b.join(" ")}`);
-    return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };
-  }
-  if (hard) return hard > 4 ? no(`only one says ${[...d.a, ...d.b].join(" ")}`, 0.8) : { v: "ask", why: `only one says ${[...d.a, ...d.b].join(" ")}`, sure: 0.5 };
+  if ((a.vague && d.b.length) || (b.vague && d.a.length)) return no("the title fits several products");
+  if (c) return { v: "ask", why: c, sure: 0.3 };
+  if (d.a.length && d.b.length) return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };
+  if (hard) return { v: "ask", why: `only one says ${[...d.a, ...d.b].join(" ")}`, sure: 0.5 };
+  if (maker === "maybe") return { v: "ask", why: `${a.facts.brand} or ${b.facts.brand}`, sure: 0.5 };
   if (smell.length === 1 && smell === "-") return { v: "ask", why: "only one says unscented", sure: 0.5 };
   if (a.facts.packs !== b.facts.packs && a.facts.unit === b.facts.unit && !barcodes) return { v: "ask", why: `${a.facts.packs} packs or ${b.facts.packs}`, sure: 0.5 };
   if (!sameType) return { v: "ask", why: `${a.facts.type} or ${b.facts.type}`, sure: 0.5 };

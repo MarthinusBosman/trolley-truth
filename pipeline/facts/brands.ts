@@ -18,7 +18,7 @@ const HOUSE: Record<string, string[]> = {
   wellness: ["Wellness", "Wellness Warehouse"],
 };
 /** Not brands at all: counters inside the shop and placeholders. */
-const NOT_BRANDS = new Set(["Butchery", "Bakery", "The Bakery", "Deli", "In-Store Deli", "In Store Deli", "Unbranded", "Archived", "Limited Edition", "Dispensary", "Natural Products", "Generic", "None", "N/A", "Other", "Assorted", "No Brand", "Brand", "Various", "Fresh Produce", "Floral", "Plush", "Produce", "Loose", "Kitchen", "The Deli", "Fishmonger", "Frozen", "Candle", "Surgical", "Pop", "Bonnet", "Led", "Pet", "Sponge", "Incontinence", "Shaving Foam", "Dressings", "First Aid"].map(brandKey));
+const NOT_BRANDS = new Set(["Butchery", "Bakery", "The Bakery", "Deli", "In-Store Deli", "In Store Deli", "Unbranded", "Archived", "Limited Edition", "Dispensary", "Natural Products", "Generic", "None", "N/A", "Other", "Assorted", "No Brand", "Brand", "Various", "Fresh Produce", "Floral", "Produce", "Loose", "Kitchen", "The Deli", "Fishmonger", "Frozen", "Candle", "Surgical", "Pop", "Bonnet", "Led", "Pet", "Sponge", "Incontinence", "Shaving Foam", "Dressings", "First Aid"].map(brandKey));
 
 /** Other spellings of one brand; ranges that shops list as a brand of their own fold into the maker's brand. */
 const ALIAS: Record<string, string> = Object.fromEntries(Object.entries({
@@ -69,6 +69,15 @@ export class BrandBook {
     if (!k || NOT_BRANDS.has(k)) return null;
     return ALIAS[k] ?? this.#names.get(k) ?? nice(raw);
   }
+  /** Every brand a title mentions, wherever it stands: "Nestle Smarties Mini" is on the shelf of Nestlé and on that of Smarties. */
+  mentions(title: string): string[] {
+    const w = title.replace(/[™®©]/g, "").split(/[\s/,]+/), out = new Set<string>();
+    for (let i = 0; i < w.length; i++) for (let n = Math.min(4, w.length - i); n > 0; n--) {
+      const k = brandKey(w.slice(i, i + n).join(" "));
+      if (k.length >= 3 && (this.#count.get(k) ?? 0) >= 2 && !COMMON.has(k)) { out.add(brandKey(ALIAS[k] ?? this.#names.get(k)!)); break; }
+    }
+    return [...out];
+  }
   /** The longest known brand the title starts with (needs two sightings, or the built-in list). */
   start(title: string): string | null {
     const w = title.replace(/[™®©]/g, "").split(/\s+/);
@@ -80,7 +89,7 @@ export class BrandBook {
   }
 }
 /** Real brands that are also ordinary first words of titles. */
-const COMMON = new Set(["pure", "fresh", "classic", "original", "natural", "organic", "premium", "royal", "today", "glen", "super", "golden", "country", "farm", "garden", "whole", "baby", "kids", "mini", "large", "sweet", "simply", "delicious", "traditional", "essential", "active", "home", "kitchen", "vital", "lion", "tiger", "m", "aro", "chocolate", "coffee", "tea", "milk", "bread", "chicken", "beef", "long", "all", "white", "black", "green", "red", "free", "health", "beauty", "care", "comfort", "duck", "status", "score", "game", "ace", "tex", "rose", "honey", "ginger", "rooibos", "cheese", "sugar", "dog", "cat", "pet", "braai", "the", "biltong", "vitamin", "vitaminc", "magnesium", "olive", "coconut", "crunchy", "smooth", "creamy", "light", "lite", "wild", "farmhouse", "mixed", "assorted", "yum", "good", "best", "real", "true", "plush"]);
+const COMMON = new Set(["pure", "fresh", "classic", "original", "natural", "organic", "premium", "royal", "today", "glen", "super", "golden", "country", "farm", "garden", "whole", "baby", "kids", "mini", "large", "sweet", "simply", "delicious", "traditional", "essential", "active", "home", "kitchen", "vital", "lion", "tiger", "m", "aro", "chocolate", "coffee", "tea", "milk", "bread", "chicken", "beef", "long", "all", "white", "black", "green", "red", "free", "health", "beauty", "care", "comfort", "duck", "status", "score", "game", "ace", "tex", "rose", "honey", "ginger", "rooibos", "cheese", "sugar", "dog", "cat", "pet", "braai", "the", "biltong", "vitamin", "vitaminc", "magnesium", "olive", "coconut", "crunchy", "smooth", "creamy", "light", "lite", "wild", "farmhouse", "mixed", "assorted", "yum", "good", "best", "real", "true"]);
 
 function nice(raw: string): string {
   const s = raw.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim();

@@ -9,6 +9,7 @@ import { foldAll, plain, words } from "../../shared/words.ts";
 import { type BrandBook, brandKey, readBrand } from "./brands.ts";
 import type { Told } from "./haiku.ts";
 import { readAttrs, readType, type TypeRead } from "./rules.ts";
+import { sizeText } from "./sizetext.ts";
 
 export interface Title { store: string; name: string; brand: string | null; category: string[]; sizeText?: string | null; perKg?: boolean }
 export interface FullFacts extends Facts {
@@ -101,7 +102,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
   if (attrs["nappySize"] && /\d\s*(?:-|to)\s*\d+\s*(?:y|j)/i.test(t.name)) delete attrs["nappySize"]; // "4-7 years" is an age
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
-  const read = readSize(t.name, { perKg: t.perKg, sizeText: t.sizeText });
+  const read = readSize(sizeText(t.name, type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
   const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) };
   let size: Size | null = pickSize(read, d?.unit ?? null, o), sizeDoubt = size?.doubt ?? read.doubt;
   if (size?.doubt && told?.qty && told.unit) {
