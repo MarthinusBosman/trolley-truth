@@ -58,6 +58,7 @@
 		untrack(() => { if (plan && !busy && now !== madeFor) void make([...plan.meals], [], plan.meals.length, []); });
 	});
 	const swap = (id: string) => { seed++; void make(plan!.meals.filter((m) => m !== id), [id], plan!.meals.length); };
+	const fresh = () => void make(locked, [], undefined, undefined, true);
 	const another = () => { seed++; void make(locked.filter((id) => plan?.meals.includes(id)), [], undefined, undefined, true); };
 	const lock = (id: string) => (locked = locked.includes(id) ? locked.filter((x) => x !== id) : [...locked, id]);
 	const name = (key: string) => kitchen.by.get(key)?.name ?? key;
@@ -70,17 +71,18 @@
 	const send = () => share('Meals for the week', plan!.meals.map((id) => kitchen.recipe(id)!.name).join('\n'), `/meals?view=plan&p=${plan!.meals.join(',')}&n=${kitchen.saved.people}`);
 </script>
 
-<form class="sheet grid grid-cols-[minmax(0,1fr)] gap-4 p-4" onsubmit={(e) => { e.preventDefault(); void make(locked, [], undefined, undefined, true); }}>
+<!-- Not a form: the plus, minus and filter buttons would send it, and each tap would make another plan. -->
+<section class="sheet grid grid-cols-[minmax(0,1fr)] gap-4 p-4" aria-label="Your week">
 	<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-		<label class="grid gap-1 font-bold">Money for these meals<span class="relative"><span class="absolute top-1/2 left-3 -translate-y-1/2 font-normal" aria-hidden="true">R</span><input class="field !w-36 !pl-7" type="number" inputmode="numeric" min="0" max="20000" step="1" bind:value={money} placeholder="no limit" /></span></label>
+		<label class="grid gap-1 font-bold">Money for these meals<span class="relative"><span class="absolute top-1/2 left-3 -translate-y-1/2 font-normal" aria-hidden="true">R</span><input class="field !w-36 !pl-7" type="number" inputmode="numeric" min="0" max="20000" step="1" bind:value={money} onkeydown={(e) => { if (e.key === 'Enter') fresh(); }} placeholder="no limit" /></span></label>
 		<div class="flex min-h-11 items-center gap-3"><span class="font-bold">Suppers</span><Stepper value={kitchen.saved.days} name="suppers" onchange={(n) => kitchen.save({ days: Math.max(2, Math.min(7, n)) })} /></div>
 		<People />
 	</div>
 	<div class="min-w-0"><Filters /></div>
 	<Have />
-	<button class="btn btn-label sm:justify-self-start" disabled={busy}><Icon name="pot" size={20} />{busy ? 'Working it out…' : 'Plan my week'}</button>
+	<button class="btn btn-label sm:justify-self-start" disabled={busy} onclick={fresh}><Icon name="pot" size={20} />{busy ? 'Working it out…' : 'Plan my week'}</button>
 	<p class="text-[0.9375rem] text-muted">One shop at one store. The plan picks meals that use up each other’s packs, so less goes to waste.</p>
-</form>
+</section>
 
 {#if none}
 	<div class="sheet mt-5 p-5" role="alert"><h2>We can’t fill that many days</h2><p class="mt-1 text-muted">No single store of yours has everything for {plural(kitchen.saved.days, 'different supper')} with these filters. Take a filter away or plan fewer days.</p></div>

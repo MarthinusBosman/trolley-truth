@@ -67,8 +67,12 @@ test('plan a week: fits the money, can be changed, is kept, and can be shared', 
 	await page.goto('/meals?view=plan');
 	await page.getByRole('spinbutton', { name: /Money/ }).fill('900');
 	for (let i = 0; i < 2; i++) await page.getByRole('group', { name: 'How many suppers' }).getByRole('button', { name: 'One less' }).click();
-	await page.locator('form').getByRole('button', { name: 'Plan my week' }).click();
 	const meals = page.locator('main ol li');
+	await page.getByRole('button', { name: '30 minutes' }).click();
+	await page.getByRole('button', { name: '30 minutes' }).click();
+	await page.waitForTimeout(300);
+	await expect(meals).toHaveCount(0); // plus, minus and the filters only set things; they don't plan
+	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(meals).toHaveCount(3);
 	await expect(page.getByText(/under your money/)).toBeVisible();
 	expect(cents(await till(page).innerText())).toBeLessThanOrEqual(90000);
@@ -107,10 +111,10 @@ test('too little money is said plainly, and so is a week we cannot fill', async 
 	await setUp(page);
 	await page.goto('/meals?view=plan');
 	await page.getByRole('spinbutton', { name: /Money/ }).fill('20');
-	await page.locator('form').getByRole('button', { name: 'Plan my week' }).click();
+	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(page.getByText(/still R\d+\.\d\d over your money/)).toBeVisible();
 	await page.getByRole('button', { name: '30 minutes' }).click();
-	await page.locator('form').getByRole('button', { name: 'Plan my week' }).click();
+	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(page.getByRole('heading', { name: 'We can’t fill that many days' })).toBeVisible();
 });
 
@@ -141,7 +145,7 @@ test('works without signal once opened', async ({ page, context }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Butternut soup');
 	await expect(till(page)).toContainText(/R\d/);
 	await page.goto('/meals?view=plan');
-	await page.locator('form').getByRole('button', { name: 'Plan my week' }).click();
+	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(page.locator('main ol li').first()).toBeVisible();
 	await context.setOffline(false);
 });
