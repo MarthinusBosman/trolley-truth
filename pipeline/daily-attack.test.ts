@@ -117,7 +117,7 @@ for (const [fault, words, some] of TROUBLE) test.if(all || ["newcodes", "somehun
   allTrue(); expect(site().meta.stores.every((x) => x.ok)).toBe(true); expect(s.get("work/daily/last.txt")).not.toContain("Clicks");
 });
 
-test("three misread prices among good ones are kept back; a real big change is believed at the next visit", async () => {
+test("three misread prices among good ones are kept back", async () => {
   fresh().at(D).world({ faults: { clicks: "fewhundredth" } });
   const r = await s.day(); expect(r.code).toBe(0); allTrue();
   expect(site().offers.filter((o) => o.store === "clicks" && o.seen < D)).toHaveLength(3); expect(s.log(D)).toContain("3 kept back");
@@ -168,7 +168,7 @@ test("the clock: wrong by a day or a year, set back, and a day that ends after m
 /** Read around midnight the stores already gave the next day's prices, so only the days are looked at. */
 const allTrue0 = () => site().meta;
 
-full("Haiku does not answer, answers rubbish, or hangs: the rules do it", async () => {
+full("Haiku is not there, dies, or only gives errors: the rules do it", async () => {
   s = fresh().at(D);
   // New names, so that there is something to ask.
   const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM facts"); db.close();
