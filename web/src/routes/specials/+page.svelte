@@ -75,7 +75,8 @@
 		search(text, {}, me, 300).then((a) => {
 			if (old) return;
 			unit = { factor: a.factor, label: a.unitLabel };
-			found = a.rows.flatMap((r) => { const offers = r.offers.filter((o) => o.special && (!at || o.store === at)); return offers.length ? [{ ...r, offers }] : []; });
+			// On special somewhere is what puts it in the list; the price shown is the best one there is for this shopper.
+			found = a.rows.flatMap((r) => { const offers = r.offers.filter((o) => !at || o.store === at); return offers.some((o) => o.special) ? [{ ...r, offers }] : []; });
 			looking = false;
 		}).catch(() => { if (!old) looking = false; });
 		return () => { old = true; };
