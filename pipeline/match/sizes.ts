@@ -4,6 +4,7 @@
  * so what can't be right is corrected from another shop with the same barcode, or left open. Pure; changes `facts` of the items.
  */
 import { median } from "../../shared/format.ts";
+import { DEF } from "../../shared/taxonomy.ts";
 import { difference, type Item } from "./compare.ts";
 
 export interface SizeFix { item: Item; from: string; to: string | null; why: string }
@@ -56,6 +57,18 @@ export function fixSizes(items: readonly Item[]): SizeFix[] {
     if (!usable(i) || i.facts.packs < 3 || i.facts.unit === "each") continue;
     const single = i.facts.qty! / i.facts.packs, same = (one.get(`${i.brand}|${i.facts.type}|${single}${i.facts.unit}`) ?? []).filter((x) => alike(x, i));
     if (same.length && i.price! <= 1.25 * median(same.map((x) => x.price!))) fix(i, single, 1, `costs as much as one of ${show(single, i.facts.unit)}`);
+  }
+  // Against the whole kind: "Peach Ice Tea 15L" for R30 is 1.5 litres, "8 x 20g" for R8.99 is one sachet. Only when the price fits exactly
+  // that mistake and is far under everything else; a real bargain stays.
+  for (const g of groups((i) => (usable(i) && i.facts.unit === DEF.get(i.facts.type!)?.unit ? i.facts.type! : null)).values()) {
+    if (g.length < 25) continue;
+    const per = (i: Item) => i.price! / i.facts.qty!, sorted = g.map(per).sort((a, b) => a - b), at = (p: number) => sorted[Math.floor(p * (sorted.length - 1))]!, low = at(0.05);
+    for (const i of g) {
+      const u = per(i), fits = (x: number) => x >= low * 0.9 && x <= at(0.95), packs = i.facts.packs;
+      if (u >= low * 0.55) continue;
+      if (packs >= 5 && i.facts.unit !== "each" && fits(u * packs)) fix(i, null, 1, `the price is that of one, not of ${packs}`);
+      else if (packs === 1 && i.facts.qty! >= 8000 && i.facts.unit !== "each" && u < low * 0.35 && fits(u * 10)) fix(i, null, 1, "ten times too much for this price");
+    }
   }
   return fixes;
 }

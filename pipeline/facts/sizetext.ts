@@ -14,6 +14,8 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
     .replace(/(\d+)\s+(?:chew(?:y|able)?|vag(?:inal)?|film[\s-]coated|dispersible|sublingual|slow[\s-]release)\s+(tab\w*|caps?\w*|suppositor\w*)/gi, "$1 $2");
   s = s.replace(/\+\s*\d+\s*applicators?/gi, "").replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b(?!\s*(?:g|ml))/gi, " "); // a rabbit cage of 700 x 440 x 80
   if (type && NAMED.has(type)) s = s.replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*$/i, " ");
+  s = s.replace(/\b360(?:°|\s*(?:degrees?|cup|sippy|trainer|miracle))/gi, " ").replace(/\b([a-z])(\d+\s*(?:l|g|ml)\b)/gi, (m, a: string) => (/[qbckdex]/i.test(a) ? " " : m)); // a 360 cup; "Q10l" is not ten litres
+  if (type === "plasters" || type === "bath-accessories" || type === "cloths") s = s.replace(/\b\d{1,3}\s*x\s*\d{1,3}(?:\s*c?m?)?\s*$/i, " "); // "Anchor 38x72", "Mat 69x39c"
   if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
   if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
   if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");

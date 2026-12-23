@@ -149,7 +149,11 @@ export function brandTie(a: Item, b: Item): "same" | "maybe" | "other" {
   return ab || ba || (short >= 4 && (x.startsWith(y) || y.startsWith(x))) || (short >= 6 && distance(x, y, 1) <= 1) ? "maybe" : "other";
 }
 /** Attributes that a title states in so many words, so that two values are two products. Others can be a misreading: Haiku decides. */
-const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "eggSize", "ply", "breadColour", "caffeine", "lactose", "salt", "deoForm"]);
+const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "eggSize", "ply", "breadColour", "caffeine", "lactose", "salt", "deoForm", "sugar", "diet"]);
+/** Words that name a flavour, scent or colour. When each title has one that the other lacks, they are two versions, whatever Haiku thinks. */
+const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
+  papaya fig vanilla caramel toffee fudge cinnamon ginger honey mint peppermint spearmint menthol eucalyptus aniseed liquorice almond cashew macadamia pistachio hazelnut peanut pecan walnut chicken beef lamb pork tuna salmon ocean turkey duck cheese onion tomato chilli
+  bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat red blue green black white pink purple yellow brown gold silver grey beige navy`));
 /** How many times dearer one is than the other. */
 export const priceGap = (a: Item, b: Item): number => (a.price && b.price ? Math.max(a.price / b.price, b.price / a.price) : 1);
 export const MAX_GAP = 2.5;
@@ -196,6 +200,7 @@ export function compare(a: Item, b: Item): Verdict {
   }
   const d = difference(a, b), hard = d.a.length + d.b.length, sameType = a.facts.type === b.facts.type;
   if (barcodes && hard) return no("another barcode", 0.95);
+  if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
   if ((a.vague && d.b.length) || (b.vague && d.a.length)) return no("the title fits several products");
   if (c) return { v: "ask", why: c, sure: 0.3 };
   if (d.a.length && d.b.length) return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };

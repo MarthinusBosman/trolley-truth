@@ -1,0 +1,79 @@
+import { expect, test } from "bun:test";
+import { BrandBook } from "../facts/brands.ts";
+import { decide } from "../facts/decide.ts";
+import { cluster, markVague } from "./cluster.ts";
+import { brandTie, compare, type Item, prepare } from "./compare.ts";
+import { ambiguous, buildPicks, buildShelves, calls, checkCalls, doubtful, lineKey, Memory, questions, readChecks, readPicks, readShelves, shelves, type Unit } from "./shelves.ts";
+import { fixSizes } from "./sizes.ts";
+
+const book = new BrandBook(["Clere", "Clere", "Nestlé", "Nestlé", "Smarties", "Smarties", "Citro", "Citro-Soda", "Colgate", "Nivea", "PnP", "Krush", "Lipton"]);
+let n = 0;
+const item = (store: string, name: string, brand: string | null, x: Partial<Item> = {}): Item => prepare({ id: ++n, store, name, key: `${name.toLowerCase()}|${brand}`, facts: decide({ store, name, brand, category: [] }, book), perKg: false, price: 4000, barcode: null, category: "", ...x });
+const names = (i: Item) => [i.brand!, ...book.mentions(i.name)];
+const single = (items: Item[]) => cluster(items, [], () => null);
+const clere = () => [item("checkers", "Clere For Men Ice Body Lotion 400ml", "Clere"), item("checkers", "Clere For Men Storm Body Lotion 400ml", "Clere"), item("dischem", "Clere For Men Body Lotion 400ml", "Clere"), item("pnp", "Clere Men Ice Lotion 400ml", "Clere")];
+const byName = (near: Map<Unit, Unit[]>, i: Item) => [...near.keys()].find((u) => u.items.includes(i))!;
+
+test("a shelf holds one brand and size of all shops, and only what may still be the same", () => {
+  const items = [...clere(), item("clicks", "Clere For Men Body Lotion 200ml", "Clere"), item("clicks", "Nivea Men Body Lotion 400ml", "Nivea")], { open } = shelves(single(items), names, new Memory());
+  expect(open).toHaveLength(1); expect(open[0]!.map((u) => u.items[0]!.name).sort()).toEqual(clere().map((i) => i.name).sort());
+});
+test("what was shown together once is not asked again; something new is", () => {
+  const items = clere(), memory = new Memory(), { open } = shelves(single(items), names, memory);
+  memory.add({ lines: open[0]!.map((u) => u.items.map(lineKey)), groups: [] }); expect(shelves(single(items), names, memory).open).toHaveLength(0);
+  expect(shelves(single([...items, item("clicks", "Clere Men Fire Body Lotion 400ml", "Clere")]), names, memory).open).toHaveLength(1);
+});
+test("answers: groups stay on their shelf, wrong numbers are dropped, nonsense is asked again", () => {
+  const a = { items: [item("pnp", "Clere Ice Lotion 400ml", "Clere")], stores: new Set(["pnp"]) }, b = { items: [item("checkers", "Clere Ice Lotion 400ml", "Clere")], stores: new Set(["checkers"]) }, two = [[a, b], [b, a]];
+  expect(calls(two)).toEqual([two]); expect(buildShelves(two).user).toContain("SHELF 2\n3. [Ch] Clere Ice Lotion 400ml");
+  expect(readShelves([["ice", 1, 2], ["x", 2, 3], ["y", 4, 9]], two)!.map((x) => x.groups)).toEqual([[[0, 1]], []]);
+  expect(readShelves(null, two)).toBeNull(); expect(readShelves([], two)!.map((x) => x.groups)).toEqual([[], []]);
+});
+test("two of three votes make a match, the last look can still refuse it", () => {
+  const m = new Memory([{ lines: [["a"], ["b"], ["c"]], groups: [[0, 1]] }]); expect(m.said("a", "b")).toBe("different"); expect(m.said("a", "x")).toBeNull();
+  m.add({ line: ["a"], from: [["b"], ["c"]], same: [0] }); expect(m.said("a", "b")).toBe("same"); expect(m.said("b", "a")).toBe("same"); expect(m.said("a", "c")).toBe("different");
+  m.add({ a: ["b"], b: ["a"], ok: false }); expect(m.said("a", "b")).toBe("different");
+  m.add({ line: ["b"], from: [["a"]], same: [0] }); expect(m.said("a", "b")).toBe("same"); // all three agree
+});
+test("the second round asks from both sides and reads letters", () => {
+  const { near } = shelves(single(clere()), names, new Memory()), q = questions(near, new Memory()); expect(q.length).toBe(4);
+  expect(buildPicks(q).user).toContain("   a ["); const [p, ...rest] = readPicks([[1, "a"], [2, "zz"], [99, "a"], "x"], q); expect(rest).toHaveLength(0); expect(p!.same).toEqual([0]);
+});
+test("a short title that fits two products of a shop is left alone", () => {
+  const items = clere(), { near } = shelves(single(items), names, new Memory()), u = items.map((i) => byName(near, i)) as [Unit, Unit, Unit, Unit];
+  expect(ambiguous(u[2], u[0], near)).toBe(true); expect(ambiguous(u[0], u[2], near)).toBe(true); expect(ambiguous(u[3], u[0], near)).toBe(false);
+});
+test("only pairs with two votes and other words get a last look", () => {
+  const items = clere(), m = new Memory(), { near } = shelves(single(items), names, m), k = items.map((i) => [lineKey(i)]);
+  m.add({ lines: k, groups: [[0, 3]] }); m.add({ line: k[0]!, from: [k[3]!], same: [0] });
+  const l = doubtful(near, m); expect(l.map(([a, b]) => [a.items[0], b.items[0]])).toEqual([]); // the words agree, nothing to look at
+  const fuller = item("clicks", "Clere Men Ice Glacier Lotion 400ml", "Clere"), all = [...items, fuller], near2 = shelves(single(all), names, new Memory()).near;
+  m.add({ line: k[3]!, from: [[lineKey(fuller)]], same: [0] }); m.add({ line: [lineKey(fuller)], from: [k[3]!], same: [0] });
+  const d = doubtful(near2, m); expect(d).toHaveLength(1); expect(checkCalls(d)).toHaveLength(1);
+  expect(readChecks([[1, "open"], [7, "same"], [1]], d)).toEqual([{ a: [lineKey(d[0]![0].items[0]!)], b: [lineKey(d[0]![1].items[0]!)], ok: false }]);
+});
+
+test("brands: a range inside the maker's title, a short form, a typing error", () => {
+  const tie = (a: [string, string], b: [string, string]) => brandTie(item("pnp", ...a), item("clicks", ...b));
+  expect(tie(["Smarties Mini's 135g", "Smarties"], ["Nestle Smarties Mini Bag 135g", "Nestlé"])).toBe("maybe");
+  expect(tie(["Citro Granules 120g", "Citro"], ["Citro-Soda Granules 120g", "Citro-Soda"])).toBe("maybe"); expect(tie(["Clere Lotion 400ml", "Clere"], ["Nivea Lotion 400ml", "Nivea"])).toBe("other");
+  expect(book.mentions("Nestle Smarties Mini Bag 135g")).toEqual(["nestle", "smarties"]);
+});
+test("two flavours are two products; grams and millilitres of one number are one size", () => {
+  const v = (a: string, b: string) => compare(item("pnp", a, "Clere"), item("clicks", b, "Clere")).v;
+  expect(v("Clere Cocoa Lavender Body Cream 400ml", "Clere Cocoa Honey Body Cream 400ml")).toBe("different");
+  expect(v("Clere Cocoa Butter Body Cream 400ml", "Clere Cocoa Butter Body Cream 400g")).toBe("same"); expect(v("Clere Cocoa Butter Body Cream 400ml", "Clere Cocoa Butter Body Cream 500g")).toBe("different");
+});
+test("a title without a size needs a price that fits", () => {
+  const a = item("pnp", "Clere Cocoa Butter Body Cream", "Clere"), b = (price: number) => item("clicks", "Clere Cocoa Butter Body Cream 400ml", "Clere", { price });
+  expect(compare(a, b(4100)).v).toBe("ask"); expect(compare(a, b(7000)).v).toBe("different");
+  expect(compare(item("pnp", "Colgate Zig Zag Toothbrush", "Colgate"), item("clicks", "Colgate Zig Zag Toothbrush 2 Pack", "Colgate")).v).toBe("different");
+});
+test("one title for two products of a shop joins nothing that says more", () => {
+  const two = [item("dischem", "Nivea Shower Gel 500ml", "Nivea", { barcode: "6001007033323" }), item("dischem", "Nivea Shower Gel 500ml", "Nivea", { barcode: "5449000256898" })]; markVague(two); expect(two[0]!.vague).toBe(true);
+  expect(compare(two[0]!, item("pnp", "Nivea Creme Soft Shower Gel 500ml", "Nivea")).v).toBe("different");
+});
+test("fifteen litres of iced tea for the price of one and a half", () => {
+  const list = Array.from({ length: 30 }, (_, i) => item("pnp", `Lipton Ice Tea Flavour${i} 1.5L`, "Lipton", { price: 2500 + i * 40 })), odd = item("pnp", "Krush Peach Black Ice Tea 15L", "Krush", { price: 2999 }), bulk = item("pnp", "Krush Ice Tea 5L", "Krush", { price: 4000 });
+  expect(odd.facts.type).toBe("iced-tea"); expect(fixSizes([...list, odd, bulk]).map((f) => [f.item, f.to])).toEqual([[odd, null]]); expect(bulk.facts.qty).toBe(5000);
+});

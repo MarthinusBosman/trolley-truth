@@ -31,3 +31,14 @@ test("the shelf decides when a title sounds like food", () => {
   expect(at("Moisturising Olive Oil 250ml", "Personal Care", "Hair Care")).toBe("hair-oil"); expect(at("Extra Virgin Olive Oil 500ml", "Food Cupboard", "Oils")).toBe("oil-olive");
   expect(at("Refined Coarse Salt 1kg", "Household & Cleaning", "Dishwashing")).toBe("dishwasher"); expect(at("Pawpaw 15g", "Toiletries", "Lip Care")).toBe("lip-balm");
 });
+test("sizes behind shorthand and typing errors", () => {
+  const size = (name: string, type: string) => { const f = read(name, told(type)); return f.qty ? `${f.qty}${f.unit}` : null; };
+  expect(size("Centrum Active Multi-Vitamin 30-Tablets", "multivitamin")).toBe("30each"); expect(size("Durex Extra Safe Condoms 12", "condoms")).toBe("12each"); expect(size("Stumbo Lollipops Assorted Flavours x 48", "lollipops")).toBe("48each");
+  expect(size("Xtreme Power Dishwashing Liquid Refill 750m", "dishwashing-liquid")).toBe("750ml"); expect(size("Pampers Pants Maxi Size 4 24 Carry Pack", "nappies")).toBe("24each"); expect(size("Huggies Pure Baby Wipes 4 x 56", "baby-wipes")).toBe("224each");
+  expect(size("Always Maxi Pads Size 4", "pads")).toBeNull(); expect(size("Men's Power Skin Face Wash Q10l", "face-wash")).toBeNull(); expect(size("Leukoplast Strong Anchor 38x72", "plasters")).toBeNull();
+  expect(size("Made 4 Tots 2 Handle 360 Cup Pink 270ml", "baby-gear")).not.toBe("360each");
+});
+test("words that point to the wrong version", () => {
+  expect(read("Revlon Flex Hair Shampoo Dry Hair 650ml", told("shampoo", { attrs: { kind: "dry" } })).attrs["kind"]).toBeUndefined(); expect(read("Inkosi Chilli Mango Achaar 1kg", told("pickles", { attrs: { kind: "jalapenos" } })).attrs["kind"]).toBe("atchar");
+  expect(read("Vet Chem Glucosamine 150's", told("supplements-other")).type).toBe("pet-other"); expect(read("Supa Star Frozen Chicken Mala 1kg", told("chicken-crumbed")).type).toBe("chicken-offal");
+});

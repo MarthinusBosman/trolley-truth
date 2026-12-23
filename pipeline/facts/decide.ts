@@ -58,7 +58,17 @@ const BORDERS: [from: string, to: string, says: RegExp, not?: RegExp][] = [
   ["cook-in-sauce", "pasta-sauce", /\b(?:pasta sauce|napoletana|napolitana|arrabbiata|bolognese|bolognaise|alfredo|marinara|pesto)\b/i],
   ["yoghurt", "yoghurt-drinking", /\b(?:drinking|yogi ?sip|smoothie|dan ?up)\b/i], ["cheese-processed", "cheese-cheddar", /full cream cheddar/i, /processed|melt|spread|wedge|flavour/i], ["cheese-processed", "cheese-gouda", /full cream gouda/i, /processed|melt|spread|wedge|flavour/i],
   ["dog-food-dry", "dog-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i], ["cat-food-dry", "cat-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i],
+  // Found as false winners of "cheapest per kg" (work with the prices, not with the words): wrong kinds that are far cheaper than the right ones.
+  ["chicken-crumbed", "chicken-offal", /\b(?:mala|livers?|gizzards?|necks?|feet)\b/i, /crumb/i], ["chillies", "frozen-veg-single", /poppers/i], ["cappuccino", "hard-sweets", /\b(?:amajoya|cand(?:y|ies)|sweets)\b/i],
+  ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i],
+  ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i],
+  ...["supplements-other", "multivitamin", "minerals", "omega-oils", "probiotics", "vitamin-single"].map((t): [string, string, RegExp] => [t, "pet-other", /\bvet ?chem\b|\bbob martin\b|\bfor (?:dogs?|cats?|pets?|horses?)\b|\b(?:large|medium|small) dogs?\b/i]),
   ["glycerine", "stomach", /castor oil/i], ["oil", "scented-candles", /lemon ?grass|bergamot|lavender|tea ?tree|eucalyptus|citronella|patchouli|essential oil/i],
+];
+/** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
+const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
+  ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
+  ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
 const settle = (type: string | null, name: string): string | null => { const b = type && BORDERS.find(([from, , says, not]) => from === type && says.test(name) && !not?.test(name)); return b ? b[1] : type; };
 
@@ -99,6 +109,8 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     }
   }
 
+  const title = t.name;
+  for (const [of, k, v, says, to] of MISREAD) if (of === type && attrs[k] === v && says.test(title)) { if (to) attrs[k] = to; else delete attrs[k]; }
   if (attrs["nappySize"] && /\d\s*(?:-|to)\s*\d+\s*(?:y|j)/i.test(t.name)) delete attrs["nappySize"]; // "4-7 years" is an age
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
