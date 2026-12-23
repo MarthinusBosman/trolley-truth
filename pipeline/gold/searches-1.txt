@@ -1,7 +1,7 @@
 # Searches as South African shoppers type them, with what the answer must be. Set 1: used to improve the engine.
 # Line: search | kinds allowed in the first ten | checks. Written from what the words mean in a South African kitchen, before looking at any answer.
 # Changed after the first run: 14 lines where the shops write it differently ("Cream Soda") or nobody sells it, and 40 lines made stricter where a wrong answer had slipped through.
-# Checks: =/re/ the first five and the winner match; ^/re/ the winner does; !/re/ they do not; #2000ml the winner is that size (one pack, or each in a multipack);
+# Checks: =/re/ the first five and the winner match; ^/re/ the winner does; >200 at least so many products; !/re/ they do not; #2000ml the winner is that size (one pack, or each in a multipack);
 #         x3 that many; mixed: a brand over many kinds, so no single best price; none: nothing should be found, but there are suggestions; told: nobody has it, and the answer says so.
 # @names are groups, see searches.ts.
 
@@ -810,3 +810,15 @@ cling wrap | cling-wrap
 sandwich bags | food-bags | =/sandwich/i
 ziploc bags | food-bags
 serviettes | serviettes
+
+# Names for a whole kind: the list must not shrink to the few titles that have the word.
+cooldrink | soft-drink cola | >300
+koeldrank | soft-drink cola | >300
+cold drink | soft-drink cola | >300
+baby food | - | >150
+pap | maize-meal porridge | >60
+dish soap | dishwashing-liquid | >50
+tin fish | pilchards fish-tinned tuna-tinned | >50
+dog treats | dog-treats | >250
+washing capsules | - | >20
+rubber gloves | - | >25

@@ -10,7 +10,7 @@ import type { Answer, Row } from "../../web/src/lib/model.ts";
 import { TAXONOMY } from "../../shared/taxonomy.ts";
 import type { IndexFile, Meta, TypesFile } from "../../shared/types.ts";
 
-export interface Wish { q: string; types: string[]; is: RegExp | null; win: RegExp | null; not: RegExp | null; qty: number | null; unit: string | null; count: number | null; mixed: boolean; none: boolean; told: boolean }
+export interface Wish { q: string; types: string[]; is: RegExp | null; win: RegExp | null; not: RegExp | null; qty: number | null; unit: string | null; count: number | null; least: number; mixed: boolean; none: boolean; told: boolean }
 const GROUPS: Record<string, string> = {
   "@milk": "milk-fresh milk-uht", "@cheese": "cheese-cheddar cheese-gouda cheese-mozzarella cheese-other",
   "@chicken": "chicken-whole chicken-portions chicken-breast chicken-thigh chicken-drumstick chicken-wings",
@@ -20,8 +20,8 @@ export function readWishes(text: string): Wish[] {
   return text.split("\n").filter((l) => l.trim() && !l.startsWith("#")).map((l) => {
     const [q, types = "", ...rest] = l.split(" | ").map((x) => x.trim()), c = rest.join(" | ");
     const re = (sign: string) => { const m = new RegExp(`(?:^|\\s)${sign}/(.*?)/(i?)(?=\\s|$)`).exec(c); return m ? new RegExp(m[1]!, m[2]) : null; };
-    const size = /(?:^|\s)#([\d.]+)(ml|g|each)/.exec(c), n = /(?:^|\s)x(\d+)/.exec(c);
-    return { q: q!, types: types.split(/\s+/).filter((t) => t && t !== "-").flatMap((t) => (GROUPS[t] ?? t).split(" ")), is: re("="), win: re("\\^"), not: re("!"), qty: size ? Number(size[1]) : null, unit: size?.[2] ?? null, count: n ? Number(n[1]) : null, mixed: /\bmixed$/.test(c), none: /\bnone$/.test(c), told: /\btold$/.test(c) };
+    const size = /(?:^|\s)#([\d.]+)(ml|g|each)/.exec(c), n = /(?:^|\s)x(\d+)/.exec(c), least = /(?:^|\s)>(\d+)/.exec(c);
+    return { q: q!, types: types.split(/\s+/).filter((t) => t && t !== "-").flatMap((t) => (GROUPS[t] ?? t).split(" ")), least: Number(least?.[1] ?? 0), is: re("="), win: re("\\^"), not: re("!"), qty: size ? Number(size[1]) : null, unit: size?.[2] ?? null, count: n ? Number(n[1]) : null, mixed: /\bmixed$/.test(c), none: /\bnone$/.test(c), told: /\btold$/.test(c) };
   });
 }
 /** What is wrong with an answer; empty when it is what the shopper expects. */
@@ -32,6 +32,7 @@ export function judge(w: Wish, a: Answer, count: number): string[] {
   const off = top.filter((r) => !kind(r)); if (off.length) bad.push(`${off.length} of another kind (${[...new Set(off.map((r) => r.type))].join(" ")})`);
   if (!a.winner && !w.mixed && !a.mixed && a.rows.some((r) => r.offers[0]!.inStock && !r.offers[0]!.stale && !r.unsure.length && r.qty)) bad.push("no best price");
   if (w.mixed && a.winner) bad.push("a best price over mixed things");
+  if (a.total < w.least) bad.push(`only ${a.total} products`);
   if (w.told && !a.missing.length) bad.push("does not say that nobody has it");
   if (!w.told && a.missing.length) bad.push(`says nobody has ${a.missing}`);
   // A row that says itself what is not known about it ("grain not stated") is honest, and never wins.

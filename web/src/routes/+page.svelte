@@ -96,6 +96,7 @@
 	const spoken = $derived.by(() => {
 		const w = answer?.winner, o = w?.offers[0];
 		if (!answer) return '';
+		if (answer.parts.length) return 'One thing at a time, please';
 		if (!w || !o) return answer.total ? plural(answer.total, 'product') : 'Nothing found';
 		return `${plural(answer.total, 'product')}. Best price ${answer.unitLabel}: ${rand((o.unitPrice ?? 0) * answer.factor)} at ${storeName(o.store)}`;
 	});
@@ -149,7 +150,7 @@
 			<ShelfLabel wide={!answer.small} count={answer.count} row={answer.winner} factor={answer.factor} unitLabel={answer.unitLabel} title="Best price {answer.unitLabel}" />
 			{#if answer.small}<ShelfLabel small row={answer.small} factor={answer.factor} unitLabel={answer.unitLabel} title="Best for one small pack" />{/if}
 		</div>
-		{#if card}<p class="mt-3">With a <strong>{card.name}</strong> it is cheaper: {rand((card.offer.unitPrice ?? 0) * answer.factor)} {answer.unitLabel} at {storeName(card.offer.store)}{#if card.offer.needs.buy && card.offer.needs.buy > 1}{' '}when you buy {card.offer.needs.buy}{/if}, <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. Have the card? <a class="link" href="/settings">Tick it</a>.</p>{/if}
+		{#if card}<p class="mt-3">With the <strong>{card.name}</strong> it is cheaper: {rand((card.offer.unitPrice ?? 0) * answer.factor)} {answer.unitLabel} at {storeName(card.offer.store)}{#if card.offer.needs.buy && card.offer.needs.buy > 1}{' '}when you buy {card.offer.needs.buy}{/if}, <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. Have the card? <a class="link" href="/settings">Tick it</a>.</p>{/if}
 	{/if}
 	{#if answer.rows.length}
 		<div class="mt-7 mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
