@@ -9,9 +9,9 @@ const PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGG
 /** 13 or 8 digits (12 = an American code, drawn as 13 with a zero in front) -> bars, "1" is dark. */
 export function bars(code: string): string {
   const c = code.length === 12 ? `0${code}` : code;
-  const left = (d: string, p: string) => (p === "L" ? L[+d]! : turn(flip(L[+d]!)));
-  if (c.length === 13) return `101${[...c.slice(1, 7)].map((d, i) => left(d, PARITY[+c[0]!]![i]!)).join("")}01010${[...c.slice(7)].map((d) => flip(L[+d]!)).join("")}101`;
-  if (c.length === 8) return `101${[...c.slice(0, 4)].map((d) => L[+d]!).join("")}01010${[...c.slice(4)].map((d) => flip(L[+d]!)).join("")}101`;
+  const each = (part: string) => part.split(""), left = (d: string, p: string) => (p === "L" ? L[+d]! : turn(flip(L[+d]!)));
+  if (c.length === 13) return `101${each(c.slice(1, 7)).map((d, i) => left(d, PARITY[+c[0]!]![i]!)).join("")}01010${each(c.slice(7)).map((d) => flip(L[+d]!)).join("")}101`;
+  if (c.length === 8) return `101${each(c.slice(0, 4)).map((d) => L[+d]!).join("")}01010${each(c.slice(4)).map((d) => flip(L[+d]!)).join("")}101`;
   throw new Error(`cannot draw ${code}`);
 }
 

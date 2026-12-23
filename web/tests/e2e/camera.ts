@@ -29,6 +29,6 @@ export function photo(code: string, look: Look = {}): Buffer {
 	size.writeUInt32BE(g.width, 0); size.writeUInt32BE(g.height, 4); size[8] = 8;
 	return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', size), part('IDAT', deflateSync(rows)), part('IEND', Buffer.alloc(0))]);
 }
-/** A browser whose camera plays this video. The person says yes to the camera question, as the fake one does by itself. */
-export const withCamera = (file: string): Promise<Browser> =>
-	chromium.launch({ executablePath: installedChromium(), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${file}`] });
+/** A browser whose camera plays this video. `yes`: the person allows the camera; otherwise the browser itself refuses it. */
+export const withCamera = (file: string, yes = true): Promise<Browser> =>
+	chromium.launch({ executablePath: installedChromium(), args: [...(yes ? ['--use-fake-ui-for-media-stream'] : []), '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${file}`] });

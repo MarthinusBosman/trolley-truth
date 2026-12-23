@@ -4,6 +4,7 @@ import { comparePacks, judgeKind, judgeProduct, type KindOffer } from "./judge.t
 const at = (store: string, each: number) => ({ store, each, seen: "2026-12-22" });
 describe("one product", () => {
   test("cheaper elsewhere", () => { const a = judgeProduct({ each: 5499, elsewhere: [at("Checkers", 5599), at("Shoprite", 4999)] }); expect(a.level).toBe("better"); expect(a.why).toBe("R5.00 less at Shoprite: R49.99, seen 22 Dec."); });
+  test("a price that looks too good is told with a warning", () => { expect(judgeProduct({ each: 10999, elsewhere: [at("Checkers", 5000)] }).why).toContain("make sure before you go"); expect(judgeProduct({ each: 9999, elsewhere: [at("Checkers", 5000)] }).why).not.toContain("make sure"); });
   test("exactly 5% less counts, a little less does not", () => { expect(judgeProduct({ each: 10000, elsewhere: [at("A", 9500)] }).level).toBe("better"); expect(judgeProduct({ each: 10000, elsewhere: [at("A", 9600)] })).toEqual({ level: "normal", why: "Only R4.00 more than the lowest: R96.00 at A, seen 22 Dec." }); });
   test("the lowest, and others clearly dearer", () => { const a = judgeProduct({ each: 4999, elsewhere: [at("A", 5299), at("B", 5999)] }); expect(a.level).toBe("good"); expect(a.why).toContain("2 other shops ask R52.99 to R59.99"); });
   test("the same everywhere is normal, not good", () => { expect(judgeProduct({ each: 4999, elsewhere: [at("A", 4999), at("B", 4999)] })).toEqual({ level: "normal", why: "About the same everywhere. 2 other shops ask R49.99." }); });
@@ -33,6 +34,11 @@ describe("a kind of product", () => {
   test("a special counts as lowest, but the middle is the price without it", () => { const a = ask(5300, 2000, offers.map((x) => ({ ...x, each: Math.round(x.each * 0.7), shelf: x.each }))); expect(a.middle).toBe(2650); expect(a.best!.unitPrice).toBe(1400); });
   test("priced per kg fits any size", () => expect(ask(5300, 500, offers.map((x) => ({ ...x, perKg: true, qty: null }))).anySize).toBe(false));
   test("too few prices: no verdict", () => { expect(ask(5300, 2000, offers.slice(0, 4)).level).toBe("unknown"); expect(ask(5300, 2000, []).why).toContain("no prices"); });
+});
+
+test("only other sorts to go by: the numbers, but no verdict", () => {
+  const answer = judgeKind({ each: 3499, qty: 275, unit: "g", offers: Array.from({ length: 6 }, (_, i) => o(i + 1, 1500, 250)) });
+  expect(judgeProduct({ each: 3499, elsewhere: [], like: { name: "Flavoured milk", answer } })).toEqual({ level: "unknown", why: "No other shop we read has this one. Flavoured milk of all sorts costs about R60.00 per kg; this is R127.24." });
 });
 
 describe("packs side by side", () => {

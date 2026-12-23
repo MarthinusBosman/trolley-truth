@@ -13,7 +13,7 @@
 	}
 </script>
 
-<fieldset>
+<fieldset class="min-w-0">
 	<legend class="mb-1 font-bold">Which shop are you in?</legend>
 	<div class="-mx-4 md:mx-0"><div class="rail-scroll px-4 md:flex-wrap md:px-0">
 		{#each shops as s (s.id)}<button type="button" class="chip" aria-pressed={here.store === s.id} onclick={() => pick(s.id)}><Store id={s.id} /></button>{/each}

@@ -70,7 +70,7 @@ test('camera: no barcode in sight gives help, and stopping or leaving switches i
 		expect(await streams(page)).toEqual(['ended']);
 		await page.getByRole('button', { name: 'Scan a barcode' }).click();
 		await expect(page.getByText('Point at the bars')).toBeVisible();
-		await page.getByRole('button', { name: 'Compare packs' }).click();
+		await page.getByRole('button', { name: 'Compare', exact: true }).click();
 		expect(await streams(page)).toEqual(['ended', 'ended']);
 		expect(bad).toEqual([]);
 	} finally { await browser.close(); }
@@ -85,17 +85,24 @@ test('camera refused: says so, does not nag, and there is another way', async ({
 	await page.getByRole('button', { name: 'Type the price instead' }).click();
 	await expect(page.getByLabel('What is it?')).toBeVisible();
 });
-test('a real browser that says no, and one without a camera', async ({ page, context }, info) => {
+test('a real browser that says no', async ({ baseURL }, info) => {
+	test.skip(info.project.name === 'desktop');
+	const browser = await withCamera(video(info.outputPath('camera.y4m'), null), false);
+	try {
+		const { page } = await camera(browser, baseURL!);
+		await page.getByRole('button', { name: 'Scan a barcode' }).click();
+		await expect(page.getByRole('alert').first()).toContainText('The camera is switched off for this site');
+		await expect(page.getByText('Use a photo of the barcode')).toBeVisible();
+	} finally { await browser.close(); }
+});
+test('a real browser without a camera', async ({ page, context }) => {
 	await setUp(page);
+	await context.grantPermissions(['camera']);
 	await page.goto('/scan');
 	await page.getByRole('button', { name: 'Scan a barcode' }).click();
-	const alert = page.getByRole('alert').first();
-	await expect(alert).toContainText(/switched off for this site|can’t find a camera/);
-	info.annotations.push({ type: 'without permission', description: (await alert.textContent()) ?? '' });
-	await context.grantPermissions(['camera']);
-	await page.getByRole('button', { name: 'Try the camera again' }).click();
-	await expect(alert).toContainText('We can’t find a camera');
+	await expect(page.getByRole('alert').first()).toContainText('We can’t find a camera');
 	await expect(page.getByText('Use a photo of the barcode')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Type the price instead' })).toBeVisible();
 });
 
 test('the browser’s own reader is used when it has one, and ours is not loaded', async ({ baseURL }, info) => {
@@ -156,7 +163,7 @@ test('the answer follows the shop and the price on the shelf', async ({ page }) 
 	await expect(answer(page)).toContainText(`${rand(here - low)} less at Shoprite: ${rand(low)}, seen 23 Dec.`);
 	await price.fill(String(Math.floor(low * 0.7) / 100));
 	await expect(answer(page)).toHaveAttribute('data-level', 'good');
-	await expect(page.getByText(/less than Checkers’s own website/)).toBeVisible();
+	await expect(page.getByText(/less than online at Checkers/)).toBeVisible();
 	await price.fill(`2 for ${rand(low * 3)}`);
 	await expect(answer(page)).toHaveAttribute('data-level', 'better');
 	await price.fill('abc');
@@ -184,7 +191,7 @@ test('a real special is worth it, a fake one is not, with the proof', async ({ p
 test('type the price: what is it, R54.99 for 2 kg', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/scan');
-	await page.getByRole('button', { name: 'Type the price' }).click();
+	await page.getByRole('button', { name: 'Type price' }).click();
 	await expect(page).toHaveURL(/view=type/);
 	await page.getByLabel('What is it?').fill('white sugar');
 	const price = page.getByLabel('Price', { exact: true }), size = page.getByLabel('Size of one pack');
@@ -247,7 +254,7 @@ test('without signal, after one visit: scan, answer and type', async ({ page, co
 	await expect(page.getByRole('heading', { name: p.name })).toBeVisible();
 	await page.getByRole('group', { name: 'Which shop are you in?' }).getByRole('button', { name: 'Checkers' }).click();
 	await expect(answer(page)).toHaveAttribute('data-level', 'better');
-	await page.getByRole('button', { name: 'Type the price' }).click();
+	await page.getByRole('button', { name: 'Type price' }).click();
 	await page.getByLabel('What is it?').fill('sugar');
 	await page.getByLabel('Price', { exact: true }).fill('R900 for 1 kg');
 	await expect(answer(page)).toHaveAttribute('data-level', 'better');

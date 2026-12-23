@@ -33,13 +33,15 @@ export interface ProductQuestion {
   usual?: number | null;
   /** Used when no other shop has it. */
   kind?: KindAnswer | null;
+  /** Still too little: what things of this sort cost, other flavours too. A fact to go by, never a verdict. */
+  like?: { name: string; answer: KindAnswer } | null;
   today?: string;
 }
 
 export function judgeProduct(q: ProductQuestion): Answer {
   const { each: p, usual } = q, list = [...q.elsewhere].sort((a, b) => a.each - b.each), low = list[0], high = list.at(-1);
   const when = (e: Elsewhere) => (e.seen ? `, seen ${shortDay(e.seen, q.today)}` : "");
-  if (low && low.each <= p * (1 - CLEAR)) return { level: "better", why: `${rand(p - low.each)} less at ${low.store}: ${rand(low.each)}${when(low)}.` };
+  if (low && low.each <= p * (1 - CLEAR)) return { level: "better", why: `${rand(p - low.each)} less at ${low.store}: ${rand(low.each)}${when(low)}.${low.each < p / 2 ? " That is less than half, so make sure before you go there." : ""}` };
   if (usual && p >= usual * (1 + CLEAR)) return { level: "better", why: `It usually costs ${rand(usual)} here, so this is ${rand(p - usual)} more than normal.` };
   const lowest = !low || p <= low.each * (1 + SAME);
   if (usual && p <= usual * (1 - CLEAR)) {
@@ -52,6 +54,8 @@ export function judgeProduct(q: ProductQuestion): Answer {
     return { level: "normal", why: `Only ${rand(p - low.each)} more than the lowest: ${rand(low.each)} at ${low.store}${when(low)}.` };
   }
   if (q.kind && q.kind.level !== "unknown") return { level: q.kind.level, why: `No other shop we read has this one, so we compare it with others like it. ${q.kind.why}` };
+  const l = q.like?.answer;
+  if (l?.middle) return { level: "unknown", why: `No other shop we read has this one. ${q.like!.name} of all sorts costs about ${rand(l.middle * l.show.factor)} ${l.show.label}; this is ${rand(l.unitPrice * l.show.factor)}.` };
   return { level: "unknown", why: "No other shop we read has this one, and we have too little to compare it with." };
 }
 

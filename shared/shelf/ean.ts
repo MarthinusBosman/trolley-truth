@@ -151,7 +151,7 @@ function toRuns(l: Line, n: number, r: number, sharp: boolean): number {
 /** Degrees. Most people hold the phone straight or a quarter turned, so those come first. */
 const ANGLES = [0, 90, 15, -15, 75, 105, 30, -30, 60, 120, 45, 135];
 /** An EAN-8 has only seven digits and a check, so more lines must agree. */
-const ENOUGH = (code: string) => (code.length > 8 ? 2 : 4);
+const ENOUGH = (code: string) => (code.length > 8 ? 3 : 4);
 const line = new Line();
 
 export interface FindOptions { /** Stop after this many milliseconds. */ budget?: number; now?: () => number }

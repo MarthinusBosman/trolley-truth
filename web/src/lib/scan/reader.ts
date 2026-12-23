@@ -59,7 +59,11 @@ export class Reader {
 		const img = await createImageBitmap(file, { imageOrientation: 'from-image' });
 		try {
 			if (this.#native) { const got = await this.#ask(img); if (got) return got; }
-			for (const [part, side] of [[1, 1000], [0.6, 1000], [1, 1800], [0.35, 1000], [1, 500]] as const) { const got = await this.#look(img, img.width, img.height, part, 1500, side); if (got) return got; }
+			const agree = new Agree();
+			for (const [part, side] of [[1, 1000], [0.6, 1000], [1, 1800], [0.35, 1000], [1, 500]] as const) {
+				const code = agree.add(await this.#look(img, img.width, img.height, part, 1500, side), 0);
+				if (code) return { code, sure: true };
+			}
 			return null;
 		} finally {
 			img.close();

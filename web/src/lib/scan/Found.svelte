@@ -22,12 +22,13 @@
 	/** One product: is the price on this shelf good, what do others ask, is the special worth it, and what is cheaper. */
 	let { id, others = [], onother, onagain, onmissing }: { id: number; /** Other products with the same barcode. */ others?: number[]; onother: (id: number) => void; onagain: () => void; onmissing: () => void } = $props();
 
-	let row = $state.raw<Row | null>(null);
-	let detail = $state.raw<ProductDetail | null>(null);
+	let main = $state.raw<Row | null>(null);
+	let details = $state.raw<ProductDetail[]>([]);
 	let twins = $state.raw<Row[]>([]);
 	let near = $state.raw<SwapRow[]>([]);
 	let elsewhere = $state.raw<SwapRow[]>([]);
 	let kind = $state.raw<KindAnswer | null>(null);
+	let like = $state.raw<{ name: string; answer: KindAnswer } | null>(null);
 	let noProof = $state(false);
 	/** What was typed; null = the shop's own online price is used. */
 	let typed = $state<string | null>(null);
@@ -37,14 +38,28 @@
 		const want = id;
 		if (!data.build) return;
 		const who = { stores: [], cards: shopper().cards };
-		rowsById([want], who).then((r) => { if (id !== want) return; row = r[0] ?? null; if (!row) onmissing(); }).catch(() => {});
-		product(want).then((d) => { if (id === want) { detail = d; noProof = false; } }, () => { if (id === want) noProof = true; });
+		rowsById([want], who).then((r) => { if (id !== want) return; main = r[0] ?? null; if (!main) onmissing(); }).catch(() => {});
 	});
 	$effect(() => {
-		const list = others;
-		if (list.length && data.build) rowsById(list, { stores: [], cards: [] }).then((r) => (twins = r)).catch(() => {});
+		const list = [...others], who = { stores: [], cards: shopper().cards };
+		if (!data.build) return;
+		if (list.length) rowsById(list, who).then((r) => (twins = r)).catch(() => {});
 		else twins = [];
+		Promise.all([id, ...list].map(product)).then((d) => { details = d.filter((x) => x !== null); noProof = false; }, () => (noProof = true));
 	});
+	/** The same barcode and the same size is the same thing, even when two shops name it differently: put their prices together. */
+	const row = $derived.by((): Row | null => {
+		const m = main;
+		if (!m) return null;
+		const more = twins.filter((t) => t.qty === m.qty && t.unit === m.unit).flatMap((t) => t.offers).filter((o, i, all) => !m.offers.some((x) => x.store === o.store) && all.findIndex((x) => x.store === o.store) === i);
+		return more.length ? { ...m, offers: [...m.offers, ...more] } : m;
+	});
+	const offers = $derived.by(() => {
+		const m = details.find((d) => d.id === id);
+		if (!m) return null;
+		return [...m.offers, ...details.filter((d) => d !== m && d.qty === m.qty && d.unit === m.unit).flatMap((d) => d.offers).filter((o) => !m.offers.some((x) => x.store === o.store))];
+	});
+	const unlike = $derived(twins.filter((t) => t.qty !== main?.qty || t.unit !== main?.unit));
 	$effect(() => {
 		const want = id, shop = here.store, who = shopper();
 		if (!data.build) return;
@@ -54,7 +69,7 @@
 	});
 
 	const offer = $derived.by(() => {
-		const o = detail?.id === id ? detail.offers.filter((x) => x.store === here.store) : [];
+		const o = offers?.filter((x) => x.store === here.store) ?? [];
 		return o.find((x) => x.inStock !== false) ?? o[0] ?? null;
 	});
 	const quick = $derived(row?.offers.find((o) => o.store === here.store) ?? null);
@@ -69,20 +84,25 @@
 	const size = $derived(row ? packSize(sizeText(row.qty, row.unit, row.packs), row.unit) : '');
 
 	const allowed = (s: string) => !mine.prefs.stores.length || mine.prefs.stores.includes(s);
-	const prices = $derived(row ? pricesFor(row.offers, detail?.id === id ? detail.offers : null, cards, shelf?.count ?? 1) : []);
+	const prices = $derived(row ? pricesFor(row.offers, offers, cards, shelf?.count ?? 1) : []);
 	const rivals = $derived(prices.filter((p) => p.store !== here.store && allowed(p.store)));
 	const usual = $derived(offer && here.store ? usualPrice(offer) : null);
 
-	// Nobody else sells it: judge it among its own kind.
+	// Nobody else sells it: judge it among its own kind; when that is too few, show what things of this sort cost.
 	$effect(() => {
-		const r = row, e = each;
-		if (!r || !e || !r.type || !r.qty || !r.unit || loose || rivals.some((p) => p.sure)) { kind = null; return; }
-		const { type, attrs, qty, unit: u } = r;
-		kindPrices({ type, attrs, text: r.typeName ?? r.name }, shelf?.count ?? 1).then((k) => {
-			if (row === r && each === e) kind = k.mixed || k.unit !== u ? null : judgeKind({ each: e, qty, unit: u, offers: k.offers.filter((o) => o.id !== r.id), type, today: data.today });
-		}).catch(() => {});
+		const r = row, e = each, n = shelf?.count ?? 1;
+		if (!r || !e || !r.type || !r.qty || !r.unit || loose || rivals.some((p) => p.sure)) { kind = like = null; return; }
+		const { type, attrs, variant, qty, unit: u } = r, name = r.typeName ?? r.name;
+		const ask = async (only: { variant?: string | null }) => {
+			const k = await kindPrices({ type, attrs, text: name, ...only }, n);
+			return k.mixed || k.unit !== u ? null : judgeKind({ each: e, qty, unit: u, offers: k.offers.filter((o) => o.id !== r.id), type, today: data.today });
+		};
+		void (async () => {
+			const own = await ask({ variant }), wide = own && own.level !== 'unknown' ? null : await ask({});
+			if (row === r && each === e) { kind = own; like = wide && { name, answer: wide }; }
+		})().catch(() => {});
 	});
-	const answer = $derived(each ? judgeProduct({ each, usual, kind, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }) : null);
+	const answer = $derived(each ? judgeProduct({ each, usual, kind, like, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }) : null);
 	const lowest = $derived(prices.find((p) => p.sure && allowed(p.store)) ?? null);
 
 	/** Ways to pay in this shop, as buttons: one, the multi-buy, with the card. */
@@ -94,7 +114,7 @@
 		return out.length > 1 ? out : [];
 	});
 	/** Swaps against the price on this shelf, not against the lowest price in the country. */
-	const against = (list: SwapRow[]) => list.flatMap((s) => { const u = s.row.offers[0]?.unitPrice, base = unit ?? row?.offers[0]?.unitPrice; const save = u && base ? 1 - u / base : 0; return save >= 0.095 ? [{ ...s, save }] : []; });
+	const against = (list: SwapRow[]) => list.flatMap((s) => { const u = s.row.offers[0]?.unitPrice, base = unit ?? row?.offers[0]?.unitPrice; const save = u && base ? 1 - u / base : 0; return save >= 0.095 && !others.includes(s.row.id) ? [{ ...s, save }] : []; });
 	const onShelf = $derived(against(near));
 	const away = $derived(against(elsewhere).filter((s) => !onShelf.some((x) => x.row.id === s.row.id)).slice(0, onShelf.length ? 2 : 4));
 	const differs = $derived(typed !== null && online && each && shelf?.count === 1 && Math.abs(each - online) > online * 0.01 ? each - online : 0);
@@ -106,7 +126,7 @@
 		{#each list as s (s.row.id)}
 			{const o = $derived(s.row.offers[0]!)}
 			<li><a href="/product?id={s.row.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-sunk">
-				<span class="min-w-0 flex-1 leading-snug"><b class="font-[650]">{s.row.name}</b><span class="mt-0.5 block text-[0.9375rem]"><Store id={o.store} /> <span class="text-muted">· {rand(o.each)}{o.seen ? ` · seen ${shortDay(o.seen, data.today)}` : ''}</span></span><Needs needs={o.needs} class="block text-[0.9375rem]" />{#if s.otherVariant}<span class="block text-sm text-muted">Not the same flavour or kind</span>{/if}</span>
+				<span class="min-w-0 flex-1 leading-snug"><b class="font-[650]">{s.row.name}</b><span class="mt-0.5 block text-[0.9375rem]"><Store id={o.store} /> <span class="text-muted">· {rand(o.each)}{#if o.seen}{' '}· <span class="whitespace-nowrap">seen {shortDay(o.seen, data.today)}</span>{/if}</span></span><Needs needs={o.needs} class="block text-[0.9375rem]" />{#if s.otherVariant}<span class="block text-sm text-muted">Not the same flavour or kind</span>{/if}</span>
 				<span class="text-right"><b class="fig text-2xl leading-none text-good">{Math.round(s.save * 100)}% less</b><span class="block text-sm text-muted">{rand((o.unitPrice ?? 0) * show.factor)} {show.label}</span></span>
 			</a></li>
 		{/each}
@@ -129,15 +149,15 @@
 		</div>
 	{/if}
 
-	<div class="mt-4 grid gap-4">
+	<div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">
 		<ShopPicker has={row.offers.map((o) => o.store)} onpick={() => (typed = null)} />
 		<div>
 			<label class="font-bold" for="shelf-price">Price on the shelf{loose ? ', per kg' : ''}</label>
 			<input id="shelf-price" class="field mt-1 !text-xl font-bold" inputmode="text" autocomplete="off" placeholder="54.99 or 2 for R90" value={text} oninput={(e) => (typed = e.currentTarget.value)} onfocus={(e) => e.currentTarget.select()} aria-describedby="shelf-note" />
 			<p id="shelf-note" class="mt-1 text-[0.9375rem] text-muted">
 				{#if text && !shelf}<span class="font-semibold text-warn">Type a price like 54.99, or 2 for R90.</span>
-				{:else if differs}{rand(Math.abs(differs))} {differs > 0 ? 'more' : 'less'} than {storeName(here.store!)}’s own website ({rand(online!)}).
-				{:else if here.store && online && typed === null}This is {storeName(here.store)}’s price online, seen {shortDay((offer?.seen ?? quick?.seen)!, data.today)}. Is the shelf different? Type it here.
+				{:else if differs}{rand(Math.abs(differs))} {differs > 0 ? 'more' : 'less'} than online at {storeName(here.store!)} ({rand(online!)}).
+				{:else if here.store && online && typed === null}The online price at {storeName(here.store)}, seen {shortDay((offer?.seen ?? quick?.seen)!, data.today)}. If the shelf says something else, type that.
 				{:else if here.store && !online}We have no price for this at {storeName(here.store)}. Type what the shelf says.{/if}
 			</p>
 			{#if ways.length}
@@ -168,7 +188,7 @@
 
 	{#if rivals.length}
 		<section class="mt-8" aria-labelledby="elsewhere">
-			<h3 id="elsewhere" class="mb-2 text-xl font-bold [font-stretch:88%]">At other shops{(shelf?.count ?? 1) > 1 ? `, each if you buy ${shelf!.count}` : ''}</h3>
+			<h3 id="elsewhere" class="mb-2 text-xl font-bold [font-stretch:88%]">{here.store ? 'At other shops' : 'At each shop'}{(shelf?.count ?? 1) > 1 ? `, each if you buy ${shelf!.count}` : ''}</h3>
 			<ul class="sheet divide-y divide-line">
 				{#each rivals as p (p.store)}
 					{const q = $derived(row.offers.find((o) => o.store === p.store))}
@@ -189,9 +209,9 @@
 		<section class="mt-8" aria-labelledby="swaps"><h3 id="swaps" class="mb-2 text-xl font-bold [font-stretch:88%]">{onShelf.length ? 'Cheaper at other shops' : 'Cheaper swaps'}</h3>{@render swapList(away)}</section>
 	{/if}
 
-	{#if twins.length}
-		<div class="mt-8"><p class="font-semibold">Shops describe this barcode in more than one way. Not what you hold?</p>
-			<div class="mt-2 flex flex-wrap gap-2">{#each twins as t (t.id)}<button class="btn text-left" onclick={() => onother(t.id)}>{t.name}</button>{/each}</div></div>
+	{#if unlike.length}
+		<div class="mt-8"><p class="font-semibold">Shops give this barcode to another size too. Is this what you hold?</p>
+			<div class="mt-2 flex flex-wrap gap-2">{#each unlike as t (t.id)}<button class="btn text-left" onclick={() => onother(t.id)}>{t.name}</button>{/each}</div></div>
 	{/if}
 	<a class="link mt-6 inline-flex min-h-11 items-center font-semibold" href="/product?id={row.id}">Price history and more</a>
 {/if}

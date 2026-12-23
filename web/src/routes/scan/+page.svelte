@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { readBarcode } from '@tt/shared/shelf/barcode';
-	import { data } from '#lib/data.svelte.ts';
+	import { data, rowsById } from '#lib/data.svelte.ts';
 	import { barcodes } from '#lib/scan/barcodes.ts';
 	import Compare from '#lib/scan/Compare.svelte';
 	import Found from '#lib/scan/Found.svelte';
@@ -14,7 +14,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 
 	type View = 'scan' | 'type' | 'compare';
-	const VIEWS: [View, string][] = [['scan', 'Scan'], ['type', 'Type the price'], ['compare', 'Compare packs']];
+	const VIEWS: [View, string][] = [['scan', 'Scan'], ['type', 'Type price'], ['compare', 'Compare']];
 	let view = $state<View>('scan');
 	let id = $state<number | null>(null);
 	/** Other products with the same barcode. */
@@ -57,7 +57,10 @@
 		if (!r.ok) { lost = { code: raw, why: r.why === 'shop' ? 'shop' : 'wrong' }; return; }
 		looking = true;
 		try {
-			const [first, ...rest] = (await barcodes(data.build)).find(r.code);
+			const ids = (await barcodes(data.build)).find(r.code);
+			// Two products with one barcode: start with the one most shops have in stock.
+			const sold = ids.length > 1 ? new Map((await rowsById(ids, { stores: [], cards: [] })).map((x) => [x.id, x.offers.filter((o) => o.inStock && !o.stale).length])) : null;
+			const [first, ...rest] = sold ? ids.sort((a, b) => (sold.get(b) ?? 0) - (sold.get(a) ?? 0)) : ids;
 			if (first) open(first, rest);
 			else lost = { code: raw, why: 'unknown' };
 		} catch {
@@ -82,9 +85,9 @@
 	{#each VIEWS as [v, name] (v)}<button class="chip" aria-pressed={view === v} onclick={() => show(v)}>{name}</button>{/each}
 </div>
 
-<div class="max-w-2xl">
+<div class={{ 'max-w-2xl': view !== 'compare' }}>
 	{#if !ready}<div class="skeleton h-56" aria-hidden="true"></div>
-	{:else if view === 'compare'}<div class="md:w-[calc(100vw-2rem)] md:max-w-5xl"><Compare {start} oncheck={(s) => show('type', s)} /></div>
+	{:else if view === 'compare'}<Compare {start} oncheck={(s) => show('type', s)} />
 	{:else if data.status === 'failed'}
 		<Failed />
 		<button class="btn mt-3" onclick={() => show('compare')}>Compare packs works without prices</button>

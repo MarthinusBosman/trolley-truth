@@ -5,7 +5,7 @@ import type { Unit } from '@tt/shared/types';
 import { search, shopper, storeName } from '../data.svelte.ts';
 import type { Row } from '../model.ts';
 
-export interface Kind { type: string; text: string; attrs: Record<string, string>; variant?: string | null; brand?: string | null; words?: string[] }
+export interface Kind { type: string; text: string; attrs: Record<string, string>; /** Given (also as null): only this flavour or cut. High-protein coffee milk is not judged by the price of strawberry milk. */ variant?: string | null }
 export interface KindPrices { offers: KindOffer[]; /** How this kind is measured. */ unit: Unit | null; /** The group holds very different things, so a middle price would mean nothing. */ mixed: boolean }
 
 /** `count`: how many the shopper buys; a price that needs more than that does not count. */
@@ -18,8 +18,9 @@ export async function kindPrices(k: Kind, count = 1): Promise<KindPrices> {
 	const a = await search(k.text, {}, shopper(), 5000);
 	// Only what is certainly the same kind; "type not sure" and "fat not stated" stay out, as in the search itself.
 	const rows = a.rows.filter((r) => r.type === k.type && !r.unsure.length && Object.entries(k.attrs).every(([n, v]) => r.attrs[n] === v));
+	const same = k.variant === undefined ? rows : rows.filter((r) => (r.variant ?? '') === (k.variant ?? ''));
 	const n = new Map<Unit, number>();
-	for (const r of rows) if (r.unit) n.set(r.unit, (n.get(r.unit) ?? 0) + 1);
+	for (const r of same) if (r.unit) n.set(r.unit, (n.get(r.unit) ?? 0) + 1);
 	const unit = [...n].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
-	return { offers: toOffers(rows.filter((r) => r.unit === unit), count), unit, mixed: LOOSE.has(k.type) };
+	return { offers: toOffers(same.filter((r) => r.unit === unit), count), unit, mixed: LOOSE.has(k.type) };
 }

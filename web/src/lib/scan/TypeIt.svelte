@@ -37,7 +37,7 @@
 				return { type: w.type, attrs: w.attrs, text: tail && w.text.endsWith(tail) ? w.text.slice(0, -tail.length) : w.text };
 			});
 			const w = wants[0];
-			if (w?.qty && w.unit && !size) size = sizeText(w.qty, w.unit) + (w.unit === 'each' ? '' : '');
+			if (w?.qty && w.unit && !size) size = sizeText(w.qty, w.unit);
 			chosen = 0;
 			looked = q;
 		}).catch(() => {});

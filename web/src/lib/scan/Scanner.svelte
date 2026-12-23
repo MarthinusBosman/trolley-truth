@@ -138,9 +138,10 @@
 	<div class="grid gap-3 border-t border-line p-4">
 		<label class="btn focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info"><Icon name="camera" size={20} />{photo === 'reading' ? 'Looking for the bars…' : 'Use a photo of the barcode'}<input type="file" accept="image/*" capture="environment" class="sr-only" onchange={fromPhoto} /></label>
 		{#if photo === 'nothing'}<p role="alert" class="font-semibold text-warn">We could not read a barcode in that photo. Take it closer, straight from the front, without shine on the bars.</p>{/if}
-		<form onsubmit={typed} class="flex items-end gap-2">
-			<label class="min-w-0 flex-1 font-semibold">Or type the number under the bars<input class="field mt-1" inputmode="numeric" autocomplete="off" maxlength="20" bind:value={digits} oninput={() => (wrong = '')} aria-invalid={!!wrong} aria-describedby="digits-wrong" /></label>
-			<button class="btn btn-main">Find</button>
+		<form onsubmit={typed}>
+			<label class="font-semibold" for="digits">Or type the number under the bars</label>
+			<div class="mt-1 flex gap-2"><input id="digits" class="field min-w-0 flex-1" inputmode="numeric" autocomplete="off" maxlength="20" bind:value={digits} oninput={() => (wrong = '')} aria-invalid={!!wrong} aria-describedby="digits-wrong" />
+			<button class="btn btn-main">Find</button></div>
 		</form>
 		<p id="digits-wrong" role="alert" class="font-semibold text-warn empty:hidden">{wrong}</p>
 	</div>
