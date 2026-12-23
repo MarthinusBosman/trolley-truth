@@ -7,8 +7,8 @@ import type { Unit } from "./types.ts";
 const thing = (name: string, type: string, brand: string | null = null, qty: number | null = null, unit: Unit | null = null, packs = 1) => ({ name, type, brand, attrs: {}, qty, unit, packs });
 const shelf = [
   thing("Knorr Tomato Soup 50g", "soup-powder", "Knorr", 50, "g"), thing("Knorrox Minestrone Soup 750g", "soup-powder", "Knorrox", 750, "g"),
-  thing("Lucky Star Pilchards in Tomato Sauce 400g", "fish-tinned", "Lucky Star", 400, "g"), thing("Tomatoes 1kg", "tomatoes", null, 1000, "g"),
-  thing("Beef Tripe 1kg", "tripe", null, 1000, "g"), thing("Full Cream Milk 2L", "milk-fresh", "Clover", 2000, "ml"), thing("Full Cream Milk 6 x 1L", "milk-uht", "Clover", 6000, "ml", 6),
+  thing("Lucky Star Pilchards in Tomato Sauce 400g", "pilchards", "Lucky Star", 400, "g"), thing("Tomatoes 1kg", "tomatoes", null, 1000, "g"),
+  thing("Beef Tripe 1kg", "beef-offal", null, 1000, "g"), thing("Full Cream Milk 2L", "milk-fresh", "Clover", 2000, "ml"), thing("Full Cream Milk 6 x 1L", "milk-uht", "Clover", 6000, "ml", 6),
   thing("White Hot Dog Rolls 6 Pack", "rolls", null, 6, "each"), thing("Chicken Breast Fillets 1kg", "chicken-breast", null, 1000, "g"),
 ];
 const lex = makeLexicon(TAXONOMY, new Set(shelf.map((s) => s.brand)), shelf.map((s) => s.name));
@@ -16,7 +16,7 @@ const ask = (q: string) => rank(parseQuery(q, lex), shelf, lex).map((r) => r.pro
 
 describe("words people use", () => {
   for (const [q, type] of [
-    ["amanzi", "water"], ["ubisi", "milk"], ["isinkwa", "bread"], ["mogodu", "tripe"], ["borotho", "bread"], ["lebese", "milk"], ["wasgoedpoeier", "washing-powder"], ["melktert", "tarts-puddings"], ["loo rolls", "toilet-paper"], ["cooldrink", "soft-drink"],
+    ["amanzi", "water"], ["ubisi", "milk"], ["isinkwa", "bread"], ["mogodu", "beef-offal"], ["borotho", "bread"], ["lebese", "milk"], ["wasgoedpoeier", "washing-powder"], ["melktert", "tarts-puddings"], ["loo rolls", "toilet-paper"], ["cooldrink", "soft-drink"],
   ] as const) test(q, () => expect(parseQuery(q, lex).types.some((t) => t.startsWith(type))).toBe(true));
 });
 
@@ -29,7 +29,7 @@ describe("how much is asked", () => {
 
 describe("which products answer", () => {
   test("Knorr is not Knorrox", () => expect(ask("knorr soup")).toEqual(["Knorr Tomato Soup 50g"]));
-  test("what comes after \"in\" only describes", () => expect(parseQuery("pilchards in tomato", lex).types).toEqual(["fish-tinned"]));
+  test("what comes after \"in\" only describes", () => expect(parseQuery("pilchards in tomato", lex).types).toEqual(["pilchards"]));
   test("the neighbour helps with a typing mistake", () => expect(ask("chicken breats")).toEqual(["Chicken Breast Fillets 1kg"]));
   test("a word that shops write in another way", () => { expect(says(nameWords(shelf[7]!), "bun")).toBe(true); expect(says(nameWords(shelf[7]!), "tomato")).toBe(false); });
 });

@@ -40,6 +40,7 @@ const RULES: Rule[] = [
   ["caramel-treat", /curd|sauce/i, "a curd or sauce", /curd|sauce/i],
   ["baby-gear", /cleaner|\bbrush|steriliz|sterilis|warmer|\brack\b|dispenser|cooler|insulat|\bbag\b|\bclip\b|chain|holder|\bcase\b/i, "goes with it, but is not the thing itself", /clean|brush|steril|warm|rack|dispens|cool|insulat|bag|clip|chain|holder|case/i],
   ["beef-mince", /tenderi|patt/i, "not mince", /patt/i],
+  ["beef-other", /\bbones?\b/i, "bones, not meat", /\bbones?\b/i],
   ["chillies", /popper|stuffed/i, "a ready snack, not chillies", /popper|stuffed/i],
   ["pawpaw", /ointment|cream|balm/i, "an ointment, not fruit", /ointment|cream|balm/i],
   ["mops-brooms", /refill|replacement|\bhead\b|spare/i, "a spare part", /refill|replace|head|spare/i],

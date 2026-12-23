@@ -1,0 +1,116 @@
+# Set 4: written after the engine was corrected for sets 1 to 3 and before its first run. Same format as searches-1.txt.
+# First run: 102 of 112 by the checks. Nine misses were wrong expectations (names of kinds), corrected below. Two answers were really wrong:
+# "inyama yenkukhu" gave beef, and "roll on" was won by a spray, which the check did not see.
+
+low fat milk 2l | milk-fresh milk-uht | #2000ml
+lactose free milk | @milk | =/lactose/i
+almond milk | milk-plant | =/almond/i
+oat milk | milk-plant | =/oat/i
+condensed milk | milk-condensed
+evaporated milk | milk-evaporated
+feta cheese | cheese-feta
+mozarella | cheese-mozzarella
+gouda 800g | cheese-gouda | #800g
+cream cheese | cheese-cream
+sour cream | cream-sour
+large eggs 30 | eggs | =/large/i
+free range eggs | eggs | =/free.range/i
+rama 1kg | margarine | =/rama/i
+white bread | bread | =/white/i
+brown loaf | bread | =/brown/i
+hamburger buns | rolls | =/burger/i
+rusks | rusks
+ouma rusks | rusks | =/ouma/i
+cake flour 2.5kg | flour | =/cake/i #2500g
+self raising flour | flour | =/self/i
+yeast | baking-powder | =/yeast/i
+baking powder | baking-powder
+castor sugar | sugar | =/cast[oe]r/i
+icing sugar | sugar | =/icing/i
+basmati rice | rice | =/basmati/i
+spagetti | pasta | =/spaghetti/i
+macaroni 500g | pasta | =/macaroni/i #500g
+maggi 2 minute noodles | noodles-instant | =/maggi/i
+sunflower oil 5l | oil | #5000ml
+peanut butter 1kg | peanut-butter | #1000g
+black cat peanut butter | peanut-butter | =/black cat/i
+strawberry jam | jam | =/strawberry/i
+honey 500g | honey | #500g
+all gold tomato sauce | tomato-sauce | =/all gold/i
+mayo | mayonnaise
+aromat | seasoning spice-braai | =/aromat/i
+koo baked beans | baked-beans | =/koo/i
+chickpeas | beans-tinned beans-dried | =/chick/i
+lentils | lentils
+tinned tuna | tuna-tinned
+lucky star pilchards | pilchards | =/lucky star/i
+weetbix | cereal | =/weet/i
+corn flakes | cereal | =/corn ?flakes/i
+oats 1kg | oats | #1000g
+jungle oats | oats | =/jungle/i
+mince 1kg | beef-mince
+chicken breasts | chicken-breast
+drumsticks | chicken-drumstick
+pork chops | pork-chops
+lamb chops | lamb-chops
+boerewors | boerewors
+bacon | bacon
+polony | polony
+viennas | viennas
+fish fingers | fish-crumbed | =/finger/i
+frozen peas | frozen-peas | =/pea/i
+onions | onions
+potatoes 10kg | potatoes | #10000g
+sweet potato | sweet-potatoes
+carrots | carrots
+bananas | bananas
+avo | avocado
+butternut | butternut
+coke zero 2l | cola | =/zero|no sugar/i #2000ml
+sprite | soft-drink | =/sprite/i
+oros | juice-concentrate | =/oros/i
+still water 5l | water | #5000ml
+red bull | energy-drink | =/red ?bull/i
+rooibos 80 | tea-rooibos
+jacobs coffee | coffee-instant coffee-ground | =/jacobs/i
+milo 500g | drinking-chocolate hot-chocolate malt-drink | =/milo/i #500g
+omo washing powder | washing-powder | =/omo/i
+handy andy | all-purpose-cleaner | =/handy andy/i
+jik | bleach | =/jik/i
+dishwasher tablets | dishwasher
+toilet paper 9 | toilet-paper | #9each
+bin bags | refuse-bags
+doom | insect-spray | =/doom/i
+pampers size 4 | nappies | =/pampers/i
+wet wipes | baby-wipes wipes
+nan 1 | baby-formula | =/nan/i
+toothpaste | toothpaste
+colgate toothpaste | toothpaste | =/colgate/i
+shampoo | shampoo
+roll on | deodorant | ^/roll/i
+vaseline | petroleum-jelly body-lotion | =/vaseline/i
+sanitary pads | pads
+panado | pain-tablets | =/panado/i
+braai wood | charcoal | =/wood/i
+charcoal 4kg | charcoal | #4000g
+firelighters | firelighters
+cat litter | cat-litter
+whiskas | cat-food-dry cat-food-wet | =/whiskas/i
+suiker | sugar
+meel | flour
+hoender | @chicken
+aartappels | potatoes
+seep | soap-bath soap-laundry
+inyama yenkukhu | @chicken
+amaqanda | eggs
+ushukela | sugar
+irayisi | rice
+amazambane | potatoes
+mahe | eggs
+tswekere | sugar
+12 eggs | eggs | #12each
+2 x 2l coke | cola | #2000ml x2
+3 x bread | bread | x3
+eggs and bacon | - | none
+tomatoe sauce | tomato-sauce
+tolet paper | toilet-paper
