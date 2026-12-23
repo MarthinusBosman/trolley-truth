@@ -82,6 +82,17 @@ test('plan a week: fits the money, can be changed, is kept, and can be shared', 
 	await expect(meals).toHaveCount(3);
 	expect((await names()).sort()).toEqual(now);
 
+	// Other people or something in the house: the same meals, priced again.
+	const cost = cents(await till(page).innerText());
+	await page.getByRole('group', { name: 'How many people' }).getByRole('button', { name: 'One more' }).click();
+	await expect(page.getByText(/3 suppers for 5/)).toBeVisible();
+	await page.getByRole('group', { name: 'How many people' }).getByRole('button', { name: 'One less' }).click();
+	await expect.poll(async () => cents(await till(page).innerText())).toBe(cost);
+	await page.getByText('What I have at home').click();
+	await page.getByRole('checkbox', { name: 'onions' }).check();
+	await expect.poll(async () => cents(await till(page).innerText())).toBeLessThan(cost);
+	expect((await names()).sort()).toEqual(now);
+
 	const ids = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.meals')!).plan as string[]);
 	const other = await (await context.browser()!.newContext()).newPage();
 	await setUp(other);

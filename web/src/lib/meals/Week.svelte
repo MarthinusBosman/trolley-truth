@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
+	import Have from './Have.svelte';
 	import { rand, sizeText } from '@tt/shared/format';
 	import { planWeek, type Plan } from '@tt/shared/meals/plan';
 	import { needsOf } from '@tt/shared/meals/price';
@@ -23,6 +24,8 @@
 	let seed = $state(1);
 	let locked = $state<string[]>([]);
 	let result = $state<HTMLElement | null>(null);
+	/** Cents given when this plan was made: typing a new amount changes nothing until you plan again. */
+	let limit = $state<number | null>(null);
 	/** Rands as typed; empty = no limit. */
 	let money = $state<number | null>(untrack(() => kitchen.saved.budget || null));
 
@@ -36,6 +39,8 @@
 		await new Promise((r) => setTimeout(r, 30)); // lets the button show that it is working
 		plan = planWeek(kitchen.file.ingredients, kitchen.file.recipes, ask(keep, skip, days, filters));
 		none = !plan;
+		limit = money && money > 0 ? Math.round(money * 100) : null;
+		madeFor = basis;
 		chosen = null;
 		busy = false;
 		if (plan) kitchen.save({ plan: plan.meals, budget: money && money > 0 ? Math.round(money) : 0 });
@@ -44,6 +49,13 @@
 	onMount(() => {
 		const known = (given.length ? given : kitchen.saved.plan).filter((id) => kitchen.recipe(id));
 		if (known.length) { if (given.length) kitchen.save({ days: Math.max(2, known.length) }); void make(known, [], known.length, []); }
+	});
+	/** Other people at the table, other stores or something you turn out to have: the same meals, priced again. */
+	const basis = $derived([kitchen.saved.people, [...kitchen.have].sort().join(), kitchen.stores.join(), mine.prefs.cards.join()].join('|'));
+	let madeFor = '';
+	$effect(() => {
+		const now = basis;
+		untrack(() => { if (plan && !busy && now !== madeFor) void make([...plan.meals], [], plan.meals.length, []); });
 	});
 	const swap = (id: string) => { seed++; void make(plan!.meals.filter((m) => m !== id), [id], plan!.meals.length); };
 	const another = () => { seed++; void make(locked.filter((id) => plan?.meals.includes(id)), [], undefined, undefined, true); };
@@ -65,6 +77,7 @@
 		<People />
 	</div>
 	<div class="min-w-0"><Filters /></div>
+	<Have />
 	<button class="btn btn-label sm:justify-self-start" disabled={busy}><Icon name="pot" size={20} />{busy ? 'Working it out…' : 'Plan my week'}</button>
 	<p class="text-[0.9375rem] text-muted">One shop at one store. The plan picks meals that use up each other’s packs, so less goes to waste.</p>
 </form>
@@ -75,9 +88,9 @@
 	<div class="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 outline-none md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" bind:this={result} tabindex="-1">
 		<div class="grid grid-cols-[minmax(0,1fr)] gap-5">
 			{#if plan.over}
-				<p class="rounded bg-warn-bg px-4 py-3 font-semibold text-warn" role="status">This is the cheapest plan we could find, and it is still {rand(plan.over)} over your money. Try fewer suppers, or tick things you already have.</p>
+				<p class="rounded bg-warn-bg px-4 py-3 font-semibold text-warn" role="status">This is the cheapest plan we could find, and it is still {rand(plan.over)} over your money. Try fewer suppers, or tick what you have at home.</p>
 			{:else}
-				<p class="rounded bg-good-bg px-4 py-3 text-good" role="status"><b>{plural(plan.meals.length, 'supper')} for {kitchen.saved.people}: {rand(plan.bill.till)}</b>{money ? `, ${rand(money * 100 - plan.bill.till)} under your money` : ''}. That is {rand(plan.bill.till / plan.meals.length / kitchen.saved.people)} a person a meal.{alone > plan.bill.till ? ` Buying for each meal by itself would cost ${rand(alone)}.` : ''}</p>
+				<p class="rounded bg-good-bg px-4 py-3 text-good" role="status"><b>{plural(plan.meals.length, 'supper')} for {kitchen.saved.people}: {rand(plan.bill.till)}</b>{limit ? `, ${rand(limit - plan.bill.till)} under your money` : ''}. That is {rand(plan.bill.till / plan.meals.length / kitchen.saved.people)} a person a meal.{alone > plan.bill.till ? ` Buying for each meal by itself would cost ${rand(alone)}.` : ''}</p>
 			{/if}
 			<section aria-labelledby="meals">
 				<h2 id="meals" class="mb-2">Cook them in this order</h2>
