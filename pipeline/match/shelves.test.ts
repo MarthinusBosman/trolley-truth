@@ -33,7 +33,7 @@ test("two of three votes make a match, the last look can still refuse it", () =>
   const m = new Memory([{ lines: [["a"], ["b"], ["c"]], groups: [[0, 1]] }]); expect(m.said("a", "b")).toBe("different"); expect(m.said("a", "x")).toBeNull();
   m.add({ line: ["a"], from: [["b"], ["c"]], same: [0] }); expect(m.said("a", "b")).toBe("same"); expect(m.said("b", "a")).toBe("same"); expect(m.said("a", "c")).toBe("different");
   m.add({ a: ["b"], b: ["a"], ok: false }); expect(m.said("a", "b")).toBe("different");
-  m.add({ line: ["b"], from: [["a"]], same: [0] }); expect(m.said("a", "b")).toBe("same"); // all three agree
+  m.add({ line: ["b"], from: [["a"]], same: [0] }); expect(m.said("a", "b")).toBe("different"); // even when all three agree
 });
 test("the second round asks from both sides and reads letters", () => {
   const { near } = shelves(single(clere()), names, new Memory()), q = questions(near, new Memory()); expect(q.length).toBe(4);

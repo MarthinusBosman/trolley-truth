@@ -151,7 +151,7 @@ export function brandTie(a: Item, b: Item): "same" | "maybe" | "other" {
 /** Attributes that a title states in so many words, so that two values are two products. Others can be a misreading: Haiku decides. */
 const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "eggSize", "ply", "breadColour", "caffeine", "lactose", "salt", "deoForm", "sugar", "diet"]);
 /** Words that name a flavour, scent or colour. When each title has one that the other lacks, they are two versions, whatever Haiku thinks. */
-const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
+export const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
   papaya fig vanilla caramel toffee fudge cinnamon ginger honey mint peppermint spearmint menthol eucalyptus aniseed liquorice almond cashew macadamia pistachio hazelnut peanut pecan walnut chicken beef lamb pork tuna salmon ocean turkey duck cheese onion tomato chilli
   bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat red blue green black white pink purple yellow brown gold silver grey beige navy`));
 /** Which shops list a barcode. Filled by `learnShops`. */

@@ -1,3 +1,4 @@
+import { BrandBook as Book, readBrand as brandOf } from "./brands.ts";
 import { expect, test } from "bun:test";
 import { BrandBook } from "./brands.ts";
 import { decide, titleKey } from "./decide.ts";
@@ -41,4 +42,10 @@ test("sizes behind shorthand and typing errors", () => {
 test("words that point to the wrong version", () => {
   expect(read("Revlon Flex Hair Shampoo Dry Hair 650ml", told("shampoo", { attrs: { kind: "dry" } })).attrs["kind"]).toBeUndefined(); expect(read("Inkosi Chilli Mango Achaar 1kg", told("pickles", { attrs: { kind: "jalapenos" } })).attrs["kind"]).toBe("atchar");
   expect(read("Vet Chem Glucosamine 150's", told("supplements-other")).type).toBe("pet-other"); expect(read("Supa Star Frozen Chicken Mala 1kg", told("chicken-crumbed")).type).toBe("chicken-offal");
+});
+
+test("Woolworths' own products stay its own when the title starts with a word that is a brand elsewhere", () => {
+  const book = new Book(["Canola", "Canola", "Lurpak", "Lurpak", "Rainbow", "Rainbow"]);
+  for (const name of ["Canola Oil 750 ml", "Rainbow Slaw 300 g"]) expect(brandOf(book, "woolworths", name, "Woolworths")).toEqual({ brand: "Woolworths", house: "woolworths" });
+  expect(brandOf(book, "woolworths", "Lurpak® Unsalted Butter 100 g", "Woolworths")).toEqual({ brand: "Lurpak", house: null });
 });

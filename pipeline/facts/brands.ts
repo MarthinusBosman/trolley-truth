@@ -97,12 +97,18 @@ function nice(raw: string): string {
   return s.length > 4 && s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s&-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : s;
 }
 
+/**
+ * Makers whose products Woolworths lists under its own name. For all others its own word stands: "Canola Oil", "Rainbow Slaw" and
+ * "Sage 15 g" are its own products, although other shops sell brands called Canola, Rainbow and Sage.
+ */
+const GUESTS = new Set(["Lurpak", "Red Bull", "Lindt", "Peppadew"].map(brandKey));
+
 export interface BrandRead { brand: string | null; /** shop group that owns it */ house: string | null }
 /** The brand of one shop item: the shop's own field first, then the start of the title. */
 export function readBrand(book: BrandBook, store: string, name: string, raw: string | null | undefined): BrandRead {
   const start = book.start(name);
   let brand = book.canon(raw);
-  if (store === "woolworths") brand = brand && brandKey(brand) !== "woolworths" ? brand : start && !houseOwner(start) ? start : "Woolworths";
+  if (store === "woolworths") brand = brand && brandKey(brand) !== "woolworths" ? brand : start && !houseOwner(start) && (!brand || GUESTS.has(brandKey(start))) ? start : "Woolworths";
   else if (!brand) brand = start;
   return { brand, house: houseOwner(brand) };
 }
