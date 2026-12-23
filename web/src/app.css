@@ -109,6 +109,26 @@
 		-webkit-text-size-adjust: 100%;
 		scroll-padding-top: 5rem;
 	}
+	/* The bar at the bottom of a phone must not cover what the keyboard has reached. */
+	@media (max-width: 767.98px) {
+		html {
+			scroll-padding-bottom: 6rem;
+		}
+	}
+	html[data-q] .front,
+	html[data-known] .first-visit {
+		display: none;
+	}
+	/* theme.js sets this when the page must still change to the shopper's language. */
+	html[data-wait] body {
+		visibility: hidden;
+		animation: tt-show 0s linear 3s forwards;
+	}
+	@keyframes tt-show {
+		to {
+			visibility: visible;
+		}
+	}
 	body {
 		font-size: 1rem;
 		line-height: 1.45;
@@ -280,6 +300,10 @@
 		overflow-x: auto;
 		scrollbar-width: none;
 		padding-block: 4px;
+	}
+	/* While a page loads its footer stays below the screen, so it does not jump when the answer comes. */
+	main:has(.skeleton) {
+		min-height: 100vh;
 	}
 	.skeleton {
 		background: var(--line);

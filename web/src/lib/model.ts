@@ -23,6 +23,8 @@ export interface Row {
 	brand: string | null;
 	type: string | null;
 	typeName: string | null;
+	/** The kind in words the search always understands, whatever the language on screen. */
+	find: string | null;
 	aisle: string | null;
 	/** Zero-rated for VAT. */
 	vat0: boolean;

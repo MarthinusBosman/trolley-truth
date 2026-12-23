@@ -4,6 +4,8 @@
 	import { dev } from '$app/env';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { lang, tr, useSaved } from '#lib/i18n/index.svelte.ts';
+	import LanguageSwitch from '#lib/i18n/LanguageSwitch.svelte';
 	import { start, data } from '#lib/data.svelte.ts';
 	import { mine } from '#lib/store.svelte.ts';
 	import { toast, hush } from '#lib/toast.svelte.ts';
@@ -13,13 +15,13 @@
 	import type { IconName } from '#lib/ui/icons.ts';
 
 	let { children } = $props();
-	const TABS: { href: string; name: string; icon: IconName }[] = [
-		{ href: '/', name: 'Prices', icon: 'search' },
-		{ href: '/specials', name: 'Specials', icon: 'tag' },
-		{ href: '/list', name: 'My list', icon: 'list' },
-		{ href: '/basket', name: 'Basket', icon: 'basket' },
-		{ href: '/settings', name: 'Stores', icon: 'shop' }
-	];
+	const TABS = $derived<{ href: string; name: string; icon: IconName }[]>([
+		{ href: '/', name: tr().nav.prices, icon: 'search' },
+		{ href: '/specials', name: tr().nav.specials, icon: 'tag' },
+		{ href: '/list', name: tr().nav.list, icon: 'list' },
+		{ href: '/basket', name: tr().nav.basket, icon: 'basket' },
+		{ href: '/settings', name: tr().nav.stores, icon: 'shop' }
+	]);
 	const here = (href: string) => (href === '/' ? page.url.pathname === '/' || page.url.pathname === '/product' : page.url.pathname.startsWith(href));
 	const todo = $derived(mine.items.filter((i) => !i.done).length);
 	let mounted = $state(false);
@@ -27,10 +29,12 @@
 	const note = $derived(toast());
 
 	onMount(() => {
+		useSaved();
 		mounted = true;
 		start();
 		if (!dev && 'serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js', { type: 'module' }).catch(() => {});
 	});
+	$effect(() => { document.documentElement.lang = tr().html; });
 	function find(e: SubmitEvent) {
 		e.preventDefault();
 		if (q.trim()) goto(`/?q=${encodeURIComponent(q.trim())}`);
@@ -38,12 +42,12 @@
 	}
 </script>
 
-<a href="#main" class="skip">Skip to the page</a>
+<a href="#main" class="skip">{tr().nav.skip}</a>
 <div class="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
 	<header class="bg-bar text-bar-ink">
 		<div class="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
 			<a href="/" class="flex min-h-11 items-center gap-2 text-xl font-extrabold tracking-tight [font-stretch:80%]"><Logo />Trolley Truth</a>
-			<nav class="hidden h-full md:flex" aria-label="Main">
+			<nav class="hidden h-full md:flex" aria-label={tr().nav.main}>
 				{#each TABS as t (t.href)}
 					<a href={t.href} class="top-tab" aria-current={here(t.href) ? 'page' : undefined}>
 						{t.name}{#if t.href === '/list' && mounted && todo}<span class="count">{todo}</span>{/if}
@@ -52,27 +56,30 @@
 			</nav>
 			{#if page.url.pathname !== '/'}
 				<form action="/" class="ml-auto hidden w-64 lg:block" role="search" onsubmit={find}>
-					<input bind:value={q} name="q" type="search" class="field" placeholder="Find a price" aria-label="Find a price" autocomplete="off" />
+					<input bind:value={q} name="q" type="search" class="field" placeholder={tr().nav.find} aria-label={tr().nav.find} autocomplete="off" />
 				</form>
 			{/if}
 		</div>
 	</header>
 	{#if mounted && data.demo}
-		<p class="border-b border-line bg-paper px-4 py-1.5 text-center text-sm font-semibold">Demo with made-up products and prices.</p>
+		<aside class="border-b border-line bg-paper px-4 py-1.5 text-center text-sm font-semibold">{tr().nav.demo}</aside>
 	{/if}
 	<main id="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-5 outline-none md:py-8">
 		{@render children()}
 	</main>
 	<footer class="mx-auto w-full max-w-5xl px-4 pt-6 pb-8 text-sm text-muted">
 		<DataNote />
-		<nav class="-ml-2 mt-2 flex flex-wrap" aria-label="More">
-			<a class="foot" href="/about">How it works</a>
-			<a class="foot" href="/shrink">Shrinking packs</a>
-			<a class="foot" href="/about#privacy">Privacy</a>
-			<a class="foot" href="https://github.com/MarthinusBosman/trolley-truth" rel="noopener">Source code</a>
+		<nav class="-ml-2 mt-2 flex flex-wrap" aria-label={tr().nav.more}>
+			<a class="foot" href="/about">{tr().nav.how}</a>
+			<a class="foot" href={lang() === 'af' ? '/af/pryse' : '/prices'} data-sveltekit-reload>{tr().nav.groceries}</a>
+			<a class="foot" href={lang() === 'af' ? '/af/vergelyk' : '/compare'} data-sveltekit-reload>{tr().nav.compare}</a>
+			<a class="foot" href="/shrink">{tr().nav.shrink}</a>
+			<a class="foot" href="/about#privacy">{tr().nav.privacy}</a>
+			<a class="foot" href="https://github.com/MarthinusBosman/trolley-truth" rel="noopener">{tr().nav.source}</a>
+			<LanguageSwitch />
 		</nav>
 	</footer>
-	<nav class="tabs" aria-label="Main">
+	<nav class="tabs" aria-label={tr().nav.main}>
 		{#each TABS as t (t.href)}
 			<a href={t.href} aria-current={here(t.href) ? 'page' : undefined}>
 				<span class="relative"><Icon name={t.icon} size={24} />{#if t.href === '/list' && mounted && todo}<span class="count absolute -top-2 left-3.5">{todo}</span>{/if}</span>

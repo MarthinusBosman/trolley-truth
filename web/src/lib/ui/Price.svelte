@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { rand } from '@tt/shared/format';
+	import { rand } from '../i18n/format.ts';
 	/** Cents, set the way shelf labels do it: big rands, small raised cents. Reads as plain "R16.50" to machines and people. */
 	let { cents, raised = false, class: cls = '' }: { cents: number; raised?: boolean; class?: string } = $props();
 	const text = $derived(rand(cents));

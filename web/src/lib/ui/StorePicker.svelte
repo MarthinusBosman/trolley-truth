@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { cardName, data } from '../data.svelte.ts';
+	import { tr } from '../i18n/index.svelte.ts';
 	import { mine } from '../store.svelte.ts';
 	import Icon from './Icon.svelte';
 	import Store from './Store.svelte';
@@ -9,7 +10,7 @@
 </script>
 
 <fieldset>
-	<legend class="mb-2 font-bold">My stores</legend>
+	<legend class="mb-2 font-bold">{tr().picker.stores}</legend>
 	<div class="flex flex-wrap gap-2">
 		{#each data.stores as s (s.id)}
 			<label class="pick"><input type="checkbox" class="sr-only" checked={on(s.id)} onchange={() => mine.toggleStore(s.id, ids)} /><span class="box"><Icon name="tick" size={16} /></span><Store id={s.id} /></label>
@@ -18,7 +19,7 @@
 </fieldset>
 {#if cards.length}
 	<fieldset class="mt-4">
-		<legend class="mb-2 font-bold">My cards</legend>
+		<legend class="mb-2 font-bold">{tr().picker.cards}</legend>
 		<div class="flex flex-wrap gap-2">
 			{#each cards as c (c.id)}
 				<label class="pick"><input type="checkbox" class="sr-only" checked={mine.prefs.cards.includes(c.id)} onchange={() => mine.toggleCard(c.id)} /><span class="box"><Icon name="tick" size={16} /></span>{cardName(c.id)}</label>

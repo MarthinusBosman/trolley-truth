@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { readWant, shopper, suggest } from '../data.svelte.ts';
+	import { tr } from '../i18n/index.svelte.ts';
 	import type { Suggestion } from '../model.ts';
 	import { mine } from '../store.svelte.ts';
 	import { say } from '../toast.svelte.ts';
@@ -29,7 +30,7 @@
 	}
 	function take(s: Suggestion) {
 		mine.add(s.kind === 'product' ? { productId: s.id, count: s.count, label: s.text } : { want: s.want, count: s.count, label: s.text });
-		say(`${label(s)} added`);
+		say(tr().quick.added(label(s)));
 		clear();
 	}
 	async function enter(e: SubmitEvent) {
@@ -44,7 +45,7 @@
 		for (const part of parts) {
 			const w = await readWant(part).catch(() => null);
 			mine.add(w ?? { want: { text: part, type: '', attrs: {} }, count: 1, label: part });
-			say(w ? `${w.count > 1 ? `${w.count} x ` : ''}${w.label} added` : `${part} added as a note, we have no price for it`);
+			say(w ? tr().quick.added(`${w.count > 1 ? `${w.count} x ` : ''}${w.label}`) : tr().quick.asNote(part));
 		}
 	}
 	function keys(e: KeyboardEvent) {
@@ -65,11 +66,11 @@
 	<div class="flex gap-2">
 		<input
 			bind:this={box} bind:value={text} oninput={typed} onkeydown={keys} onfocus={() => (open = options.length > 0)} type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none"
-			class="field h-13 text-lg font-semibold" placeholder="milk 2l x3" aria-label="Add to your list" role="combobox" aria-expanded={open} aria-controls="add-options" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `add-${active}` : undefined}
+			class="field h-13 text-lg font-semibold" placeholder={tr().quick.placeholder} aria-label={tr().quick.label} role="combobox" aria-expanded={open} aria-controls="add-options" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `add-${active}` : undefined}
 		/>
-		<button class="btn btn-main h-13"><Icon name="plus" size={20} />Add</button>
+		<button class="btn btn-main h-13"><Icon name="plus" size={20} />{tr().quick.add}</button>
 	</div>
-	<ul id="add-options" role="listbox" aria-label="Suggestions" hidden={!open} class="absolute inset-x-0 top-full z-20 mt-1 max-h-[60dvh] overflow-y-auto rounded border-[1.5px] border-ink bg-paper shadow-xl">
+	<ul id="add-options" role="listbox" aria-label={tr().quick.suggestions} hidden={!open} class="absolute inset-x-0 top-full z-20 mt-1 max-h-[60dvh] overflow-y-auto rounded border-[1.5px] border-ink bg-paper shadow-xl">
 		{#each options as s, i (s.kind === 'want' ? `w${i}` : s.id)}
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
 			<li id="add-{i}" role="option" aria-selected={i === active} tabindex="-1" class={['opt', { kind: s.kind === 'want' }]} onpointerdown={(e) => e.preventDefault()} onclick={() => take(s)}>

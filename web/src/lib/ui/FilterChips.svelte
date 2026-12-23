@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tr } from '../i18n/index.svelte.ts';
 	import type { Facet, Filters } from '../model.ts';
 	import Icon from './Icon.svelte';
 	/** Filters as chips. Few choices sit in the row itself; long ones (brand, store, size) open a small list below it. */
@@ -27,7 +28,7 @@
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') openKey = null; }} />
-<div role="group" aria-label="Filters" class="-mx-4 md:mx-0">
+<div role="group" aria-label={tr().filters.group} class="-mx-4 md:mx-0">
 	<div class="rail-scroll px-4 md:flex-wrap md:overflow-visible md:px-0">
 		{#each lists as f (f.key)}
 			<button class="chip" data-on={!!filters[f.key]?.length} aria-expanded={openKey === f.key} aria-controls="filter-list" onclick={() => openList(f.key)}>{chosen(f)}<Icon name="down" size={16} class={openKey === f.key ? 'rotate-180' : ''} /></button>
@@ -37,19 +38,19 @@
 				<button class="chip" aria-pressed={on(f.key, o.value)} onclick={() => toggle(f.key, o.value)}>{o.label}</button>
 			{/each}
 		{/each}
-		<button class="chip" aria-pressed={filters.sort?.[0] === 'shelf'} onclick={() => onchange({ ...filters, sort: filters.sort?.[0] === 'shelf' ? [] : ['shelf'] })}>Lowest shelf price first</button>
-		{#if active}<button class="btn btn-quiet whitespace-nowrap" onclick={() => { openKey = null; onchange({}); }}>Clear filters</button>{/if}
+		<button class="chip" aria-pressed={filters.sort?.[0] === 'shelf'} onclick={() => onchange({ ...filters, sort: filters.sort?.[0] === 'shelf' ? [] : ['shelf'] })}>{tr().filters.shelf}</button>
+		{#if active}<button class="btn btn-quiet whitespace-nowrap" onclick={() => { openKey = null; onchange({}); }}>{tr().filters.clear}</button>{/if}
 	</div>
 	<div id="filter-list" hidden={!shown}>
 		{#if shown}
 			<div class="sheet mx-4 mt-2 p-3 md:mx-0">
 				{#if shown.options.length > 12}
-					<input class="field mb-2 max-w-xs" type="search" bind:value={brandText} placeholder="Find a {shown.label.toLowerCase()}" aria-label="Find a {shown.label.toLowerCase()}" />
+					<input class="field mb-2 max-w-xs" type="search" bind:value={brandText} placeholder={tr().filters.find(shown.label.toLowerCase())} aria-label={tr().filters.find(shown.label.toLowerCase())} />
 				{/if}
 				<div class="flex max-h-64 flex-wrap gap-2 overflow-y-auto p-0.5">
 					{#each options.slice(0, 60) as o (o.value)}
 						<button class="chip" aria-pressed={on(shown.key, o.value)} onclick={() => toggle(shown.key, o.value)}>{o.label}<span class="text-sm font-medium opacity-75">{o.count}</span></button>
-					{:else}<p class="py-2 text-muted">No {shown.label.toLowerCase()} with “{brandText}”.</p>{/each}
+					{:else}<p class="py-2 text-muted">{tr().filters.none(shown.label.toLowerCase(), brandText)}</p>{/each}
 				</div>
 			</div>
 		{/if}

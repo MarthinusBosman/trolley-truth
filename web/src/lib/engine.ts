@@ -2,23 +2,24 @@
  * The thin layer between the shared logic and the screens. Runs in the search worker; pure, so it can be tested anywhere.
  * Prices, unit prices, splits and swaps come from shared/; nothing here does its own price maths.
  */
-import { rand, sizeText } from '@tt/shared/format';
+import { wordsNow } from './i18n/now.ts';
+import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
 import { lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup, type Buy } from '@tt/shared/optimise';
-import { lowestEach, unitPrice, unitShow, unpackRow, type CatalogItem } from '@tt/shared/price';
+import { lowestEach, unitPrice, unpackRow, type CatalogItem } from '@tt/shared/price';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { says } from '@tt/shared/search-words';
 import { foldAll } from '@tt/shared/words';
 import { findSwaps } from '@tt/shared/swaps';
 import type { IndexFile, ListItem, Meta, TaxonomyType, TypesFile, Unit } from '@tt/shared/types';
 import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
-import { attrLabel, nice, packSize } from './words.ts';
+import { nice } from './words.ts';
+
+const say = () => wordsNow().strings.engine;
 
 type Want = NonNullable<ListItem['want']>;
 const usable = (o: RowOffer) => o.inStock && !o.stale;
 /** Staples shown on the front page, as people would type them. */
 const FRONT = ['full cream milk', 'eggs', 'brown bread', 'maize meal', 'white rice', 'white sugar', 'sunflower oil', 'chicken breasts', 'potatoes', 'toilet paper'];
-/** Offered when a search finds nothing at all. */
-const POPULAR = ['milk', 'bread', 'eggs', 'rice', 'chicken'];
 /** Sold by the length: compared per metre. */
 const BY_LENGTH = new Set(['foil', 'cling-wrap', 'baking-paper']);
 /** Things that hold something: a 250 ml baby bottle is one bottle, not 250 ml of anything. */
@@ -75,8 +76,8 @@ export class Engine {
 		offers.sort((a, b) => Number(usable(b)) - Number(usable(a)) || rate(a) - rate(b));
 		const t = c.type ? this.#type.get(c.type) : undefined;
 		return {
-			id: c.id, name: c.name, brand: c.brand, type: c.type, typeName: t?.name ?? null, aisle: t?.aisle ?? null, vat0: !!c.vat0, attrs: c.attrs, variant: c.variant,
-			qty, unit, packs: c.packs, size: long ? `${long} m` : this.#size(c.qty, c.unit, c.packs), offers, unsure: [], ...(long ? { long: true as const } : {})
+			id: c.id, name: c.name, brand: c.brand, type: c.type, typeName: t ? typeName(t) : null, find: t?.name.toLowerCase() ?? null, aisle: t?.aisle ?? null, vat0: !!c.vat0, attrs: c.attrs, variant: c.variant,
+			qty, unit, packs: c.packs, size: long ? `${decimals(String(long))} m` : this.#size(c.qty, c.unit, c.packs), offers, unsure: [], ...(long ? { long: true as const } : {})
 		};
 	}
 	#size(qty: number | null, unit: Unit | null, packs: number): string {
@@ -106,8 +107,8 @@ export class Engine {
 		for (const f of found) {
 			const r = this.#row(f.product, who, mine);
 			if (!r) continue;
-			r.unsure = f.unsure.map(nice);
-			if (r.unit && mixed) r.show = r.long ? { factor: 1, label: 'per metre' } : unitShow(r.unit, [r.qty ?? 0], r.type);
+			r.unsure = f.unsure.map(unsureNote);
+			if (r.unit && mixed) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
 			fit.set(r.id, only && r.type !== only ? 2 : f.exact ? 0 : f.unsure.length || f.score < 60 ? 2 : 1);
 			all.push(r);
 		}
@@ -141,9 +142,9 @@ export class Engine {
 		for (const r of rows) many.set(r.type, (many.get(r.type) ?? 0) + 1);
 		if (mixed) rows.sort((a, b) => Number(usable(b.offers[0]!)) - Number(usable(a.offers[0]!)) || (byShelf ? rate(a) - rate(b) : many.get(b.type)! - many.get(a.type)! || (a.typeName ?? '~').localeCompare(b.typeName ?? '~') || a.offers[0]!.each - b.offers[0]!.each));
 		else rows.sort((a, b) => tier(a) - tier(b) || rate(a) - rate(b) || a.id - b.id);
-		for (const r of rows) if (r.unit && (r.unit !== main || !!r.long !== long)) r.show = r.long ? { factor: 1, label: 'per metre' } : unitShow(r.unit, [r.qty ?? 0], r.type);
+		for (const r of rows) if (r.unit && (r.unit !== main || !!r.long !== long)) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
 		const type = mode(rows.map((r) => r.type ?? '')) || null;
-		const show = main && long ? { factor: 1, label: 'per metre' } : main ? unitShow(main, rows.filter(good).map((r) => r.qty ?? 0), type) : { factor: 1, label: '' };
+		const show = main && long ? { factor: 1, label: unitName('per metre') } : main ? unitShow(main, rows.filter(good).map((r) => r.qty ?? 0), type) : { factor: 1, label: '' };
 		const ranked = byShelf ? [...rows].sort((a, b) => tier(a) - tier(b) || a.offers[0]!.unitPrice! - b.offers[0]!.unitPrice!) : rows;
 		// Never call something the cheapest when we are not sure it is what was asked.
 		const sure = mixed ? [] : ranked.filter((r) => good(r) && fit.get(r.id)! < 2);
@@ -212,7 +213,7 @@ export class Engine {
 				if (v === null || (key === 'size' && r.unit !== main)) continue;
 				let o = count.get(v);
 				if (!o) {
-					const label = key === 'type' ? (r.typeName ?? v) : key === 'brand' ? v : key === 'size' ? packSize(sizeText(r.qty, r.unit), r.unit).replace(/^[op]/, (c) => c.toUpperCase()) : nice(v);
+					const label = key === 'type' ? (r.typeName ?? v) : key === 'brand' ? v : key === 'size' ? packSize(sizeText(r.qty, r.unit), r.unit).replace(/^[op]/, (c) => c.toUpperCase()) : valueName(v);
 					o = { value: v, label, count: 0, order: key === 'size' ? (r.qty ?? 0) : 0 };
 					count.set(v, o);
 				}
@@ -224,13 +225,13 @@ export class Engine {
 				.filter((o) => o.count > 0 || on.includes(o.value))
 				.sort((a, b) => (key === 'size' ? a.order - b.order : b.count - a.count || a.label.localeCompare(b.label)))
 				.map(({ value, label, count: n }) => ({ value, label, count: n }));
-			const label = key === 'type' ? 'Product' : key === 'size' ? 'Size' : key === 'brand' ? 'Brand' : attrLabel(key.slice(2));
+			const label = key === 'type' ? say().product : key === 'size' ? say().size : key === 'brand' ? say().brand : attrLabel(key.slice(2));
 			if (options.length) out.push({ key, label, options });
 		}
 		const stores = new Map<string, number>();
 		for (const r of all) if (passes(r)) for (const o of r.offers) stores.set(o.store, (stores.get(o.store) ?? 0) + 1);
 		const options = this.meta.stores.filter((s) => mine.has(s.id) && stores.has(s.id)).map((s) => ({ value: s.id, label: s.name, count: stores.get(s.id)! }));
-		if (options.length > 1 || filters.store?.length) out.push({ key: 'store', label: 'Store', options });
+		if (options.length > 1 || filters.store?.length) out.push({ key: 'store', label: say().store, options });
 		return out;
 	}
 
@@ -306,7 +307,7 @@ export class Engine {
 	#title(q: Query): string | null {
 		const t = this.#type.get(q.types[0] ?? '');
 		if (!t) return null;
-		if (q.types.length > 1) return q.corrected ? q.types.slice(0, 2).map((x) => this.#type.get(x)!.name).join(', ') : nice(q.text.trim());
+		if (q.types.length > 1) return q.corrected ? q.types.slice(0, 2).map((x) => typeName(this.#type.get(x)!)).join(', ') : nice(q.text.trim());
 		return describe(t, this.#attrsFor(t, q.attrs), [q.brand, ...asTyped(q.text, q.left, t, q.brand)].filter(Boolean).join(' '), q.qty, q.unit);
 	}
 	#attrsFor(t: TaxonomyType, attrs: Record<string, string>): Record<string, string> {
@@ -318,8 +319,14 @@ export class Engine {
 		const sold = (slug: string) => (this.look.byType.get(slug) ?? []).some((c) => c.offers.some((o) => stores.has(o.store)));
 		const own = words.length > 1 ? words.filter((w) => parseQuery(w, this.#lex).types.some(sold)) : [];
 		// All but the last letter: with less, "ink" suggests chicken (inkukhu) and "airtime" airtight tubs.
-		const alike = words.filter((w) => w.length > 3).flatMap((w) => complete(w.slice(0, -1), this.#lex, 3).filter((c) => sold(c.slug)).map((c) => c.name));
-		return [...new Set([...own, ...alike, ...POPULAR].map(nice))].slice(0, 6);
+		const alike = words.filter((w) => w.length > 3).flatMap((w) => complete(w.slice(0, -1), this.#lex, 3).filter((c) => sold(c.slug)).map((c) => this.#findName(c.slug, c.name)));
+		return [...new Set([...own, ...alike, ...say().popular].map(nice))].slice(0, 6);
+	}
+
+	/** The name on screen, when a search for it finds the kind; else the English one, which always does. */
+	#findName(slug: string, name: string): string {
+		const t = this.#type.get(slug), own = t ? typeName(t) : name;
+		return parseQuery(own, this.#lex).types.includes(slug) ? own : name;
 	}
 
 	/** The kinds a text can mean, as something to put on the list ("any brand"). */
@@ -346,13 +353,13 @@ export class Engine {
 		if (text.trim().length < 2) return [];
 		const { read, found } = this.#look(text);
 		const count = Math.min(99, read.count);
-		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map((want) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? 'Any size' : 'Any brand' }));
-		for (const s of out) if (s.kind === 'want' && s.want.brand && s.want.qty) s.note = 'This brand';
+		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map((want) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
+		for (const s of out) if (s.kind === 'want' && s.want.brand && s.want.qty) s.note = say().thisBrand;
 		const only = new Set(this.#stores(who));
 		for (const f of found.slice(0, 60)) {
 			if (out.length >= limit) break;
 			const r = this.#row(f.product, who, only);
-			if (r) out.push({ kind: 'product', text: r.name, id: r.id, count, note: `from ${rand(r.offers[0]!.each)}` });
+			if (r) out.push({ kind: 'product', text: r.name, id: r.id, count, note: say().from(rand(r.offers[0]!.each)) });
 		}
 		return out;
 	}
@@ -375,7 +382,7 @@ export class Engine {
 			const t = this.#type.get(c?.type ?? it.want?.type ?? '');
 			const got = pick && this.look.byId.get(pick.productId);
 			return {
-				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? `we took ${o.assumed}` : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
+				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? say().took(o.assumed === 'any size' ? null : decimals(o.assumed)) : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
 				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : ''
 			};
 		});
@@ -430,17 +437,17 @@ interface Look { read: Query; found: Ranked<CatalogItem>[]; /** Words typed that
 
 export function describe(t: TaxonomyType, attrs: Record<string, string>, variant?: string | null, qty?: number | null, unit?: Unit | null): string {
 	// "full cream milk", but "nappies, nappy size 4".
-	const pairs = Object.entries(attrs), plain = pairs.filter(([, v]) => !/^\d/.test(v)).map(([, v]) => v.replace(/-/g, ' '));
-	const numbers = pairs.filter(([, v]) => /^\d+$/.test(v)).map(([k, v]) => `${attrLabel(k).toLowerCase()} ${v}`), counted = pairs.filter(([, v]) => /^\d+\D/.test(v)).map(([, v]) => v.replace(/-/g, ' '));
+	const pairs = Object.entries(attrs), plain = pairs.filter(([, v]) => !/^\d/.test(v)).map(([, v]) => v);
+	const numbers = pairs.filter(([, v]) => /^\d+$/.test(v)).map(([k, v]) => `${attrLabel(k).toLowerCase()} ${v}`), counted = pairs.filter(([, v]) => /^\d+\D/.test(v)).map(([, v]) => valueWord(v));
 	// "Toilet cleaner", not "liquid toilet cleaner and blocks cleaner": a word the name has already is not said twice.
-	const name = t.name.toLowerCase(), fresh = (v: string) => !v.toLowerCase().split(' ').every((w) => name.includes(w.slice(0, 5)));
-	const once = (v: string) => { const said = foldAll(variant ?? ''); return !said.length || !foldAll(v).every((w) => said.includes(w)); }; // "prawns prawn seafood"
-	const words = [...counted, ...plain.filter(fresh).filter(once), variant ?? '', name].filter(Boolean).join(' ');
+	const name = t.name.toLowerCase(), fresh = (v: string) => !v.toLowerCase().split('-').every((w) => name.includes(w.slice(0, 5)));
+	const once = (v: string) => { const said = foldAll(variant ?? ''); return !said.length || !foldAll(v.replace(/-/g, ' ')).every((w) => said.includes(w)); }; // "prawns prawn seafood"
+	const words = [...counted, ...plain.filter(fresh).filter(once).map(valueWord), variant ?? '', typeName(t).toLowerCase()].filter(Boolean).join(' ');
 	return [words && words[0]!.toUpperCase() + words.slice(1), ...numbers, packSize(sizeText(qty, unit), unit ?? null)].filter(Boolean).join(', ');
 }
 /** Search words are cut to their stem ("prawn", "wor"); a heading shows them as typed, and leaves out what the brand or the kind says already. */
 function asTyped(text: string, stems: readonly string[], t: TaxonomyType, brand?: string | null): string[] {
-	const said = new Set(foldAll(`${t.name} ${brand ?? ''}`)), typed = text.toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) ?? [];
+	const said = new Set(foldAll(`${t.name} ${typeName(t)} ${brand ?? ''}`)), typed = text.toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) ?? [];
 	return [...new Set(stems.filter((w) => !said.has(w)).map((w) => typed.find((x) => foldAll(x).includes(w)) ?? w))];
 }
 /** The value that at least this share of the list has, or null. */

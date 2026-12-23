@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { rand, shortDay } from '@tt/shared/format';
+	import { rand, shortDay, unitName } from '../i18n/format.ts';
 	import { data } from '../data.svelte.ts';
+	import { tr } from '../i18n/index.svelte.ts';
 	import type { Row } from '../model.ts';
 	import { forSize } from '../words.ts';
 	import AddButton from './AddButton.svelte';
@@ -15,24 +16,24 @@
 <li class="row">
 	<p class="unit">
 		{#if offer.unitPrice !== null}<Price cents={offer.unitPrice * (row.show?.factor ?? factor)} class="text-[1.625rem] leading-none" /><span class="block text-sm leading-tight text-muted">{row.show?.label ?? unitLabel}</span>
-		{:else}<span class="block text-sm leading-tight text-muted">Size not known</span>{/if}
+		{:else}<span class="block text-sm leading-tight text-muted">{tr().size.Unknown}</span>{/if}
 	</p>
 	<a href="/product?id={row.id}" class="name">{row.name}</a>
 	<div class="where">
 		<p class=" text-[0.9375rem] leading-snug">
 			<Store id={offer.store} />
-			{#if others > 0}<span class="text-muted">and {others} more</span>{/if}
+			{#if others > 0}<span class="text-muted">{tr().row.andMore(others)}</span>{/if}
 			<span class="whitespace-nowrap text-muted">· {offer.seen ? shortDay(offer.seen, data.today) : ''}</span>
-			{#if row.vat0}<span class="whitespace-nowrap text-muted">· no VAT</span>{/if}
+			{#if row.vat0}<span class="whitespace-nowrap text-muted">· {tr().row.noVat}</span>{/if}
 			{#if showKind && row.typeName}<span class="whitespace-nowrap text-muted">· {row.typeName}</span>{/if}
-			{#if offer.special && !offer.needs.card && !offer.needs.buy}<span class="ml-1 rounded-[3px] bg-label px-1 text-sm font-bold text-label-ink">Special</span>{/if}
-			{#if !offer.inStock}<span class="font-semibold text-bad">Out of stock</span>{/if}
-			{#if offer.stale}<span class="font-semibold text-warn">Older price</span>{/if}
+			{#if offer.special && !offer.needs.card && !offer.needs.buy}<span class="ml-1 rounded-[3px] bg-label px-1 text-sm font-bold text-label-ink">{tr().row.special}</span>{/if}
+			{#if !offer.inStock}<span class="font-semibold text-bad">{tr().row.out}</span>{/if}
+			{#if offer.stale}<span class="font-semibold text-warn">{tr().row.older}</span>{/if}
 		</p>
 		{#if row.unsure.length}<span class="block text-[0.9375rem] leading-snug text-warn">{row.unsure.join(', ')}</span>{/if}
 		<Needs needs={offer.needs} class="block text-[0.9375rem] leading-snug" />
 	</div>
-	<p class="shelf"><b>{rand(offer.each)}</b> <span class="text-muted">{offer.perKg ? 'per kg' : forSize(row.size)}</span></p>
+	<p class="shelf"><b>{rand(offer.each)}</b> <span class="text-muted">{offer.perKg ? unitName('per kg') : forSize(row.size)}</span></p>
 	<AddButton item={{ productId: row.id, count: 1, label: row.name }} name={row.name} />
 </li>
 

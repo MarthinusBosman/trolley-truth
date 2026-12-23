@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { dayNum, numDay, rand, shortDay } from '@tt/shared/format';
+	import { dayNum, numDay } from '@tt/shared/format';
+	import { rand, shortDay } from '../i18n/format.ts';
+	import { tr } from '../i18n/index.svelte.ts';
 	import { storeName } from '../data.svelte.ts';
 	/** Prices hold until they change, so this is a step line. Each store has its own dash pattern and its name at the end, not only a colour. */
 	export interface Series { id: string; name: string; colour: string; /** [day, cents], oldest first */ points: [string, number][]; until: string }
@@ -65,7 +67,7 @@
 			<li class="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3"><span class="leading-tight font-semibold">{s.name}</span><span class="spot"><i style:left="{where(s.points[0]![1])}%" style:background-color="color-mix(in oklab, {s.colour} 62%, var(--ink))"></i></span><b class="fig text-xl">{rand(s.points[0]![1])}</b></li>
 		{/each}
 	</ul>{/if}
-	<p class="[ul+&]:mt-3 text-[0.9375rem] text-muted">One day of prices so far, {shortDay(numDay(last))}. This becomes a line chart as we keep watching.</p>
+	<p class="[ul+&]:mt-3 text-[0.9375rem] text-muted">{tr().chart.oneDay(shortDay(numDay(last)))}</p>
 {:else}
 <figure>
 	<div bind:clientWidth={width}>
@@ -73,7 +75,7 @@
 		<svg {width} height={H} viewBox="0 0 {width} {H}" role="img" aria-label={label} tabindex="0" class="block touch-pan-y" onpointermove={move} onpointerdown={move} onpointerleave={() => (at = null)} onkeydown={keys} onblur={() => (at = null)}>
 			{#each ticks as t (t)}
 				<line x1={LEFT} x2={width - right} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-				<text x={LEFT - 8} y={y(t) + 4} text-anchor="end" class="axis">{rand(t).replace(/\.00$/, '')}</text>
+				<text x={LEFT - 8} y={y(t) + 4} text-anchor="end" class="axis">{rand(t).replace(/[.,]00$/, '')}</text>
 			{/each}
 			{#each days as d, i (d)}
 				<text x={x(d)} y={H - 7} text-anchor={days.length === 1 ? 'middle' : i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle'} class="axis">{shortDay(numDay(d))}</text>
@@ -101,7 +103,7 @@
 		{#if at !== null && read.length}
 			<b>{shortDay(numDay(at))}:</b>
 			{#each read as r, i (r.s.id)}{i ? ', ' : ' '}<span class="whitespace-nowrap">{storeName(r.s.id)} {rand(r.c!)}</span>{/each}
-		{:else if usual}<span class="text-muted">The dotted line is the usual price, {rand(usual)}.</span>{/if}
+		{:else if usual}<span class="text-muted">{tr().chart.usual(rand(usual))}</span>{/if}
 	</figcaption>
 </figure>
 {/if}

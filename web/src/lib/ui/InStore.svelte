@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { rand } from '@tt/shared/format';
+	import { aisleName, rand } from '../i18n/format.ts';
 	import { data, listLines, plan, shopper, storeName } from '../data.svelte.ts';
+	import { tr } from '../i18n/index.svelte.ts';
 	import type { ListLine, Buy, ShopAnswer } from '../model.ts';
 	import { mine, type SavedItem } from '../store.svelte.ts';
 	import { say } from '../toast.svelte.ts';
@@ -36,21 +37,21 @@
 	const left = $derived(cost(false));
 	function finish() {
 		mine.finishShop(data.today);
-		say(mine.items.length ? 'Shop done. What you did not tick is still on your list.' : 'Shop done. Your list is empty.');
+		say(mine.items.length ? tr().shop.doneSome : tr().shop.doneAll);
 		if (!mine.items.length) ondone();
 	}
 </script>
 
 {#if choices.length}
-	<label class="mb-4 flex flex-wrap items-center gap-2 font-semibold">I am at
+	<label class="mb-4 flex flex-wrap items-center gap-2 font-semibold">{tr().shop.at}
 		<select class="field w-auto min-w-44 font-bold" value={now} onchange={(e) => (store = e.currentTarget.value)}>
 			{#each choices as c (c)}<option value={c}>{storeName(c)}</option>{/each}
 		</select>
 	</label>
 {/if}
 {#each groups as [aisle, rows] (aisle)}
-	<section class="mb-5" aria-label={aisle}>
-		<h2 class="mb-1.5 flex items-center gap-2 text-base"><Icon name={aisleIcon(aisle)} size={20} />{aisle}</h2>
+	<section class="mb-5" aria-label={aisleName(aisle)}>
+		<h2 class="mb-1.5 flex items-center gap-2 text-base"><Icon name={aisleIcon(aisle)} size={20} />{aisleName(aisle)}</h2>
 		<ul class="sheet divide-y divide-line">
 			{#each rows as r (r.item.key)}
 				<li>
@@ -62,7 +63,7 @@
 							{#if r.pick}
 								{#if r.pick.name !== r.item.label}<span class="block text-[0.9375rem]">{r.pick.packs !== r.item.count && r.pick.packs ? `${r.pick.packs} x ` : ''}{r.pick.name}</span>{/if}
 								<Needs needs={r.pick.needs} class="block text-[0.9375rem]" />
-							{:else if r.miss}<span class="block text-[0.9375rem] text-bad">{r.item.want?.type === '' ? 'Note, no price' : 'We don’t see it here'}{#if r.standIn}<span class="block text-muted">Closest: {r.standIn.name}, {rand(r.standIn.cost)}</span>{/if}</span>{/if}
+							{:else if r.miss}<span class="block text-[0.9375rem] text-bad">{r.item.want?.type === '' ? tr().shop.notePrice : tr().shop.notSeen}{#if r.standIn}<span class="block text-muted">{tr().where.closest(r.standIn.name, rand(r.standIn.cost))}</span>{/if}</span>{/if}
 						</span>
 						{#if r.pick}<span class="fig text-xl">{rand(r.pick.cost)}</span>{/if}
 					</label>
@@ -72,8 +73,8 @@
 	</section>
 {/each}
 <div class="total">
-	<p class="min-w-0 flex-1 leading-tight" role="status"><span class="fig block text-3xl leading-none">{rand(inTrolley)}</span><span class="text-[0.9375rem]">in the trolley, {ticked} of {mine.items.length}. {left ? `${rand(left)} to go.` : ''}</span></p>
-	<button class="btn btn-label" disabled={!ticked} onclick={finish}>Done</button>
+	<p class="min-w-0 flex-1 leading-tight" role="status"><span class="fig block text-3xl leading-none">{rand(inTrolley)}</span><span class="text-[0.9375rem]">{tr().shop.inTrolley(ticked, mine.items.length)} {left ? tr().shop.toGo(rand(left)) : ''}</span></p>
+	<button class="btn btn-label" disabled={!ticked} onclick={finish}>{tr().shop.done}</button>
 </div>
 
 <style>

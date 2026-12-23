@@ -11,7 +11,9 @@ export default defineConfig({
 			// Writes build/ and puts the hashes of SvelteKit's inline start scripts into the CSP in build/_headers.
 			adapter: staticWithHeaders({ fallback: '404.html' }),
 			// The app registers the worker itself, after the first paint.
-			serviceWorker: { register: false }
+			serviceWorker: { register: false },
+			// Without prices (a fresh copy of the code) there are no grocery pages; the rest is still built.
+			prerender: { handleUnseenRoutes: 'warn' }
 		})
 	],
 	worker: { format: 'es' },

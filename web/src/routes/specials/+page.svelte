@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { rand, shortDay } from '@tt/shared/format';
+	import { aisleName, dayYear, rand, shortDay, unitName } from '#lib/i18n/format.ts';
 	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
 	import { cardName, data, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
 	import { mine } from '#lib/store.svelte.ts';
-	import { plural } from '#lib/words.ts';
+	import { tr } from '#lib/i18n/index.svelte.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -53,30 +53,30 @@
 	const stores = $derived(data.stores.filter((s) => mineOnly.some((x) => x.store === s.id)));
 	const aisleNames = $derived([...new Set(mineOnly.map(aisleOf))].sort());
 	const each = (s: SpecialRow) => (s.deal ? Math.min(s.price, s.deal.total / s.deal.n) : s.price);
-	const unitWords = { ml: 'per litre', g: 'per kg', each: 'per item' };
+	const unitWords = { ml: 'per litre', g: 'per kg', each: 'per item' } as const;
 </script>
 
-<Head title="Specials: which ones are real" description="Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence." path="/specials" og="specials" />
+<Head title={tr().specials.title} description={tr().specials.description} path="/specials" og="specials" />
 <DataNote loud />
-<h1>Which specials are real?</h1>
-<p class="mt-2 mb-5 max-w-prose text-muted">{data.young ? 'Ranked by what the store says you save, for now. Once we have watched long enough, we compare each special with the prices we saw before it started.' : 'Ranked by what you really save, not by what the sign says. We compare each special with the prices we saw before it started.'}</p>
+<h1>{tr().specials.h1}</h1>
+<p class="mt-2 mb-5 max-w-prose text-muted">{data.young ? tr().specials.introYoung : tr().specials.intro}</p>
 
 {#if data.status === 'failed' || failed}<Failed what="specials" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 {:else if !all}<div aria-hidden="true" class="grid gap-2">{#each { length: 7 } as _, i (i)}<div class="skeleton h-20"></div>{/each}</div>
 {:else}
-	{#if data.young && data.meta}<p class="mb-5 max-w-prose rounded bg-info-bg px-4 py-3 text-info">We have watched prices since {shortDay(data.meta.historyFrom)} {data.meta.historyFrom.slice(0, 4)}. We only call a special real or fake after 21 days of prices from before it, so most still say “Still checking”.</p>{/if}
-	<div class="-mx-4 md:mx-0"><div class="rail-scroll px-4 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label="Show">
-		<button class="chip" aria-pressed={verdict === ''} onclick={() => (verdict = '')}>All <span class="text-sm opacity-75">{near.length}</span></button>
+	{#if data.young && data.meta}<p class="mb-5 max-w-prose rounded bg-info-bg px-4 py-3 text-info">{tr().specials.young(dayYear(data.meta.historyFrom))}</p>{/if}
+	<div class="-mx-4 md:mx-0"><div class="rail-scroll px-4 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label={tr().specials.show}>
+		<button class="chip" aria-pressed={verdict === ''} onclick={() => (verdict = '')}>{tr().specials.all} <span class="text-sm opacity-75">{near.length}</span></button>
 		{#each Object.entries(VERDICTS) as [v, x] (v)}
 			{const n = $derived(count(v as V))}
 			{#if n || verdict === v}<button class="chip" aria-pressed={verdict === v} onclick={() => { verdict = verdict === v ? '' : (v as V); limit = 50; }}><Icon name={x.icon} size={16} />{x.name} <span class="text-sm opacity-75">{n}</span></button>{/if}
 		{/each}
 	</div></div>
 	<div class="mt-3 mb-3 grid grid-cols-2 gap-2 sm:flex">
-		<select class="field sm:w-52" bind:value={store} aria-label="Store"><option value="">All my stores</option>{#each stores as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select>
-		<select class="field sm:w-52" bind:value={aisle} aria-label="Aisle"><option value="">All aisles</option>{#each aisleNames as a (a)}<option value={a}>{a}</option>{/each}</select>
+		<select class="field sm:w-52" bind:value={store} aria-label={tr().specials.store}><option value="">{tr().specials.allStores}</option>{#each stores as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select>
+		<select class="field sm:w-52" bind:value={aisle} aria-label={tr().specials.aisle}><option value="">{tr().specials.allAisles}</option>{#each aisleNames as a (a)}<option value={a}>{aisleName(a)}</option>{/each}</select>
 	</div>
-	<p class="mb-2 text-muted" role="status">{plural(rows.length, 'special')}{verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
+	<p class="mb-2 text-muted" role="status">{tr().specials.count(rows.length)}{verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
 	{#if rows.length}
 		<ol class="sheet divide-y divide-line">
 			{#each rows.slice(0, limit) as s (s.id + s.store)}
@@ -84,24 +84,24 @@
 					<Icon name={aisleIcon(aisleOf(s))} size={26} class="mt-0.5 hidden text-muted sm:block" />
 					<div class="min-w-0">
 						<a class="leading-tight font-[650] after:absolute after:inset-0 hover:underline" href="/product?id={s.id}">{s.name}</a>
-						<p class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]"><Store id={s.store} /><Verdict verdict={s.truth.verdict} />{#if s.ends}<span class="text-muted">ends {shortDay(s.ends, data.today)}</span>{/if}</p>
+						<p class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]"><Store id={s.store} /><Verdict verdict={s.truth.verdict} />{#if s.ends}<span class="text-muted">{tr().specials.ends(shortDay(s.ends, data.today))}</span>{/if}</p>
 					</div>
 					<div class="text-right sm:row-span-2">
 						<p class="text-[1.875rem] leading-none"><Price cents={each(s)} /></p>
 						<Needs needs={{ card: s.card, buy: s.deal && s.deal.n > 1 ? s.deal.n : null }} class="block max-w-32 text-sm leading-tight" />
-						{#if s.savePct > 0 && s.truth.verdict !== 'fake'}<p class="mt-1 font-bold {s.truth.verdict === 'genuine' ? 'text-good' : 'text-muted'}">{Math.round(s.savePct)}% off</p>{#if s.truth.verdict === 'watching'}<p class="text-sm text-muted">says the store</p>{/if}{/if}
-						{#if s.was && s.was > s.price}<p class="text-sm text-muted">sign says was {rand(s.was)}</p>{/if}
-						{#if s.unitPrice && s.unit}<p class="text-sm text-muted">{rand(s.unitPrice)} {unitWords[s.unit]}</p>{/if}
+						{#if s.savePct > 0 && s.truth.verdict !== 'fake'}<p class="mt-1 font-bold {s.truth.verdict === 'genuine' ? 'text-good' : 'text-muted'}">{tr().specials.off(Math.round(s.savePct))}</p>{#if s.truth.verdict === 'watching'}<p class="text-sm text-muted">{tr().specials.claims}</p>{/if}{/if}
+						{#if s.was && s.was > s.price}<p class="text-sm text-muted">{tr().specials.sign(rand(s.was))}</p>{/if}
+						{#if s.unitPrice && s.unit}<p class="text-sm text-muted">{rand(s.unitPrice)} {unitName(unitWords[s.unit])}</p>{/if}
 					</div>
 					<div class="col-span-full sm:col-span-1 sm:col-start-2 sm:row-start-2">
-						<p class="mt-1 max-w-prose text-[0.9375rem] leading-snug text-muted">{s.truth.why}</p>
-						{#if s.card && !mine.prefs.cards.includes(s.card)}<p class="mt-0.5 text-[0.9375rem] font-semibold">You need the {cardName(s.card)}</p>{/if}
+						<p class="mt-1 max-w-prose text-[0.9375rem] leading-snug text-muted">{tr().evidence(s.truth.why)}</p>
+						{#if s.card && !mine.prefs.cards.includes(s.card)}<p class="mt-0.5 text-[0.9375rem] font-semibold">{tr().specials.need(cardName(s.card))}</p>{/if}
 					</div>
 				</li>
 			{/each}
 		</ol>
-		{#if rows.length > limit}<button class="btn mt-3 w-full" onclick={() => (limit += 100)}>Show more ({rows.length - limit} left)</button>{/if}
+		{#if rows.length > limit}<button class="btn mt-3 w-full" onclick={() => (limit += 100)}>{tr().specials.more(rows.length - limit)}</button>{/if}
 	{:else}
-		<div class="sheet p-5"><h2>No specials like that today</h2><button class="btn mt-3" onclick={() => { verdict = ''; store = ''; aisle = ''; }}>Show all specials</button></div>
+		<div class="sheet p-5"><h2>{tr().specials.none}</h2><button class="btn mt-3" onclick={() => { verdict = ''; store = ''; aisle = ''; }}>{tr().specials.showAll}</button></div>
 	{/if}
 {/if}

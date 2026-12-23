@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
-	import { rand } from '@tt/shared/format';
+	import { rand } from '#lib/i18n/format.ts';
 	import { cardName, data, search, shopper, storeName } from '#lib/data.svelte.ts';
+	import { lang, tr } from '#lib/i18n/index.svelte.ts';
+	import Rich from '#lib/i18n/Rich.svelte';
 	import type { Answer, Filters } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
-	import { plural } from '#lib/words.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import FilterChips from '#lib/ui/FilterChips.svelte';
@@ -46,6 +47,7 @@
 		fromAddress(new URL(location.href));
 		if (typed) q = typed;
 		ready = true;
+		document.documentElement.removeAttribute('data-q');
 		setTimeout(() => (slow = true), 3000);
 		if (!q && matchMedia('(pointer: fine)').matches) box.focus();
 	});
@@ -58,6 +60,7 @@
 	$effect(() => {
 		const text = q.trim(), f = $state.snapshot(filters), n = limit, who = shopper();
 		void data.build; // new prices: ask again
+		void lang(); // read here too: a search that waits its turn below is not followed
 		const mineNow = ++last;
 		if (!ready || text.length < 2) {
 			answer = null;
@@ -96,87 +99,87 @@
 	const spoken = $derived.by(() => {
 		const w = answer?.winner, o = w?.offers[0];
 		if (!answer) return '';
-		if (answer.parts.length) return 'One thing at a time, please';
-		if (!w || !o) return answer.total ? plural(answer.total, 'product') : 'Nothing found';
-		return `${plural(answer.total, 'product')}. Best price ${answer.unitLabel}: ${rand((o.unitPrice ?? 0) * answer.factor)} at ${storeName(o.store)}`;
+		if (answer.parts.length) return tr().home.oneThing;
+		if (!w || !o) return answer.total ? tr().home.products(answer.total) : tr().home.nothing;
+		return tr().home.spoken(tr().home.products(answer.total), answer.unitLabel, rand((o.unitPrice ?? 0) * answer.factor), storeName(o.store));
 	});
 	/** The best price for someone who has the card, said in words under the label. */
 	const card = $derived.by(() => {
 		const w = answer?.cardWinner, o = w?.offers[0];
 		return w && o?.needs.card ? { row: w, offer: o, name: cardName(o.needs.card) } : null;
 	});
-	const TRY = ['whole milk', 'brown bread', 'eggs'];
 </script>
 
 <Head
-	title={q.trim() ? `${q.trim()}: best price today` : 'Trolley Truth: what groceries really cost'}
-	description="Type “whole milk” and see the cheapest price per litre across South African stores, with loyalty cards and multi-buys counted properly. Free, no ads, no account."
+	title={q.trim() ? tr().home.titleFor(q.trim()) : tr().home.title}
+	description={tr().home.description}
 	path="/" og="home"
+	facts={[{ '@type': 'WebSite', name: 'Trolley Truth', url: 'https://trolleytruth.pages.dev/', description: tr().home.description, inLanguage: ['en-ZA', 'af-ZA'] }]}
 />
 
 <DataNote loud />
-<h1 class={q.trim().length > 1 ? 'sr-only' : 'mb-4 max-w-xl'}>What do you want the best price for?</h1>
+<h1 class={q.trim().length > 1 ? 'sr-only' : 'mb-4 max-w-xl'}>{tr().home.ask}</h1>
 <form role="search" onsubmit={submit} class="relative mb-4" action="/">
 	<Icon name="search" size={26} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2" />
 	<input
 		bind:this={box} value={q} oninput={(e) => typed(e.currentTarget.value)} name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"
-		placeholder="whole milk" aria-label="What do you want the best price for?" class="big-search"
+		placeholder={tr().home.placeholder} aria-label={tr().home.ask} class="big-search"
 	/>
-	{#if q}<button type="button" class="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center" aria-label="Clear the search" onclick={() => { typed(''); box.focus(); }}><Icon name="cross" /></button>{/if}
+	{#if q}<button type="button" class="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center" aria-label={tr().home.clear} onclick={() => { typed(''); box.focus(); }}><Icon name="cross" /></button>{/if}
 </form>
 <p class="sr-only" role="status">{spoken}</p>
 
 {#if q.trim().length < 2}
-	<p class="-mt-1 mb-6 flex flex-wrap items-center gap-x-1 text-muted">Try
-		{#each TRY as t (t)}<button class="min-h-11 px-1.5 font-semibold text-ink underline underline-offset-3" onclick={() => typed(t)}>{t}</button>{/each}
+	<p class="-mt-1 mb-6 flex flex-wrap items-center gap-x-1 text-muted">{tr().home.try}
+		{#each tr().home.examples as t (t)}<button class="min-h-11 px-1.5 font-semibold text-ink underline underline-offset-3" onclick={() => typed(t)}>{t}</button>{/each}
 	</p>
 {/if}
 
 {#if data.status === 'failed'}
 	<Failed />
 {:else if q.trim().length < 2}
-	{#if ready}<Front />{/if}
+	<div class="front"><Front /></div>
 {:else if broken}
-	<div class="sheet p-5"><h2>That search did not work</h2><p class="mt-1 text-muted">Please try other words. If it keeps happening, tell us on GitHub.</p></div>
+	<div class="sheet p-5"><h2>{tr().home.broken}</h2><p class="mt-1 text-muted">{tr().home.brokenText}</p></div>
 {:else if !answer}
 	<div class="grid gap-3" aria-hidden="true"><div class="skeleton h-64"></div>{#each { length: 5 } as _, i (i)}<div class="skeleton h-16"></div>{/each}</div>
-	<p class="mt-3 text-center text-muted" role="status">{slow ? 'Still fetching. The first visit takes a moment; after that it is instant, even without signal.' : 'Getting today’s prices…'}</p>
+	<p class="mt-3 text-center text-muted" role="status">{slow ? tr().home.slow : tr().home.getting}</p>
 {:else}
 	{#if answer.facets.length || Object.values(filters).some((v) => v.length)}<div class="mb-4"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
-	{#if answer.otherSize}<p class="mb-3 font-semibold">Nobody has {answer.otherSize} right now. This is the best price in other sizes.</p>{/if}
-	{#if answer.missing.length}<p class="mb-3 font-semibold">Nothing here matches “{answer.missing.join(' ')}”. This is the closest we have.</p>{/if}
+	{#if answer.otherSize}<p class="mb-3 font-semibold">{tr().home.otherSize(answer.otherSize)}</p>{/if}
+	{#if answer.missing.length}<p class="mb-3 font-semibold">{tr().home.missing(answer.missing.join(' '))}</p>{/if}
 	{#if answer.winner}
 		<div class="grid gap-3 {answer.small ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}">
-			<ShelfLabel wide={!answer.small} count={answer.count} row={answer.winner} factor={answer.factor} unitLabel={answer.unitLabel} title="Best price {answer.unitLabel}" />
-			{#if answer.small}<ShelfLabel small row={answer.small} factor={answer.factor} unitLabel={answer.unitLabel} title="Best for one small pack" />{/if}
+			<ShelfLabel wide={!answer.small} count={answer.count} row={answer.winner} factor={answer.factor} unitLabel={answer.unitLabel} title={tr().home.best(answer.unitLabel)} />
+			{#if answer.small}<ShelfLabel small row={answer.small} factor={answer.factor} unitLabel={answer.unitLabel} title={tr().home.small} />{/if}
 		</div>
-		{#if card}<p class="mt-3">With the <strong>{card.name}</strong> it is cheaper: {rand((card.offer.unitPrice ?? 0) * answer.factor)} {answer.unitLabel} at {storeName(card.offer.store)}{#if card.offer.needs.buy && card.offer.needs.buy > 1}{' '}when you buy {card.offer.needs.buy}{/if}, <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. Have the card? <a class="link" href="/settings">Tick it</a>.</p>{/if}
+		{#if card}<p class="mt-3"><Rich text={tr().home.withCard} values={{ card: card.name, price: `${rand((card.offer.unitPrice ?? 0) * answer.factor)} ${answer.unitLabel}`, buy: card.offer.needs.buy && card.offer.needs.buy > 1 ? ` ${tr().needs.buy(card.offer.needs.buy)}` : '' }} stores={{ store: card.offer.store }} /> <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. <Rich text={tr().home.haveCard} /></p>{/if}
 	{/if}
 	{#if answer.rows.length}
 		<div class="mt-7 mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-			<h2>{answer.reading ?? `Products with “${answer.q}”`}</h2>
-			<p class="text-muted">{plural(answer.total, 'product')}, {filters.sort?.[0] === 'shelf' ? 'lowest shelf price first' : answer.winner ? `cheapest ${answer.unitLabel} first` : answer.mixed ? 'sorted by kind' : 'sizes not known'}</p>
+			<h2>{answer.reading ?? tr().home.with(answer.q)}</h2>
+			<p class="text-muted">{tr().home.products(answer.total)}, {filters.sort?.[0] === 'shelf' ? tr().home.byShelf : answer.winner ? tr().home.byUnit(answer.unitLabel) : answer.mixed ? tr().home.byKind : tr().home.noSizes}</p>
 		</div>
 		<ol class="sheet">
 			{#each answer.rows as row (row.id)}<ResultRow {row} factor={answer.factor} unitLabel={answer.unitLabel} showKind={answer.kinds > 1} />{/each}
 		</ol>
-		{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>Show more ({answer.total - answer.rows.length} left)</button>{/if}
-		{#if mine.prefs.stores.length}<p class="mt-3 text-sm text-muted">Only your {plural(mine.prefs.stores.length, 'store')}. <a class="link" href="/settings">Change stores</a></p>{/if}
+		{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>{tr().home.more(answer.total - answer.rows.length)}</button>{/if}
+		{#if mine.prefs.stores.length}<p class="mt-3 text-sm text-muted">{tr().home.onlyMine(mine.prefs.stores.length)} <a class="link" href="/settings">{tr().home.change}</a></p>{/if}
 	{:else if answer.parts.length}
 		<div class="sheet p-5">
-			<h2>One thing at a time, please</h2>
-			<p class="mt-1 text-muted">Which one first?</p>
-			<div class="mt-3 flex flex-wrap gap-2">{#each answer.parts as t (t)}<button class="chip" onclick={() => typed(t)}>{t}</button>{/each}</div>
+			<h2>{tr().home.oneThing}</h2>
+			<p class="mt-1 text-muted">{tr().home.whichFirst}</p>
+			<div class="mt-3 flex flex-wrap gap-2">{#each answer.parts as x (x)}<button class="chip" onclick={() => typed(x)}>{x}</button>{/each}</div>
 		</div>
 	{:else}
 		<div class="sheet p-5">
-			<h2>Nothing found for “{answer.q}”</h2>
+			<h2>{tr().home.nothingFor(answer.q)}</h2>
 			{#if Object.values(filters).some((v) => v.length)}
-				<p class="mt-1 text-muted">Your filters may be too narrow.</p><button class="btn btn-main mt-3" onclick={() => (filters = {})}>Clear filters</button>
+				<p class="mt-1 text-muted">{tr().home.narrow}</p><button class="btn btn-main mt-3" onclick={() => (filters = {})}>{tr().home.clearFilters}</button>
 			{:else}
-				<p class="mt-1 text-muted">Check the spelling or use a plainer word: “milk” instead of a brand name.{#if mine.prefs.stores.length}{' '}You are only looking in {plural(mine.prefs.stores.length, 'store')}.{/if}</p>
+				<p class="mt-1 text-muted">{tr().home.spelling}{#if mine.prefs.stores.length}{' '}{tr().home.onlyIn(mine.prefs.stores.length)}{/if}</p>
 				{#if answer.tryThese.length}<div class="mt-3 flex flex-wrap gap-2">{#each answer.tryThese as t (t)}<button class="chip" onclick={() => typed(t)}>{t}</button>{/each}</div>{/if}
-				{#if mine.prefs.stores.length}<button class="btn mt-3" onclick={() => mine.setPrefs({ stores: [] })}>Look in all stores</button>{/if}
+				{#if mine.prefs.stores.length}<button class="btn mt-3" onclick={() => mine.setPrefs({ stores: [] })}>{tr().home.allStores}</button>{/if}
 			{/if}
 		</div>
 	{/if}

@@ -12,7 +12,7 @@ while (todo.length) {
 	if (seen.has(f)) continue;
 	seen.add(f);
 	// Static imports of each chunk, plus the search worker, which starts at once.
-	if (f.endsWith('.js')) for (const m of readFileSync(path.join(root, f), 'utf8').matchAll(/(?:from|import)\s*["'](\.[^"']+\.js)["']|["'`]([^"'`]*worker[^"'`]*\.js)["'`]/g)) {
+	if (f.endsWith('.js')) for (const m of readFileSync(path.join(root, f), 'utf8').matchAll(/(?:from|import)\s*["'](\.[^"']+\.js)["']|["'`]([^"'`]*\.worker[^"'`]*\.js)["'`]/g)) {
 		const to = m[1] ?? m[2]!;
 		todo.push(to.startsWith('/') ? to : path.posix.join(path.posix.dirname(f), to));
 	}

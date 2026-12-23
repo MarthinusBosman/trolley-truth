@@ -1,0 +1,203 @@
+/** Afrikaans, as people in South Africa shop and talk. Amounts and sizes have a decimal comma (R24,99; 1,5 l). */
+import type { CoreStrings, Strings } from './en.ts';
+import { evidence } from './evidence.af.ts';
+import { plural } from './plural.ts';
+
+const stores = (n: number) => plural(n, 'winkel');
+const items = (n: number) => plural(n, 'item');
+
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+export const afWords: CoreStrings = {
+	format: { decimal: ',', months: ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sept', 'Okt', 'Nov', 'Des'], longMonths: ['Januarie', 'Februarie', 'Maart', 'April', 'Mei', 'Junie', 'Julie', 'Augustus', 'September', 'Oktober', 'November', 'Desember'] },
+	units: {
+		'per litre': 'per liter', 'per kg': 'per kg', 'per 100 ml': 'per 100 ml', 'per 100 g': 'per 100 g', 'per item': 'per item', 'per roll': 'per rol', 'per egg': 'per eier', 'per nappy': 'per doek', 'per bag': 'per sakkie',
+		'per wash': 'per was', 'per tablet': 'per tablet', 'per wipe': 'per doekie', 'per metre': 'per meter'
+	},
+	size: { one: 'een', packOf: (n) => `pak van ${n}`, for: (size) => `vir ${size}`, forPack: (size) => `vir ’n ${size}`, unknown: 'grootte onbekend', Unknown: 'Grootte onbekend' },
+	aisles: {
+		'Dairy & eggs': 'Suiwel en eiers', 'Fruit & vegetables': 'Vrugte en groente', 'Meat, chicken & fish': 'Vleis, hoender en vis', Frozen: 'Bevrore kos', 'Deli & ready meals': 'Deli en klaargemaakte kos', Bakery: 'Bakkery',
+		'Breakfast & spreads': 'Ontbyt en smere', 'Food cupboard': 'Koskas', 'Oils, sauces & spices': 'Olie, souse en speserye', 'Snacks & sweets': 'Peuselhappies en lekkers', 'Cold drinks': 'Koeldrank', 'Tea & coffee': 'Tee en koffie',
+		Health: 'Gesondheid', Baby: 'Baba', 'Household & paper': 'Huis en papier', Toiletries: 'Toiletware', 'Cleaning & laundry': 'Skoonmaak en wasgoed', Pets: 'Troeteldiere', Other: 'Ander'
+	},
+	engine: {
+		product: 'Produk', size: 'Grootte', brand: 'Handelsmerk', store: 'Winkel', anySize: 'Enige grootte', anyBrand: 'Enige handelsmerk', thisBrand: 'Hierdie handelsmerk', from: (price) => `vanaf ${price}`, took: (size) => `ons het ${size ?? 'enige grootte'} gevat`,
+		notStated: (what) => `${what} nie vermeld nie`,
+		popular: ['melk', 'brood', 'eiers', 'rys', 'hoender']
+	}
+};
+
+export const af: Strings = {
+	...afWords,
+	name: 'Afrikaans', html: 'af-ZA', og: 'af_ZA',
+	nav: {
+		skip: 'Slaan oor na die bladsy', main: 'Hoofkieslys', more: 'Meer', prices: 'Pryse', specials: 'Aanbiedings', list: 'My lysie', basket: 'Mandjie', stores: 'Winkels', find: 'Soek ’n prys', how: 'Hoe dit werk', shrink: 'Pakke wat krimp', privacy: 'Privaatheid',
+		source: 'Bronkode', groceries: 'Goedkoopste kruideniersware', compare: 'Winkels vergelyk', language: 'Taal', demo: 'Demonstrasie met uitgedinkte produkte en pryse.'
+	},
+	pages: {
+		groceriesTitle: (day) => `Goedkoopste kruideniersware in Suid-Afrika, ${day}`, groceriesH1: 'Goedkoopste kruideniersware in Suid-Afrika',
+		groceriesDescription: (n, day) => `Die laagste prys per liter, kilogram of item vir ${n} alledaagse kruideniersware by Suid-Afrikaanse winkels, gesien tot ${day}. Tik op een vir die beste prys by elke winkel.`,
+		groceriesIntro: (day) => `Die laagste prys per liter, kilogram of item wat ons tot ${day} gesien het, oor alle handelsmerke en groottes. Tik op ’n naam vir die beste prys by elke winkel.`,
+		item: 'Item', lowest: 'Laagste prys', store: 'Winkel',
+		title: (name, day) => `Goedkoopste ${name} in Suid-Afrika, ${day}`, h1: (name) => `Goedkoopste ${name} in Suid-Afrika`,
+		description: (price, unit, store, product, n, day) => `${price} ${unit} by ${store}: ${product}. Ons het ${n} produkte vergelyk tot ${day}. Sien die beste prys by elke winkel en per pakgrootte.`,
+		intro: (n, s, day) => `Ons het ${plural(n, 'produk', 'produkte')} in ${stores(s)} vergelyk. Pryse gesien tot ${day}.`,
+		best: (unit) => `Beste prys ${unit}`, middle: (price, unit) => `Die helfte van al die produkte wat ons vergelyk het, kos ${price} ${unit} of meer.`,
+		perStore: 'Die beste prys by elke winkel', product: 'Produk', pay: 'Jy betaal', unit: 'Eenheidsprys', buy: (n) => `elk, as jy ${n} koop`, special: 'op spesiaal',
+		sizes: 'Is ’n groter pak goedkoper?', sizeYes: (big, small, pct, unit) => `Ja. ${cap(unit)} is die beste prys vir ${big} die laagste van al die groottes, en ${pct}% laer as vir ${small}.`,
+		sizeNo: (small, big, pct, unit) => `Nee. ${cap(unit)} is die beste prys vir ${small} die laagste van al die groottes. Vir ${big} betaal jy ${pct}% meer.`,
+		sizeMiddle: (best, big, pct, unit) => `Nie altyd nie. ${cap(unit)} is die beste prys vir ${best} die laagste van al die groottes. Vir ${big} betaal jy ${pct}% meer.`,
+		sizeSame: (unit) => `Nie juis nie. ${cap(unit)} is die beste pryse vir die grootste en die goedkoopste grootte omtrent dieselfde.`, size: 'Pakgrootte',
+		top: 'Die tien goedkoopstes', all: (n) => `Vergelyk al ${n} met jou eie winkels en kaarte`, noVat: 'Hierop is daar geen BTW nie.',
+		note: 'Dit is aanlyn pryse wat enigiemand betaal, sonder ’n lojaliteitskaart. Jou tak s’n kan verskil, so kyk op die rak. [Hoe ons vergelyk](/about).', more: (aisle) => `Meer: ${aisle}`, other: 'Soek iets anders', search: 'Soek', everything: 'Alle alledaagse kruideniersware',
+		compareTitle: (day) => `Suid-Afrikaanse winkels vergelyk: watter een is goedkoper? ${day}`, compareH1: 'Watter winkel is goedkoper?',
+		compareDescription: (day) => `Dieselfde produkte by twee winkels, langs mekaar: hoe dikwels elkeen goedkoper is, met hoeveel, en in watter afdelings. Pryse tot ${day}.`,
+		compareIntro: (day) => `Ons vat die produkte wat twee winkels albei verkoop, met dieselfde handelsmerk en grootte, en tel wie goedkoper is. Pryse gesien tot ${day}.`,
+		pairTitle: (a, b, day) => `${a} teenoor ${b}: pryse vergelyk, ${day}`, pairH1: (a, b) => `${a} of ${b}: watter een is goedkoper?`,
+		pairDescription: (a, b, shared, x, y, day) => `Van ${shared} produkte wat albei verkoop, is ${a} goedkoper vir ${x} en ${b} vir ${y}. Per afdeling en per alledaagse item, met pryse tot ${day}.`,
+		moreOften: (a) => `${a} is meer dikwels goedkoper`, close: 'Dit is naby aan mekaar', split: (a, b) => `${a} vir dieselfde produkte, ${b} vir die goedkoopste basiese goed`, counted: '{a} en {b} verkoop albei **{shared}** van dieselfde produkte. {a} is goedkoper vir **{x}** daarvan, {b} vir **{y}**, en **{same}** kos dieselfde.',
+		gap: (pct) => `Wanneer die prys nie dieselfde is nie, is die verskil gewoonlik omtrent ${pct}%.`, basket: '’n Mandjie met {n} basiese goed, enige handelsmerk, kos **{x}** by {a} en **{y}** by {b}. [Wat daarin is](/basket)', sameCompany: 'Checkers en Shoprite behoort aan dieselfde maatskappy, maar hulle pryse is nie dieselfde nie.',
+		aisles: 'Wie is goedkoper in watter afdeling?', aisle: 'Afdeling', both: 'Dieselfde produkte', cheaperAt: (store) => `${store} goedkoper`, same: 'Selfde prys', everyday: 'Alledaagse kruideniersware: die beste prys by elkeen', everydayNote: 'Enige handelsmerk en grootte, per liter, kilogram of item. Die laer prys is op geel.',
+		pairNote: 'Aanbiedings tel, lojaliteitskaarte nie. Ons lees elke winkel op sy eie dag: {days}. Dit is aanlyn pryse; jou tak s’n kan verskil. [Hoe ons vergelyk](/about).', pairLine: (a, x, b, y) => `${a} goedkoper vir ${x}, ${b} vir ${y}`
+	},
+	error: {
+		notFound: 'Bladsy nie gevind nie', wrong: 'Iets het skeefgeloop', empty: 'Hierdie rak is leeg', emptyText: 'Daar is nie ’n bladsy by hierdie adres nie. Dit is dalk geskuif, of die skakel is stukkend.', wrongText: 'Probeer weer oor ’n rukkie. Jou lysie is veilig op hierdie foon.',
+		search: 'Soek pryse'
+	},
+	stores: { aCard: '’n winkelkaart', card: (name) => (/card$/i.test(name) ? name : `${name}-kaart`) },
+	needs: { buy: (n) => `as jy ${n} koop`, card: (card) => `met ${card}` },
+	home: {
+		title: 'Trolley Truth: wat kruideniersware regtig kos', titleFor: (q) => `${q}: beste prys vandag`,
+		description: 'Tik “volroommelk” en sien die laagste prys per liter by Suid-Afrikaanse winkels, met lojaliteitskaarte en koop-meer-aanbiedings reg ingereken. Gratis, sonder advertensies of rekening.',
+		ask: 'Waarvoor soek jy die beste prys?', placeholder: 'volroommelk', clear: 'Maak die soekblokkie skoon', try: 'Probeer', examples: ['volroommelk', 'bruinbrood', 'eiers'],
+		products: (n) => plural(n, 'produk', 'produkte'), nothing: 'Niks gevind nie', spoken: (found, unit, price, store) => `${found}. Beste prys ${unit}: ${price} by ${store}`,
+		broken: 'Daardie soektog het nie gewerk nie', brokenText: 'Probeer asseblief ander woorde. As dit aanhou gebeur, laat weet ons op GitHub.',
+		slow: 'Ons haal nog. Die eerste besoek vat ’n rukkie; daarna is dit dadelik daar, selfs sonder sein.', getting: 'Ons haal vandag se pryse…',
+		otherSize: (size) => `Niemand het nou ${size} nie. Dit is die beste prys in ander groottes.`, best: (unit) => `Beste prys ${unit}`, small: 'Beste vir een klein pak',
+		with: (q) => `Produkte met “${q}”`, byShelf: 'laagste rakprys eerste', byUnit: (unit) => `goedkoopste ${unit} eerste`, byKind: 'volgens soort', noSizes: 'groottes onbekend',
+		more: (n) => `Wys meer (nog ${n})`, onlyMine: (n) => `Net jou ${stores(n)}.`, change: 'Verander winkels',
+		nothingFor: (q) => `Niks gevind vir “${q}” nie`, narrow: 'Jou filters is dalk te nou.', clearFilters: 'Verwyder filters',
+		spelling: 'Kyk of dit reg gespel is, of gebruik ’n eenvoudiger woord: “melk” eerder as ’n handelsnaam.', onlyIn: (n) => `Jy soek net in ${stores(n)}.`, allStores: 'Soek in alle winkels',
+		oneThing: 'Een ding op ’n slag, asseblief', whichFirst: 'Watter een eerste?', missing: (words) => `Niks hier pas by “${words}” nie. Dit is die naaste wat ons het.`,
+		forCount: (price, n) => `${price} vir ${n}`, withCard: 'Met die **{card}** is dit goedkoper, {price} by {store}{buy}:', haveCard: 'Het jy die kaart? [Merk dit](/settings).'
+	},
+	filters: { group: 'Filters', shelf: 'Laagste rakprys eerste', clear: 'Verwyder filters', find: (what) => `Soek ’n ${what}`, none: (what, text) => `Geen ${what} met “${text}” nie.` },
+	row: { andMore: (n) => `en nog ${n}`, noVat: 'geen BTW', special: 'Aanbieding', out: 'Uit voorraad', older: 'Ouer prys', at: 'by', each: 'elk', seen: (day) => `gesien ${day}` },
+	add: {
+		many: (name, n) => `${name}: ${n} op jou lysie`, one: (name) => `${name} is op jou lysie`, see: 'Sien lysie', have: (n) => `Op jou lysie (${n}). Voeg nog een by`, add: 'Voeg by my lysie',
+		haveLabel: (name, n) => `${name}: ${n} op jou lysie, voeg nog een by`, addLabel: (name) => `Voeg ${name} by my lysie`
+	},
+	note: {
+		seen: (age, day) => `Pryse ${age === 0 ? 'vandag' : age === 1 ? 'gister' : `${age} dae gelede`} gesien, ${day}.`, looking: 'Ons kyk vir nuwer pryse…', offline: 'Jy is vanlyn, so dit is die pryse wat op hierdie foon gestoor is.',
+		since: (day) => `Ons hou pryse dop sedert ${day}.`, old: (n, day) => `Hierdie pryse is ${n} dae oud (van ${day}). Kyk eers op die rak voor jy daarop staatmaak.`, lookingLong: 'Ons kyk vir nuwer pryse…', look: 'Kyk vir nuwer pryse',
+		oldPage: (day) => `Jy is vanlyn. Hierdie bladsy is op ${day} gestoor; pryse kan intussen verander het.`, offlineDay: (day) => `Jy is vanlyn. Dit is die pryse van ${day}, wat op hierdie foon gestoor is.`
+	},
+	failed: {
+		prices: 'Ons kon nie die pryse laai nie', product: 'Ons kon nie die produk laai nie', specials: 'Ons kon nie die aanbiedings laai nie', basket: 'Ons kon nie die mandjie laai nie', list: 'Ons kon nie die lys laai nie', stores: 'Ons kon nie die winkels laai nie',
+		wrong: 'Iets het op pad hierheen skeefgeloop. Niks op jou foon is weg nie.', offline: 'Jy is vanlyn en hierdie deel is nog nie op jou foon gestoor nie.', again: 'Probeer weer'
+	},
+	welcome: { text: (n) => `**Jy sien pryse van al ${stores(n)}.** Kies joune, en jou lojaliteitskaarte, vir pryse wat jy regtig kan betaal.`, pick: 'Kies my winkels', skip: 'Slaan oor', done: 'Klaar' },
+	picker: { stores: 'My winkels', cards: 'My kaarte' },
+	front: {
+		hit: '**{name}** is {price} by {store}. Jy het gevra vir {below} of minder.', often: 'Jy koop dikwels', today: 'Vandag se laagste pryse vir alledaagse goed',
+		young: (day) => `Ons hou pryse dop sedert ${day}. Ná 21 dae kan ons begin sê watter aanbiedings eg is; tot dan sê ons net wat ons weet.`,
+		real: 'Aanbiedings wat eg is', usually: (price) => `gewoonlik ${price}`, all: 'Alle aanbiedings', drops: 'Grootste prysdalings', was: (price) => `was ${price}`,
+		groceries: 'Alle alledaagse kruideniersware',
+		staples: {
+			'full cream milk': 'Volroommelk', eggs: 'Eiers', 'brown bread': 'Bruinbrood', 'maize meal': 'Mieliemeel', 'white rice': 'Wit rys', 'white sugar': 'Wit suiker', 'sunflower oil': 'Sonneblomolie', 'chicken breasts': 'Hoenderborsies',
+			potatoes: 'Aartappels', 'toilet paper': 'Toiletpapier'
+		}
+	},
+	verdicts: {
+		genuine: { name: 'Egte besparing', help: 'Minstens 5% onder die gewone prys van die laaste 60 dae.' }, fake: { name: 'Vals aanbieding', help: 'Nie laer as die gewone prys nie, of eers opgestoot en toe “verlaag”.' },
+		weak: { name: 'Klein besparing', help: 'Laer as gewoonlik, maar met minder as 5%.' }, beaten: { name: 'Elders goedkoper', help: '’n Ander winkel se gewone prys is nou laer.' },
+		watching: { name: 'Ons kyk nog', help: 'Ons het 21 dae se pryse nodig voor ons ’n aanbieding beoordeel.' }
+	},
+	evidence,
+	chart: { oneDay: (day) => `Tot dusver een dag se pryse, ${day}. Dit word ’n lyngrafiek soos ons aanhou dophou.`, usual: (price) => `Die stippellyn is die gewone prys, ${price}.` },
+	stepper: { group: (name) => `Hoeveel ${name}`, less: 'Een minder', more: 'Een meer' },
+	product: {
+		title: 'Produkpryse', titleFor: (name) => `${name}: prys per winkel`, description: 'Een produk, elke winkel: vandag se prys, die prysgeskiedenis en of die aanbieding eg is.',
+		descriptionFor: (name, price, store) => `${name} vanaf ${price} by ${store}. Prys per winkel, prysgeskiedenis en of die aanbieding eg is.`,
+		missing: 'Ons kry nie hierdie produk nie', missingText: 'Winkels hou soms op om goed te verkoop, en dan haal ons dit ook af. Soek eerder iets soortgelyks.', noVat: 'geen BTW hierop nie', compareAll: (kind) => `Vergelyk alle ${kind}`, share: 'Deel hierdie produk', copied: 'Skakel gekopieer',
+		perStore: 'Prys per winkel', normally: (price) => `gewoonlik ${price}`, changed: 'kan verander het', ends: (day) => `aanbieding eindig ${day}`, seeAt: (store) => `Sien dit by ${store}`,
+		elsewhere: (n) => `Ook by ${stores(n)} wat jy nie gekies het nie.`, notMine: 'Nie by jou winkels nie', sells: (names) => `${names} verkoop dit.`, changeMine: 'Verander my winkels',
+		real: 'Is die aanbieding eg?', history: 'Prysgeskiedenis', historyLabel: (words) => `Prysgeskiedenis. ${words}.`, historyOf: (store, now, low, high) => `${store}: nou ${now}, laagste ${low}, hoogste ${high}`,
+		buy: 'Koop nou.', wait: 'Wag as jy kan.', either: 'Geen haas nie.', swaps: 'Goedkoper keuses', otherVariant: 'Nie dieselfde geur of soort nie', less: (pct) => `${pct}% minder`,
+		alert: 'Sê my wanneer dit goedkoper is', alertSet: 'Jy sal dit op die voorblad sien wanneer dit **{price}** of minder is.', stop: 'Hou op dophou', price: 'Prys, in rand', watch: 'Hou dop', alertNote: 'Ons kyk wanneer jy hierdie toep oopmaak. Ons kan nie boodskappe stuur nie, want ons weet nie wie jy is nie.',
+		typePrice: 'Tik ’n prys, byvoorbeeld 25 of 24,99', already: (price) => `Dit is reeds ${price}. Ons hou dit steeds dop.`, willTell: (price) => `Ons sal jou sê wanneer dit ${price} of minder is`, report: 'Rapporteer ’n fout'
+	},
+	list: {
+		title: 'My inkopielysie', description: 'Skryf ’n lysie soos jy praat (“melk 2l x3”), sien watter winkel die goedkoopste is vir die hele lysie, en merk dit in die winkel af, selfs sonder sein.',
+		view: 'Aansig', views: { list: 'Lysie', where: 'Waar om te koop', shop: 'In die winkel' }, damaged: 'Daardie skakel na ’n lysie is beskadig. Vra weer daarvoor.', removed: (name) => `${name} is verwyder`, undo: 'Ontdoen',
+		shareTitle: 'Inkopielysie', shareText: (list) => `Inkopielysie:\n${list}`, copied: 'Skakel gekopieer. Enigiemand wat dit het, kan hierdie lysie sien.', notCopied: 'Jou blaaier wou nie die skakel kopieer nie',
+		shared: 'Iemand het ’n lysie met jou gedeel', andMore: (n) => ` en nog ${n}`, addToMine: 'Voeg by my lysie', use: 'Gebruik hierdie lysie', replace: 'Vervang my lysie', no: 'Nee dankie',
+		h1: 'My lysie', notSaved: 'Jou blaaier wil nie hierdie lysie stoor nie (privaat venster of vol geheue). Deel dit met jouself voor jy die bladsy toemaak.', from: 'vanaf **{price}** by {store}', noVat: 'geen BTW', aNote: '’n Nota. Ons het nie ’n prys daarvoor nie.', nowhere: 'Nie een van jou winkels het dit nou nie.',
+		anyBrand: 'Enige handelsmerk', remove: (name) => `Verwyder ${name}`, total: 'Beste pryse, alle winkels', which: 'Watter winkel is die goedkoopste?', whatsapp: 'Stuur op WhatsApp', share: 'Deel ’n skakel',
+		how: 'Skryf dit soos jy dit sê', howText: '“melk 2l x3” vind enige handelsmerk melk. “bruinbrood, eiers, suiker” voeg al drie by. Vir een spesifieke produk, kies dit uit die voorstelle. Jou lysie bly op hierdie foon.', basics: 'Begin met die basiese goed', bring: 'Bring ’n gestoorde lysie terug',
+		again: 'Koop weer', needPrices: 'Ons het pryse hiervoor nodig, en dit kon nie laai nie. Jou lysie is veilig.', count: (n) => `${items(n)} op jou lysie`
+	},
+	quick: { add: 'Voeg by', label: 'Voeg by jou lysie', placeholder: 'melk 2l x3', suggestions: 'Voorstelle', added: (name) => `${name} is bygevoeg`, asNote: (name) => `${name} is as ’n nota bygevoeg, ons het nie ’n prys daarvoor nie` },
+	where: {
+		extra: (things, store) => ` Jy kry dan ook ${things}, wat ${store} nie het nie.`, yes: (price) => `Ja, ’n tweede stop spaar jou ${price}`,
+		yesText: (a, b, saving, trip) => `As jy by ${a} én ${b} koop, is dit ${saving} goedkoper, en die ekstra rit kos ${trip}.`, whole: 'Met ’n tweede stop kry jy die hele lysie',
+		wholeText: (saving, trip) => `Dit spaar ${saving} op wat albei het, en die ekstra rit kos ${trip}.`, no: 'Nee, een winkel is genoeg',
+		noText: (a, b, saving, trip) => `As jy na ${a} én ${b} gaan, spaar jy net ${saving}, en die ekstra rit kos jou ${trip}.`,
+		notHere: 'Nie hier nie:', closest: (name, price) => `Naaste: ${name}, ${price}`, notInTotal: '(nie in die totaal nie)', none: 'Nog geen pryse vir hierdie lysie nie', noneText: 'Nie een van jou winkels het hierdie items nie. Probeer eenvoudiger woorde, of voeg meer winkels by onder [My winkels](/settings).',
+		oneStop: 'Goedkoopste op een plek', partOf: (n, all, missing) => `vir ${n} van jou ${items(all)}. ${items(missing)} kort, hier onder genoem.`, priced: (n) => `vir die ${items(n)} waarvoor ons pryse het.`,
+		all: (n) => `vir al ${items(n)}.`, lessThan: (price, store) => `${price} minder as ${store}.`, shopAt: (store) => `Koop hierdie lysie by ${store}`, nowhere: 'Nie een van jou winkels het',
+		closestAt: (name, store) => `, naaste is ${name} by ${store}`, worth: 'Is ’n tweede stop die moeite werd?', split: (price) => `Wat om waar te koop, altesaam ${price}`, best: 'Nee, een winkel het die beste van alles',
+		costs: '’n Ekstra stop kos my R', costsLabel: 'Koste van ’n ekstra stop in rand', costsNote: 'Petrol en jou tyd. Verander dit na wat dit vir jou werd is.', others: 'Die ander winkels', missing: (n, names) => `${n === 1 ? 'Nie hier nie' : `${n} nie hier nie`}: ${names}`,
+		everything: 'Het alles', shopHere: 'Koop hierdie lysie hier', ranked: 'Ons rangskik winkels asof ’n item wat kort, die hoogste prys van elders kos. So lyk ’n winkel nooit goedkoop omdat hy goed kort nie.'
+	},
+	shop: {
+		doneSome: 'Klaar gekoop. Wat jy nie gemerk het nie, is nog op jou lysie.', doneAll: 'Klaar gekoop. Jou lysie is leeg.', at: 'Ek is by', notePrice: 'Nota, geen prys', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
+		toGo: (price) => `Nog ${price} oor.`, done: 'Klaar'
+	},
+	specials: {
+		title: 'Aanbiedings: watter is eg', description: 'Elke aanbieding wat ons kan kry, gerangskik volgens wat jy regtig spaar. Egte besparings, kleintjies en valses, elk met die bewyse.', h1: 'Watter aanbiedings is eg?',
+		introYoung: 'Vir eers gerangskik volgens wat die winkel sê jy spaar. Sodra ons lank genoeg dopgehou het, vergelyk ons elke aanbieding met die pryse van voor dit begin het.', intro: 'Gerangskik volgens wat jy regtig spaar, nie wat die bordjie sê nie. Ons vergelyk elke aanbieding met die pryse van voor dit begin het.',
+		young: (day) => `Ons hou pryse dop sedert ${day}. Ons noem ’n aanbieding eers eg of vals as ons 21 dae se pryse van voor dit het, so die meeste sê nog “Ons kyk nog”.`, show: 'Wys', all: 'Alles', store: 'Winkel', allStores: 'Al my winkels', aisle: 'Afdeling', allAisles: 'Alle afdelings',
+		count: (n) => plural(n, 'aanbieding'), ends: (day) => `eindig ${day}`, off: (pct) => `${pct}% af`, claims: 'sê die winkel', sign: (price) => `bordjie sê was ${price}`, need: (card) => `Jy het die ${card} nodig`, more: (n) => `Wys meer (nog ${n})`,
+		none: 'Geen sulke aanbiedings vandag nie', showAll: 'Wys alle aanbiedings'
+	},
+	basket: {
+		title: 'Die basiese mandjie: watter winkel is die goedkoopste?', description: 'Dieselfde basiese kruideniersware se prys by elke winkel: mieliemeel, brood, melk, eiers, olie en meer. Sien watter winkel die goedkoopste is en hoe kospryse beweeg.', h1: 'Watter winkel is die goedkoopste vir die basiese goed?',
+		intro: 'Ons kyk by elke winkel na dieselfde basiese kruideniersware, volgens ons laaste besoek. Ons tel net goed op wat elke winkel hier verkoop, so die totale is regverdig.', none: 'Nog geen mandjie nie', noneText: 'Ons het meer van die basiese goed by meer winkels nodig voor ’n regverdige totaal moontlik is.',
+		totals: 'Totale per winkel', cheaper: '{a} is **{price}** goedkoper as {b} vir hierdie {n} goed.', prices: (day) => `Pryse van ${day}, omgereken na dieselfde grootte, sonder lojaliteitskaarte.`,
+		left: (names) => `Uitgelaat omdat te veel van die basiese goed kort: ${names}.`, missing: (store, n) => `${store} (${n} kort)`, time: 'Die mandjie oor tyd', apart: 'Hoe ver hulle uitmekaar is',
+		chart: (words) => `Totaal van die mandjie per winkel oor tyd. ${words}.`, now: (store, price) => `${store}: nou ${price}`, same: (store, day) => `${store}: dieselfde as op ${day}`,
+		more: (store, price, day) => `${store}: ${price} meer as op ${day}`, less: (store, price, day) => `${store}: ${price} minder as op ${day}`, days: (n) => `Tot dusver ${plural(n, 'dag', 'dae')} se pryse. Mens sien voedselinflasie eers oor maande, so kom kyk weer.`,
+		inside: 'Wat in die mandjie is',
+		names: {
+			'maize-meal': 'Mieliemeel', rice: 'Wit rys', flour: 'Koekmeel', sugar: 'Wit suiker', oil: 'Sonneblomolie', 'bread-white': 'Witbrood', milk: 'Volroommelk', eggs: 'Eiers', chicken: 'Hoenderporsies', mince: 'Beesmaalvleis', 'beans-dry': 'Suikerbone',
+			'beans-tin': 'Boontjies in tamatiesous', pilchards: 'Blikkies-pilchards', onions: 'Uie', potatoes: 'Aartappels', tomatoes: 'Tamaties', cabbage: 'Kool', bananas: 'Piesangs', apples: 'Appels', tea: 'Teesakkies', coffee: 'Kitskoffie', margarine: 'Margarien',
+			'peanut-butter': 'Grondboontjiebotter', maas: 'Maas (amasi)', salt: 'Sout', 'washing-powder': 'Waspoeier'
+		},
+		 basic: 'Item', notIn: 'nie in die totaal nie', noPrice: 'geen', yellow: 'Die laagste prys in elke ry is op geel.'
+	},
+	shrink: {
+		title: 'Pakke wat krimp: minder vir dieselfde geld', description: 'Pakke wat kleiner geword het terwyl die prys dieselfde gebly of gestyg het, met die ou en nuwe grootte en wat dit regtig per kilogram of liter byvoeg.', h1: 'Pakke wat kleiner geword het',
+		intro: 'Dieselfde rak, dieselfde voorkoms, minder binne-in. Dit is pakke wat kleiner geword het terwyl ons dopgehou het, en wat dit aan die prys per kilogram of liter doen.', none: 'Nog niks gevang nie',
+		since: (day) => `Ons hou pakgroottes dop sedert ${day}.`, noneText: 'Wanneer ’n pak kleiner word, noem ons dit hier.', from: (day) => `sedert ${day}`, before: 'Voor', now: 'Nou'
+	},
+	settings: {
+		title: 'My winkels en kaarte', description: 'Kies die winkels waar jy kan uitkom en die lojaliteitskaarte wat jy het, sodat elke prys een is wat jy regtig kan betaal. Dit bly net op jou foon.', intro: 'Elke prys en totaal gebruik dit. Dit bly op hierdie foon.', alerts: 'Pryswaarskuwings',
+		orLess: (price) => `${price} of minder`, stop: (name) => `Hou op om ${name} dop te hou`, noAlerts: 'Nog geen nie. Maak ’n produk oop en sê wat jy daarvoor sal betaal.', theme: 'Lig of donker', themes: { auto: 'Soos my foon', light: 'Lig', dark: 'Donker' },
+		copy: 'Stoor ’n kopie', copyText: 'Jou lysie, waarskuwings, winkels en kaarte in een lêer. Gebruik dit vir ’n nuwe foon, of voor jy jou blaaier skoonmaak.', save: 'Stoor in ’n lêer', bring: 'Bring terug uit ’n lêer', brought: (n, alerts) => `${items(n)} en ${plural(alerts, 'waarskuwing')} teruggebring`,
+		notOurs: 'Dit is nie ’n Trolley Truth-lêer nie', sure: 'Vee jou lysie, waarskuwings, winkels en kaarte van hierdie foon af?', deleted: 'Alles is uitgevee', yes: 'Ja, vee alles uit', keep: 'Hou dit', delete: 'Vee alles op hierdie foon uit'
+	},
+	about: {
+		title: 'Hoe dit werk', description: 'Waar die pryse vandaan kom, hoe ons produkte vergelyk, hoe ons vals aanbiedings uitken, wat ons verkeerd kry, en hoekom ons niks van jou weet nie.', h1: 'Hoe Trolley Truth werk',
+		lead: 'Winkels druk die pakprys groot en die prys per liter klein. Ons draai dit om. Dit is gratis, daar is geen advertensies nie, en niemand betaal om boaan te wees nie.', from: 'Waar die pryse vandaan kom',
+		fromText: 'Ons lees elke winkel se webwinkel omtrent een keer elke drie dae, stadig en onder ons eie naam, so ’n prys kan ’n paar dae oud wees. Die datum staan altyd daarby. Ons hou by elke werf se robots.txt, meld nooit aan nie en omseil nooit ’n blokkade nie. Hierdie webwerf stuur nooit iets na ’n winkel nie: jy sien net ons gestoorde kopie.',
+		products: (n) => `${n} produkte`, notRead: 'nog nie gelees nie', online: 'Dit is aanlyn pryse. Jou eie tak s’n kan ’n bietjie of baie verskil. Die betaalpunt is altyd reg; sê ons as ons verkeerd is.', compare: 'Hoe ons vergelyk',
+		compareText: 'Elke produk kry ’n soort (“volroom vars melk”), ’n handelsmerk en ’n grootte. Twee goed is **dieselfde produk** net as die handelsmerk, soort, geur en grootte almal klop. Vir die prys per liter of kilogram vergelyk ons alles van **dieselfde soort**.',
+		unsure: 'As ons nie seker is van die grootte of die soort nie, wys ons die produk, maar noem dit nooit die goedkoopste nie. Lojaliteitspryse tel net vir kaarte wat jy merk, en “2 vir R56” sê altyd dat jy twee moet koop.', judge: 'Hoe ons ’n aanbieding beoordeel',
+		since: (day) => `Ons hou pryse dop sedert ${day}. Ons kan nie weet wat iets voor dit gekos het nie.`, wrong: 'Wat ons verkeerd kry',
+		wrongText: '’n Rekenaar lees duisende produkname, so party groottes en vergelykings sal verkeerd wees. Elke produkbladsy het ’n skakel “Rapporteer ’n fout”. Dit maak ’n vorm op GitHub oop met die besonderhede reeds ingevul.', privacy: 'Privaatheid',
+		privacyText: 'Ons weet nie wie jy is nie. Daar is geen rekeninge, koekies of spoorsnyers nie. Jou lysie, winkels, kaarte en pryswaarskuwings bly net in hierdie blaaier en word nooit na ons gestuur nie. As jy jou blaaier skoonmaak, is dit weg, so [stoor ’n kopie](/settings#backup) as dit vir jou saak maak. ’n Gedeelde lysie reis in die skakel self.',
+		owner: 'Bestuur jy een van hierdie winkels?', ownerText: 'As jy jou winkel verwyder of iets reggestel wil hê, [maak ’n versoek op GitHub oop](https://github.com/MarthinusBosman/trolley-truth/issues/new?title=Store%20request) en ons sal dit doen. Trolley Truth is nie aan enige winkel verbonde nie; name word net gebruik om te sê waar ’n prys gesien is.',
+		code: 'Die kode', codeText: 'Alles is [oop op GitHub](https://github.com/MarthinusBosman/trolley-truth) onder die AGPL-3.0-lisensie. Die lettertipe is Archivo, onder die [SIL Open Font License](/fonts/OFL.txt).'
+	}
+};

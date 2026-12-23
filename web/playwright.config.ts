@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { installedChromium } from './scripts/browser.ts';
 
+/** Another port, for when somebody else on this computer is testing too: TT_PORT=8816. */
 const port = Number(process.env.TT_PORT ?? 8862);
 const launchOptions = { executablePath: installedChromium() };
 /** Runs against the real build with the real headers, on made-up data that is the same every time. */
@@ -16,7 +17,7 @@ export default defineConfig({
 		{ name: 'desktop', use: { viewport: { width: 1280, height: 900 }, colorScheme: 'dark' } }
 	],
 	webServer: {
-		command: `bun ../pipeline/demo.ts tests/.data && bun run build && bun scripts/serve.ts ${port} tests/.data`,
+		command: `bun ../pipeline/demo.ts tests/.data && TT_DATA=tests/.data bun run build && bun scripts/serve.ts ${port} tests/.data`,
 		url: `http://127.0.0.1:${port}/data/meta.json`, timeout: 180_000, reuseExistingServer: !!process.env.REUSE
 	}
 });

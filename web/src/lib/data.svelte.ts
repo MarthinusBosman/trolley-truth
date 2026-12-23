@@ -2,8 +2,13 @@
 import { browser } from '$app/env';
 import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta } from '@tt/shared/types';
 import { daysBetween } from '@tt/shared/format';
+import type { Front } from './pages/types.ts';
 import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
+import { lang, tr } from './i18n/index.svelte.ts';
 import { mine } from './store.svelte.ts';
+
+/** Made with the site (scripts/pages.ts): the stores, and the lowest prices for the front page, so a first visit does not start empty. */
+export const built: Front = Object.values(import.meta.glob<Front>('./made/front.json', { eager: true, import: 'default' }))[0] ?? { day: '', builtAt: '', historyFrom: '', stores: [], tags: [] };
 
 class Data {
 	meta = $state.raw<Meta | null>(null);
@@ -15,7 +20,7 @@ class Data {
 	/** The last look for newer prices did not work. */
 	checkFailed = $state(false);
 	online = $state(true);
-	stores = $derived<StoreMeta[]>(this.meta?.stores ?? []);
+	stores = $derived<StoreMeta[]>(this.meta?.stores ?? built.stores);
 	/** Changes when new prices are swapped in, so screens ask again. */
 	build = $derived(this.meta?.builtAt ?? '');
 	today = $state(browser ? localDay() : '2000-01-01');
@@ -32,8 +37,8 @@ function localDay() {
 export const data = new Data();
 
 export const cardName = (id: CardId): string => {
-	for (const s of data.stores) for (const c of s.cards) if (c.id === id) return / card$/i.test(c.name) || /card$/i.test(c.name) ? c.name : `${c.name} card`;
-	return 'a store card';
+	for (const s of data.stores) for (const c of s.cards) if (c.id === id) return tr().stores.card(c.name);
+	return tr().stores.aCard;
 };
 export const storeName = (id: string): string => data.stores.find((s) => s.id === id)?.name ?? id;
 /** The stores and cards every comparison uses. */
@@ -49,7 +54,10 @@ export function start() {
 	worker = new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' });
 	worker.onmessage = (e) => {
 		const m = e.data;
-		if (m.event === 'ready') {
+		if (m.event === 'meta') {
+			// First visit: pages with a small file of their own need not wait for the big search index.
+			data.meta = m.meta;
+		} else if (m.event === 'ready') {
 			data.meta = m.state.meta;
 			data.from = m.state.from;
 			data.status = 'ready';
@@ -95,7 +103,8 @@ function ask<T>(fn: string, ...args: unknown[]): Promise<T> {
 	const id = nextId++;
 	return new Promise<T>((ok, no) => {
 		open.set(id, { ok: ok as (v: unknown) => void, no });
-		worker!.postMessage({ id, fn, args: $state.snapshot(args) });
+		// The language is read here, so a screen that asks again when something changes also asks again after a switch.
+		worker!.postMessage({ id, fn, args: $state.snapshot(args), lang: lang() });
 	});
 }
 export const search = (q: string, filters: Filters, who: Shopper, limit = 40) => ask<Answer>('search', q, filters, who, limit);
