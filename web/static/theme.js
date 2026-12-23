@@ -4,6 +4,9 @@
 	try {
 		var t = JSON.parse(localStorage.getItem('tt.prefs') || '{}').theme;
 		if (t === 'light' || t === 'dark') html.dataset.theme = t;
+		// The front page was made for a first visit: leave out what does not belong on this one (app.css), so nothing jumps.
+		if (JSON.parse(localStorage.getItem('tt.prefs') || '{}').welcomed) html.setAttribute('data-known', '');
+		if (/[?&]q=[^&]/.test(location.search)) html.setAttribute('data-q', '');
 	} catch (e) {}
 	try {
 		var l = localStorage.getItem('tt.lang'), af = /^\/af(\/|$)/.test(location.pathname);

@@ -5,7 +5,7 @@
 import { rand as plainRand, sizeText as plainSize } from '@tt/shared/format';
 import { unitShow as plainShow, type UnitShow } from '@tt/shared/price';
 import type { TaxonomyType, Unit } from '@tt/shared/types';
-import type { Strings } from './en.ts';
+import type { CoreStrings } from './en.ts';
 import { wordsNow } from './now.ts';
 
 const f = () => wordsNow().strings;
@@ -15,6 +15,8 @@ const point = (s: string) => s.replace('.', f().format.decimal);
 export const rand = (cents: number): string => point(plainRand(cents));
 /** "1.5 l" -> "1,5 l" in Afrikaans. */
 export const sizeText = (qty: number | null | undefined, unit: Unit | null | undefined, packs = 1): string => plainSize(qty, unit, packs).replaceAll('.', f().format.decimal);
+/** A size that was made in English already. */
+export const decimals = (s: string): string => s.replace(/(\d)\.(\d)/g, `$1${f().format.decimal}$2`);
 /** "2026-12-03" -> "3 Dec"; the year is added when it differs from `today`. */
 export function shortDay(day: string, today?: string): string {
 	const s = `${+day.slice(8, 10)} ${f().format.months[+day.slice(5, 7) - 1]}`;
@@ -26,12 +28,12 @@ export const dayYear = (day: string): string => `${shortDay(day)} ${day.slice(0,
 export const longDay = (day: string): string => `${+day.slice(8, 10)} ${f().format.longMonths[+day.slice(5, 7) - 1]} ${day.slice(0, 4)}`;
 
 /** "per litre" -> "per liter". What we don't know stays as it is. */
-export const unitName = (label: string): string => f().units[label as keyof Strings['units']] ?? label;
+export const unitName = (label: string): string => f().units[label as keyof CoreStrings['units']] ?? label;
 export function unitShow(unit: Unit, qtys: readonly number[] = [], type: string | null = null): UnitShow {
 	const s = plainShow(unit, qtys, type);
 	return { ...s, label: unitName(s.label) };
 }
-export const aisleName = (aisle: string): string => f().aisles[aisle as keyof Strings['aisles']] ?? aisle;
+export const aisleName = (aisle: string): string => f().aisles[aisle as keyof CoreStrings['aisles']] ?? aisle;
 
 /** "30" eggs -> "pack of 30". */
 export const packSize = (size: string, unit: Unit | null): string => (size && unit === 'each' ? (size === '1' ? f().size.one : f().size.packOf(size)) : size);

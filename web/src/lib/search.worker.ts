@@ -6,7 +6,7 @@
 /// <reference lib="webworker" />
 import type { IndexFile, Meta, TypesFile } from '@tt/shared/types';
 import { Engine } from './engine.ts';
-import { en } from './i18n/en.ts';
+import { enWords } from './i18n/en.ts';
 import { setSource, type Words } from './i18n/now.ts';
 import type { EngineState } from './model.ts';
 
@@ -15,13 +15,13 @@ const LAST = '/__saved-meta';
 type Loaded = { meta: Meta; engine: Engine };
 
 /** The words the answers are made with. Every question says in which language it wants the answer. */
-const words: Record<string, Words> = { en: { strings: en, kinds: null } };
+const words: Record<string, Words> = { en: { strings: enWords, kinds: null } };
 let speak = words.en!;
 setSource(() => speak);
 async function learn(lang: string): Promise<void> {
 	if (lang !== 'af' || words.af) return;
 	const [a, k] = await Promise.all([import('./i18n/af.ts'), import('./i18n/kinds.af.ts')]);
-	words.af = { strings: a.af, kinds: k.kinds };
+	words.af = { strings: a.afWords, kinds: k.kinds };
 }
 
 let current: Loaded | null = null;
@@ -84,6 +84,7 @@ async function refresh(): Promise<void> {
 	}
 	try {
 		const meta = (await (await get('/data/meta.json', { cache: 'no-cache' })).json()) as Meta;
+		if (!current) post({ event: 'meta', meta });
 		if (current?.meta.builtAt !== meta.builtAt) {
 			const copies = new Map<string, Response>();
 			const fetchAndKeep = async (u: string) => {

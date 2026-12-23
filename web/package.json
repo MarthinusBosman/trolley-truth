@@ -2,7 +2,7 @@
   "name": "@tt/web", "private": true, "type": "module",
   "imports": { "#lib/*": "./src/lib/*" },
   "scripts": {
-    "dev": "vite dev --port 8861", "build": "vite build", "preview": "bun scripts/serve.ts 8862",
+    "dev": "vite dev --port 8861", "build": "bun scripts/pages.ts && vite build", "preview": "bun scripts/serve.ts 8862",
     "check": "bun scripts/check-i18n.ts && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --noEmit -p src/service-worker", "test:e2e": "playwright test", "og": "bun scripts/og.ts"
   },
   "dependencies": { "@tt/shared": "workspace:*" },

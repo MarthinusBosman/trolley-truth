@@ -3,7 +3,7 @@
  * Prices, unit prices, splits and swaps come from shared/; nothing here does its own price maths.
  */
 import { wordsNow } from './i18n/now.ts';
-import { attrLabel, packSize, rand, sizeText, typeName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
+import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
 import { lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup, type Buy } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unpackRow, type CatalogItem } from '@tt/shared/price';
 import { complete, makeLexicon, nameWords, parseQuery, rank, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
@@ -284,7 +284,7 @@ export class Engine {
 			const t = this.#type.get(c?.type ?? it.want?.type ?? '');
 			const got = pick && this.look.byId.get(pick.productId);
 			return {
-				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? say().took : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
+				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? say().took(o.assumed === 'any size' ? null : decimals(o.assumed)) : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
 				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : ''
 			};
 		});

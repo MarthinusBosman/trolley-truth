@@ -109,6 +109,10 @@
 		-webkit-text-size-adjust: 100%;
 		scroll-padding-top: 5rem;
 	}
+	html[data-q] .front,
+	html[data-known] .first-visit {
+		display: none;
+	}
 	/* theme.js sets this when the page must still change to the shopper's language. */
 	html[data-wait] body {
 		visibility: hidden;

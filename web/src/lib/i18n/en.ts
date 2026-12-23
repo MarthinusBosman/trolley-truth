@@ -5,8 +5,11 @@
  */
 import { plural } from './plural.ts';
 
-export const en = {
-	name: 'English', html: 'en-ZA', og: 'en_ZA',
+/** "per litre" at the start of a sentence. */
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** The part the search worker needs too. A constant of its own, so that the worker does not get every text of every page. */
+export const enWords = {
 	/** Used by i18n/format.ts for every amount, day and size. */
 	format: { decimal: '.', months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], longMonths: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] },
 	units: {
@@ -19,9 +22,43 @@ export const en = {
 		'Breakfast & spreads': 'Breakfast & spreads', 'Food cupboard': 'Food cupboard', 'Oils, sauces & spices': 'Oils, sauces & spices', 'Snacks & sweets': 'Snacks & sweets', 'Cold drinks': 'Cold drinks', 'Tea & coffee': 'Tea & coffee',
 		Health: 'Health', Baby: 'Baby', 'Household & paper': 'Household & paper', Toiletries: 'Toiletries', 'Cleaning & laundry': 'Cleaning & laundry', Pets: 'Pets', Other: 'Other'
 	},
+	/** Words the search makes. */
+	engine: {
+		product: 'Product', size: 'Size', brand: 'Brand', store: 'Store', anySize: 'Any size', anyBrand: 'Any brand', thisBrand: 'This brand', from: (price: string) => `from ${price}`, took: (size: string | null) => `we took ${size ?? 'any size'}`, notStated: (what: string) => `${what} not stated`
+	}
+};
+
+export const en = {
+	...enWords,
+	name: 'English', html: 'en-ZA', og: 'en_ZA',
 	nav: {
 		skip: 'Skip to the page', main: 'Main', more: 'More', prices: 'Prices', specials: 'Specials', list: 'My list', basket: 'Basket', stores: 'Stores', find: 'Find a price', how: 'How it works', shrink: 'Shrinking packs', privacy: 'Privacy',
 		source: 'Source code', groceries: 'Cheapest groceries', compare: 'Stores compared', language: 'Language', demo: 'Demo with made-up products and prices.'
+	},
+	/** Pages made in advance: /prices, /compare and their Afrikaans twins. `day` is written out: "23 December 2026". */
+	pages: {
+		groceriesTitle: (day: string) => `Cheapest groceries in South Africa, ${day}`, groceriesH1: 'Cheapest groceries in South Africa',
+		groceriesDescription: (n: number, day: string) => `The lowest price per litre, kilogram or item for ${n} everyday groceries at South African stores, seen up to ${day}. Tap one for the best price at each store.`,
+		groceriesIntro: (day: string) => `The lowest price per litre, kilogram or item that we saw up to ${day}, over all brands and sizes. Tap a name for the best price at each store.`,
+		item: 'Grocery', lowest: 'Lowest price', store: 'Store',
+		title: (name: string, day: string) => `Cheapest ${name} in South Africa, ${day}`, h1: (name: string) => `Cheapest ${name} in South Africa`,
+		description: (price: string, unit: string, store: string, product: string, n: number, day: string) => `${price} ${unit} at ${store}: ${product}. We compared ${n} products up to ${day}. See the best price at each store and per pack size.`,
+		intro: (n: number, stores: number, day: string) => `We compared ${plural(n, 'product')} in ${plural(stores, 'store')}. Prices seen up to ${day}.`,
+		best: (unit: string) => `Best price ${unit}`, middle: (price: string, unit: string) => `Half of all the products we compared cost ${price} ${unit} or more.`,
+		perStore: 'The best price at each store', product: 'Product', pay: 'You pay', unit: 'Unit price', buy: (n: number) => `each, if you buy ${n}`, special: 'on special',
+		sizes: 'Does a bigger pack cost less?', sizeYes: (big: string, small: string, pct: number, unit: string) => `Yes. ${cap(unit)}, the best price for ${big} is ${pct}% lower than for ${small}.`,
+		sizeNo: (big: string, small: string, pct: number, unit: string) => (pct === 0 ? `No. ${cap(unit)}, the best price for ${big} is about the same as for ${small}.` : `No. ${cap(unit)}, the best price for ${big} is ${pct}% higher than for ${small}.`), size: 'Pack size',
+		top: 'The ten cheapest', all: (n: number) => `Compare all ${n} with your own stores and cards`, noVat: 'There is no VAT on this.',
+		note: 'These are online prices that anyone pays, without a loyalty card. Your branch can differ, so check the shelf. [How we compare](/about).', more: (aisle: string) => `More: ${aisle}`, other: 'Look up something else', search: 'Search', everything: 'All everyday groceries',
+		compareTitle: (day: string) => `South African stores compared: which is cheaper? ${day}`, compareH1: 'Which store is cheaper?',
+		compareDescription: (day: string) => `The same products at two stores, side by side: how often each one is cheaper, by how much, and in which aisles. Prices up to ${day}.`,
+		compareIntro: (day: string) => `We take the products that two stores both sell, with the same brand and size, and count who is cheaper. Prices seen up to ${day}.`,
+		pairTitle: (a: string, b: string, day: string) => `${a} vs ${b}: prices compared, ${day}`, pairH1: (a: string, b: string) => `${a} or ${b}: which is cheaper?`,
+		pairDescription: (a: string, b: string, shared: string, x: string, y: string, day: string) => `Of ${shared} products that both sell, ${a} is cheaper for ${x} and ${b} for ${y}. Per aisle and per everyday item, with prices up to ${day}.`,
+		moreOften: (a: string) => `${a} is cheaper more often`, close: 'It is close', counted: '{a} and {b} both sell **{shared}** of the same products. {a} is cheaper for **{x}** of them, {b} for **{y}**, and **{same}** cost the same.',
+		gap: (pct: number) => `When the price is not the same, the difference is usually about ${pct}%.`, basket: 'A basket of {n} basics, any brand, costs **{x}** at {a} and **{y}** at {b}. [What is in it](/basket)', sameCompany: 'Checkers and Shoprite belong to the same company, but their prices are not the same.',
+		aisles: 'Who is cheaper in which aisle?', aisle: 'Aisle', both: 'Same products', cheaperAt: (store: string) => `${store} cheaper`, same: 'Same price', everyday: 'Everyday groceries: the best price at each', everydayNote: 'Any brand and size, per litre, kilogram or item. The lower price is on yellow.',
+		pairNote: 'Specials count, loyalty cards do not. We read each store on its own day: {days}. These are online prices; your branch can differ. [How we compare](/about).', pairLine: (a: string, x: string, b: string, y: string) => `${a} cheaper for ${x}, ${b} for ${y}`
 	},
 	error: {
 		notFound: 'Page not found', wrong: 'Something went wrong', empty: 'That shelf is empty', emptyText: 'There is no page at this address. It may have moved, or the link is broken.', wrongText: 'Try again in a moment. Your list is safe on this phone.',
@@ -29,10 +66,6 @@ export const en = {
 	},
 	stores: { aCard: 'a store card', card: (name: string) => (/card$/i.test(name) ? name : `${name} card`) },
 	needs: { buy: (n: number) => `when you buy ${n}`, card: (card: string) => `with ${card}` },
-	/** Words the search makes. */
-	engine: {
-		product: 'Product', size: 'Size', brand: 'Brand', store: 'Store', anySize: 'Any size', anyBrand: 'Any brand', thisBrand: 'This brand', from: (price: string) => `from ${price}`, took: 'we took any size', notStated: (what: string) => `${what} not stated`
-	},
 	home: {
 		title: 'Trolley Truth: what groceries really cost', titleFor: (q: string) => `${q}: best price today`,
 		description: 'Type “whole milk” and see the cheapest price per litre across South African stores, with loyalty cards and multi-buys counted properly. Free, no ads, no account.',
@@ -162,3 +195,5 @@ export const en = {
 	}
 };
 export type Strings = typeof en;
+/** What format.ts and the search use. */
+export type CoreStrings = typeof enWords;

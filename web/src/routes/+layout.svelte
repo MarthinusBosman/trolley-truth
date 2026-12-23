@@ -4,7 +4,7 @@
 	import { dev } from '$app/env';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { tr, useSaved } from '#lib/i18n/index.svelte.ts';
+	import { lang, tr, useSaved } from '#lib/i18n/index.svelte.ts';
 	import LanguageSwitch from '#lib/i18n/LanguageSwitch.svelte';
 	import { start, data } from '#lib/data.svelte.ts';
 	import { mine } from '#lib/store.svelte.ts';
@@ -71,6 +71,8 @@
 		<DataNote />
 		<nav class="-ml-2 mt-2 flex flex-wrap" aria-label={tr().nav.more}>
 			<a class="foot" href="/about">{tr().nav.how}</a>
+			<a class="foot" href={lang() === 'af' ? '/af/pryse' : '/prices'} data-sveltekit-reload>{tr().nav.groceries}</a>
+			<a class="foot" href={lang() === 'af' ? '/af/vergelyk' : '/compare'} data-sveltekit-reload>{tr().nav.compare}</a>
 			<a class="foot" href="/shrink">{tr().nav.shrink}</a>
 			<a class="foot" href="/about#privacy">{tr().nav.privacy}</a>
 			<a class="foot" href="https://github.com/MarthinusBosman/trolley-truth" rel="noopener">{tr().nav.source}</a>

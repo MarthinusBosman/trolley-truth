@@ -30,7 +30,7 @@
 	}
 </script>
 
-<Head title={tr().settings.title} description={tr().settings.description} path="/settings" og="home" />
+<Head title={tr().settings.title} description={tr().settings.description} path="/settings" og="home" hidden />
 <div class="max-w-2xl">
 	<h1>{tr().settings.title}</h1>
 	<p class="mt-2 text-muted">{tr().settings.intro}</p>

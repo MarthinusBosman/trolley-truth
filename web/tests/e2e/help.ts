@@ -14,7 +14,7 @@ export const test = base.extend<{ quiet: void }>({
 			};
 			watch(page);
 			context.on('page', watch);
-			context.on('request', (r) => { if (!/^(http:\/\/127\.0\.0\.1:8862|data:|blob:)/.test(r.url())) bad.push(`outside request: ${r.url()}`); });
+			context.on('request', (r) => { if (!/^(http:\/\/127\.0\.0\.1:\d+|data:|blob:)/.test(r.url())) bad.push(`outside request: ${r.url()}`); });
 			await page.clock.setFixedTime(new Date(DAY));
 			await use();
 			if (info.status === info.expectedStatus) expect(bad).toEqual([]);

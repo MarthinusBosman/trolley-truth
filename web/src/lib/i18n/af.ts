@@ -1,13 +1,14 @@
 /** Afrikaans, as people in South Africa shop and talk. Amounts and sizes have a decimal comma (R24,99; 1,5 l). */
-import type { Strings } from './en.ts';
+import type { CoreStrings, Strings } from './en.ts';
 import { evidence } from './evidence.af.ts';
 import { plural } from './plural.ts';
 
 const stores = (n: number) => plural(n, 'winkel');
 const items = (n: number) => plural(n, 'item');
 
-export const af: Strings = {
-	name: 'Afrikaans', html: 'af-ZA', og: 'af_ZA',
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+export const afWords: CoreStrings = {
 	format: { decimal: ',', months: ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sept', 'Okt', 'Nov', 'Des'], longMonths: ['Januarie', 'Februarie', 'Maart', 'April', 'Mei', 'Junie', 'Julie', 'Augustus', 'September', 'Oktober', 'November', 'Desember'] },
 	units: {
 		'per litre': 'per liter', 'per kg': 'per kg', 'per 100 ml': 'per 100 ml', 'per 100 g': 'per 100 g', 'per item': 'per item', 'per roll': 'per rol', 'per egg': 'per eier', 'per nappy': 'per doek', 'per bag': 'per sakkie',
@@ -19,9 +20,42 @@ export const af: Strings = {
 		'Breakfast & spreads': 'Ontbyt en smere', 'Food cupboard': 'Koskas', 'Oils, sauces & spices': 'Olie, souse en speserye', 'Snacks & sweets': 'Peuselhappies en lekkers', 'Cold drinks': 'Koeldrank', 'Tea & coffee': 'Tee en koffie',
 		Health: 'Gesondheid', Baby: 'Baba', 'Household & paper': 'Huis en papier', Toiletries: 'Toiletware', 'Cleaning & laundry': 'Skoonmaak en wasgoed', Pets: 'Troeteldiere', Other: 'Ander'
 	},
+	engine: {
+		product: 'Produk', size: 'Grootte', brand: 'Handelsmerk', store: 'Winkel', anySize: 'Enige grootte', anyBrand: 'Enige handelsmerk', thisBrand: 'Hierdie handelsmerk', from: (price) => `vanaf ${price}`, took: (size) => `ons het ${size ?? 'enige grootte'} gevat`,
+		notStated: (what) => `${what} nie vermeld nie`
+	}
+};
+
+export const af: Strings = {
+	...afWords,
+	name: 'Afrikaans', html: 'af-ZA', og: 'af_ZA',
 	nav: {
 		skip: 'Slaan oor na die bladsy', main: 'Hoofkieslys', more: 'Meer', prices: 'Pryse', specials: 'Aanbiedings', list: 'My lysie', basket: 'Mandjie', stores: 'Winkels', find: 'Soek ’n prys', how: 'Hoe dit werk', shrink: 'Pakke wat krimp', privacy: 'Privaatheid',
 		source: 'Bronkode', groceries: 'Goedkoopste kruideniersware', compare: 'Winkels vergelyk', language: 'Taal', demo: 'Demonstrasie met uitgedinkte produkte en pryse.'
+	},
+	pages: {
+		groceriesTitle: (day) => `Goedkoopste kruideniersware in Suid-Afrika, ${day}`, groceriesH1: 'Goedkoopste kruideniersware in Suid-Afrika',
+		groceriesDescription: (n, day) => `Die laagste prys per liter, kilogram of item vir ${n} alledaagse kruideniersware by Suid-Afrikaanse winkels, gesien tot ${day}. Tik op een vir die beste prys by elke winkel.`,
+		groceriesIntro: (day) => `Die laagste prys per liter, kilogram of item wat ons tot ${day} gesien het, oor alle handelsmerke en groottes. Tik op ’n naam vir die beste prys by elke winkel.`,
+		item: 'Item', lowest: 'Laagste prys', store: 'Winkel',
+		title: (name, day) => `Goedkoopste ${name} in Suid-Afrika, ${day}`, h1: (name) => `Goedkoopste ${name} in Suid-Afrika`,
+		description: (price, unit, store, product, n, day) => `${price} ${unit} by ${store}: ${product}. Ons het ${n} produkte vergelyk tot ${day}. Sien die beste prys by elke winkel en per pakgrootte.`,
+		intro: (n, s, day) => `Ons het ${plural(n, 'produk', 'produkte')} in ${stores(s)} vergelyk. Pryse gesien tot ${day}.`,
+		best: (unit) => `Beste prys ${unit}`, middle: (price, unit) => `Die helfte van al die produkte wat ons vergelyk het, kos ${price} ${unit} of meer.`,
+		perStore: 'Die beste prys by elke winkel', product: 'Produk', pay: 'Jy betaal', unit: 'Eenheidsprys', buy: (n) => `elk, as jy ${n} koop`, special: 'op spesiaal',
+		sizes: 'Is ’n groter pak goedkoper?', sizeYes: (big, small, pct, unit) => `Ja. ${cap(unit)} is die beste prys vir ${big} ${pct}% laer as vir ${small}.`,
+		sizeNo: (big, small, pct, unit) => (pct === 0 ? `Nee. ${cap(unit)} is die beste prys vir ${big} omtrent dieselfde as vir ${small}.` : `Nee. ${cap(unit)} is die beste prys vir ${big} ${pct}% hoër as vir ${small}.`), size: 'Pakgrootte',
+		top: 'Die tien goedkoopstes', all: (n) => `Vergelyk al ${n} met jou eie winkels en kaarte`, noVat: 'Hierop is daar geen BTW nie.',
+		note: 'Dit is aanlyn pryse wat enigiemand betaal, sonder ’n lojaliteitskaart. Jou tak s’n kan verskil, so kyk op die rak. [Hoe ons vergelyk](/about).', more: (aisle) => `Meer: ${aisle}`, other: 'Soek iets anders', search: 'Soek', everything: 'Alle alledaagse kruideniersware',
+		compareTitle: (day) => `Suid-Afrikaanse winkels vergelyk: watter een is goedkoper? ${day}`, compareH1: 'Watter winkel is goedkoper?',
+		compareDescription: (day) => `Dieselfde produkte by twee winkels, langs mekaar: hoe dikwels elkeen goedkoper is, met hoeveel, en in watter afdelings. Pryse tot ${day}.`,
+		compareIntro: (day) => `Ons vat die produkte wat twee winkels albei verkoop, met dieselfde handelsmerk en grootte, en tel wie goedkoper is. Pryse gesien tot ${day}.`,
+		pairTitle: (a, b, day) => `${a} teenoor ${b}: pryse vergelyk, ${day}`, pairH1: (a, b) => `${a} of ${b}: watter een is goedkoper?`,
+		pairDescription: (a, b, shared, x, y, day) => `Van ${shared} produkte wat albei verkoop, is ${a} goedkoper vir ${x} en ${b} vir ${y}. Per afdeling en per alledaagse item, met pryse tot ${day}.`,
+		moreOften: (a) => `${a} is meer dikwels goedkoper`, close: 'Dit is naby aan mekaar', counted: '{a} en {b} verkoop albei **{shared}** van dieselfde produkte. {a} is goedkoper vir **{x}** daarvan, {b} vir **{y}**, en **{same}** kos dieselfde.',
+		gap: (pct) => `Wanneer die prys nie dieselfde is nie, is die verskil gewoonlik omtrent ${pct}%.`, basket: '’n Mandjie met {n} basiese goed, enige handelsmerk, kos **{x}** by {a} en **{y}** by {b}. [Wat daarin is](/basket)', sameCompany: 'Checkers en Shoprite behoort aan dieselfde maatskappy, maar hulle pryse is nie dieselfde nie.',
+		aisles: 'Wie is goedkoper in watter afdeling?', aisle: 'Afdeling', both: 'Dieselfde produkte', cheaperAt: (store) => `${store} goedkoper`, same: 'Selfde prys', everyday: 'Alledaagse kruideniersware: die beste prys by elkeen', everydayNote: 'Enige handelsmerk en grootte, per liter, kilogram of item. Die laer prys is op geel.',
+		pairNote: 'Aanbiedings tel, lojaliteitskaarte nie. Ons lees elke winkel op sy eie dag: {days}. Dit is aanlyn pryse; jou tak s’n kan verskil. [Hoe ons vergelyk](/about).', pairLine: (a, x, b, y) => `${a} goedkoper vir ${x}, ${b} vir ${y}`
 	},
 	error: {
 		notFound: 'Bladsy nie gevind nie', wrong: 'Iets het skeefgeloop', empty: 'Hierdie rak is leeg', emptyText: 'Daar is nie ’n bladsy by hierdie adres nie. Dit is dalk geskuif, of die skakel is stukkend.', wrongText: 'Probeer weer oor ’n rukkie. Jou lysie is veilig op hierdie foon.',
@@ -29,10 +63,6 @@ export const af: Strings = {
 	},
 	stores: { aCard: '’n winkelkaart', card: (name) => (/card$/i.test(name) ? name : `${name}-kaart`) },
 	needs: { buy: (n) => `as jy ${n} koop`, card: (card) => `met ${card}` },
-	engine: {
-		product: 'Produk', size: 'Grootte', brand: 'Handelsmerk', store: 'Winkel', anySize: 'Enige grootte', anyBrand: 'Enige handelsmerk', thisBrand: 'Hierdie handelsmerk', from: (price) => `vanaf ${price}`, took: 'ons het enige grootte gevat',
-		notStated: (what) => `${what} nie vermeld nie`
-	},
 	home: {
 		title: 'Trolley Truth: wat kruideniersware regtig kos', titleFor: (q) => `${q}: beste prys vandag`,
 		description: 'Tik “volroommelk” en sien die laagste prys per liter by Suid-Afrikaanse winkels, met lojaliteitskaarte en koop-meer-aanbiedings reg ingereken. Gratis, sonder advertensies of rekening.',

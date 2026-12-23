@@ -1,0 +1,67 @@
+import { expect, setUp, test } from './help.ts';
+
+const LIST = [{ want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' }];
+/** Words that only stand in English texts of ours, never in a product name of the demo data. */
+const ENGLISH = /\b(the|and|your|you|we|price|prices|store|stores|cheapest|with|seen|not|days|per litre|special|specials|list|show|more)\b/i;
+
+test('the switch changes every text, and is remembered', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/?q=whole+milk');
+	const label = page.getByRole('article').first();
+	await expect(label).toContainText('Best price per litre');
+	await page.getByRole('button', { name: 'Afrikaans' }).click();
+	await expect(label).toContainText('Beste prys per liter');
+	await expect(label).toContainText(/R\d+,\d\d/);
+	await expect(page.locator('ol > li').first()).toContainText(/vir \d/);
+	await expect(page.locator('html')).toHaveAttribute('lang', 'af-ZA');
+	await page.reload();
+	await expect(label).toContainText('Beste prys per liter');
+	await expect(page.getByRole('heading', { name: /Volroom/ })).toBeVisible();
+	await page.goto('/settings');
+	await expect(page.getByRole('button', { name: 'Afrikaans', pressed: true })).toBeVisible();
+	await page.getByRole('main').getByRole('button', { name: 'English' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('My stores and cards');
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('My stores and cards');
+});
+
+test('no English is left on any page in Afrikaans', async ({ page }) => {
+	test.setTimeout(90_000);
+	await setUp(page, {}, LIST);
+	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
+	for (const url of ['/', '/?q=whole+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk']) {
+		await page.goto(url);
+		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
+		const left = await page.evaluate(() => {
+			// Names of products, stores and what the shopper wrote stay as they are.
+			const texts: string[] = [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			while (walk.nextNode()) { const e = walk.currentNode.parentElement!; if (!e.closest('script, style, a[href^="/product?"], h1, .leader, [lang="en"], .item, option, label:has(.big-tick), .name')) texts.push(walk.currentNode.nodeValue!.trim()); }
+			for (const e of document.querySelectorAll('[aria-label], [placeholder]')) texts.push(e.getAttribute('aria-label') ?? '', e.getAttribute('placeholder') ?? '');
+			return texts.filter(Boolean);
+		});
+		expect(left.filter((t) => ENGLISH.test(t.replace(/Trolley Truth|open source|Open Font License|DEMO data.*|by GitHub/gi, ''))), url).toEqual([]);
+	}
+});
+
+test.describe('a browser in Afrikaans', () => {
+	test.use({ locale: 'af-ZA' });
+	test('starts in Afrikaans without a choice', async ({ page }) => {
+		await setUp(page);
+		await page.goto('/');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waarvoor soek jy die beste prys?');
+		await expect(page.locator('html')).not.toHaveAttribute('data-wait', '');
+	});
+});
+
+test('someone who starts on an Afrikaans page goes on in Afrikaans', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/af/pryse/volroommelk');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goedkoopste volroommelk in Suid-Afrika');
+	await page.getByRole('link', { name: /Vergelyk al \d+/ }).click();
+	await expect(page.getByRole('article').first()).toContainText('Beste prys per liter');
+	await page.goBack();
+	await page.getByRole('link', { name: 'English' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cheapest full cream milk in South Africa');
+	await page.goto('/about');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('How Trolley Truth works');
+});

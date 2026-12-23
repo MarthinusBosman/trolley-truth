@@ -5,19 +5,19 @@
 import { browser } from '$app/env';
 import { page } from '$app/state';
 import { en, type Strings } from './en.ts';
-import { setSource, type Kinds, type Words } from './now.ts';
+import { setSource, type Kinds } from './now.ts';
 
 /** Every language on offer. A new one needs a line here and one in `LOAD`; see README.md. */
 export const LANGUAGES = [{ id: 'en', name: 'English' }, { id: 'af', name: 'Afrikaans' }] as const;
 export type Lang = (typeof LANGUAGES)[number]['id'];
+interface Words { strings: Strings; kinds: Kinds | null }
 const LOAD: Record<Exclude<Lang, 'en'>, () => Promise<{ strings: Strings; kinds: Kinds }>> = {
 	af: async () => { const [a, k] = await Promise.all([import('./af.ts'), import('./kinds.af.ts')]); return { strings: a.af, kinds: k.kinds }; }
 };
 const KEY = 'tt.lang';
 const isLang = (v: unknown): v is Lang => LANGUAGES.some((l) => l.id === v);
 
-const loaded = $state.raw<Record<string, Words>>({ en: { strings: en, kinds: null } });
-let have = $state.raw(loaded);
+let have = $state.raw<Record<string, Words>>({ en: { strings: en, kinds: null } });
 let chosen = $state<Lang>('en');
 
 /** Fetches the words of a language; at once when they are here already. */

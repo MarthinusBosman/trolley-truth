@@ -100,7 +100,7 @@
 	const safe = (u: string) => (u.startsWith('https://') ? u : undefined);
 </script>
 
-<Head title={p ? tr().product.titleFor(p.name) : tr().product.title} description={p && top ? tr().product.descriptionFor(p.name, rand(top.best.each), storeName(top.o.store)) : tr().product.description} path="/product" og="product" />
+<Head title={p ? tr().product.titleFor(p.name) : tr().product.title} description={p && top ? tr().product.descriptionFor(p.name, rand(top.best.each), storeName(top.o.store)) : tr().product.description} path="/product" og="product" hidden />
 <DataNote loud />
 
 {#if data.status === 'failed' || stage === 'failed'}

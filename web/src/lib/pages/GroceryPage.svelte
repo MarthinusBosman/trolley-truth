@@ -1,0 +1,120 @@
+<script lang="ts">
+	import { aisleName, longDay, rand, shortDay, sizeText, unitName } from '../i18n/format.ts';
+	import { tr } from '../i18n/index.svelte.ts';
+	import Rich from '../i18n/Rich.svelte';
+	import { storeName } from '../data.svelte.ts';
+	import Head from '../ui/Head.svelte';
+	import Price from '../ui/Price.svelte';
+	import Store from '../ui/Store.svelte';
+	import { pageFacts } from './facts.ts';
+	import SearchBox from './SearchBox.svelte';
+	import type { Line } from './types.ts';
+	let { data }: { data: ReturnType<typeof import('../server/made.ts').groceryData> } = $props();
+	const p = $derived(data.page);
+	const w = $derived(tr().pages);
+	const best = $derived(p.stores[0]!);
+	const unit = $derived(unitName(p.unitLabel));
+	const day = $derived(longDay(data.day));
+	const title = $derived(w.title(data.name, day));
+	const description = $derived(w.description(rand(best.unitPrice), unit, storeName(best.store), best.name, p.products, day));
+	const size = (l: Line) => (l.perKg ? unitName('per kg') : l.unit === 'each' ? (l.qty === 1 ? tr().row.each : tr().size.for(tr().size.packOf(sizeText(l.qty, l.unit)))) : tr().size.for(sizeText(l.qty, l.unit, l.packs)));
+	const amount = (l: Line) => (l.unit === 'each' ? tr().size.packOf(sizeText(l.qty, l.unit)) : sizeText(l.qty, l.unit));
+	/** The biggest common pack against the smallest one. */
+	const bulk = $derived.by(() => {
+		const small = p.sizes[0], big = p.sizes.at(-1);
+		if (!small || !big || small === big) return null;
+		const pct = Math.round((1 - big.unitPrice / small.unitPrice) * 100);
+		return pct > 0 ? w.sizeYes(amount(big), amount(small), pct, unit) : w.sizeNo(amount(big), amount(small), -pct, unit);
+	});
+	const facts = $derived(pageFacts({ title, description, path: data.path, html: tr().html, day: data.day, crumbs: [[w.groceriesH1, data.root], [w.h1(data.name), data.path]] }));
+</script>
+
+{#snippet pay(l: Line)}<b class="whitespace-nowrap">{rand(l.each)}</b> {#if l.buy && l.buy > 1}<span class="block text-sm leading-tight text-muted">{w.buy(l.buy)}</span>{:else}<span class="block text-sm leading-tight whitespace-nowrap text-muted">{size(l)}</span>{/if}{/snippet}
+
+<Head {title} {description} path={data.path} og={tr().html === 'af-ZA' ? 'af-prices' : 'prices'} alternates={data.alternates} {facts} />
+<h1>{w.h1(data.name)}</h1>
+<p class="mt-2 max-w-prose text-muted">{w.intro(p.products, p.stores.length, day)}{#if p.vat0}{' '}{w.noVat}{/if}</p>
+
+<section class="mt-5 max-w-3xl rounded-[5px] bg-label p-4 text-label-ink" aria-labelledby="best">
+	<h2 id="best" class="text-[1.0625rem]">{w.best(unit)}</h2>
+	<p class="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-[clamp(4rem,21vw,6rem)] leading-[0.86]"><Price cents={best.unitPrice} raised /><span class="text-[1.375rem] font-bold">{unit}</span></p>
+	<p class="mt-2.5 text-[1.375rem] leading-tight">{tr().row.at} <Store id={best.store} strong /></p>
+	<p class="mt-1.5 leading-snug"><a class="link font-bold" href="/product?id={best.id}">{best.name}</a>, {rand(best.each)} {best.buy && best.buy > 1 ? w.buy(best.buy) : size(best)}, {tr().row.seen(shortDay(best.seen))}</p>
+</section>
+<p class="mt-3 max-w-prose">{w.middle(rand(p.middle), unit)}</p>
+
+<section class="mt-8 max-w-3xl" aria-labelledby="stores">
+	<h2 id="stores" class="mb-2">{w.perStore}</h2>
+	<table class="sheet w-full">
+		<thead><tr><th scope="col">{w.store}</th><th scope="col" class="num">{w.pay}</th><th scope="col" class="num">{unit}</th></tr></thead>
+		<tbody>
+			{#each p.stores as l (l.store)}
+				<tr>
+					<th scope="row"><Store id={l.store} /><span class="mt-0.5 block text-[0.9375rem] leading-snug font-normal"><a class="link" href="/product?id={l.id}">{l.name}</a> <span class="text-muted">· {tr().row.seen(shortDay(l.seen))}{l.special ? `, ${w.special}` : ''}</span></span></th>
+					<td class="num">{@render pay(l)}</td><td class="num fig text-xl">{rand(l.unitPrice)}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</section>
+
+{#if bulk}
+	<section class="mt-8 max-w-3xl" aria-labelledby="sizes">
+		<h2 id="sizes" class="mb-1">{w.sizes}</h2>
+		<p class="mb-2">{bulk}</p>
+		<table class="sheet w-full">
+			<thead><tr><th scope="col">{w.size}</th><th scope="col" class="num">{w.pay}</th><th scope="col" class="num">{unit}</th></tr></thead>
+			<tbody>
+				{#each p.sizes as l (l.qty)}<tr><th scope="row">{amount(l)}<span class="mt-0.5 block text-[0.9375rem]"><Store id={l.store} /></span></th><td class="num"><b class="whitespace-nowrap">{rand(l.each)}</b>{#if l.buy && l.buy > 1}<span class="block text-sm leading-tight text-muted">{w.buy(l.buy)}</span>{/if}</td><td class="num fig text-xl">{rand(l.unitPrice)}</td></tr>{/each}
+			</tbody>
+		</table>
+	</section>
+{/if}
+
+<section class="mt-8 max-w-3xl" aria-labelledby="top">
+	<h2 id="top" class="mb-2">{w.top}</h2>
+	<ol class="sheet divide-y divide-line">
+		{#each p.top as l (l.id)}
+			<li class="flex items-start justify-between gap-4 px-4 py-2.5"><span class="min-w-0 leading-snug"><a class="link font-semibold" href="/product?id={l.id}">{l.name}</a><span class="mt-0.5 block text-[0.9375rem]"><Store id={l.store} /> <span class="text-muted">· {rand(l.each)} {l.buy && l.buy > 1 ? w.buy(l.buy) : size(l)}</span></span></span><span class="text-right"><span class="fig text-xl">{rand(l.unitPrice)}</span><span class="block text-sm whitespace-nowrap text-muted">{unit}</span></span></li>
+		{/each}
+	</ol>
+	<a class="btn btn-main mt-3" href="/?q={encodeURIComponent(data.q)}">{w.all(p.products)}</a>
+	<p class="mt-3 text-sm text-muted"><Rich text={w.note} /></p>
+</section>
+
+<section class="mt-9 max-w-3xl" aria-labelledby="more">
+	{#if data.more.length}
+		<h2 id="more" class="mb-2">{w.more(aisleName(p.aisle))}</h2>
+		<ul class="flex flex-wrap gap-2">{#each data.more as m (m.href)}<li><a class="chip" href={m.href}>{m.name}</a></li>{/each}</ul>
+	{:else}<h2 id="more" class="sr-only">{w.other}</h2>{/if}
+	<p class="mt-2"><a class="link inline-flex min-h-11 items-center font-semibold" href={data.root}>{w.everything}</a></p>
+	<div class="mt-3 max-w-md"><SearchBox /></div>
+</section>
+
+<style>
+	th,
+	td {
+		padding: 0.625rem 0.5rem;
+		text-align: left;
+		vertical-align: top;
+		border-top: 1px solid var(--line);
+		line-height: 1.3;
+	}
+	th:first-child {
+		padding-left: 1rem;
+	}
+	td:last-child,
+	th:last-child {
+		padding-right: 1rem;
+	}
+	thead th {
+		border-top: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--muted);
+		vertical-align: bottom;
+	}
+	.num {
+		text-align: right;
+	}
+</style>

@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { dayYear, rand, shortDay } from '../i18n/format.ts';
-	import { data, movers, rowsById, shopper, specials, staples } from '../data.svelte.ts';
-	import { tr } from '../i18n/index.svelte.ts';
+	import { onMount } from 'svelte';
+	import { daysBetween } from '@tt/shared/format';
+	import { dayYear, rand, shortDay, unitName } from '../i18n/format.ts';
+	import { built, data, movers, rowsById, shopper, specials, staples } from '../data.svelte.ts';
+	import { lang, tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
 	import type { Row, StapleTag } from '../model.ts';
 	import type { MoverRow, SpecialRow } from '@tt/shared/types';
@@ -12,12 +14,18 @@
 	import Store from './Store.svelte';
 	import Verdict from './Verdict.svelte';
 	import Welcome from './Welcome.svelte';
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
 	let tags = $state.raw<StapleTag[] | null>(null);
+	/** Until the search is ready: the prices that came with the page. Not for someone who picked stores or cards, and not when they are old. */
+	const early = $derived(built.tags.length && (!mounted || (!mine.prefs.stores.length && !mine.prefs.cards.length && daysBetween(built.day, data.today) <= 2)) ? built.tags : null);
+	type Tag = { q: string; name: string; unitLabel: string; unitPrice: number; store: string; needs: Row['offers'][number]['needs'] };
+	const shown = $derived<Tag[] | null>(tags?.map((t) => ({ ...t, store: t.row.offers[0]!.store, needs: t.row.offers[0]!.needs })) ?? early?.map((t) => ({ ...t, name: t.q, unitLabel: unitName(t.unitLabel), needs: { card: null, buy: t.buy } })) ?? null);
 	let best = $state.raw<SpecialRow[]>([]);
 	let drops = $state.raw<MoverRow[]>([]);
 	let alertRows = $state.raw<Row[]>([]);
 	const hits = $derived(alertRows.flatMap((r) => { const a = mine.alerts.find((x) => x.id === r.id), o = r.offers[0]; return a && o && o.inStock && !o.stale && o.each <= a.below ? [{ r, o, a }] : []; }));
-	const regulars = $derived(mine.regulars.filter((r) => r.times > 1 && !mine.items.some((i) => i.key === r.item.key)).sort((a, b) => b.times - a.times).slice(0, 6));
+	const regulars = $derived((mounted ? mine.regulars : []).filter((r) => r.times > 1 && !mine.items.some((i) => i.key === r.item.key)).sort((a, b) => b.times - a.times).slice(0, 6));
 
 	$effect(() => {
 		if (!data.build) return;
@@ -37,7 +45,7 @@
 	</a>
 {/each}
 
-{#if !mine.prefs.welcomed}<div class="mb-8"><Welcome /></div>{/if}
+{#if !mounted || !mine.prefs.welcomed}<div class="first-visit mb-8"><Welcome /></div>{/if}
 
 {#if regulars.length}
 	<section class="mb-8" aria-labelledby="regulars">
@@ -51,20 +59,21 @@
 <section aria-labelledby="today">
 	<h2 id="today" class="mb-3">{tr().front.today}</h2>
 	<ul class="shelf">
-		{#if tags}
-			{#each tags as t (t.q)}
+		{#if shown}
+			{#each shown as t (t.q)}
 				<li>
 					<a href="/?q={encodeURIComponent(t.q)}" class="tag">
 						<span class="leading-tight font-bold">{tr().front.staples[t.q] ?? t.name}</span>
 						<span class="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-3 text-[2.125rem] leading-none"><Price cents={t.unitPrice} raised /><span class="text-sm font-semibold">{t.unitLabel}</span></span>
-						<span class="foot"><Store id={t.row.offers[0]!.store} /><Needs needs={t.row.offers[0]!.needs} class="block text-[0.8125rem] leading-tight" /></span>
+						<span class="foot"><Store id={t.store} /><Needs needs={t.needs} class="block text-[0.8125rem] leading-tight" /></span>
 					</a>
 				</li>
 			{/each}
 		{:else}
-			{#each { length: 8 } as _, i (i)}<li><div class="skeleton h-32"></div></li>{/each}
+			{#each { length: 10 } as _, i (i)}<li><div class="skeleton h-32"></div></li>{/each}
 		{/if}
 	</ul>
+	<p class="mt-1"><a class="link inline-flex min-h-11 items-center font-semibold" href={lang() === 'af' ? '/af/pryse' : '/prices'} data-sveltekit-reload>{tr().front.groceries}</a></p>
 </section>
 
 {#if data.meta && data.young}

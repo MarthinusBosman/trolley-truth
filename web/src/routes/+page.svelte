@@ -46,6 +46,7 @@
 		fromAddress(new URL(location.href));
 		if (typed) q = typed;
 		ready = true;
+		document.documentElement.removeAttribute('data-q');
 		setTimeout(() => (slow = true), 3000);
 		if (!q && matchMedia('(pointer: fine)').matches) box.focus();
 	});
@@ -105,6 +106,7 @@
 	title={q.trim() ? tr().home.titleFor(q.trim()) : tr().home.title}
 	description={tr().home.description}
 	path="/" og="home"
+	facts={[{ '@type': 'WebSite', name: 'Trolley Truth', url: 'https://trolleytruth.pages.dev/', description: tr().home.description, inLanguage: ['en-ZA', 'af-ZA'] }]}
 />
 
 <DataNote loud />
@@ -128,7 +130,7 @@
 {#if data.status === 'failed'}
 	<Failed />
 {:else if q.trim().length < 2}
-	{#if ready}<Front />{/if}
+	<div class="front"><Front /></div>
 {:else if broken}
 	<div class="sheet p-5"><h2>{tr().home.broken}</h2><p class="mt-1 text-muted">{tr().home.brokenText}</p></div>
 {:else if !answer}
