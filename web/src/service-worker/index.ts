@@ -55,8 +55,8 @@ async function page(req: Request): Promise<Response> {
 sw.addEventListener('fetch', (e) => {
 	const url = new URL(e.request.url);
 	if (e.request.method !== 'GET' || url.origin !== sw.location.origin) return;
-	// The search worker looks after these itself and shows their date.
-	if (/^\/data\/(meta|index(-\d+)?|types)\.json$/.test(url.pathname)) return;
+	// The search worker and the scan page look after these themselves.
+	if (/^\/data\/(meta|index(-\d+)?|types|barcodes)\.json$/.test(url.pathname)) return;
 	if (url.pathname.startsWith('/data/')) return e.respondWith(newest(e.request));
 	if (e.request.mode === 'navigate') return e.respondWith(page(e.request));
 	if (shell.includes(url.pathname)) e.respondWith(caches.match(url.pathname, { cacheName: SHELL }).then((r) => r ?? fetch(e.request)));

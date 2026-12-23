@@ -134,7 +134,8 @@
 		bind:this={box} value={q} oninput={(e) => typed(e.currentTarget.value)} name="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false"
 		placeholder={tr().home.placeholder} aria-label={tr().home.ask} class="big-search"
 	/>
-	{#if q}<button type="button" class="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center" aria-label={tr().home.clear} onclick={() => { typed(''); box.focus(); }}><Icon name="cross" /></button>{/if}
+	{#if q}<button type="button" class="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center" aria-label={tr().home.clear} onclick={() => { typed(''); box.focus(); }}><Icon name="cross" /></button>
+	{:else}<a class="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center" href="/scan" aria-label={tr().home.scan}><Icon name="scan" size={28} /></a>{/if}
 </form>
 <p class="sr-only" role="status">{spoken}</p>
 

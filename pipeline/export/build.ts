@@ -4,12 +4,14 @@ import { daysBetween, addDays } from "@tt/shared/format";
 import { parsePromo } from "@tt/shared/deals";
 import { isSpecial, lowestEach, packAttrs, packPrice, storeBest, unitPrice } from "@tt/shared/price";
 import { isVat0 } from "@tt/shared/taxonomy";
+import { packBarcodes, type BarcodeFile } from "@tt/shared/shelf/barcode";
 import { checkSpecial, type Point } from "@tt/shared/truth";
 import {
   PRODUCT_SHARDS, type BasketFile, type Deal, type IndexFile, type IndexPrice, type IndexRow, type Meta, type MoverRow, type Offer, type ProductDetail,
   type ShrinkRow, type SpecialRow, type TypesFile,
 } from "@tt/shared/types";
 import { buildBasket } from "../basket.ts";
+import { goodBarcode } from "../match/compare.ts";
 import { findShrink } from "../shrink.ts";
 import type { Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 
@@ -25,6 +27,8 @@ const UNIT_NO = { ml: 0, g: 1, each: 2 } as const;
 export interface Built {
   meta: Meta; index: IndexFile; types: TypesFile; shards: Map<number, Record<string, ProductDetail>>;
   specials: SpecialRow[]; movers: MoverRow[]; shrink: ShrinkRow[]; basket: BasketFile;
+  /** Which product a barcode on a pack belongs to; missing in folders written before there was one. */
+  barcodes?: BarcodeFile;
 }
 
 /** The card, the deal and the single price a history row really means. */
@@ -65,7 +69,7 @@ export function build(src: Source): Built {
 
   type Live = { item: SrcItem; offer: Offer; points: Point[]; stale: boolean };
   const byProduct = new Map<number, Live[]>();
-  const counts = new Map<string, number>();
+  const counts = new Map<string, number>(), barcodes: [string, number][] = [];
   let itemCount = 0;
   for (const item of src.items) {
     const row = item.rows.at(-1);
@@ -83,6 +87,8 @@ export function build(src: Source): Built {
     const live = { item, offer, points, stale: ended || staleStore.get(item.store)! || item.lastSeen < lastDay.get(item.store)! || daysBetween(item.lastSeen, src.day) > STALE_AFTER_DAYS };
     (byProduct.get(item.productId) ?? byProduct.set(item.productId, []).get(item.productId)!).push(live);
     counts.set(item.store, (counts.get(item.store) ?? 0) + 1); itemCount++;
+    const code = goodBarcode(item.barcode);
+    if (code) barcodes.push([code, item.productId]);
   }
 
   const index: IndexRow[] = [], shards = new Map<number, Record<string, ProductDetail>>(), specials: SpecialRow[] = [], movers: MoverRow[] = [];
@@ -129,7 +135,7 @@ export function build(src: Source): Built {
     index: { v: 1, products: index }, types: { v: 1, types: src.types }, shards,
     specials: specials.filter((s) => { const k = `${s.store} ${s.truth.verdict}`, n = (listed.get(k) ?? 0) + 1; listed.set(k, n); return n <= MAX_SPECIALS[s.truth.verdict]; }),
     movers: [...movers.filter((m) => m.pct > 0).slice(0, half), ...movers.filter((m) => m.pct < 0).slice(0, half)],
-    shrink: findShrink(src), basket: buildBasket(src),
+    shrink: findShrink(src), basket: buildBasket(src), barcodes: packBarcodes(barcodes),
   };
 }
 

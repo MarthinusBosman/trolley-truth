@@ -5,7 +5,7 @@ import type { Lang } from '#lib/i18n/index.svelte.ts';
 export const prerender = true;
 const SITE = 'https://trolleytruth.pages.dev';
 /** Pages worth finding. My list, my stores and one product at a time are tools, not something to search for. */
-const APP = ['/', '/specials', '/basket', '/meals', '/shrink', '/list', '/about'];
+const APP = ['/', '/specials', '/basket', '/meals', '/scan', '/shrink', '/list', '/about'];
 
 export function GET() {
 	const url = (path: string, day?: string, twins?: Record<string, string>) =>

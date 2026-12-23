@@ -4,6 +4,7 @@
  * `{name}` in a text is filled in by <Rich values={...}>; `**bold**` and `[link](/address)` work there too.
  */
 import { minutes } from '@tt/shared/meals/text';
+import { ENGLISH } from '@tt/shared/shelf/say';
 import { plural } from './plural.ts';
 
 /** "per litre" at the start of a sentence. */
@@ -206,6 +207,44 @@ export const en = {
 		rest: 'Change the rest', another: 'Another plan', sharePlan: 'Share this plan', shareWeek: 'Meals for the week', shared: 'Used in more than one meal', inMeals: (what: string, n: number) => `${what}: ${n} meals`, left: 'What is left over', leftLine: (much: string, what: string, price: string, days: number) => `${much} ${what}, worth ${price}. Use it within ${days} days.`,
 		noLeft: 'Almost nothing that spoils.', keeps: (things: string) => `Keeps for next time: ${things}.`, buyWeek: 'What to buy for the week'
 	},
+	/** /scan: standing in front of the shelf. `judge` are the sentences of shared/shelf/judge.ts. */
+	scan: {
+		title: 'In the shop: is this price good?', description: 'Scan a barcode or type the shelf price and see at once if it is a good price, what other stores ask, and which pack is really the cheapest. Works without signal.',
+		h1: 'Is this price good?', what: 'What do you want to do?', views: { scan: 'Scan', type: 'Type price', compare: 'Compare' }, without: 'Compare packs works without prices', typePrice: 'Type the price', barcode: (code: string) => `Barcode ${code}`, looking: 'Looking it up…',
+		note: 'Prices are the stores’ online prices, with the date we saw them. The shelf in front of you can differ.',
+		lost: {
+			unknown: ['We don’t know this barcode', 'Some shops don’t share theirs, and house brands are often missing. Type the price and we compare it with others like it.'],
+			shop: ['This label was printed in the shop', 'It is for something weighed here, so no other shop has the same barcode. Type the price per kg and we compare that.'],
+			wrong: ['That is not a barcode we can use', 'Try again, or type the price.'], offline: ['The barcode list is not on your phone yet', 'Open this page once with signal and it is saved for next time. You can still type the price.'],
+			gone: ['We no longer have prices for this one', 'The shops we read have stopped listing it. Type the price and we compare it with others like it.']
+		},
+		trouble: {
+			refused: ['The camera is switched off for this site', 'To change that, open the menu next to the web address, find the settings or permissions for this site, and allow the camera. Or carry on without it:'], none: ['We can’t find a camera', 'Carry on without it:'],
+			busy: ['The camera did not start', 'Another app may be using it. Close that app and try again, or carry on without it:'], unsupported: ['This browser can’t use the camera here', 'Carry on without it:']
+		},
+		sees: 'What the camera sees', asking: 'Your browser asks if we may use the camera…', notYet: 'Not yet. Hold it a hand’s width away, get light on the bars, and keep still.', point: 'Point at the bars, any way up', stop: 'Stop the camera', lightOff: 'Light off', lightOn: 'Light on',
+		again: 'Try the camera again', typeInstead: 'Type the price instead', start: 'Scan a barcode', camera: 'Your browser will ask to use the camera. We only read the bars. The picture is never saved and never leaves your phone.',
+		photo: 'Use a photo of the barcode', photoBusy: 'Looking for the bars…', photoNothing: 'We could not read a barcode in that photo. Take it closer, straight from the front, without shine on the bars.', digits: 'Or type the number under the bars', find: 'Find',
+		short: 'That is too short. Most barcodes have 13 digits, small ones 8.', bad: 'That is not a barcode we can use. Check each digit, also the small ones at the start and the end.',
+		levels: { good: 'Good price', normal: 'Normal price', better: 'You can do better', unknown: 'We can’t say' }, shop: 'Which shop are you in?',
+		// One product
+		sizeUnknown: 'size not known', onShelf: (per: string) => `${per} on this shelf.`, lowest: 'Lowest today', seen: (day: string) => `Seen ${day}.`, pick: 'Pick your shop or type the price to see if it is good.', price: 'Price on the shelf', pricePerKg: 'Price on the shelf, per kg', priceHint: '54.99 or 2 for R90',
+		badPrice: 'Type a price like 54.99, or 2 for R90.', more: (diff: string, store: string, price: string) => `${diff} more than online at ${store} (${price}).`, less: (diff: string, store: string, price: string) => `${diff} less than online at ${store} (${price}).`,
+		online: (store: string, card: string, day: string) => `The online price at ${store}${card ? ` with ${card}` : ''}, seen ${day}. If the shelf says something else, type that.`, noPrice: (store: string) => `We have no price for this at ${store}. Type what the shelf says.`,
+		forOne: 'for one', with: (card: string) => `with ${card}`, manyFor: (n: number, price: string) => `${n} for ${price}`, next: 'Scan the next one', worth: 'Is the special worth it?',
+		special: { real: 'Worth it: a real saving', realNotLowest: 'A real saving, but not the lowest price', fake: 'Not a real saving', weak: 'Hardly a saving', lower: 'Not worth it: there is a lower price', low: 'A low price, though we can’t yet say if the special is real', unsure: 'We can’t yet say if this special is real' },
+		was: (price: string) => `was ${price}`, ends: (day: string) => `Ends ${day}.`, noProof: 'It is on special here, but without signal we can’t show if the special is real.', others: 'At other shops', each: 'At each shop', ifMany: (n: number) => `, each if you buy ${n}`,
+		someTime: 'seen some time ago', changed: ', may have changed', out: 'out of stock', near: (store: string) => `Cheaper, also at ${store}`, away: 'Cheaper at other shops', swaps: 'Cheaper swaps', unlike: 'Shops give this barcode to another size too. Is this what you hold?', history: 'Price history and more',
+		// Typed by hand
+		whatIsIt: 'What is it?', whatHint: 'white sugar', kind: 'Kind of product', comparedWith: (what: string) => `Compared with: ${what}, any brand`, dontKnow: 'We don’t know that. Use a plain word, like “rice” or “dish soap”.', priceOnly: 'Price', priceOnlyHint: '54.99', size: 'Size of one pack', multi: 'For a multi-buy, type “2 for R90”.',
+		measured: { g: 'We compare this by weight. Type grams or kilograms, like 500 g or 2 kg.', ml: 'We compare this by volume. Type millilitres or litres, like 750 ml or 2 l.', each: 'We compare this by number. Type how many are in the pack, like 18.' }, addUnit: 'Add g, kg, ml or l.', likeThis: 'Type it like 2 kg, 750 ml or 6 x 330 ml.', check: 'Check the price',
+		mixed: '“{what}” holds very different things, so comparing them by price would mislead.', mixedSee: 'See the prices', thisShelf: 'This shelf', middle: 'Middle price', half: (n: number, anySize: boolean) => `Half of the ${n} prices we know are lower, half are higher${anySize ? '. Packs of all sizes, because few have this one' : ''}`,
+		young: 'The middle price is today’s, without cards and multi-buys. We have not watched prices long enough to say what is usual over time.', seeAll: 'See all prices', nextTo: 'Compare with the pack next to it',
+		// Packs next to each other
+		units: 'These are not measured the same way (weight, volume or number), so they can’t be compared.', take: (n: number) => `Take pack ${n}`, noWinner: 'No clear winner', how: 'Type the price and the size of each pack. For a multi-buy, type “2 for R90”.', pack: (n: number) => `Pack ${n}`, remove: (n: number) => `Remove pack ${n}`, manyHint: '2 for R90',
+		sizeOne: 'Size of one', badSize: 'Type the size like 2 kg, 750 ml, or 9 for nine rolls.', dearer: (pct: number) => `${pct}% more`, low: 'Lowest', third: 'Add a third pack', isGood: (n: number) => `Is pack ${n} a good price?`, restart: 'Start again',
+		judge: ENGLISH
+	},
 	basket: {
 		title: 'The staple basket: which store is cheapest?', description: 'The same basic groceries priced at every store: maize meal, bread, milk, eggs, oil and more. See which store is cheapest and how food prices move.', h1: 'Which store is cheapest for the basics?',
 		intro: 'We price the same basic groceries at every store, from our last visit to each. Only things that every store here sells are added up, so the totals are fair.', none: 'No basket yet', noneText: 'We need more of the basics at more stores before a fair total is possible.',
@@ -235,7 +274,7 @@ export const en = {
 		unsure: 'When we are not sure about the size or the kind, we show the product but never call it the cheapest. Loyalty prices only count for cards you tick, and “2 for R56” always says that you must buy two.', judge: 'How we judge a special',
 		since: (day: string) => `We have watched prices since ${day}. We can’t know what something cost before that.`, wrong: 'What we get wrong',
 		wrongText: 'A computer reads thousands of product names, so some sizes and matches will be wrong. Every product page has a “Report a mistake” link. It opens a form on GitHub with the details already filled in.', privacy: 'Privacy',
-		privacyText: 'We don’t know who you are. There are no accounts, no cookies and no trackers. Your list, stores, cards and price alerts are kept in this browser only and never sent to us. If you clear your browser they are gone, so [save a copy](/settings#backup) if they matter to you. A shared list travels inside the link itself.',
+		privacyText: 'We don’t know who you are. There are no accounts, no cookies and no trackers. Your list, stores, cards and price alerts are kept in this browser only and never sent to us. If you clear your browser they are gone, so [save a copy](/settings#backup) if they matter to you. A shared list travels inside the link itself. When you scan a barcode, your phone reads the bars itself: the picture is not saved and not sent.',
 		owner: 'Do you run one of these stores?', ownerText: 'If you want your shop removed or something corrected, [open an issue on GitHub](https://github.com/MarthinusBosman/trolley-truth/issues/new?title=Store%20request) and we will do it. Trolley Truth is not connected to any store; names are used only to say where a price was seen.',
 		code: 'The code', codeText: 'All of it is [open on GitHub](https://github.com/MarthinusBosman/trolley-truth) under the AGPL-3.0 licence. The typeface is Archivo, under the [SIL Open Font License](/fonts/OFL.txt).'
 	}

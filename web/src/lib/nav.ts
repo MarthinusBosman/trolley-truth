@@ -12,6 +12,7 @@ export const menu = (): NavItem[] => [
 	{ href: '/meals', name: tr().nav.meals, icon: 'pot', top: true },
 	{ href: '/specials', name: tr().nav.specials, icon: 'tag', top: true },
 	{ href: '/basket', name: tr().nav.basics, icon: 'basket', top: true },
+	{ href: '/scan', name: tr().nav.scan, icon: 'scan' },
 	{ href: '/settings', name: tr().nav.stores, icon: 'shop' },
 	{ href: '/shrink', name: tr().nav.shrink, icon: 'shrink' },
 	{ href: '/about', name: tr().nav.how, icon: 'help' }

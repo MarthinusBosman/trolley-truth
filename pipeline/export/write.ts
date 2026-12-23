@@ -30,6 +30,7 @@ export function toFiles(b: Built, indexLimit = MAX_FILE * 0.9): Map<string, stri
   put("types.json", b.types); put("specials.json", b.specials);
   put("movers.json", b.movers); put("shrink.json", b.shrink); put("basket.json", b.basket);
   put("meals.json", buildMeals(b));
+  if (b.barcodes) put("barcodes.json", b.barcodes);
   for (const [n, s] of [...b.shards].sort((x, y) => x[0] - y[0])) put(`p/${n}.json`, s);
   return f;
 }

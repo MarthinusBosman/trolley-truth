@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { box, expect, setUp, test } from './help.ts';
 
-const PAGES = ['/', '/?q=milk', '/?q=whole+milk', '/product?id=1', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup'];
+const PAGES = ['/', '/?q=milk', '/?q=whole+milk', '/product?id=1', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1'];
 const LIST = [{ want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' }, { productId: 1, count: 1, label: 'A product with quite a long name to see how it wraps, 1 l' }];
 
 test('no sideways scroll at 360 px, and controls are big enough to touch', async ({ page }) => {
@@ -22,7 +22,7 @@ test('no sideways scroll at 360 px, and controls are big enough to touch', async
 test('every page has one h1, its own title, a description and a preview picture that exists', async ({ page, request }) => {
 	await setUp(page);
 	const titles = new Set<string>();
-	for (const url of ['/', '/product', '/list', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals']) {
+	for (const url of ['/', '/product', '/list', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/scan']) {
 		const html = await (await request.get(url)).text();
 		const pick = (re: RegExp) => re.exec(html)?.[1] ?? '';
 		titles.add(pick(/<title>([^<]+)<\/title>/));
@@ -32,7 +32,7 @@ test('every page has one h1, its own title, a description and a preview picture 
 		await page.goto(url);
 		await expect(page.locator('h1')).toHaveCount(1);
 	}
-	expect(titles.size).toBe(9);
+	expect(titles.size).toBe(10);
 });
 
 test('works without signal after one visit: search, list and in the store', async ({ page, context }) => {

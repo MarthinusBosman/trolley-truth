@@ -13,6 +13,7 @@ const PAGES: Record<string, { say: string; big: string; small: string; strip: st
 	specials: { say: 'Which specials are real?', big: 'Was?', small: 'We kept the slips', strip: 'Every special checked against the prices we saw before it' },
 	basket: { say: 'Which store is cheapest?', big: 'The basics', small: 'same basket, every store', strip: 'Maize meal, bread, milk, eggs, oil and more, every day' },
 	meals: { say: 'What can we cook tonight?', big: 'R/meal', small: 'and at the till', strip: 'Weekday recipes with prices, and a plan for the week' },
+	scan: { say: 'Is this price good?', big: 'Scan', small: 'and see at once', strip: 'Point your phone at the barcode, or type the shelf price' },
 	shrink: { say: 'Packs that got smaller', big: '1 kg', small: 'is now 900 g', strip: 'Less inside, same price. Named here.' },
 	about: { say: 'How Trolley Truth works', big: 'R0.00', small: 'no ads, no account', strip: 'Free and open source. It knows nothing about you.' },
 	prices: { say: 'What is the lowest price?', big: 'R/litre', small: 'at every store', strip: 'Everyday groceries: the best price at each South African store' },

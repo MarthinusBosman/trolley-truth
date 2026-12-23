@@ -29,7 +29,7 @@ test('no English is left on any page in Afrikaans', async ({ page }) => {
 	test.setTimeout(90_000);
 	await setUp(page, {}, LIST);
 	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
-	for (const url of ['/', '/?q=whole+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk']) {
+	for (const url of ['/', '/?q=whole+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk']) {
 		await page.goto(url);
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		const left = await page.evaluate(() => {
@@ -64,4 +64,27 @@ test('someone who starts on an Afrikaans page goes on in Afrikaans', async ({ pa
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cheapest full cream milk in South Africa');
 	await page.goto('/about');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('How Trolley Truth works');
+});
+
+test('in the shop in Afrikaans: decimal commas, "2 vir R90", and an answer in Afrikaans', async ({ page }) => {
+	await setUp(page);
+	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
+	await page.goto('/scan?view=type');
+	await page.getByLabel('Wat is dit?').fill('wit suiker');
+	await page.getByLabel('Prys', { exact: true }).fill('2 vir R900,00');
+	await page.getByLabel('Grootte van een pak').fill('1,5 kg');
+	await expect(page.locator('[data-level]')).toContainText(/Jy kan beter doen.*bo die middelste prys van R\d+,\d\d per kg/s);
+	await page.getByRole('button', { name: 'Vergelyk met die pak langsaan' }).click();
+	await page.getByRole('group', { name: 'Pak 2' }).getByLabel('Prys').fill('54,99');
+	await page.getByRole('group', { name: 'Pak 2' }).getByLabel('Grootte van een').fill('2 kg');
+	await expect(page.getByText('Vat pak 2')).toBeVisible();
+});
+
+test('recipes are in English, and the Afrikaans page says so', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/meals?m=pap-mince-gravy');
+	await expect(page.getByText('nog net in Engels')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Afrikaans' }).first().click();
+	await expect(page.getByText('nog net in Engels')).toBeVisible();
+	await expect(page.locator('ol.steps')).toHaveAttribute('lang', 'en');
 });

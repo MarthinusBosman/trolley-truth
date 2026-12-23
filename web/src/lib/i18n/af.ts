@@ -2,6 +2,7 @@
 import { minutes } from '@tt/shared/meals/text';
 import type { CoreStrings, Strings } from './en.ts';
 import { evidence } from './evidence.af.ts';
+import { makeJudge } from './judge.af.ts';
 import { plural } from './plural.ts';
 
 const stores = (n: number) => plural(n, 'winkel');
@@ -192,6 +193,40 @@ export const af: Strings = {
 		rest: 'Verander die res', another: 'Nog ’n plan', sharePlan: 'Deel hierdie plan', shareWeek: 'Etes vir die week', shared: 'In meer as een ete gebruik', inMeals: (what, n) => `${what}: ${n} etes`, left: 'Wat oorbly', leftLine: (much, what, price, days) => `${much} ${what}, ${price} werd. Gebruik dit binne ${days} dae.`,
 		noLeft: 'Byna niks wat bederf nie.', keeps: (things) => `Hou tot volgende keer: ${things}.`, buyWeek: 'Wat om vir die week te koop'
 	},
+	scan: {
+		title: 'In die winkel: is dit ’n goeie prys?', description: 'Skandeer ’n strepieskode of tik die rakprys en sien dadelik of dit ’n goeie prys is, wat ander winkels vra, en watter pak regtig die goedkoopste is. Werk sonder sein.',
+		h1: 'Is dit ’n goeie prys?', what: 'Wat wil jy doen?', views: { scan: 'Skandeer', type: 'Tik prys', compare: 'Vergelyk' }, without: 'Jy kan pakke vergelyk sonder pryse', typePrice: 'Tik die prys', barcode: (code) => `Strepieskode ${code}`, looking: 'Ons soek dit…',
+		note: 'Dit is die winkels se aanlyn pryse, met die datum waarop ons dit gesien het. Die rak voor jou kan verskil.',
+		lost: {
+			unknown: ['Ons ken nie hierdie strepieskode nie', 'Party winkels deel nie hulle s’n nie, en huismerke kort dikwels. Tik die prys en ons vergelyk dit met soortgelyke goed.'],
+			shop: ['Hierdie etiket is in die winkel gedruk', 'Dit is vir iets wat hier geweeg is, so geen ander winkel het dieselfde strepieskode nie. Tik die prys per kg en ons vergelyk dit.'],
+			wrong: ['Ons kan nie hierdie strepieskode gebruik nie', 'Probeer weer, of tik die prys.'], offline: ['Die lys strepieskodes is nog nie op jou foon nie', 'Maak hierdie bladsy een keer met sein oop, dan is dit gestoor vir volgende keer. Jy kan steeds die prys tik.'],
+			gone: ['Ons het nie meer pryse hiervoor nie', 'Die winkels wat ons lees, wys dit nie meer nie. Tik die prys en ons vergelyk dit met soortgelyke goed.']
+		},
+		trouble: {
+			refused: ['Die kamera is vir hierdie webwerf afgeskakel', 'Om dit te verander, maak die kieslys langs die webadres oop, soek die instellings of toestemmings vir hierdie webwerf, en laat die kamera toe. Of gaan daarsonder voort:'], none: ['Ons kry nie ’n kamera nie', 'Gaan daarsonder voort:'],
+			busy: ['Die kamera wou nie begin nie', 'Dalk gebruik ’n ander toep dit. Maak daardie toep toe en probeer weer, of gaan daarsonder voort:'], unsupported: ['Hierdie blaaier kan nie die kamera hier gebruik nie', 'Gaan daarsonder voort:']
+		},
+		sees: 'Wat die kamera sien', asking: 'Jou blaaier vra of ons die kamera mag gebruik…', notYet: 'Nog nie. Hou dit ’n handbreedte weg, kry lig op die strepies, en hou stil.', point: 'Mik na die strepies, enige kant bo', stop: 'Stop die kamera', lightOff: 'Lig af', lightOn: 'Lig aan',
+		again: 'Probeer weer die kamera', typeInstead: 'Tik eerder die prys', start: 'Skandeer ’n strepieskode', camera: 'Jou blaaier sal vra of ons die kamera mag gebruik. Ons lees net die strepies. Die prent word nooit gestoor nie en verlaat nooit jou foon nie.',
+		photo: 'Gebruik ’n foto van die strepieskode', photoBusy: 'Ons soek die strepies…', photoNothing: 'Ons kon nie ’n strepieskode in daardie foto lees nie. Neem dit nader, reg van voor, sonder blink kolle op die strepies.', digits: 'Of tik die nommer onder die strepies', find: 'Soek',
+		short: 'Dit is te kort. Meeste strepieskodes het 13 syfers, kleintjies 8.', bad: 'Ons kan nie hierdie strepieskode gebruik nie. Kyk na elke syfer, ook die kleintjies heel voor en heel agter.',
+		levels: { good: 'Goeie prys', normal: 'Gewone prys', better: 'Jy kan beter doen', unknown: 'Ons kan nie sê nie' }, shop: 'In watter winkel is jy?',
+		sizeUnknown: 'grootte onbekend', onShelf: (per) => `${per} op hierdie rak.`, lowest: 'Vandag die laagste', seen: (day) => `Gesien ${day}.`, pick: 'Kies jou winkel of tik die prys om te sien of dit goed is.', price: 'Prys op die rak', pricePerKg: 'Prys op die rak, per kg', priceHint: '54,99 of 2 vir R90',
+		badPrice: 'Tik ’n prys soos 54,99, of 2 vir R90.', more: (diff, store, price) => `${diff} meer as aanlyn by ${store} (${price}).`, less: (diff, store, price) => `${diff} minder as aanlyn by ${store} (${price}).`,
+		online: (store, card, day) => `Die aanlyn prys by ${store}${card ? ` met ${card}` : ''}, gesien ${day}. As die rak iets anders sê, tik dit.`, noPrice: (store) => `Ons het nie ’n prys hiervoor by ${store} nie. Tik wat die rak sê.`,
+		forOne: 'vir een', with: (card) => `met ${card}`, manyFor: (n, price) => `${n} vir ${price}`, next: 'Skandeer die volgende een', worth: 'Is die aanbieding die moeite werd?',
+		special: { real: 'Die moeite werd: ’n egte besparing', realNotLowest: '’n Egte besparing, maar nie die laagste prys nie', fake: 'Nie ’n egte besparing nie', weak: 'Skaars ’n besparing', lower: 'Nie die moeite werd nie: daar is ’n laer prys', low: '’n Lae prys, maar ons kan nog nie sê of die aanbieding eg is nie', unsure: 'Ons kan nog nie sê of hierdie aanbieding eg is nie' },
+		was: (price) => `was ${price}`, ends: (day) => `Eindig ${day}.`, noProof: 'Dit is hier op aanbieding, maar sonder sein kan ons nie wys of die aanbieding eg is nie.', others: 'By ander winkels', each: 'By elke winkel', ifMany: (n) => `, elk as jy ${n} koop`,
+		someTime: '’n ruk gelede gesien', changed: ', kan verander het', out: 'uit voorraad', near: (store) => `Goedkoper, ook by ${store}`, away: 'Goedkoper by ander winkels', swaps: 'Goedkoper keuses', unlike: 'Winkels gebruik hierdie strepieskode ook vir ’n ander grootte. Is dit wat jy vashou?', history: 'Prysgeskiedenis en meer',
+		whatIsIt: 'Wat is dit?', whatHint: 'wit suiker', kind: 'Soort produk', comparedWith: (what) => `Vergelyk met: ${what}, enige handelsmerk`, dontKnow: 'Ons ken dit nie. Gebruik ’n eenvoudige woord, soos “rys” of “skottelgoedseep”.', priceOnly: 'Prys', priceOnlyHint: '54,99', size: 'Grootte van een pak', multi: 'As jy meer as een moet koop, tik “2 vir R90”.',
+		measured: { g: 'Ons vergelyk dit volgens gewig. Tik gram of kilogram, soos 500 g of 2 kg.', ml: 'Ons vergelyk dit volgens volume. Tik milliliter of liter, soos 750 ml of 2 l.', each: 'Ons vergelyk dit volgens getal. Tik hoeveel in die pak is, soos 18.' }, addUnit: 'Voeg g, kg, ml of l by.', likeThis: 'Tik dit soos 2 kg, 750 ml of 6 x 330 ml.', check: 'Kyk na die prys',
+		mixed: '“{what}” is baie verskillende goed, so ’n vergelyking volgens prys sal mislei.', mixedSee: 'Sien die pryse', thisShelf: 'Hierdie rak', middle: 'Middelste prys', half: (n, anySize) => `Die helfte van die ${n} pryse wat ons ken is laer, die helfte hoër${anySize ? '. Pakke van alle groottes, want min het hierdie een' : ''}`,
+		young: 'Die middelste prys is vandag s’n, sonder kaarte en koop-meer-aanbiedings. Ons hou nog nie lank genoeg pryse dop om te sê wat oor tyd gewoon is nie.', seeAll: 'Sien alle pryse', nextTo: 'Vergelyk met die pak langsaan',
+		units: 'Dit word nie op dieselfde manier gemeet nie (gewig, volume of getal), so ons kan dit nie vergelyk nie.', take: (n) => `Vat pak ${n}`, noWinner: 'Geen duidelike wenner nie', how: 'Tik die prys en die grootte van elke pak. As jy meer as een moet koop, tik “2 vir R90”.', pack: (n) => `Pak ${n}`, remove: (n) => `Verwyder pak ${n}`, manyHint: '2 vir R90',
+		sizeOne: 'Grootte van een', badSize: 'Tik die grootte soos 2 kg, 750 ml, of 9 vir nege rolle.', dearer: (pct) => `${pct}% meer`, low: 'Laagste', third: 'Voeg ’n derde pak by', isGood: (n) => `Is pak ${n} ’n goeie prys?`, restart: 'Begin oor',
+		judge: makeJudge(afWords)
+	},
 	basket: {
 		title: 'Die basiese mandjie: watter winkel is die goedkoopste?', description: 'Dieselfde basiese kruideniersware se prys by elke winkel: mieliemeel, brood, melk, eiers, olie en meer. Sien watter winkel die goedkoopste is en hoe kospryse beweeg.', h1: 'Watter winkel is die goedkoopste vir die basiese goed?',
 		intro: 'Ons kyk by elke winkel na dieselfde basiese kruideniersware, volgens ons laaste besoek. Ons tel net goed op wat elke winkel hier verkoop, so die totale is regverdig.', none: 'Nog geen mandjie nie', noneText: 'Ons het meer van die basiese goed by meer winkels nodig voor ’n regverdige totaal moontlik is.',
@@ -227,7 +262,7 @@ export const af: Strings = {
 		unsure: 'As ons nie seker is van die grootte of die soort nie, wys ons die produk, maar noem dit nooit die goedkoopste nie. Lojaliteitspryse tel net vir kaarte wat jy merk, en “2 vir R56” sê altyd dat jy twee moet koop.', judge: 'Hoe ons ’n aanbieding beoordeel',
 		since: (day) => `Ons hou pryse dop sedert ${day}. Ons kan nie weet wat iets voor dit gekos het nie.`, wrong: 'Wat ons verkeerd kry',
 		wrongText: '’n Rekenaar lees duisende produkname, so party groottes en vergelykings sal verkeerd wees. Elke produkbladsy het ’n skakel “Rapporteer ’n fout”. Dit maak ’n vorm op GitHub oop met die besonderhede reeds ingevul.', privacy: 'Privaatheid',
-		privacyText: 'Ons weet nie wie jy is nie. Daar is geen rekeninge, koekies of spoorsnyers nie. Jou lysie, winkels, kaarte en pryswaarskuwings bly net in hierdie blaaier en word nooit na ons gestuur nie. As jy jou blaaier skoonmaak, is dit weg, so [stoor ’n kopie](/settings#backup) as dit vir jou saak maak. ’n Gedeelde lysie reis in die skakel self.',
+		privacyText: 'Ons weet nie wie jy is nie. Daar is geen rekeninge, koekies of spoorsnyers nie. Jou lysie, winkels, kaarte en pryswaarskuwings bly net in hierdie blaaier en word nooit na ons gestuur nie. As jy jou blaaier skoonmaak, is dit weg, so [stoor ’n kopie](/settings#backup) as dit vir jou saak maak. ’n Gedeelde lysie reis in die skakel self. Wanneer jy ’n strepieskode skandeer, lees jou foon self die strepies: die prent word nie gestoor of gestuur nie.',
 		owner: 'Bestuur jy een van hierdie winkels?', ownerText: 'As jy jou winkel verwyder of iets reggestel wil hê, [maak ’n versoek op GitHub oop](https://github.com/MarthinusBosman/trolley-truth/issues/new?title=Store%20request) en ons sal dit doen. Trolley Truth is nie aan enige winkel verbonde nie; name word net gebruik om te sê waar ’n prys gesien is.',
 		code: 'Die kode', codeText: 'Alles is [oop op GitHub](https://github.com/MarthinusBosman/trolley-truth) onder die AGPL-3.0-lisensie. Die lettertipe is Archivo, onder die [SIL Open Font License](/fonts/OFL.txt).'
 	}

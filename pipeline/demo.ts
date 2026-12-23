@@ -4,6 +4,7 @@
  * `sampleSource` is the same with invented stores too: a public demo that holds nothing of any real store (`bun pipeline/export.ts --sample`).
  */
 import { addDays, daysBetween } from "@tt/shared/format";
+import { checkDigit } from "@tt/shared/shelf/barcode";
 import { TAXONOMY } from "@tt/shared/taxonomy";
 import type { TaxonomyType, Unit } from "@tt/shared/types";
 import { build } from "./export/build.ts";
@@ -91,6 +92,11 @@ const sizeName = (q: number, u: Unit) => (u === "each" ? (q === 1 ? "Each" : `${
 export const CASES = ["genuine", "raised", "neverCharged", "weak", "beaten", "watching", "multiBuy", "cardPrice", "cardMultiBuy", "combo", "outOfStock", "cycle", "alwaysOn"] as const;
 export type DemoCase = (typeof CASES)[number];
 
+/** Invented barcodes start with 952, which the barcode body (GS1) keeps for examples, so they are on no real pack. */
+export const demoBarcode = (productId: number): string => { const b = `952${String(productId).padStart(9, "0")}`; return b + checkDigit(b); };
+/** Like the real ones: these don't tell us their barcodes. */
+const NO_BARCODES = new Set(["pnp", "clicks"]);
+
 const row = (back: number, price: number, x: Partial<SrcRow> = {}): SrcRow => ({ day: addDays(DEMO_DAY, -back), price, was: null, cardPrice: null, promo: null, inStock: true, ...x });
 const LAST = DEMO_DAYS - 1;
 const low = (p: number, share: number) => price99(p * share);
@@ -136,7 +142,7 @@ function invent(STORES: StoreInfo[]): Source {
     if (!cut.length) return;
     const special = !!cut.at(-1)!.was || !!cut.at(-1)!.promo;
     items.push({ id: iid, store, name: p.name, url: `https://example.com/${store}/${p.slug}`, perKg: false, firstSeen: cut[0]!.day, lastSeen, productId: p.id,
-      card: cut.some((q) => q.cardPrice) ? STORES.find((s) => s.id === store)!.cards[0]?.id ?? null : null, promoEnds: special ? addDays(DEMO_DAY, 4) : null, rows: cut, ...x });
+      card: cut.some((q) => q.cardPrice) ? STORES.find((s) => s.id === store)!.cards[0]?.id ?? null : null, promoEnds: special ? addDays(DEMO_DAY, 4) : null, barcode: NO_BARCODES.has(store) ? null : demoBarcode(p.id), rows: cut, ...x });
   };
   const product = (x: Omit<SrcProduct, "id" | "slug">): SrcProduct => { const p = { ...x, id: ++pid, slug: slugify(x.name) }; products.push(p); return p; };
 
