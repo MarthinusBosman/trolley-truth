@@ -6,7 +6,7 @@
  * shown together once are never asked about again, so a day without new titles costs nothing and yesterday's answer stands.
  */
 import type { Prompt } from "../facts/llm.ts";
-import type { Cluster } from "./cluster.ts";
+import { type Cluster, withRounded } from "./cluster.ts";
 import { compare, difference, type Item, merged, priceGap, VERSION } from "./compare.ts";
 
 /** One line of a question: a product as far as the rules and barcodes know it, with every title it goes by. */
@@ -85,7 +85,7 @@ export type Names = (i: Item) => string[];
 /** Sizes as shelf labels. Grams and millilitres share one: shops mix them up for creams and yoghurt. */
 function sizeLabels(i: Item): string[] {
   if (i.perKg) return ["kg"];
-  if (i.facts.sizes.length) return i.facts.sizes.map((s) => s.replace(/(?:ml|g)$/, "m"));
+  if (i.facts.sizes.length) return withRounded(i.facts.sizes).map((s) => s.replace(/(?:ml|g)$/, "m"));
   return i.facts.qty === 1 ? ["one"] : i.sizeKey ? [i.sizeKey] : [];
 }
 

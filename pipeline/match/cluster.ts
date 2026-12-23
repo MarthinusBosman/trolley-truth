@@ -13,6 +13,8 @@ export function markVague(items: Item[]): void {
   for (const i of items) { const k = `${i.store}|${i.key}`; (by.get(k) ?? by.set(k, []).get(k)!).push(i); }
   for (const g of by.values()) { const vague = g.length > 1 && (new Set(g.map((i) => i.barcode)).size > 1 || g.some((i) => !i.barcode && priceGap(i, g[0]!) > 1.05)); for (const i of g) i.vague = vague; }
 }
+/** "48.5g" is looked for under 48 and 49 too. */
+export const withRounded = (sizes: readonly string[]): string[] => [...new Set(sizes.flatMap((s) => { const n = parseFloat(s), u = s.replace(/^[\d.]+/, ""); return Number.isInteger(n) || !/^(?:g|ml)$/.test(u) || n < 30 ? [s] : [s, `${Math.floor(n)}${u}`, `${Math.ceil(n)}${u}`]; }))];
 /** At most this many candidates per item and other shop are looked at closely. */
 const PER_STORE = 4;
 
@@ -29,9 +31,10 @@ export function candidatePairs(items: Item[]): Pair[] {
   for (const g of group((i) => i.barcode).values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && j < i + 12; j++) put(g[i]!, g[j]!);
   // One listing twice in one shop: same words, same price.
   for (const g of group((i) => `${i.store}|${i.key}|${i.price}|${i.sizeKey}|${i.perKg}`).values()) for (let i = 1; i < g.length && i < 12; i++) if (!(g[0]!.barcode && g[i]!.barcode && g[0]!.barcode !== g[i]!.barcode)) put(g[0]!, g[i]!, { v: "same", why: "listed twice", sure: 0.98 });
+  for (const g of group((i) => (i.brand || i.facts.house ? null : i.key)).values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && j < i + 12; j++) if (g[i]!.store !== g[j]!.store) put(g[i]!, g[j]!); // no brand, the very same title
   // Short brands are found by their first word too ("Rhodes" and "Rhodes Quality" were folded already).
   const sized = new Map<string, Item[]>();
-  for (const i of items) if (i.brand && i.facts.grocery && !i.facts.house) for (const z of i.perKg ? ["kg"] : i.facts.sizes.length ? i.facts.sizes : i.facts.qty === 1 ? ["one"] : []) { const k = `${family.get(i.brand) ?? i.brand}|${z}`; (sized.get(k) ?? sized.set(k, []).get(k)!).push(i); }
+  for (const i of items) if (i.brand && i.facts.grocery && !i.facts.house) for (const z of i.perKg ? ["kg"] : i.facts.sizes.length ? withRounded(i.facts.sizes) : i.facts.qty === 1 ? ["one"] : []) { const k = `${family.get(i.brand) ?? i.brand}|${z}`; (sized.get(k) ?? sized.set(k, []).get(k)!).push(i); }
   for (const g of sized.values()) {
     if (g.length < 2) continue;
     for (const a of g) {

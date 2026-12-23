@@ -27,13 +27,13 @@ const SOFT = new Set(("the a an and or of in with for from to by on per at no yo
 /** Never soft, even though they look like filler: they do name another version. */
 const HARD = new Set(["zero", "light", "lite", "diet", "extra", "mini", "max", "plus", "decaf", "unsalted", "sensitive", "mild", "hot", "refill", "kids", "men", "women", "baby", "junior", "adult", "puppy", "kitten", "senior", "night", "day", "gold", "white", "dark", "milk"]);
 /** Pairs of words that say the same thing in the same place. */
-const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"], ["toothbrush", "tbrush"], ["softener", "conditioner"], ["soluble", "instant"], ["liner", "pantyliner"]];
+const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"], ["toothbrush", "tbrush"], ["softener", "conditioner"], ["soluble", "instant"], ["liner", "pantyliner"], ["black", "blk"], ["white", "wht"], ["mixed", "mix"], ["assorted", "asst"], ["deodorant", "deo"]];
 const same2 = new Set(SAME_WORDS.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
 
 const NUMBER = /^\d/;
 /** Numbers that are part of the product's name (SPF 50, 70% cocoa, Stage 2, 3 in 1) stay; the size was read already. */
 function strip(name: string, f: FullFacts): string[] {
-  const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
+  const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/\d+\s*(?:-|–|to)\s*\d+\s*kg\b/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
     .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ");
   const brand = new Set(foldAll(f.brand ?? ""));
   return foldAll(s).filter((w) => !brand.has(w) || HARD.has(w));
@@ -62,7 +62,7 @@ const near = (a: string, b: string) => a === b || same2.has(`${a}|${b}`) || (Mat
   || (a.length >= 8 && b.length >= 8 && distance(a, b, 2) <= 2);
 
 /** Words of the type and the attributes both sides agree on: they explain themselves. */
-const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice" };
+const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body perfume", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper jumbo mega value", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice" };
 const typeWords = new Map<string, Set<string>>();
 function explained(f: FullFacts): Set<string> {
   let base = f.type ? typeWords.get(f.type) : undefined;
@@ -109,6 +109,8 @@ const clash = (a: FullFacts, b: FullFacts): string | null => {
 const scent = (s: string): string => (/\bun-?(?:scented|perfumed|fragranced)|\b(?:fragrance|frag|scent|perfume)[\s-]*free|\bnon-?scented|\bno (?:scent|fragrance)/i.test(s) ? "-" : /\bscented|\bfragranced|\bperfumed/i.test(s) ? "+" : "");
 /** A 300 ml can and a 300 ml bottle of one drink are two products, often with two prices. */
 const vessel = (s: string): string => (/\bcans?\b|\btins?\b/i.test(s) ? "can" : /\bbottles?\b|\bbuddy\b/i.test(s) ? "bottle" : "");
+/** "48g" is how another shop writes "48.5g": less than one apart, one of them with a fraction, and next to nothing on the whole. */
+export const rounded = (x: string, y: string): boolean => { const p = parseFloat(x), q = parseFloat(y); return /\d(?:g|ml)$/.test(x) && x.replace(/^[\d.]+/, "") === y.replace(/^[\d.]+/, "") && Number.isInteger(p) !== Number.isInteger(q) && Math.abs(p - q) < 1 && Math.abs(p - q) <= 0.015 * p; };
 /** Sizes agree when they share one measure and contradict each other on none ("35 pieces 61g" and "35s"). */
 export function sizeMatch(a: Item, b: Item): "equal" | "other" | "unknown" {
   if (a.perKg && b.perKg) return "equal";
@@ -118,12 +120,12 @@ export function sizeMatch(a: Item, b: Item): "equal" | "other" | "unknown" {
   const many = (i: Item) => i.facts.unit === "each" && i.facts.qty! > 1, one = (i: Item) => !i.facts.sizes.length && i.facts.unit === "each" && i.facts.qty === 1;
   if ((one(a) && many(b)) || (one(b) && many(a))) return "other";
   if (a.facts.sizeDoubt || b.facts.sizeDoubt) return A.join() === B.join() && A.length ? "equal" : "unknown";
-  for (const x of A) for (const y of B) if (unit(x) === unit(y) && x !== y) return "other";
+  for (const x of A) for (const y of B) if (unit(x) === unit(y) && x !== y && !rounded(x, y)) return "other";
   // Creams and yoghurt: 400 g in one shop, 400 ml in the next.
   const weight = (l: string[]) => l.find((s) => /\d(?:g|ml)$/.test(s)), wa = weight(A), wb = weight(B);
   if (wa && wb && unit(wa) !== unit(wb)) return parseFloat(wa) === parseFloat(wb) ? "equal" : "other";
   if (a.facts.dims && b.facts.dims && a.facts.dims !== b.facts.dims) return "other";
-  return A.some((x) => B.includes(x)) ? "equal" : "unknown";
+  return A.some((x) => B.some((y) => x === y || rounded(x, y))) ? "equal" : "unknown";
 }
 /** Brand names that the barcodes show to be one maker ("Orbit" and "Wrigley's"). Filled by `learnKin`. */
 const KIN = new Set<string>();
@@ -186,6 +188,8 @@ export function compare(a: Item, b: Item): Verdict {
     if (!sized) return gap > 1.6 ? { v: "ask", why: "same barcode, one size unknown, prices far apart", sure: 0.5 } : { v: "same", why: "barcode", sure: 0.96 };
     return gap > MAX_GAP ? { v: "ask", why: "same barcode, prices far apart", sure: 0.6 } : { v: "same", why: "barcode", sure: 0.995 };
   }
+  // Checkers and Shoprite write one title for one product, also for the things that carry no brand.
+  if (!a.brand && !b.brand && a.key === b.key && a.store !== b.store && SISTERS.has(a.store) && SISTERS.has(b.store) && !barcodes && gap <= 1.4 && (sized || (!a.facts.sizes.length && !b.facts.sizes.length && !a.facts.sizeDoubt))) return { v: "same", why: "same words in a sister shop", sure: 0.93 };
   if (!a.brand || !b.brand) return no("no brand");
   // One title gives no size, or the one counts and the other weighs: only a person or Haiku can say, and the price has to fit.
   if (!sized && (a.perKg || gap > SIZELESS_GAP || a.facts.sizeDoubt || b.facts.sizeDoubt || (barcodes && !equal))) return no("the size is unknown");

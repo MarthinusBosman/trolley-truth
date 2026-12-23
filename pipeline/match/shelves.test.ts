@@ -103,3 +103,16 @@ test("normal pads are not long ones; maxi says little, and super can also be lon
   expect(v("Regular", "Long")).toBe("different"); expect(v("Night", "Regular")).toBe("different");
   expect(v("Regular", "Maxi")).toBe("ask"); expect(v("Maxi", "Regular")).toBe("ask"); expect(v("Super", "Long")).toBe("ask");
 });
+
+test("shorthand, a baby's weight, and a size that one shop rounds", () => {
+  const v = (a: string, b: string) => compare(item("pnp", a, "Clere"), item("clicks", b, "Clere")).v;
+  expect(v("Clere Body Cream Code Black 400ml", "Clere Body Cream Code Blk 400ml")).toBe("same"); expect(v("Clere Mix Fruit Lotion 400ml", "Clere Mixed Fruit Lotion 400ml")).toBe("same");
+  expect(v("Clere Size 5 11-16kg Nappies 52 Pack", "Clere Size 5 Nappies 52 Pack")).toBe("same");
+  expect(v("Clere Choc Bar 48g", "Clere Choc Bar 48.5g")).toBe("same"); expect(v("Clere Choc Bar 48g", "Clere Choc Bar 49g")).toBe("different"); expect(v("Clere Choc Bar 1g", "Clere Choc Bar 1.5g")).toBe("different");
+  const { near } = shelves(single([item("pnp", "Clere Dark Bar 48g", "Clere"), item("clicks", "Clere Dark Sea Bar 48.5g", "Clere")]), names, new Memory()); expect(near.size).toBe(2);
+});
+test("one title without a brand joins only the sister shops", () => {
+  const jelly = (store: string, x: Partial<Item> = {}) => item(store, "Red Jelly & Custard Desserts", null, { price: 1000, ...x });
+  expect(compare(jelly("checkers"), jelly("shoprite", { price: 1300 })).v).toBe("same"); expect(compare(jelly("checkers"), jelly("pnp")).v).toBe("different"); expect(compare(jelly("checkers"), jelly("shoprite", { price: 2000 })).v).toBe("different");
+  expect(compare(jelly("checkers", { barcode: "6001007033323" }), jelly("shoprite", { barcode: "5449000256898" })).v).toBe("different");
+});
