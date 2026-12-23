@@ -15,7 +15,7 @@ const LIST = [
 ];
 const PAGES: Record<string, string> = {
 	welcome: '/', home: '/', search: '/?q=whole+milk', words: '/?q=milk', none: '/?q=zzqx', product: '/product?id=99', list: '/list', where: '/list?view=where', shop: '/list?view=shop',
-	specials: '/specials', basket: '/basket', shrink: '/shrink', about: '/about', settings: '/settings', missing: '/nope'
+	specials: '/specials', basket: '/basket', shrink: '/shrink', meals: '/meals', meal: '/meals?m=pap-mince-gravy', week: '/meals?view=plan&p=pap-mince-gravy,butternut-soup', about: '/about', settings: '/settings', missing: '/nope'
 };
 const browser = await chromium.launch({ executablePath: installedChromium() });
 for (const [size, width, height] of [['phone', 390, 844], ['desk', 1280, 900]] as const) for (const colorScheme of ['light', 'dark'] as const) {

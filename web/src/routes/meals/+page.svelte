@@ -31,14 +31,14 @@
 	const failed = $derived(data.status === 'failed' || kitchen.failed);
 </script>
 
-<Head title={recipe ? recipe.name : 'What can we cook, and what will it cost?'} description="Weekday recipes from South African kitchens, priced from the latest shelf prices: what a serving costs, what you pay at the till, and a week of suppers for your money." path="/meals" og="meals" />
+<Head title={recipe ? recipe.name : view === 'plan' ? 'Suppers for the week' : 'What can we cook, and what will it cost?'} description="Weekday recipes from South African kitchens, priced from the latest shelf prices: what a serving costs, what you pay at the till, and a week of suppers for your money." path="/meals" og="meals" />
 <DataNote loud />
 {#if id && kitchen.file && recipe}
 	{#key id}<Meal {recipe} />{/key}
 {:else}
-	<h1>What can we cook tonight?</h1>
+	<h1>{view === 'plan' ? 'Suppers for the week' : 'What can we cook tonight?'}</h1>
 	{#if id && kitchen.file}<p class="mt-2 rounded bg-warn-bg px-4 py-2 font-semibold text-warn" role="status">We don’t have that meal, or no store has everything for it now.</p>{/if}
-	<p class="mt-2 mb-4 max-w-prose text-muted">Every meal has two prices: what one serving uses, and what you pay at the till, because stores sell whole packs.</p>
+	<p class="mt-2 mb-4 max-w-prose text-muted">{view === 'plan' ? 'Say how much money you have and for how many people. You get the meals, one shopping list and the total at the till.' : 'Every meal has two prices: what one serving uses, and what you pay at the till, because stores sell whole packs.'}</p>
 	<nav class="mb-5 flex gap-2" aria-label="Meals"><a class="chip" href="/meals" aria-current={view === 'meals' ? 'page' : undefined} data-on={view === 'meals'}>Meals</a><a class="chip" href="/meals?view=plan" aria-current={view === 'plan' ? 'page' : undefined} data-on={view === 'plan'}>Plan my week</a></nav>
 	{#if failed}<Failed what="meals" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 	{:else if !mounted || !kitchen.file}<div class="grid gap-3 sm:grid-cols-2" aria-hidden="true">{#each { length: 6 } as _, i (i)}<div class="skeleton h-28"></div>{/each}</div>

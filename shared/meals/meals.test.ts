@@ -128,6 +128,9 @@ describe("words", () => {
     expect(a("stock-beef 1")).toBe("1 beef stock cube");
     expect(a("stock-beef 2")).toBe("2 beef stock cubes");
     expect(a("eggs 6", 0.5)).toBe("3 eggs");
+    expect(a("eggs 2", 4 / 6)).toBe("1 egg");
+    expect(a("bread 2", 1.25)).toBe("3 slices bread");
+    expect(a("onion 2", 4 / 6)).toBe("1⅓ onions");
     expect(a("bay-leaves 4")).toBe("4 bay leaves");
     expect(a("milk 500ml", 2)).toBe("1 l milk");
   });

@@ -25,7 +25,7 @@
 <h1 class="mt-1">{recipe.name}</h1>
 <p class="mt-1 text-muted">{facts}</p>
 <div class="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-	<div class="grid gap-6">
+	<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
 		<div class="rounded bg-label p-4 text-label-ink">
 			{#if serving != null && bill}
 				<div class="flex flex-wrap items-end gap-x-3"><span class="text-6xl leading-[0.85]"><Price cents={serving} raised /></span><span class="font-bold">a serving</span></div>
@@ -57,7 +57,7 @@
 		{#if d.food}
 			<section aria-labelledby="food">
 				<h2 id="food">In one serving, roughly</h2>
-				<p class="mt-1">{Math.round(d.food.protein)} g protein and {Math.round(d.food.kj / 100) * 100} kJ.{#if serving} That is about {Math.round((d.food.protein / serving) * 1000)} g protein for every R10.{/if}</p>
+				<p class="mt-1">{Math.round(d.food.protein)} g protein and {Math.round(d.food.kj / 100) * 100} kJ.{#if serving}{' '}That is about {Math.round((d.food.protein / serving) * 1000)} g protein for every R10.{/if}</p>
 				<p class="mt-1 text-sm text-muted">Worked out from raw weights with the food tables of the US Department of Agriculture (<a class="link" href="https://fdc.nal.usda.gov/" rel="noopener">FoodData Central</a>, SR Legacy 2018). Our food differs a little, so this is a guide, not diet advice.</p>
 			</section>
 		{/if}

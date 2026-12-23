@@ -58,7 +58,7 @@
 	const send = () => share('Meals for the week', plan!.meals.map((id) => kitchen.recipe(id)!.name).join('\n'), `/meals?view=plan&p=${plan!.meals.join(',')}&n=${kitchen.saved.people}`);
 </script>
 
-<form class="sheet grid gap-4 p-4" onsubmit={(e) => { e.preventDefault(); void make(locked, [], undefined, undefined, true); }}>
+<form class="sheet grid grid-cols-[minmax(0,1fr)] gap-4 p-4" onsubmit={(e) => { e.preventDefault(); void make(locked, [], undefined, undefined, true); }}>
 	<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
 		<label class="grid gap-1 font-bold">Money for these meals<span class="relative"><span class="absolute top-1/2 left-3 -translate-y-1/2 font-normal" aria-hidden="true">R</span><input class="field !w-36 !pl-7" type="number" inputmode="numeric" min="0" max="20000" step="1" bind:value={money} placeholder="no limit" /></span></label>
 		<div class="flex min-h-11 items-center gap-3"><span class="font-bold">Suppers</span><Stepper value={kitchen.saved.days} name="suppers" onchange={(n) => kitchen.save({ days: Math.max(2, Math.min(7, n)) })} /></div>
@@ -73,7 +73,7 @@
 	<div class="sheet mt-5 p-5" role="alert"><h2>We can’t fill that many days</h2><p class="mt-1 text-muted">No single store of yours has everything for {plural(kitchen.saved.days, 'different supper')} with these filters. Take a filter away or plan fewer days.</p></div>
 {:else if plan && bill}
 	<div class="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 outline-none md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" bind:this={result} tabindex="-1">
-		<div class="grid gap-5">
+		<div class="grid grid-cols-[minmax(0,1fr)] gap-5">
 			{#if plan.over}
 				<p class="rounded bg-warn-bg px-4 py-3 font-semibold text-warn" role="status">This is the cheapest plan we could find, and it is still {rand(plan.over)} over your money. Try fewer suppers, or tick things you already have.</p>
 			{:else}

@@ -10,12 +10,14 @@ export function count(n: number): string {
   const part = PARTS.reduce((a, b) => (Math.abs(b[0] - rest) < Math.abs(a[0] - rest) ? b : a))[1];
   return `${whole || ""}${part}`;
 }
+/** Nobody uses a third of an egg: these are shown to the nearest whole one. The price still counts the exact part. */
+const WHOLE = new Set(["egg", "slice", "roll", "wrap", "roti", "mealie", "cube", "bay leaf", "vienna", "packet", "sachet"]);
 /** Kitchen scales don't do 187 g: to the nearest 5, 10 or 50. */
 const tidy = (q: number) => (q < 20 ? Math.max(1, Math.round(q)) : q < 100 ? Math.round(q / 5) * 5 : q < 1000 ? Math.round(q / 10) * 10 : Math.round(q / 50) * 50);
 
 export interface Amount { /** "2", "400 g", "1½ tablespoons" */ much: string; what: string }
 export function amount(u: Use, i: Pick<MealIngredient, "name" | "unit" | "piece">, factor = 1): Amount {
-  const n = u.as.n * factor;
+  const exact = u.as.n * factor, n = u.as.in === "piece" && i.piece && WHOLE.has(i.piece.one) ? Math.max(1, Math.round(exact)) : exact;
   if (u.as.in === "g" || u.as.in === "ml") return { much: sizeText(tidy(n), i.unit), what: i.name };
   if (u.as.in === "piece") {
     const p = i.piece!, word = n > 1.12 ? p.many : p.one, plain = i.name === p.many || i.name === p.one || i.unit === "each";

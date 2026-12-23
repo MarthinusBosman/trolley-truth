@@ -19,14 +19,14 @@
 	function clear() { kitchen.filters = []; kitchen.words = ''; kitchen.kind = 'all'; }
 </script>
 
-<div class="grid gap-3">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-3">
 	<input class="field max-w-xl" type="search" bind:value={kitchen.words} placeholder="What do you have? Try mince cabbage" aria-label="Find a meal by name or ingredient" autocomplete="off" />
 	<Filters />
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 		<People />
 		<div class="grid flex-1 grid-cols-2 gap-2 sm:flex sm:flex-none">
 			<select class="field sm:w-48" bind:value={kitchen.kind} aria-label="Kind of meal"><option value="supper">Suppers and soups</option><option value="lunchbox">Lunchbox</option><option value="breakfast">Breakfast</option><option value="side">Sides and braai</option><option value="all">Everything</option></select>
-			<select class="field sm:w-56" bind:value={kitchen.sort} aria-label="Order"><option value="serving">Cheapest serving</option><option value="till">Least to pay now</option><option value="time">Quickest</option><option value="protein">Most protein for the money</option></select>
+			<select class="field sm:w-64" bind:value={kitchen.sort} aria-label="Order"><option value="serving">Cheapest serving</option><option value="till">Least to pay now</option><option value="time">Quickest</option><option value="protein">Most protein for the money</option></select>
 		</div>
 	</div>
 </div>
