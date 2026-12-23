@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { shortDay } from '@tt/shared/format';
+	import { rand, shortDay } from '@tt/shared/format';
 	import { data, storeName } from '../data.svelte.ts';
 	import type { Row } from '../model.ts';
 	import { forSize } from '../words.ts';
@@ -25,6 +25,7 @@
 			<p class="mt-1 text-[0.9375rem] leading-snug text-muted">
 				<Price cents={offer.each} class="text-lg text-ink" />{#if offer.needs.buy && offer.needs.buy > 1}{' '}each{/if} {offer.perKg ? 'per kg' : forSize(row.size)}
 				<Needs needs={offer.needs} class="text-ink" />
+				{#if count > 1 && !offer.needs.buy && !offer.perKg}<span class="font-semibold whitespace-nowrap text-ink">· {rand(offer.each * count)} for {count}</span>{/if}
 				<span class="whitespace-nowrap">· seen {offer.seen ? shortDay(offer.seen, data.today) : ''}</span>
 				{#if row.vat0}<span class="whitespace-nowrap">· no VAT</span>{/if}
 			</p>

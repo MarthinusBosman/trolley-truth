@@ -106,6 +106,8 @@ test('“2 x” puts two on the list', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/?q=2+x+whole+milk');
 	const label = page.getByRole('article').first();
+	const each = cents((await label.locator('.strip .fig').first().textContent())!);
+	await expect(label).toContainText(`R${((each * 2) / 100).toFixed(2)} for 2`);
 	await label.getByRole('button', { name: /to my list/ }).click();
 	await expect(label.getByRole('button', { name: /2 on your list/ })).toBeVisible();
 });
