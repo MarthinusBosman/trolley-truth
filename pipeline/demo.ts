@@ -62,7 +62,21 @@ const ROWS: Row[] = [
   ["shampoo", "Shampoo", "Health & beauty", ["shampoo"], "ml", 16000, [250, 400], null],
   ["toothpaste", "Toothpaste", "Health & beauty", ["toothpaste", "tandepasta"], "ml", 30000, [75, 100], null],
 ];
-export const DEMO_TYPES: TaxonomyType[] = ROWS.map(([slug, name, aisle, synonyms, unit, , , a, vat0]) => ({ slug, name, aisle, synonyms, unit, attrs: a ? { [a[0]]: a[1] } : {}, keyAttrs: a ? [a[0]] : [], ...(vat0 ? { vat0 } : {}) }));
+/** More kinds for the meals page. Added after everything else, so the ids and prices of the rest stay as they were. */
+const MEAL_ROWS: Row[] = [
+  ["garlic", "Garlic", "Fruit & veg", ["garlic", "knoffel"], "g", 12000, [100], null],
+  ["carrots", "Carrots", "Fruit & veg", ["carrots", "wortels"], "g", 1500, [1000], null, true],
+  ["butternut", "Butternut", "Fruit & veg", ["butternut", "botterskorsie"], "g", 1600, [1000, 3000], null, true],
+  ["spinach", "Spinach", "Fruit & veg", ["spinach", "spinasie"], "g", 7000, [300], null, true],
+  ["tomatoes-tinned", "Chopped tomatoes", "Food cupboard", ["tinned tomatoes"], "g", 5500, [400], null],
+  ["tomato-paste", "Tomato paste", "Food cupboard", ["tomato paste"], "g", 13000, [50], null],
+  ["samp", "Samp", "Food cupboard", ["samp", "stampmielies"], "g", 1900, [1000], null, true],
+  ["lentils", "Brown lentils", "Food cupboard", ["lentils", "lensies"], "g", 5600, [500], null, true],
+  ["curry-powder", "Curry powder", "Food cupboard", ["curry powder", "kerriepoeier"], "g", 30000, [50], null],
+  ["stock", "Stock cubes", "Food cupboard", ["stock cubes", "aftrekselblokkies"], "each", 150, [12], ["flavour", attr(["beef", "chicken", "vegetable"])]],
+  ["boerewors", "Boerewors", "Meat & fish", ["boerewors", "wors"], "g", 11000, [500], null],
+];
+export const DEMO_TYPES: TaxonomyType[] = [...ROWS, ...MEAL_ROWS].map(([slug, name, aisle, synonyms, unit, , , a, vat0]) => ({ slug, name, aisle, synonyms, unit, attrs: a ? { [a[0]]: a[1] } : {}, keyAttrs: a ? [a[0]] : [], ...(vat0 ? { vat0 } : {}) }));
 
 const BRANDS = ["Karoo Gold", "Umfula", "Bergview", "Sunny Veld", "Mama Zodwa"];
 const HOUSE: Record<string, string> = { "sample-market": "Market Own", "sample-super": "Super Value", "sample-corner": "Corner Basics", "sample-pharmacy": "Pharmacy Own", pnp: "PnP", checkers: "Checkers House", shoprite: "Shoprite Value", woolworths: "Woolworths", clicks: "Clicks Own", dischem: "Dis-Chem Own", okfoods: "OK Own" };
@@ -169,6 +183,10 @@ function invent(STORES: StoreInfo[]): Source {
     const store = food[no]!, mk = (q: number) => product({ name: `${brand} ${name} ${q}${unit}`, brand, type, variant: "range", attrs: {}, qty: q, unit, packs: 1 });
     add(store, mk(from), [row(LAST, price)], { lastSeen: addDays(DEMO_DAY, -31) });
     add(store, mk(to), [row(29, price99(price * 1.03))]);
+  }
+  for (const [slug, tname, , , unit, per, sizes, a] of MEAL_ROWS) for (const v of a ? a[1].values : [""]) for (const size of sizes) for (const brand of BRANDS.slice(0, 2)) {
+    const p = product({ name: [brand, v && title(v), tname, sizeName(size, unit)].filter(Boolean).join(" "), brand, type: slug, variant: null, attrs: a ? { [a[0]]: v } : {}, qty: size, unit, packs: 1 });
+    for (const s of food) add(s, p, demoRows("plain", price99(((per * size) / (unit === "each" ? 1 : 1000)) * (0.92 + r() * 0.2)), r, s));
   }
   const real = STORES === DEMO_STORES, note = "DEMO data: invented products and prices, not this store's real ones.";
   return {
