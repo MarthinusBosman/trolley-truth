@@ -1,4 +1,4 @@
-/** Draws the link-preview pictures in static/og, one per page: `bun scripts/og.ts`. */
+/** Draws the link-preview pictures in static/og, one per page: `bun scripts/og.ts [names]`. */
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,13 +12,16 @@ const PAGES: Record<string, { say: string; big: string; small: string; strip: st
 	list: { say: 'Your list, the cheapest way', big: 'milk x3', small: 'any brand', strip: 'See which store is cheapest for the whole trolley' },
 	specials: { say: 'Which specials are real?', big: 'Was?', small: 'We kept the slips', strip: 'Every special checked against the prices we saw before it' },
 	basket: { say: 'Which store is cheapest?', big: 'The basics', small: 'same basket, every store', strip: 'Maize meal, bread, milk, eggs, oil and more, every day' },
+	meals: { say: 'What can we cook tonight?', big: 'R/serving', small: 'and at the till', strip: 'Weekday recipes priced from today’s shelves, and a plan for the week' },
 	shrink: { say: 'Packs that got smaller', big: '1 kg', small: 'is now 900 g', strip: 'Less inside, same price. Named here.' },
 	about: { say: 'How Trolley Truth works', big: 'R0.00', small: 'no ads, no account', strip: 'Free and open source. It knows nothing about you.' }
 };
 const logo = '<svg width="76" height="76" viewBox="0 0 32 32"><path d="M3 5h22l4 5v12H3z" fill="#ffd21f"/><path d="m9 13 4.5 4.5L22 9" fill="none" stroke="#16191a" stroke-width="3.6" stroke-linecap="square"/><circle cx="9" cy="27" r="2.8" fill="#ffd21f"/><circle cx="23" cy="27" r="2.8" fill="#ffd21f"/></svg>';
 const browser = await chromium.launch({ executablePath: installedChromium() });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+const only = process.argv.slice(2);
 for (const [name, p] of Object.entries(PAGES)) {
+	if (only.length && !only.includes(name)) continue;
 	await page.setContent(`<style>
 		@font-face{font-family:A;src:url(data:font/woff2;base64,${font});font-weight:400 800;font-stretch:62% 100%}
 		*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:#16191a;color:#f3f5f1;font-family:A;word-spacing:.07em;padding:52px 64px;display:flex;flex-direction:column}

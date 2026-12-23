@@ -1,6 +1,7 @@
 /** The bridge between the screens and the data: the search worker, plus small files fetched when a page needs them. */
 import { browser } from '$app/env';
 import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta } from '@tt/shared/types';
+import type { MealsFile } from '@tt/shared/meals/types';
 import { daysBetween } from '@tt/shared/format';
 import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
 import { mine } from './store.svelte.ts';
@@ -129,6 +130,7 @@ export const specials = () => file<SpecialRow[]>('specials.json');
 export const movers = () => file<MoverRow[]>('movers.json');
 export const shrink = () => file<ShrinkRow[]>('shrink.json');
 export const basket = () => file<BasketFile>('basket.json');
+export const meals = () => file<MealsFile>('meals.json');
 export async function product(id: number): Promise<ProductDetail | null> {
 	const shard = await file<Record<string, ProductDetail>>(`p/${id % PRODUCT_SHARDS}.json`);
 	return shard[id] ?? null;

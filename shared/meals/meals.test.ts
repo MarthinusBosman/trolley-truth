@@ -180,6 +180,8 @@ describe("the planner", () => {
     }
     const p = plan({ budget: 1000 })!;
     expect(p.bill.till).toBe(low); expect(p.over).toBe(low - 1000);
+    // Just enough money: whatever the dice say, the plan must fit.
+    for (let seed = 0; seed < 20; seed++) expect(plan({ budget: low + 300, seed })!.bill.till).toBeLessThanOrEqual(low + 300);
   });
   test("goes to the store that is cheapest for these meals, and shows the others", () => { const p = plan()!; expect(p.store).toBe("a"); expect(p.others[0]!.store).toBe("a"); expect(p.others.length).toBe(2); });
   test("what spoils first is cooked first", () => { const p = plan({ keep: ["mince-rice", "spinach-beans", "cabbage-rice"] })!; expect(p.meals).toEqual(["spinach-beans", "cabbage-rice", "mince-rice"]); });

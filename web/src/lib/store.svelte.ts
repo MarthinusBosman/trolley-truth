@@ -250,7 +250,7 @@ class Mine {
 		this.items = [];
 		this.alerts = [];
 		this.regulars = [];
-		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs']) localStorage.removeItem(k);
+		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs', 'tt.meals']) localStorage.removeItem(k);
 	}
 }
 export const mine = new Mine();
