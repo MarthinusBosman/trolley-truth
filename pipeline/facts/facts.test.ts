@@ -1,3 +1,4 @@
+import { sizeText } from "./sizetext.ts";
 import { BrandBook as Book, readBrand as brandOf } from "./brands.ts";
 import { expect, test } from "bun:test";
 import { BrandBook } from "./brands.ts";
@@ -48,4 +49,12 @@ test("Woolworths' own products stay its own when the title starts with a word th
   const book = new Book(["Canola", "Canola", "Lurpak", "Lurpak", "Rainbow", "Rainbow"]);
   for (const name of ["Canola Oil 750 ml", "Rainbow Slaw 300 g"]) expect(brandOf(book, "woolworths", name, "Woolworths")).toEqual({ brand: "Woolworths", house: "woolworths" });
   expect(brandOf(book, "woolworths", "Lurpak® Unsalted Butter 100 g", "Woolworths")).toEqual({ brand: "Lurpak", house: null });
+});
+
+test("false winners of the cheapest per kilogram: a dog's weight, a stop in the number, a size that can't be", () => {
+  const size = (name: string, type: string, unit: "g" | "ml" | "each") => sizeText(name, type, unit);
+  expect(size("Kyron Ultrum Line-Up Tick & Flea Spot On +40kg", "tick-flea", "ml")).not.toContain("40"); expect(size("Frontline Dog 10-20kg 1.34ml", "tick-flea", "ml")).toContain("1.34ml");
+  expect(size("Bobtail Puppy Mini Chunks Chicken 1. 75kg", "dog-food-dry", "g")).toContain("1.75kg"); expect(size("Bobtail Chunks 40kg", "dog-food-dry", "g")).toContain("40kg");
+  const read = (name: string) => decide({ store: "pnp", name, brand: null, category: [] }, new Book());
+  expect(read("Blistex Mint Lip Balm 194ml")).toMatchObject({ type: "lip-balm", qty: null, sizeDoubt: "more than there can be" }); expect(read("Blistex Mint Lip Balm 7ml")).toMatchObject({ qty: 7, sizeDoubt: null });
 });

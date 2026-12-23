@@ -41,7 +41,7 @@ const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone
 /** Borders that both readers get wrong now and then, and that one word in the title settles. */
 const BLEND = /\bblend(?:ed)?\b|\bnumel\b|\bgrowth\b|\bdairy (?:based )?drink\b/i, OFFAL = /\b(?:mala|necks?|feet|gizzards?|livers?|hearts?|heads?|giblets|carcass(?:es)?|walkie|soup pack|soup bones?|stew(?:ing)?)\b/i;
 const TODDLER = /\bnido\b|lactokid|pela?r?gr?[ao]?r?gon|pelagron|growing (?:up|children)|young children|\bstage ?\d/i;
-const BORDERS: [from: string, to: string, says: RegExp, not?: RegExp][] = [
+const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] = [
   ["milk-fresh", "milk-blend", BLEND], ["milk-uht", "milk-blend", BLEND], ["baby-formula", "milk-blend", /\bgrowth milk\b.*\b\d+ ?(?:ml|l)\b/i, /powder/i],
   ["gravy", "stock", /\bstock\b|bouillon|\bbroth\b|knorrox|\boxo\b|\bcubes?\b/i, /gravy/i],
   ["beef-mince", "dog-food-wet", /\bposh pets\b/i], ["chicken-mince", "dog-food-wet", /\bposh pets\b/i], ["chicken-breast", "chicken-whole", /butterflied chicken|spatchcock|flatt/i, /breast|fillet/i],
@@ -63,6 +63,8 @@ const BORDERS: [from: string, to: string, says: RegExp, not?: RegExp][] = [
   ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i],
   ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i],
   ...["supplements-other", "multivitamin", "minerals", "omega-oils", "probiotics", "vitamin-single"].map((t): [string, string, RegExp] => [t, "pet-other", /\bvet ?chem\b|\bbob martin\b|\bfor (?:dogs?|cats?|pets?|horses?)\b|\b(?:large|medium|small) dogs?\b/i]),
+  ["kitchen-towel", null, /hemp|\bsleeves\b|rolling papers?/i], ["soy-sauce", "spice-braai", /sauce spice/i], ...["pepper", "curry-powder"].map((t): [string, string, RegExp] => [t, "spice-braai", /sishebo mix/i]),
+  ["pet-accessories", "pet-other", /\btablets\b/i], ["tick-flea", "pet-other", /arthri/i],
   ["glycerine", "stomach", /castor oil/i], ["oil", "scented-candles", /lemon ?grass|bergamot|lavender|tea ?tree|eucalyptus|citronella|patchouli|essential oil/i],
 ];
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
@@ -70,6 +72,8 @@ const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: st
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
   ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
+/** More than this is a typing error ("Lip Balm 194ml") or not a size ("Aquafresh Advance Toothbrush 12s" at the price of one is for twelve-year-olds). */
+const MOST: Record<string, number> = { "lip-balm|ml": 30, "lip-balm|g": 30, "toothbrush|each": 10 };
 const settle = (type: string | null, name: string): string | null => { const b = type && BORDERS.find(([from, , says, not]) => from === type && says.test(name) && !not?.test(name)); return b ? b[1] : type; };
 
 const KITCHEN = new Set(["Dairy & eggs", "Fruit & vegetables", "Bakery", "Food cupboard", "Oils, sauces & spices", "Cold drinks", "Breakfast & spreads"]);
@@ -122,6 +126,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     if (may) { size = { qty: may.qty, unit: may.unit, packs: may.qty === read.other && read.count && read.measure ? read.count.qty : size.packs, doubt: null }; sizeDoubt = null; }
   }
   if (size?.doubt && size.doubt !== "a range of sizes") size = null; // shown, but never called the cheapest
+  if (type && size && size.qty > (MOST[`${type}|${size.unit}`] ?? Infinity)) { size = null; sizeDoubt = "more than there can be"; }
   const sizes = t.perKg || read.perKg ? [] : [...(read.measure && !(read.doubt && read.doubt !== "one pack or all of them" && !size) ? [`${read.measure.unit === size?.unit ? size.qty : read.measure.qty}${read.measure.unit}`] : []), ...(read.count && (read.count.word !== "x" || read.count.qty > 9) ? [`${read.count.qty}each`] : [])]; // "30 x 4g" is also "30 sachets"
   const variant = cleanVariant(told?.type === type ? told?.variant ?? null : null, attrs) ?? leftover(t.name, brand, new Set([...rule.used, ...used]), type);
   return {

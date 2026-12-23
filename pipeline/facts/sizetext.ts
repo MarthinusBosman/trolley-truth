@@ -12,6 +12,8 @@ const NOT_COUNT = /(?:\b(?:size|sz|no|nr|number|stage|spf|step|level|regulation|
 export function sizeText(name: string, type: string | null, unit: Unit | null): string {
   let s = name.replace(/\bmulti[\s-]?vitamins?\b/gi, "multivit").replace(/\blozengers\b/gi, "lozenges").replace(/(\d)\s*lL\b/g, "$1L")
     .replace(/(\d+)\s+(?:chew(?:y|able)?|vag(?:inal)?|film[\s-]coated|dispersible|sublingual|slow[\s-]release)\s+(tab\w*|caps?\w*|suppositor\w*)/gi, "$1 $2");
+  s = s.replace(/(\d)\.\s+(\d+\s*(?:kg|l)\b)/gi, "$1.$2"); // "1. 75kg"
+  if (type === "tick-flea") s = s.replace(/(?:\+|\bup to|\bover|\d\s*-)?\s*\d+(?:[.,]\d+)?\s*\+?\s*kg\b\s*\+?/gi, " "); // the dog's weight
   s = s.replace(/\+\s*\d+\s*applicators?/gi, "").replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b(?!\s*(?:g|ml))/gi, " "); // a rabbit cage of 700 x 440 x 80
   if (type && NAMED.has(type)) s = s.replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*$/i, " ");
   s = s.replace(/\b360(?:°|\s*(?:degrees?|cup|sippy|trainer|miracle))/gi, " ").replace(/\b([a-z])(\d+\s*(?:l|g|ml)\b)/gi, (m, a: string) => (/[qbckdex]/i.test(a) ? " " : m)); // a 360 cup; "Q10l" is not ten litres
