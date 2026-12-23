@@ -37,6 +37,10 @@ describe("copies of the database", () => {
     await expect(unpack(dir, c, join(root, "x"))).rejects.toThrow(); expect(existsSync(join(root, "x"))).toBe(false);
     expect((await restore(file, dir, { aside: join(root, "aside") })).day).toBe("2026-12-02"); expect(prices()).toBe(100);
   });
+  test("another database under the same name, whole and with as many rows, is not the copy", async () => {
+    fill(2); const c = await makeCopy(file, dir, "2026-12-02"), other = join(root, "other.sqlite"); fill(2, "2025-12-01", other);
+    writeFileSync(join(dir, c.file), Bun.gzipSync(readFileSync(other))); await expect(unpack(dir, c, join(root, "x"))).rejects.toThrow("not what was written");
+  });
   test("a database that lost prices never replaces a good copy", async () => {
     fill(3); await makeCopy(file, dir, "2026-12-03"); const db = openDb(file); db.exec("DELETE FROM prices WHERE day = '2026-12-02'"); db.close();
     await expect(makeCopy(file, dir, "2026-12-04")).rejects.toThrow("has 100 prices"); expect(copies(dir).map((c) => c.day)).toEqual(["2026-12-03"]);

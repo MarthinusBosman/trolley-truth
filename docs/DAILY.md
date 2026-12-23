@@ -52,6 +52,6 @@ lower, or products lost the start of their history. If the change is right (a st
 `TT_HEAVY_LOCK` a file that heavy jobs on this computer take turns with (waits at most half an hour) · `TT_LLM_CMD` Haiku.
 
 ## Trying to break it
-`bun test pipeline/daily-attack.test.ts` runs the real job on invented stores in a folder of its own and pulls the plug at every step, fills the disk,
+`TT_ATTACK=all bun test pipeline/daily-attack.test.ts` runs the real job on invented stores in a folder of its own and pulls the plug at every step, fills the disk,
 damages the database, changes the clock and lets the stores send nonsense. `daily-days.test.ts` runs two months of days and compares everything the
 site shows with the true prices. `bun scripts/simulate.ts 60` shows how the files grow, on a copy of the real database. None of them can reach a store.

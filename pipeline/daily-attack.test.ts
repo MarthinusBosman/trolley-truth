@@ -1,4 +1,7 @@
-/** Does to the real daily job what a bad night would do to it, on invented stores (daily-fake.ts, daily-sandbox.ts). */
+/**
+ * Does to the real daily job what a bad night would do to it, on invented stores (daily-fake.ts, daily-sandbox.ts).
+ * All of it takes about 6 minutes: `TT_ATTACK=all bun test pipeline/daily-attack.test.ts`. Without that, the most telling third runs.
+ */
 import { Database } from "bun:sqlite";
 import { afterAll, afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
@@ -10,6 +13,7 @@ import { Sandbox } from "./daily-sandbox.ts";
 import { takeLock } from "./daily-lock.ts";
 
 setDefaultTimeout(120_000);
+const all = process.env.TT_ATTACK === "all", full = test.if(all);
 const tmp = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "attack-")), port = Number(process.env.TT_TEST_PORT ?? 0);
 let n = 0, s: Sandbox;
 /** Three good days, made once; every test starts from a copy. */
@@ -50,7 +54,7 @@ const rows = () => { const db = new Database(join(s.root, "work/state.sqlite"), 
 const plain = (text: string) => { expect(text.split("\n")).toHaveLength(1); expect(text.length).toBeLessThan(420); expect(text).not.toMatch(/undefined|NaN|null|Error:|SQLITE|ENOENT|\bat \/|exit code/); };
 
 const STAGES = ["crawl", "backup", "classify", "match", "export", "check", "build", "copy", "deploy", "live", "keep"];
-for (const stage of STAGES) test(`power cut during ${stage}: the site stays whole, and the next run mends everything`, async () => {
+for (const stage of STAGES) test.if(all || ["crawl", "build", "deploy"].includes(stage))(`power cut during ${stage}: the site stays whole, and the next run mends everything`, async () => {
   for (const wait of [0, 60]) {
     fresh().at(D);
     if (stage === "crawl") s.world({ faults: {}, stopAt: "clicks/3/1" }); if (stage === "build" && wait) s.put("web/build-fault", "halt"); if (stage === "deploy" && wait) s.put("deploy-fault", "halt");
@@ -70,7 +74,7 @@ for (const stage of STAGES) test(`power cut during ${stage}: the site stays whol
   }
 });
 
-test("pages that were read before a power cut are not lost, also when the last ones are damaged", async () => {
+full("pages that were read before a power cut are not lost, also when the last ones are damaged", async () => {
   fresh().at(D).world({ faults: {}, stopAt: "clicks/3/1" });
   await s.cut(() => s.log(D).includes("AT THE STOP"));
   const dir = join(s.root, "work/raw/clicks", D), pages = readdirSync(dir).filter((f) => f.startsWith("list-")).sort();
@@ -100,7 +104,7 @@ const TROUBLE: [Fault, RegExp, boolean][] = [
   ["repeat", /Clicks has changed how it answers/, true], ["slow", /Clicks was too slow to finish/, true], ["blocked", /Clicks refused us and is left alone for a week/, false], ["robot", /Clicks has changed how it answers/, false],
   ["down", /Clicks was not reachable/, false], ["endless", /Clicks has changed how it answers/, false], ["short", /Clicks was read only in part/, true],
 ];
-for (const [fault, words, some] of TROUBLE) test(`a store in trouble (${fault}): no wrong price, the other stores go on, one clear sentence`, async () => {
+for (const [fault, words, some] of TROUBLE) test.if(all || ["newcodes", "somehundredth", "noprice"].includes(fault))(`a store in trouble (${fault}): no wrong price, the other stores go on, one clear sentence`, async () => {
   fresh().at(D).world({ faults: { clicks: fault } });
   const before = rows(), r = await s.day([], { FAKE_FAST: "1" });
   expect([r.code, r.code ? s.log(D).slice(-1500) : ""]).toEqual([0, ""]); plain(r.text);
@@ -118,12 +122,12 @@ test("three misread prices among good ones are kept back; a real big change is b
   const r = await s.day(); expect(r.code).toBe(0); allTrue();
   expect(site().offers.filter((o) => o.store === "clicks" && o.seen < D)).toHaveLength(3); expect(s.log(D)).toContain("3 kept back");
 });
-test("a was-price a hundred times too high is not shown as a saving", async () => {
+full("a was-price a hundred times too high is not shown as a saving", async () => {
   fresh().at(D).world({ faults: { clicks: "badwas" } });
   const r = await s.day(); expect(r.code).toBe(0); expect(r.text).toContain("Clicks gave 168 old prices or card prices that can't be right");
   const o = site().offers.filter((x) => x.store === "clicks" && x.seen === D); expect(o.length).toBe(168); expect(o.every((x) => x.was == null)).toBe(true);
 });
-test("no internet at all: the day ends in a plain sentence and the site stays", async () => {
+full("no internet at all: the day ends in a plain sentence and the site stays", async () => {
   fresh().at(D).world({ faults: { pnp: "down", clicks: "down" } }); s.site.up = false; s.put("deploy-fault", "fail");
   const r = await s.day([], { FAKE_FAST: "1" }); plain(r.text);
   expect(r.code).toBe(1); expect(r.text).toContain("STOPPED while putting the site online"); expect(r.text).toContain("could not be reached"); s.site.up = true; expect(allTrue().day).toBe(dayAfter(2));
@@ -144,7 +148,7 @@ test("a damaged, emptied or missing database is put back from the safe copy, and
     s.close();
   }
 });
-test("without any copy a damaged database stops the day; the small history file is the last resort", async () => {
+full("without any copy a damaged database stops the day; the small history file is the last resort", async () => {
   fresh().at(D); rmSync(join(s.safe, "database"), { recursive: true }); writeFileSync(join(s.root, "work/state.sqlite"), "rubbish ".repeat(1000));
   const r = await s.day(); expect([r.code, r.text.includes("was put back")]).toEqual([0, true]); expect(allTrue().historyFrom).toBe(dayAfter(0)); s.close();
   fresh().at(D); rmSync(join(s.safe, "database"), { recursive: true }); s.del("work/backup"); writeFileSync(join(s.root, "work/state.sqlite"), "rubbish ".repeat(1000));
@@ -164,7 +168,7 @@ test("the clock: wrong by a day or a year, set back, and a day that ends after m
 /** Read around midnight the stores already gave the next day's prices, so only the days are looked at. */
 const allTrue0 = () => site().meta;
 
-test("Haiku does not answer, answers rubbish, or hangs: the rules do it", async () => {
+full("Haiku does not answer, answers rubbish, or hangs: the rules do it", async () => {
   s = fresh().at(D);
   // New names, so that there is something to ask.
   const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM facts"); db.close();
@@ -188,14 +192,14 @@ test("a broken version that did get online is replaced by the last good one", as
   const r = await s.day([], { FAKE_FAST: "1" }); plain(r.text); expect(r.code).toBe(1); expect(r.text).toContain("it is broken"); expect(r.text).toContain("The version of 7 January was put back online."); expect(allTrue().day).toBe(dayAfter(2));
   expect((await s.at(dayAfter(4)).day()).code).toBe(0); expect(allTrue().day).toBe(dayAfter(4));
 });
-test("rollback by hand holds the site there until it is released", async () => {
+full("rollback by hand holds the site there until it is released", async () => {
   fresh();
   const back = await s.at(D, "10:00").run(["pipeline/daily-site.ts", "--rollback"]); expect([back.code, back.out.includes("6 January")]).toEqual([0, false]); expect(site().meta.day).toBe(dayAfter(1));
   const r = await s.at(D).day(); expect(r.code).toBe(0); expect(r.text).toContain("Note: nothing was published, because the version of 2027-01-06 was put back by hand"); expect(site().meta.day).toBe(dayAfter(1));
   await s.run(["pipeline/daily-site.ts", "--release"]); expect((await s.at(dayAfter(4)).day()).code).toBe(0); expect(allTrue().day).toBe(dayAfter(4));
 });
 
-test("data that differs too much from yesterday's is not published, unless a person says so", async () => {
+full("data that differs too much from yesterday's is not published, unless a person says so", async () => {
   fresh().at(D);
   const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM item_product"); db.exec("UPDATE items SET active = 0 WHERE store = 'checkers'"); db.close();
   const r = await s.day(["--no-crawl"]); plain(r.text); expect(r.code).toBe(1); expect(r.text).toContain("STOPPED while checking the new prices: Checkers has only 0 products, 168 before. The site keeps the prices of 7 January."); expect(allTrue().day).toBe(dayAfter(2));
@@ -204,7 +208,7 @@ test("data that differs too much from yesterday's is not published, unless a per
 
 /** A real full disk: the whole sandbox on a small disk in memory, which needs user namespaces (Linux). */
 const namespaces = Bun.spawnSync(["unshare", "-rm", "true"]).exitCode === 0;
-test.if(namespaces)("a full disk, at the start and halfway: the site stays, the message says so, and with room again all is well", async () => {
+test.if(all && namespaces)("a full disk, at the start and halfway: the site stays, the message says so, and with room again all is well", async () => {
   const next = dayAfter(4), later = Date.parse(`${next}T06:05:00+02:00`), big = join(tmp, "small-disk");
   /** Leaves `room` KB free, runs the day, makes room, and runs the next day. */
   const run = async (room: number, env: Record<string, string> = {}) => {
