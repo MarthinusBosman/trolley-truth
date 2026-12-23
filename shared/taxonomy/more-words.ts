@@ -111,6 +111,7 @@ face-cream: gesigroom
 body-lotion: lyfroom, amafutha omzimba, amafutha
 washing-liquid: washing gel, washing pods, washing capsules, wasvloeistof
 bleach: bleikmiddel, ijik, chlorine bleach
+non-alcoholic: beer, bier, wine, wyn, alcohol free beer, alcohol free wine
 fish-smoked: salmon, trout, snoek, mackerel
 chips: salt and vinegar, cheese and onion, cream and onion, sour cream and onion
 baking-extras: coconut, peel, mixed peel

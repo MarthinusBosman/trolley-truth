@@ -8,7 +8,7 @@ Shops write titles in their own way. Before prices can be compared, each title i
 2. **Size** (`shared/size.ts`): reads `6 x 200ml`, `2 x 1L + 500ml free`, `18s`, `2 Ply 9 Pack`, `per kg`. The title decides. Haiku may only choose between sizes the title allows. An unclear size stays empty.
 3. **Facts** (`pipeline/facts/`, `bun pipeline/classify.ts`): rules read every title; Claude Haiku reads each new title once. If they disagree, Haiku looks again at a short list of choices with explanations. Answers outside the taxonomy are refused. Haiku may not fill in fat, ply, stage and similar facts that the title does not state.
 4. **Same product** (`pipeline/match/`, `bun pipeline/match.ts`): see below.
-5. **Search** (`shared/query.ts`): `parseQuery` and `rank`, small enough for the browser.
+5. **Search** (`shared/query.ts`): `parseQuery` and `rank`, small enough for the browser. Words only search needs are in `shared/search-words.ts`; extra names for kinds (translations, slang) are in `shared/taxonomy/more-words.ts`, which the title reader never sees.
 6. **Not quite it** (`shared/odd.ts`): bones for "stewing beef", a dairy snack for "yoghurt", after-sun for "sunscreen", a juice drink for "orange juice". They are shown with a note, but never win and never land on a list, unless they were asked for.
 
 Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for about 81 to 86 of 100 titles instead of 97 to 99.
@@ -39,11 +39,17 @@ Measured on 23 December 2026 with six shops. Labels were made by reading titles,
 | Pairs 1 (180): precision, recall | 98.2% of 56, 80% of 69 | 98% |
 | Searches (96, used for tuning) | 96 right | |
 | Searches written afterwards (44) | 42 right at first sight, 44 after one fix and one corrected expectation | |
+| Whole answers 1 (782, used for tuning) | 782 right; the release before scores 639 | |
+| Whole answers 2 (211) | 188 right at first sight, all after fixes and corrected expectations; the release before scores 164 | |
+| Whole answers 3 (143) | 135 right at first sight, all after fixes and corrected expectations; the release before scores 89 | |
+| Whole answers 4 (112, everyday words) | 110 right at first sight, 111 after one fix | |
 
 Barcodes give a much larger check. Of 10 294 pairs of items in different shops that share a barcode, 98.4% are one product with us (92.8% before sister shops shared house brands). Of 10 278 joined pairs where both have a barcode, 98.6% have the same one. This checks the barcodes we used ourselves, so it shows consistency, not independent precision. By words alone we find 56.8% of the pairs that share a barcode, and 93.4% of what words join has the same barcode.
 
 Notes for honest reading:
 
+- "Whole answers" run through the browser's own search over the exported data: kinds, the best price, size, count and what we say nobody has. Sets 1 to 3 had expectations corrected after reading the answers, so the late scores flatter; the first-sight numbers are the ones to trust. The release before could not say that nobody has a word, so it fails the searches that ask for that.
+- Set 4 has easier, more common words than 2 and 3.
 - With about 50 joined pairs per set, the true precision could be a few points lower than measured.
 - 49 pairs could not be judged from their titles and are not in the scores; 21 of them were joined.
 - The one wrong pair in set 1 has the same barcode in both shops, so the label may be what is wrong.
@@ -55,6 +61,7 @@ Run them again with:
 bun pipeline/gold/score.ts titles-1.json titles-2.json titles-3.json --errors
 bun pipeline/gold/score-pairs.ts pairs-1.json pairs-2.json --errors
 bun pipeline/gold/score-queries.ts [--fresh] [--all]
+bun pipeline/gold/searches.ts --set 1,2,3,4 [--show] [--only text]
 bun pipeline/gold/barcodes.ts --show
 ```
 

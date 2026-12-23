@@ -5,7 +5,7 @@
 import { rand, sizeText } from '@tt/shared/format';
 import { lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup, type Buy } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unitShow, unpackRow, type CatalogItem } from '@tt/shared/price';
-import { complete, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
+import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { says } from '@tt/shared/search-words';
 import { foldAll } from '@tt/shared/words';
 import { findSwaps } from '@tt/shared/swaps';
@@ -317,7 +317,8 @@ export class Engine {
 		const words = text.split(/\s+/).filter((w) => w.length > 2), stores = new Set(this.#stores(who));
 		const sold = (slug: string) => (this.look.byType.get(slug) ?? []).some((c) => c.offers.some((o) => stores.has(o.store)));
 		const own = words.length > 1 ? words.filter((w) => parseQuery(w, this.#lex).types.some(sold)) : [];
-		const alike = words.flatMap((w) => complete(w.slice(0, Math.max(3, w.length - 2)), this.#lex, 3).filter((c) => sold(c.slug)).map((c) => c.name));
+		// All but the last letter: with less, "ink" suggests chicken (inkukhu) and "airtime" airtight tubs.
+		const alike = words.filter((w) => w.length > 3).flatMap((w) => complete(w.slice(0, -1), this.#lex, 3).filter((c) => sold(c.slug)).map((c) => c.name));
 		return [...new Set([...own, ...alike, ...POPULAR].map(nice))].slice(0, 6);
 	}
 
@@ -408,6 +409,7 @@ export class Engine {
 	 */
 	warm(from: number, n = 1500): number | null {
 		rank({ ...parseQuery('', this.#lex), left: ['~'] }, this.items.slice(from, from + n));
+		for (const i of this.items.slice(from, from + n)) headOf(i);
 		return from + n < this.items.length ? from + n : null;
 	}
 	aisles(): Record<string, string> {

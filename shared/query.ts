@@ -276,13 +276,19 @@ export const nameWords = (p: Pick<Rankable, "brand" | "name" | "variant">): Set<
 /** "weet bix" is also "weetbix". */
 function joined(w: string[]): Set<string> { const s = new Set(w); for (let i = 1; i < w.length; i++) s.add(fold(w[i - 1]! + w[i]!)); return s; }
 const squash = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
+/** Brands are few and come back for every product. */
+const short = new Map<string, string>();
+function squashed(s: string): string { let q = short.get(s); if (q === undefined) { if (short.size > 20000) short.clear(); short.set(s, (q = squash(s))); } return q; }
+/** The squashed title of a product, made once: a brand search looks at all of them on every key. */
+const heads = new WeakMap<object, string>();
+export function headOf(p: Pick<Rankable, "name">): string { let h = heads.get(p); if (h === undefined) heads.set(p, (h = squash(p.name))); return h; }
 /** Does the text start with these words, however they are spaced ("Weet-Bix", "Weetbix")? Whole words only: Knorr is not Knorrox. */
-const startsWith = (text: string, want: string): boolean => {
-  if (!want || !squash(text).startsWith(want)) return false;
+const startsWith = (text: string, want: string, whole = squashed(text)): boolean => {
+  if (!want || !whole.startsWith(want)) return false;
   let so = ""; for (const w of words(text)) { so += w; if (so.length >= want.length) return so === want || so === `${want}s`; }
   return false;
 };
-const sameBrand = (want: string, p: Rankable) => { const w = squash(want), b = squash(p.brand ?? ""); return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w); };
+const sameBrand = (want: string, p: Rankable) => { const w = squashed(want), b = p.brand ? squashed(p.brand) : ""; return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w, headOf(p)); };
 
 /** Does the title have all these words, also written as one ("fishcakes")? */
 const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) => says(n, x)) || (w.length > 1 && n.has(fold(w.join(""))));

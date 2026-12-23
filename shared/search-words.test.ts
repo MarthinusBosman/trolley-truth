@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { makeLexicon, nameWords, parseQuery, rank, settle } from "./query.ts";
+import { oddOne } from "./odd.ts";
 import { says } from "./search-words.ts";
 import { TAXONOMY } from "./taxonomy.ts";
 import type { Unit } from "./types.ts";
@@ -32,4 +33,6 @@ describe("which products answer", () => {
   test("what comes after \"in\" only describes", () => expect(parseQuery("pilchards in tomato", lex).types).toEqual(["pilchards"]));
   test("the neighbour helps with a typing mistake", () => expect(ask("chicken breats")).toEqual(["Chicken Breast Fillets 1kg"]));
   test("a word that shops write in another way", () => { expect(says(nameWords(shelf[7]!), "bun")).toBe(true); expect(says(nameWords(shelf[7]!), "tomato")).toBe(false); });
+  test("bones are not beef, unless bones were asked for", () => { expect(oddOne("beef-other", "Beef Stock Bones 1kg", "beef")).toBeTruthy(); expect(oddOne("beef-other", "Beef Stock Bones 1kg", "beef bones")).toBeFalsy(); });
+  test("isiZulu for chicken meat is not beef", () => expect(parseQuery("inyama yenkukhu", lex).types.every((t) => t.startsWith("chicken"))).toBe(true));
 });
