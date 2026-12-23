@@ -93,7 +93,7 @@ test('plan a week: fits the money, can be changed, is kept, and can be shared', 
 	await page.getByRole('group', { name: 'How many people' }).getByRole('button', { name: 'One less' }).click();
 	await expect.poll(async () => cents(await till(page).innerText())).toBe(cost);
 	await page.getByText('What I have at home').click();
-	await page.getByRole('checkbox', { name: 'onions' }).check();
+	await page.getByRole('checkbox', { name: 'onions', exact: true }).check();
 	await expect.poll(async () => cents(await till(page).innerText())).toBeLessThan(cost);
 	expect((await names()).sort()).toEqual(now);
 
