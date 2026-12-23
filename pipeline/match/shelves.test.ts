@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { BrandBook } from "../facts/brands.ts";
 import { decide } from "../facts/decide.ts";
 import { cluster, markVague } from "./cluster.ts";
-import { brandTie, compare, type Item, prepare } from "./compare.ts";
+import { brandTie, compare, type Item, learnShops, prepare } from "./compare.ts";
 import { ambiguous, buildPicks, buildShelves, calls, checkCalls, doubtful, lineKey, Memory, questions, readChecks, readPicks, readShelves, shelves, type Unit } from "./shelves.ts";
 import { fixSizes } from "./sizes.ts";
 
@@ -76,4 +76,23 @@ test("one title for two products of a shop joins nothing that says more", () => 
 test("fifteen litres of iced tea for the price of one and a half", () => {
   const list = Array.from({ length: 30 }, (_, i) => item("pnp", `Lipton Ice Tea Flavour${i} 1.5L`, "Lipton", { price: 2500 + i * 40 })), odd = item("pnp", "Krush Peach Black Ice Tea 15L", "Krush", { price: 2999 }), bulk = item("pnp", "Krush Ice Tea 5L", "Krush", { price: 4000 });
   expect(odd.facts.type).toBe("iced-tea"); expect(fixSizes([...list, odd, bulk]).map((f) => [f.item, f.to])).toEqual([[odd, null]]); expect(bulk.facts.qty).toBe(5000);
+});
+
+test("one vote is enough when the last look says yes, not without it", () => {
+  const m = new Memory([{ lines: [["a"], ["b"]], groups: [[0, 1]] }]); expect(m.said("a", "b")).toBe("different");
+  m.add({ a: ["a"], b: ["b"], ok: true }); expect(m.said("a", "b")).toBe("same");
+});
+test("a renewed barcode is asked about, unless one shop lists the old and the new side by side", () => {
+  const a = item("checkers", "Clere Cocoa Butter Moisture Body Cream 400ml", "Clere", { barcode: "6001007033323" }), b = item("clicks", "Clere Cocoa Butter Body Cream 400ml", "Clere", { barcode: "5449000256898" });
+  learnShops([a, b]); expect(compare(a, b).v).toBe("ask");
+  expect(compare(a, { ...b, price: 5400 }).v).toBe("different"); // another price as well
+  learnShops([a, b, { ...a, id: ++n, store: "clicks" }]); expect(compare(a, b).v).toBe("different");
+  learnShops([]);
+});
+test("a title joins a product when most of the other shops' titles agree", () => {
+  const a = item("checkers", "Clere Cocoa Rich Body Cream 400ml", "Clere"), b = item("shoprite", "Clere Cocoa Rich Body Cream 400ml", "Clere"), c = item("pnp", "Clere Cocoa Body Cream 400ml", "Clere");
+  const pairs = [[a, b], [a, c], [b, c]].map(([x, y]) => ({ a: x!, b: y!, verdict: compare(x!, y!), like: 0.8 })), size = (said: (x: Item, y: Item) => "same" | "different" | null) => Math.max(...cluster([a, b, c], pairs, said).map((g) => g.items.length));
+  expect(size(() => "same")).toBe(3);
+  expect(size((x, y) => (x === a && y === c ? "same" : "different"))).toBe(2); // one yes, one no
+  expect(size((x, y) => (x === a && y === c ? "same" : null))).toBe(3); // one yes, one without an opinion
 });
