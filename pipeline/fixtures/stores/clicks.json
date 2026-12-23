@@ -1,0 +1,127 @@
+{
+ "nbHits": 460,
+ "nbPages": 1,
+ "hits": [
+  {
+   "objectID": "402742",
+   "brandWithProductName": "Cadbury Eclairs Gold Caramel Toffee 125g",
+   "brandName": "Cadbury",
+   "price": 32.99,
+   "promoWithAppliedGrossPriceValue": 26.392,
+   "promoDescriptions": [
+    "Now from 27.99 Cadbury Tumbles ,Winspers or Cadbury Bags save 20%. Valid until 28 December 2026~202611102033121538~FIXEDPERCENTAGE"
+   ],
+   "promoPrimaryCode": "202611102033121538",
+   "productUrl": "/cadbury_eclairs-gold-caramel-toffee-125g/p/402742",
+   "inStockFlag": true,
+   "categories": {
+    "lvl0": [
+     "Home"
+    ],
+    "lvl1": [
+     "Home > Food Cupboard"
+    ],
+    "lvl2": [
+     "Home > Food Cupboard > Healthy Snacking"
+    ],
+    "lvl3": [
+     "Home > Food Cupboard > Healthy Snacking > Chocolates"
+    ]
+   }
+  },
+  {
+   "objectID": "920154",
+   "brandWithProductName": "Treet-It Glycerine Soap 135g",
+   "brandName": "Treet-It",
+   "price": 53.99,
+   "promoWithAppliedGrossPriceValue": 37.79,
+   "promoDescriptions": [
+    "Reitzer Treet-it soap 135g, Save 16... ClubCard members and selected stores only. Valid until 28 December 2026~202612032030141025~FIXEDPRICE"
+   ],
+   "promoPrimaryCode": "202612032030141025",
+   "productUrl": "/treet-it_glycerine-soap-135g/p/920154",
+   "inStockFlag": true,
+   "categories": {
+    "lvl0": [
+     "Toiletries"
+    ],
+    "lvl1": [
+     "Toiletries > Bath & Shower"
+    ],
+    "lvl2": [
+     "Toiletries > Bath & Shower > Hand Wash & Soap Bars"
+    ]
+   }
+  },
+  {
+   "objectID": "662940",
+   "brandWithProductName": "Ferrero Rocher Golden Edition Milk Chocolates T16 200g",
+   "brandName": "Ferrero Rocher",
+   "price": 170,
+   "promoWithAppliedGrossPriceValue": 170,
+   "promoDescriptions": [
+    "Buy any 3 Gifts marked with our Purple Sticker and get the cheapest free. Valid until 24 December 2026~202610132030211054~GENERIC"
+   ],
+   "promoPrimaryCode": "202610132030211054",
+   "productUrl": "/ferrero-rocher_golden-edition-milk-chocolates-t16-200g/p/662940",
+   "inStockFlag": true,
+   "categories": {
+    "lvl0": [
+     "Home"
+    ],
+    "lvl1": [
+     "Home > Food Cupboard"
+    ],
+    "lvl2": [
+     "Home > Food Cupboard > Chocolates & Toffees"
+    ]
+   }
+  },
+  {
+   "objectID": "52820",
+   "brandWithProductName": "Amarula Milk Chocolate 220g",
+   "brandName": "Amarula",
+   "price": 153.3,
+   "promoWithAppliedGrossPriceValue": 153.3,
+   "productUrl": "/amarula_milk-chocolate-220g/p/52820",
+   "inStockFlag": false,
+   "categories": {
+    "lvl0": [
+     "Home"
+    ],
+    "lvl1": [
+     "Home > Food Cupboard"
+    ],
+    "lvl2": [
+     "Home > Food Cupboard > Chocolates & Toffees"
+    ]
+   }
+  },
+  {
+   "objectID": "412920",
+   "brandWithProductName": "Oh So Heavenly Rose Cosmetic Bag",
+   "brandName": "Oh So Heavenly",
+   "price": 164,
+   "promoWithAppliedGrossPriceValue": 164,
+   "promoDescriptions": [
+    "Buy any 3 Gifts marked with our Purple Sticker and get the cheapest free. Valid until 24 December 2026~202610132030211054~GENERIC"
+   ],
+   "promoPrimaryCode": "202610132030211054",
+   "productUrl": "/oh-so-heavenly_rose-cosmetic-bag/p/412920",
+   "inStockFlag": true,
+   "categories": {
+    "lvl0": [
+     "Toiletries",
+     "Gifts"
+    ],
+    "lvl1": [
+     "Toiletries > Bath & Shower",
+     "Gifts > Gift Sets"
+    ],
+    "lvl2": [
+     "Toiletries > Bath & Shower > Gift Sets"
+    ]
+   }
+  }
+ ]
+}

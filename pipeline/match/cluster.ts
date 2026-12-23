@@ -1,0 +1,95 @@
+/** Groups items into products: candidate pairs, verdicts, clusters that hold no contradiction, and ids that stay the same. Pure. */
+import { compare, type Item, learnKin, MAX_GAP, prepare, priceGap, type Verdict } from "./compare.ts";
+
+export interface Pair { a: Item; b: Item; verdict: Verdict; /** how much the two titles share; the best go first */ like: number }
+
+const likeness = (a: Item, b: Item): number => {
+  const B = new Set(b.tokens), n = a.tokens!.filter((w) => B.has(w)).length;
+  return n / Math.max(1, a.tokens!.length + b.tokens!.length - n);
+};
+/** At most this many candidates per item and other shop are looked at closely. */
+const PER_STORE = 4;
+
+/** Pairs worth comparing: the same barcode, or the same brand and size. */
+export function candidatePairs(items: Item[]): Pair[] {
+  items.forEach(prepare);
+  const family = learnKin(items);
+  const out = new Map<string, Pair>();
+  const put = (a: Item, b: Item, verdict = compare(a, b)) => { const [x, y] = a.id < b.id ? [a, b] : [b, a]; const k = `${x.id}|${y.id}`; if (!out.has(k)) out.set(k, { a: x, b: y, verdict, like: likeness(x, y) }); };
+  const group = (key: (i: Item) => string | null) => { const m = new Map<string, Item[]>(); for (const i of items) { const k = key(i); if (k) { const l = m.get(k); if (l) l.push(i); else m.set(k, [i]); } } return m; };
+
+  for (const g of group((i) => i.barcode).values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && j < i + 12; j++) put(g[i]!, g[j]!);
+  // One listing twice in one shop: same words, same price.
+  for (const g of group((i) => `${i.store}|${i.key}|${i.price}|${i.sizeKey}|${i.perKg}`).values()) for (let i = 1; i < g.length && i < 12; i++) if (!(g[0]!.barcode && g[i]!.barcode && g[0]!.barcode !== g[i]!.barcode)) put(g[0]!, g[i]!, { v: "same", why: "listed twice", sure: 0.98 });
+  // Short brands are found by their first word too ("Rhodes" and "Rhodes Quality" were folded already).
+  const sized = new Map<string, Item[]>();
+  for (const i of items) if (i.brand && i.facts.grocery && !i.facts.house) for (const z of i.perKg ? ["kg"] : i.facts.sizes.length ? i.facts.sizes : i.facts.qty === 1 ? ["one"] : []) { const k = `${family.get(i.brand) ?? i.brand}|${z}`; (sized.get(k) ?? sized.set(k, []).get(k)!).push(i); }
+  for (const g of sized.values()) {
+    if (g.length < 2) continue;
+    for (const a of g) {
+      const best = new Map<string, { b: Item; like: number }[]>();
+      for (const b of g) { if (b.store === a.store || (a.barcode && b.barcode && a.barcode !== b.barcode)) continue; const like = likeness(a, b); (best.get(b.store) ?? best.set(b.store, []).get(b.store)!).push({ b, like }); }
+      for (const list of best.values()) for (const { b } of list.sort((x, y) => y.like - x.like || x.b.id - y.b.id).slice(0, PER_STORE)) put(a, b);
+    }
+    // Same words under two barcodes: a pack that was renewed.
+    const words = new Map<string, Item[]>();
+    for (const a of g) { const k = [...a.tokens!].sort().join(" "); (words.get(k) ?? words.set(k, []).get(k)!).push(a); }
+    for (const w of words.values()) for (let i = 1; i < w.length; i++) if (w[0]!.store !== w[i]!.store) put(w[0]!, w[i]!);
+  }
+  return [...out.values()];
+}
+
+export interface Cluster { items: Item[]; method: string; confidence: number }
+
+/**
+ * Joins the surest pairs first. A join is refused when the two groups hold a pair that is known to be different, or when it
+ * would put two different listings of one shop into one product.
+ */
+export function cluster(items: Item[], pairs: Pair[], answer: (p: Pair) => "same" | "different" | null): Cluster[] {
+  const group = new Map<number, { items: Item[]; method: Set<string>; confidence: number }>(items.map((i) => [i.id, { items: [i], method: new Set<string>(), confidence: 1 }]));
+  const said = new Map<string, Pair>(pairs.map((p) => [`${p.a.id}|${p.b.id}`, p]));
+  const verdictOf = (a: Item, b: Item): "same" | "different" | "open" => {
+    const p = said.get(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`), v = p?.verdict ?? compare(a, b);
+    if (v.v !== "ask") return v.v;
+    return (p && answer(p)) ?? "open";
+  };
+  const edges = pairs.flatMap((p) => {
+    if (p.verdict.v === "same") return [{ p, sure: p.verdict.sure, how: p.verdict.why === "barcode" ? "barcode" : "rule" }];
+    if (p.verdict.v === "ask" && answer(p) === "same") return [{ p, sure: 0.88, how: "haiku" }];
+    return [];
+  }).sort((x, y) => y.sure - x.sure || y.p.like - x.p.like || x.p.a.id - y.p.a.id || x.p.b.id - y.p.b.id);
+  for (const { p, sure, how } of edges) {
+    const A = group.get(p.a.id)!, B = group.get(p.b.id)!;
+    if (A === B) { A.method.add(how); continue; }
+    const fine = A.items.every((x) => B.items.every((y) => {
+      const code = !!x.barcode && x.barcode === y.barcode;
+      // Prices this far apart are nearly always one can against a tray of cans with the same title.
+      if (!code && priceGap(x, y) > MAX_GAP) return false;
+      if (x === p.a && y === p.b) return true;
+      if (x.store === y.store) return code || (x.key === y.key && priceGap(x, y) <= 1.25);
+      const v = verdictOf(x, y);
+      return v === "same" || (v === "open" && how !== "haiku") || (v === "open" && x.sizeKey === y.sizeKey && sure >= 0.88 && A.items.length + B.items.length <= 3);
+    }));
+    if (!fine) continue;
+    A.items.push(...B.items); B.method.forEach((m) => A.method.add(m)); A.method.add(how); A.confidence = Math.min(A.confidence, B.confidence, sure);
+    for (const i of B.items) group.set(i.id, A);
+  }
+  return [...new Set(group.values())].map((g) => ({ items: g.items.sort((a, b) => a.id - b.id), method: g.method.size ? [...g.method].sort().join("+") : "single", confidence: g.confidence }));
+}
+
+/**
+ * Yesterday's product ids for today's groups. An id goes to the group that holds most of its items (the oldest item decides a
+ * draw); a group with no claim gets the next free number. An id is never given to something else.
+ */
+export function keepIds(clusters: Cluster[], old: Map<number, number>, nextId: number): { cluster: Cluster; id: number; isNew: boolean }[] {
+  const claims: { c: number; id: number; n: number; first: number }[] = [];
+  clusters.forEach((c, k) => {
+    const n = new Map<number, { n: number; first: number }>();
+    for (const i of c.items) { const id = old.get(i.id); if (id === undefined) continue; const x = n.get(id); if (x) x.n++; else n.set(id, { n: 1, first: i.id }); }
+    for (const [id, x] of n) claims.push({ c: k, id, ...x });
+  });
+  claims.sort((a, b) => b.n - a.n || a.first - b.first || a.id - b.id);
+  const got = new Map<number, number>(), taken = new Set<number>();
+  for (const x of claims) if (!got.has(x.c) && !taken.has(x.id)) { got.set(x.c, x.id); taken.add(x.id); }
+  return clusters.map((cluster, k) => { const id = got.get(k); return id !== undefined ? { cluster, id, isNew: false } : { cluster, id: nextId++, isNew: true }; });
+}

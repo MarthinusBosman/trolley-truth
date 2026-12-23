@@ -1,0 +1,111 @@
+import { describe, expect, test } from "bun:test";
+import { addDays } from "./format.ts";
+import { ALWAYS_ON_DAYS, checkSpecial, MIN_DAYS, timeline, type Point, type TruthInput } from "./truth.ts";
+
+const TODAY = "2026-12-23", ago = (n: number) => addDays(TODAY, -n);
+const at = (back: number, price: number, x: Partial<Point> = {}): Point => ({ day: ago(back), price, ...x });
+const check = (points: Point[], x: Partial<TruthInput> = {}) => checkSpecial({ points, seen: TODAY, ...x });
+
+describe("genuine", () => {
+  test("well under the usual price", () => {
+    const t = check([at(100, 2999), at(4, 2499)], { was: 2999 });
+    expect(t).toMatchObject({ verdict: "genuine", usual: 2999, daysWatched: 101 });
+    expect(t.why).toBe("It cost R29.99 or more on all 60 days before, so R24.99 is a real 17% saving.");
+  });
+  test("exactly 5% is enough", () => expect(check([at(60, 10000), at(3, 9500)]).verdict).toBe("genuine"));
+  test("a real saving with an invented was-price stays genuine, but says the claim is wrong", () => {
+    const t = check([at(100, 3500), at(4, 2500)], { was: 4500 });
+    expect(t.verdict).toBe("genuine"); expect(t.why).toContain('"was R45.00" was never charged');
+  });
+  test("a regular special every four weeks is not a price put up beforehand", () => {
+    const pts: Point[] = [at(112, 3000)];
+    for (let b = 105; b > 0; b -= 28) { pts.push(at(b, 2400, { special: true })); if (b > 21) pts.push(at(b - 7, 3000)); }
+    expect(check([...pts.filter((p) => p.day <= ago(14)), at(14, 3000), at(2, 2400, { special: true })], { was: 3000 }).verdict).toBe("genuine");
+  });
+  test("a multi-buy says how many you must buy", () => {
+    const t = check([at(80, 3000), at(3, 3000, { dealEach: 2500 })], { dealN: 2 });
+    expect(t.verdict).toBe("genuine"); expect(t.why).toContain("R25.00 each (if you buy 2)");
+  });
+});
+
+describe("fake", () => {
+  test("put up two weeks before, then 'reduced' to the old price", () => {
+    const t = check([at(100, 2500), at(16, 3000), at(3, 2490)], { was: 3000 });
+    expect(t.verdict).toBe("fake"); expect(t.why).toBe("The price went up from R25.00 to R30.00 on 7 Dec, 13 days before the special. Against the old price you save only R0.10.");
+  });
+  test("put up so long before that the higher price is the usual one", () => {
+    const t = check([at(75, 2500), at(33, 3000), at(3, 2490)], { was: 3000 });
+    expect(t.verdict).toBe("fake"); expect(t.why).toContain("went up from R25.00 to R30.00");
+  });
+  test("put up beforehand, but the special is far below the old price too", () => expect(check([at(100, 2500), at(16, 3000), at(3, 1999)]).verdict).toBe("genuine"));
+  test("the was-price was never charged", () => {
+    const t = check([at(100, 2500), at(3, 2450)], { was: 3500 });
+    expect(t.verdict).toBe("fake"); expect(t.why).toBe("It was never sold at R35.00 in the 101 days we watched. The usual price was R25.00.");
+  });
+  test("no lower than usual", () => {
+    expect(check([at(100, 2500, {}), at(3, 2500, { best: 2500 })], {}).verdict).not.toBe("genuine");
+    const t = check([at(90, 2500), at(30, 2300), at(20, 2500), at(3, 2600)]);
+    expect(t.verdict).toBe("fake"); expect(t.why).toBe("The usual price was R25.00, so R26.00 is R1.00 more, not less.");
+    const u = check([at(110, 2700), at(90, 2500), at(3, 2600)]);
+    expect(u.verdict).toBe("fake"); expect(u.why).toBe("The usual price was R25.00, so R26.00 is R1.00 more, not less.");
+  });
+  test("a 'special' older than two months is the normal price", () => {
+    expect(check([at(100, 3000), at(65, 2500)], { was: 3000 })).toMatchObject({ verdict: "fake", why: "It has cost about R25.00 for 66 days now, so this is the normal price." });
+    expect(check([at(100, 3000), at(40, 2500)], { was: 3000 }).verdict).toBe("genuine");
+  });
+  test("a deeper special just before doesn't hide the usual price", () => expect(check([at(100, 3000), at(9, 2000), at(3, 2400)])).toMatchObject({ verdict: "genuine", usual: 3000 }));
+  test("on special for the whole time we watched, but only after six weeks", () => {
+    expect(check([at(ALWAYS_ON_DAYS - 2, 2500)], { was: 3500 }).verdict).toBe("watching");
+    expect(check([at(ALWAYS_ON_DAYS, 2500)], { was: 3500 })).toMatchObject({ verdict: "fake", usual: 2500 });
+  });
+});
+
+test("weak: real, but under 5%", () => expect(check([at(100, 10000), at(4, 9700)], { was: 10000 })).toMatchObject({ verdict: "weak", why: "The usual price was R100.00, so you save only R3.00 (3%)." }));
+
+describe("beaten", () => {
+  const others = [{ store: "Checkers", price: 2300 }, { store: "Clicks", price: 2400 }];
+  test("needs no history", () => { const t = check([at(1, 2500)], { others }); expect(t.verdict).toBe("beaten"); expect(t.why).toBe("Checkers sells the same product for R23.00 without a special, R2.00 less."); });
+  test("a fake special stays fake", () => expect(check([at(100, 2500), at(3, 2480)], { was: 3500, others }).verdict).toBe("fake"));
+  test("a cent or two is not beaten", () => expect(check([at(100, 3000), at(3, 2310)], { others }).verdict).toBe("genuine"));
+});
+
+describe("gaps and new products", () => {
+  test("a new product on an opening special is only watched", () => expect(check([at(10, 3000), at(3, 2000)], { was: 3000 })).toMatchObject({ verdict: "watching", daysWatched: 11 }));
+  test("first seen while on special: we can't know", () => expect(check([at(5, 2000)], { was: 3000 }).why).toContain("already at this price when we started watching"));
+  test("first seen today: says so", () => expect(check([at(0, 2000)], { was: 3000 }).why).toBe("It was already on special the first time we saw it, so we can't tell yet."));
+  test("days the store was not read don't count as history", () => {
+    const pts = [at(30, 3000), at(3, 2400)];
+    expect(check(pts).verdict).toBe("genuine");
+    expect(check(pts, { gaps: [[ago(25), ago(8)]] })).toMatchObject({ verdict: "watching", daysWatched: 13 });
+  });
+  test("after a long outage we don't say 'never charged'", () => {
+    const pts = [at(100, 2500), at(3, 2450)];
+    expect(check(pts, { was: 3500, gaps: [[ago(40), ago(25)]] }).verdict).toBe("weak");
+  });
+  test("an outage inside the special doesn't restart it", () => expect(check([at(80, 3000), at(9, 2400)], { gaps: [[ago(6), ago(4)]] }).verdict).toBe("genuine"));
+  test("no points at all", () => expect(check([])).toMatchObject({ verdict: "watching", daysWatched: 0 }));
+  test("timeline marks unknown days", () => { const t = timeline([at(4, 100), at(1, 90)], TODAY, [[ago(3), ago(2)]]); expect(t.eff).toEqual([100, null, null, 90, 90]); expect(t.watched).toBe(3); });
+});
+
+describe("properties, 20 000 random histories", () => {
+  let seed = 11; const r = () => (seed = (seed * 48271) % 2147483647) / 2147483647, int = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+  const make = (maxDays: number): TruthInput => {
+    const len = int(1, maxDays), pts: Point[] = [at(len - 1, int(500, 9000))];
+    for (let d = len - 1 - int(1, 20); d >= 0; d -= int(1, 30)) { const price = Math.max(100, Math.round(pts.at(-1)!.price * (0.6 + r() * 0.8))); pts.push(at(d, price, { best: r() < 0.3 ? Math.round(price * 0.9) : price, dealEach: r() < 0.2 ? price * 0.8 : null, special: r() < 0.3 })); }
+    const g = int(0, len);
+    return { points: pts, seen: TODAY, was: r() < 0.6 ? Math.round(pts.at(-1)!.price * (1 + r())) : null, gaps: r() < 0.3 ? [[ago(g), ago(Math.max(0, g - int(0, 25)))]] : [], others: r() < 0.2 ? [{ store: "X", price: int(500, 9000) }] : [], dealN: 2 };
+  };
+  test(`under ${MIN_DAYS} days of history: never fake, genuine or weak`, () => {
+    for (let i = 0; i < 10000; i++) { const x = make(20), t = checkSpecial(x); if (!["watching", "beaten"].includes(t.verdict)) throw new Error(JSON.stringify([x, t])); }
+  });
+  test("fake and genuine always rest on 21 observed days, and genuine is always 5% under the usual price", () => {
+    const seen: Record<string, number> = {};
+    for (let i = 0; i < 10000; i++) {
+      const x = make(150), t = checkSpecial(x); seen[t.verdict] = (seen[t.verdict] ?? 0) + 1;
+      if (["genuine", "fake", "weak"].includes(t.verdict)) expect(t.daysWatched).toBeGreaterThanOrEqual(MIN_DAYS);
+      expect(t.why).not.toMatch(/NaN|undefined|null|Infinity|R-/);
+      if (t.verdict === "genuine") { const l = x.points.at(-1)!; expect(Math.min(l.price, l.best ?? 1e9, l.dealEach || 1e9)).toBeLessThanOrEqual(t.usual! * 0.95 + 1); }
+    }
+    for (const v of ["genuine", "fake", "weak", "beaten", "watching"]) expect(seen[v] ?? 0).toBeGreaterThan(50);
+  });
+});

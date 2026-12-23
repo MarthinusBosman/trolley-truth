@@ -1,0 +1,286 @@
+{
+ "totalCount": 2780,
+ "products": [
+  {
+   "id": "5d3af63bf434cf8420737dd6",
+   "name": "Clover Fresh Full Cream Milk 2L ",
+   "brand": "Clover",
+   "price": 37.99,
+   "oldPrice": 3799,
+   "discountedPrice": 37.99,
+   "unitOfMeasure": "EA",
+   "articleNumber": "10136729",
+   "displayCategories": [
+    "Milk, Dairy & Eggs",
+    "Milk & Cream",
+    "Milk"
+   ],
+   "outOfStock": false,
+   "hasAlcohol": false,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "6001299000270"
+   ],
+   "bonusBuy": {
+    "name": "Now R29.99",
+    "discountValue": 29.99,
+    "startDate": 1796594400000,
+    "endDate": 1799013599000,
+    "discountType": {
+     "code": "fixed_discount"
+    },
+    "memberType": {
+     "code": "fox_members"
+    }
+   },
+   "bonusBuys": [
+    {
+     "name": "Now R29.99",
+     "discountValue": 29.99,
+     "startDate": 1796594400000,
+     "endDate": 1799013599000,
+     "discountType": {
+      "code": "fixed_discount"
+     },
+     "memberType": {
+      "code": "fox_members"
+     }
+    }
+   ]
+  },
+  {
+   "id": "6af333ad7d3a3150c6a2938a",
+   "name": "First Choice Peanut Butter Flavoured High Protein Fuel Bar 50g ",
+   "brand": "First Choice",
+   "price": 34.99,
+   "oldPrice": 3699,
+   "discountedPrice": 36.99,
+   "unitOfMeasure": "EA",
+   "articleNumber": "10984883",
+   "displayCategories": [
+    "Food Cupboard",
+    "Breakfast Cereals, Porridge & Pap",
+    "Breakfast Bars & Breakfast Biscuits"
+   ],
+   "outOfStock": false,
+   "hasAlcohol": false,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "6007251007257"
+   ]
+  },
+  {
+   "id": "6a7de042d4bb4bbf90f78519",
+   "name": "ALL GOLD Apricot & Peach Jam 480g",
+   "brand": "ALL GOLD",
+   "price": 34.99,
+   "oldPrice": 3499,
+   "discountedPrice": 34.99,
+   "unitOfMeasure": "EA",
+   "articleNumber": "10978935",
+   "displayCategories": [
+    "Food Cupboard",
+    "Jams, Honey & Spreads",
+    "Jams & Marmalades"
+   ],
+   "outOfStock": false,
+   "hasAlcohol": false,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "6009522310592"
+   ],
+   "bonusBuy": {
+    "name": "Buy 2 For R59",
+    "discountValue": 0,
+    "startDate": 1791756000000,
+    "endDate": 1799618399000,
+    "discountType": {
+     "code": "other"
+    },
+    "memberType": {
+     "code": "fox_members"
+    }
+   },
+   "bonusBuys": [
+    {
+     "name": "Buy 2 For R59",
+     "discountValue": 0,
+     "startDate": 1791756000000,
+     "endDate": 1799618399000,
+     "discountType": {
+      "code": "other"
+     },
+     "memberType": {
+      "code": "fox_members"
+     }
+    },
+    {
+     "name": "Save R3",
+     "discountValue": 3,
+     "startDate": 1794175200000,
+     "endDate": 1802642399000,
+     "discountType": {
+      "code": "amount"
+     },
+     "memberType": {
+      "code": "fox_members"
+     }
+    }
+   ]
+  },
+  {
+   "id": "6124af178a39202ae30248be",
+   "name": "Carbsmart 1000 Islands Salad Dressing 375g",
+   "brand": "Carbsmart",
+   "price": 99.99,
+   "oldPrice": 9999,
+   "discountedPrice": 99.99,
+   "unitOfMeasure": "EA",
+   "articleNumber": "10528861",
+   "displayCategories": [
+    "Food Cupboard",
+    "Oils, Salad Dressing & Vinegars",
+    "Salad Dressings"
+   ],
+   "outOfStock": false,
+   "hasAlcohol": false,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "6009900278735"
+   ],
+   "bonusBuy": {
+    "name": "Save 20%",
+    "discountValue": 20,
+    "startDate": 1796594400000,
+    "endDate": 1798408799000,
+    "discountType": {
+     "code": "percentage"
+    },
+    "memberType": {
+     "code": "fox_members"
+    }
+   },
+   "bonusBuys": [
+    {
+     "name": "Save 20%",
+     "discountValue": 20,
+     "startDate": 1796594400000,
+     "endDate": 1798408799000,
+     "discountType": {
+      "code": "percentage"
+     },
+     "memberType": {
+      "code": "fox_members"
+     }
+    }
+   ]
+  },
+  {
+   "id": "5fc8fbc3743de0d328d3a9a9",
+   "name": "LANCEWOOD Medium Fat Mozzarella Cheese Per kg",
+   "brand": "LANCEWOOD",
+   "price": 189.99,
+   "oldPrice": 18999,
+   "discountedPrice": 189.99,
+   "unitOfMeasure": "KG",
+   "articleNumber": "10378216",
+   "displayCategories": [
+    "Milk, Dairy & Eggs",
+    "Cheese",
+    "Everyday & Speciality Cheese"
+   ],
+   "outOfStock": true,
+   "hasAlcohol": false,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "2739950000003"
+   ],
+   "bonusBuys": []
+  },
+  {
+   "id": "5e567025fbb3dee6430ba042",
+   "name": "Nulaid Extra Large Eggs 30-Pack",
+   "brand": "Nulaid",
+   "price": 114.99,
+   "oldPrice": 11499,
+   "discountedPrice": 114.99,
+   "unitOfMeasure": "EA",
+   "articleNumber": "10136769",
+   "displayCategories": [
+    "Milk, Dairy & Eggs",
+    "Eggs"
+   ],
+   "outOfStock": false,
+   "hasAlcohol": false,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "6001619200021"
+   ],
+   "bonusBuy": {
+    "name": "Now R109.99",
+    "discountValue": 109.99,
+    "startDate": 1796594400000,
+    "endDate": 1798408799000,
+    "discountType": {
+     "code": "fixed_discount"
+    },
+    "memberType": {
+     "code": "fox_members"
+    }
+   },
+   "bonusBuys": [
+    {
+     "name": "Now R109.99",
+     "discountValue": 109.99,
+     "startDate": 1796594400000,
+     "endDate": 1798408799000,
+     "discountType": {
+      "code": "fixed_discount"
+     },
+     "memberType": {
+      "code": "fox_members"
+     }
+    },
+    {
+     "name": "Now R89.99",
+     "discountValue": 89.99,
+     "startDate": 1797199200000,
+     "endDate": 1798408799000,
+     "discountType": {
+      "code": "fixed_discount"
+     },
+     "memberType": {
+      "code": "fox_members"
+     }
+    }
+   ]
+  },
+  {
+   "id": "694023cedcb0deb5b0a14751",
+   "name": "Sloppy Chans Shaoxing Cooking Wine 45ml",
+   "brand": "Sloppy Chans",
+   "price": 24.99,
+   "oldPrice": 2499,
+   "discountedPrice": 24.99,
+   "unitOfMeasure": "EA",
+   "articleNumber": "10943680",
+   "displayCategories": [
+    "Food Cupboard",
+    "Cook-In Sauces & Kits"
+   ],
+   "outOfStock": false,
+   "hasAlcohol": true,
+   "hasTobacco": false,
+   "scheduleCode": "",
+   "barcodes": [
+    "6009804295203"
+   ]
+  }
+ ]
+}

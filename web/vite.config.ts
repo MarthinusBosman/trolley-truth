@@ -1,0 +1,19 @@
+import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'vite';
+import { staticWithHeaders } from './scripts/adapter.js';
+
+export default defineConfig({
+	plugins: [
+		tailwindcss(),
+		sveltekit({
+			compilerOptions: { runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true) },
+			// Writes build/ and puts the hashes of SvelteKit's inline start scripts into the CSP in build/_headers.
+			adapter: staticWithHeaders({ fallback: '404.html' }),
+			// The app registers the worker itself, after the first paint.
+			serviceWorker: { register: false }
+		})
+	],
+	worker: { format: 'es' },
+	server: { host: '127.0.0.1', strictPort: true, fs: { allow: ['..'] } }
+});

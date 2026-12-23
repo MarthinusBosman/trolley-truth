@@ -1,0 +1,47 @@
+/**
+ * Serves build/ the way Cloudflare Pages does: clean addresses, 404.html, and the headers from _headers (so the CSP is really tested).
+ *   bun scripts/serve.ts [port] [data folder]
+ */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dir, '../build');
+const port = Number(process.argv[2] ?? 8862);
+const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
+
+type Rule = { match: RegExp; set: [string, string][]; drop: string[] };
+/** Read again for every request, so a new build needs no restart. */
+function readRules(): Rule[] {
+const rules: Rule[] = [];
+for (const line of readFileSync(path.join(root, '_headers'), 'utf8').split('\n')) {
+	if (/^\S/.test(line)) rules.push({ match: new RegExp(`^${line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), set: [], drop: [] });
+	else if (line.trim().startsWith('!')) rules.at(-1)?.drop.push(line.trim().slice(1).trim());
+	else if (line.trim()) rules.at(-1)?.set.push([line.slice(0, line.indexOf(':')).trim(), line.slice(line.indexOf(':') + 1).trim()]);
+}
+return rules;
+}
+const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
+
+const server = Bun.serve({
+	port, hostname: '127.0.0.1',
+	fetch(req) {
+		const p = decodeURIComponent(new URL(req.url).pathname);
+		const headers = new Headers();
+		for (const r of readRules()) if (r.match.test(p)) {
+			for (const d of r.drop) headers.delete(d);
+			for (const [k, v] of r.set) headers.set(k, v);
+		}
+		// Local http: this directive would turn every request into https.
+		const csp = headers.get('content-security-policy');
+		if (csp) headers.set('content-security-policy', csp.replace(/;?\s*upgrade-insecure-requests/, ''));
+		headers.delete('strict-transport-security');
+		const base = dataDir && p.startsWith('/data/') ? path.join(dataDir, p.slice(5)) : path.join(root, p);
+		if (!base.startsWith(root) && !(dataDir && base.startsWith(dataDir))) return new Response('No', { status: 400 });
+		const file = [base, `${base}.html`, path.join(base, 'index.html')].find(isFile);
+		if (!file) return new Response(Bun.file(path.join(root, '404.html')), { status: 404, headers });
+		const body = Bun.file(file);
+		headers.set('content-type', body.type);
+		return new Response(body, { headers });
+	}
+});
+console.log(`http://127.0.0.1:${server.port}`);

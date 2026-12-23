@@ -1,0 +1,149 @@
+{
+ "pagination": {
+  "currentPage": 0,
+  "pageSize": 100,
+  "totalPages": 69,
+  "totalResults": 6832
+ },
+ "products": [
+  {
+   "code": "000000000000543665_EA",
+   "name": "Kellogg's Coco Pops Chocos 350g",
+   "url": "/All-Products/Food-Cupboard/Breakfast-Cereals-%26-Bars/Kids%27-Cereal/kellogg-s-coco-pops-chocos-350g/p/000000000000543665_EA",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 62.99,
+    "oldPrice": 0,
+    "formattedValue": "R62.99"
+   },
+   "potentialPromotions": [
+    {
+     "promotionDisplayType": "SMART_SHOPPER",
+     "promotionTextMessage": "2 For R85.00 ",
+     "startDate": "2026-12-17T22:00:00+0000",
+     "endDate": "2026-12-27T21:59:59+0000"
+    }
+   ]
+  },
+  {
+   "code": "000000000000349246_CS",
+   "name": "PnP UHT Full Cream Milk 6 x 1L",
+   "url": "/All-Products/Beverages/Long-Life-Milk/UHT-Milk/Full-Cream/pnp-uht-full-cream-milk-6-x-1l/p/000000000000349246_CS",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 99.99,
+    "oldPrice": 0,
+    "formattedValue": "R99.99"
+   },
+   "potentialPromotions": [
+    {
+     "promotionDisplayType": "SMART_SHOPPER",
+     "promotionTextMessage": "R97.99 ",
+     "startDate": "2026-12-17T22:00:00+0000",
+     "endDate": "2026-12-27T21:59:59+0000"
+    }
+   ]
+  },
+  {
+   "code": "000000000000637946_EA",
+   "name": "B-Well Gourmet Canola Mayonnaise Gluten Free 740g",
+   "url": "/All-Products/Food-Cupboard/Condiments%2C-Sauces-%26-Dressing/Salad-Dressing-%26-Mayonnaise/Mayonnaise/b-well-gourmet-canola-mayonnaise-gluten-free-740g/p/000000000000637946_EA",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 49.99,
+    "oldPrice": 0,
+    "formattedValue": "R49.99"
+   },
+   "potentialPromotions": [
+    {
+     "promotionDisplayType": "SMART_SHOPPER",
+     "promotionTextMessage": "Save 10% ",
+     "startDate": "2026-12-08T22:00:00+0000",
+     "endDate": "2027-01-05T21:59:59+0000"
+    }
+   ]
+  },
+  {
+   "code": "000000000000149381_EA",
+   "name": "Bakers Choice Assorted Biscuits 1kg",
+   "url": "/All-Products/Food-Cupboard/Biscuits-%26-Crackers/Biscuits/Luxury-Biscuits/bakers-choice-assorted-biscuits-1kg/p/000000000000149381_EA",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 179.99,
+    "oldPrice": 0,
+    "formattedValue": "R179.99"
+   },
+   "potentialPromotions": [
+    {
+     "promotionDisplayType": "SMART_SHOPPER",
+     "promotionTextMessage": "1 For R159.99",
+     "startDate": "2026-11-23T00:00:00+0000",
+     "endDate": "2026-12-24T23:59:59+0000"
+    }
+   ]
+  },
+  {
+   "code": "000000000000942986_EA",
+   "name": "Douwe Egberts Pure Gold Instant Coffee 95g",
+   "url": "/All-Products/Food-Cupboard/Coffee%2C-Tea-%26-Hot-Drinks/Coffee/Instant-Coffee/douwe-egberts-pure-gold-instant-coffee-95g/p/000000000000942986_EA",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 139.99,
+    "oldPrice": 0,
+    "formattedValue": "R139.99"
+   },
+   "potentialPromotions": [
+    {
+     "promotionDisplayType": "SMART_SHOPPER",
+     "promotionTextMessage": "Coffee Club: R119.99 ",
+     "startDate": "2026-11-25T22:00:00+0000",
+     "endDate": "2027-01-03T21:59:00+0000"
+    }
+   ]
+  },
+  {
+   "code": "000000000000544830_EA",
+   "name": "Ouma Chunky Buttermilk Rusks 500g",
+   "url": "/All-Products/Bakery/Cakes-%26-Treats/Rusks/ouma-chunky-buttermilk-rusks-500g/p/000000000000544830_EA",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 38.99,
+    "oldPrice": 65.99,
+    "formattedValue": "R38.99"
+   }
+  },
+  {
+   "code": "000000000000326367_EA",
+   "name": "PnP Live Well Maize Meal 10kg",
+   "url": "/All-Products/Food-Cupboard/Rice%2C-Pasta-%26-Maize/Maize-Meal/pnp-live-well-maize-meal-10kg/p/000000000000326367_EA",
+   "stock": {
+    "stockLevelStatus": "inStock"
+   },
+   "price": {
+    "value": 119.99,
+    "oldPrice": 0,
+    "formattedValue": "R119.99"
+   },
+   "potentialPromotions": [
+    {
+     "promotionDisplayType": "SMART_SHOPPER",
+     "promotionTextMessage": "Combo For R379.00 ",
+     "startDate": "2026-12-17T22:00:00+0000",
+     "endDate": "2026-12-27T21:59:59+0000"
+    }
+   ]
+  }
+ ]
+}

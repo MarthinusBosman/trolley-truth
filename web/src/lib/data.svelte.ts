@@ -1,0 +1,137 @@
+/** The bridge between the screens and the data: the search worker, plus small files fetched when a page needs them. */
+import { browser } from '$app/env';
+import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta } from '@tt/shared/types';
+import { daysBetween } from '@tt/shared/format';
+import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
+import { mine } from './store.svelte.ts';
+
+class Data {
+	meta = $state.raw<Meta | null>(null);
+	/** 'loading' = nothing to show yet; 'ready' = prices on screen; 'failed' = no prices and no connection to get them. */
+	status = $state<'loading' | 'ready' | 'failed'>('loading');
+	from = $state<EngineState['from']>('network');
+	/** Looking for newer prices right now. */
+	checking = $state(true);
+	/** The last look for newer prices did not work. */
+	checkFailed = $state(false);
+	online = $state(true);
+	stores = $derived<StoreMeta[]>(this.meta?.stores ?? []);
+	/** Changes when new prices are swapped in, so screens ask again. */
+	build = $derived(this.meta?.builtAt ?? '');
+	today = $state(browser ? localDay() : '2000-01-01');
+	/** How many days old the prices on screen are. */
+	age = $derived(this.meta ? Math.max(0, daysBetween(this.meta.day, this.today)) : 0);
+	/** Set to a day when the page shows a file saved before the rest of the prices. */
+	oldFile = $state<string | null>(null);
+	demo = $derived(this.stores.some((s) => s.note.startsWith('DEMO')));
+	young = $derived(this.meta ? daysBetween(this.meta.historyFrom, this.meta.day) < 21 : false);
+}
+function localDay() {
+	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+export const data = new Data();
+
+export const cardName = (id: CardId): string => {
+	for (const s of data.stores) for (const c of s.cards) if (c.id === id) return / card$/i.test(c.name) || /card$/i.test(c.name) ? c.name : `${c.name} card`;
+	return 'a store card';
+};
+export const storeName = (id: string): string => data.stores.find((s) => s.id === id)?.name ?? id;
+/** The stores and cards every comparison uses. */
+export const shopper = (): Shopper => ({ stores: [...mine.prefs.stores], cards: [...mine.prefs.cards] });
+
+let worker: Worker | null = null;
+let nextId = 1;
+const open = new Map<number, { ok: (v: unknown) => void; no: (e: Error) => void }>();
+
+export function start() {
+	if (!browser || worker) return;
+	data.online = navigator.onLine;
+	worker = new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' });
+	worker.onmessage = (e) => {
+		const m = e.data;
+		if (m.event === 'ready') {
+			data.meta = m.state.meta;
+			data.from = m.state.from;
+			data.status = 'ready';
+		} else if (m.event === 'checked') {
+			data.checking = false;
+			data.checkFailed = !m.ok;
+			if (!m.ok && !m.have) data.status = 'failed';
+		} else {
+			const p = open.get(m.id);
+			open.delete(m.id);
+			if (m.ok) p?.ok(m.value);
+			else p?.no(new Error(m.value));
+		}
+	};
+	worker.onerror = () => {
+		if (!data.meta) data.status = 'failed';
+		data.checking = false;
+	};
+	refresh();
+	addEventListener('online', () => {
+		data.online = true;
+		refresh();
+	});
+	addEventListener('offline', () => (data.online = false));
+	let looked = Date.now();
+	document.addEventListener('visibilitychange', () => {
+		// Back on the app after half an hour: look for newer prices.
+		if (document.visibilityState !== 'visible') return;
+		data.today = localDay();
+		if (Date.now() - looked > 30 * 60_000) {
+			looked = Date.now();
+			refresh();
+		}
+	});
+}
+export function refresh() {
+	data.checking = true;
+	if (data.status === 'failed') data.status = 'loading';
+	worker?.postMessage({ fn: 'refresh' });
+}
+function ask<T>(fn: string, ...args: unknown[]): Promise<T> {
+	start();
+	const id = nextId++;
+	return new Promise<T>((ok, no) => {
+		open.set(id, { ok: ok as (v: unknown) => void, no });
+		worker!.postMessage({ id, fn, args: $state.snapshot(args) });
+	});
+}
+export const search = (q: string, filters: Filters, who: Shopper, limit = 40) => ask<Answer>('search', q, filters, who, limit);
+export const suggest = (q: string, who: Shopper, limit = 7) => ask<Suggestion[]>('suggest', q, who, limit);
+export const rowsById = (ids: number[], who: Shopper) => ask<Row[]>('rowsById', ids, who);
+export const listLines = (items: ListItem[], who: Shopper) => ask<ListLine[]>('listLines', items, who);
+export const plan = (items: ListItem[], who: Shopper, tripCost: number) => ask<ShopAnswer>('plan', items, who, tripCost);
+export const staples = (who: Shopper) => ask<StapleTag[]>('staples', who);
+export const swaps = (id: number, who: Shopper) => ask<SwapRow[]>('swaps', id, who);
+export const readWant = (text: string) => ask<WantRead | null>('readWant', text);
+
+// ---------------------------------------------------------------- files per page
+const files = new Map<string, Promise<unknown>>();
+async function file<T>(name: string): Promise<T> {
+	const url = `/data/${name}?v=${encodeURIComponent(data.build)}`;
+	let p = files.get(url) as Promise<T> | undefined;
+	if (!p) {
+		p = fetch(url).then((r) => {
+			if (!r.ok) throw new Error(`${name}: ${r.status}`);
+			// Offline, the service worker may only have the file of an earlier day. Then the page must say so.
+			const of = r.headers.get('x-tt-build');
+			data.oldFile = of && of !== data.build ? of.slice(0, 10) : null;
+			return r.json() as Promise<T>;
+		});
+		files.set(url, p);
+		p.catch(() => files.delete(url)); // a failed try can be repeated
+	}
+	return p;
+}
+export const specials = () => file<SpecialRow[]>('specials.json');
+export const movers = () => file<MoverRow[]>('movers.json');
+export const shrink = () => file<ShrinkRow[]>('shrink.json');
+export const basket = () => file<BasketFile>('basket.json');
+export async function product(id: number): Promise<ProductDetail | null> {
+	const shard = await file<Record<string, ProductDetail>>(`p/${id % PRODUCT_SHARDS}.json`);
+	return shard[id] ?? null;
+}
+/** Which aisle each kind of product is in. */
+export const typeAisles = () => ask<Record<string, string>>('aisles');

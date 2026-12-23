@@ -1,0 +1,286 @@
+/** Everything the shopper owns: kept in localStorage on this device, never sent anywhere. */
+import { browser } from '$app/env';
+import type { CardId, ListItem, Prefs, StoreId } from '@tt/shared/types';
+
+export interface Alert {
+	id: number;
+	name: string;
+	below: number;
+	since: string;
+}
+/** How often something was bought, to suggest the next list. */
+export interface Regular {
+	item: SavedItem;
+	label: string;
+	times: number;
+	last: string;
+}
+export interface SavedItem extends ListItem {
+	/** What to show before the prices are loaded, or when a product has gone. */
+	label: string;
+}
+export type FullPrefs = Prefs & { welcomed: boolean };
+
+const DEFAULTS: FullPrefs = { stores: [], cards: [], tripCost: 3000, theme: 'auto', welcomed: false };
+
+function read(key: string): unknown {
+	if (!browser) return null;
+	try {
+		return JSON.parse(localStorage.getItem(key) ?? 'null');
+	} catch {
+		return null;
+	}
+}
+let full = $state(false);
+/** True when the browser refused to save (private window or full storage). */
+export const storageFailed = () => full;
+function write(key: string, value: unknown) {
+	try {
+		localStorage.setItem(key, JSON.stringify(value));
+		full = false;
+	} catch {
+		full = true;
+	}
+}
+
+// ---------------------------------------------------------------- checks on data from storage, files and links
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown, max = 200): string | null => (typeof v === 'string' && v.length > 0 ? v.slice(0, max) : null);
+const int = (v: unknown, lo: number, hi: number): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v) : null);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length < 60).slice(0, 50) : []);
+
+export function cleanPrefs(v: unknown): FullPrefs {
+	if (!isObj(v)) return { ...DEFAULTS };
+	return {
+		stores: strings(v.stores),
+		cards: strings(v.cards),
+		tripCost: int(v.tripCost, 0, 100_000) ?? DEFAULTS.tripCost,
+		theme: v.theme === 'light' || v.theme === 'dark' ? v.theme : 'auto',
+		welcomed: v.welcomed === true
+	};
+}
+export function cleanItem(v: unknown): SavedItem | null {
+	if (!isObj(v)) return null;
+	const count = int(v.count, 1, 99) ?? 1;
+	const label = str(v.label);
+	const productId = int(v.productId, 0, 1e12);
+	const done = v.done === true;
+	if (productId !== null) return { key: `p${productId}`, productId, count, done, label: label ?? 'Product' };
+	const w = v.want;
+	if (!isObj(w)) return null;
+	// No type = a plain note we have no prices for ("birthday candles for mom").
+	const text = str(w.text, 80), type = str(w.type, 60) ?? '';
+	if (!text) return null;
+	const attrs: Record<string, string> = {};
+	if (isObj(w.attrs)) for (const [k, x] of Object.entries(w.attrs).slice(0, 10)) if (typeof x === 'string' && x.length < 60) attrs[k.slice(0, 40)] = x;
+	const want: NonNullable<ListItem['want']> = { text, type, attrs };
+	const variant = str(w.variant, 60), brand = str(w.brand, 60), qty = int(w.qty, 1, 1_000_000);
+	if (variant) want.variant = variant;
+	const words = Array.isArray(w.words) ? w.words.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length < 40).slice(0, 8) : [];
+	if (words.length) want.words = words;
+	if (brand) want.brand = brand;
+	if (qty && (w.unit === 'ml' || w.unit === 'g' || w.unit === 'each')) {
+		want.qty = qty;
+		want.unit = w.unit;
+	}
+	return { key: wantKey(want), want, count, done, label: label ?? text };
+}
+export const wantKey = (w: NonNullable<ListItem['want']>) =>
+	`w:${w.type || w.text.toLowerCase()}|${Object.entries(w.attrs).sort().map(([k, v]) => `${k}=${v}`).join(',')}|${w.variant ?? ''}${w.words?.length ? `~${w.words.join(' ')}` : ''}|${w.brand ?? ''}|${w.qty ?? ''}`;
+const list = <T>(v: unknown, clean: (x: unknown) => T | null): T[] => (Array.isArray(v) ? v.slice(0, 500).map(clean).filter((x): x is T => x !== null) : []);
+const cleanAlert = (v: unknown): Alert | null => {
+	if (!isObj(v)) return null;
+	const id = int(v.id, 0, 1e12), below = int(v.below, 1, 10_000_000), name = str(v.name);
+	return id === null || below === null || !name ? null : { id, below, name, since: str(v.since, 10) ?? '' };
+};
+const cleanRegular = (v: unknown): Regular | null => {
+	if (!isObj(v)) return null;
+	const item = cleanItem(v.item), times = int(v.times, 1, 10_000);
+	return item && times ? { item, times, label: str(v.label) ?? item.label, last: str(v.last, 10) ?? '' } : null;
+};
+const unique = (items: SavedItem[]) => [...new Map(items.map((i) => [i.key, i])).values()];
+
+// ---------------------------------------------------------------- live state
+class Mine {
+	prefs = $state<FullPrefs>(cleanPrefs(read('tt.prefs')));
+	items = $state<SavedItem[]>(unique(list(read('tt.list'), cleanItem)));
+	alerts = $state<Alert[]>(list(read('tt.alerts'), cleanAlert));
+	regulars = $state<Regular[]>(list(read('tt.regulars'), cleanRegular));
+
+	constructor() {
+		if (!browser) return;
+		// Another tab changed something: follow it.
+		window.addEventListener('storage', (e) => {
+			if (e.key === 'tt.prefs') this.prefs = cleanPrefs(read('tt.prefs'));
+			if (e.key === 'tt.list') this.items = unique(list(read('tt.list'), cleanItem));
+			if (e.key === 'tt.alerts') this.alerts = list(read('tt.alerts'), cleanAlert);
+			if (e.key === 'tt.regulars') this.regulars = list(read('tt.regulars'), cleanRegular);
+		});
+	}
+
+	setPrefs(change: Partial<FullPrefs>) {
+		this.prefs = { ...this.prefs, ...change };
+		write('tt.prefs', this.prefs);
+		if ('theme' in change) {
+			const t = this.prefs.theme;
+			if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+			else delete document.documentElement.dataset.theme;
+		}
+	}
+	toggleStore(id: StoreId, all: StoreId[]) {
+		const now = this.prefs.stores.length ? this.prefs.stores : all;
+		const next = now.includes(id) ? now.filter((s) => s !== id) : [...now, id];
+		// All ticked, or none, both mean "every store".
+		this.setPrefs({ stores: next.length === all.length ? [] : next });
+	}
+	toggleCard(id: CardId) {
+		const c = this.prefs.cards;
+		this.setPrefs({ cards: c.includes(id) ? c.filter((x) => x !== id) : [...c, id] });
+	}
+
+	#saveList() {
+		write('tt.list', this.items);
+	}
+	add(item: Omit<SavedItem, 'key'>) {
+		const clean = cleanItem(item);
+		if (!clean) return null;
+		const old = this.items.find((i) => i.key === clean.key);
+		if (old) {
+			old.count = Math.min(99, old.count + clean.count);
+			old.done = false;
+		} else this.items.push(clean);
+		this.#saveList();
+		return clean.key;
+	}
+	setCount(key: string, count: number) {
+		const it = this.items.find((i) => i.key === key);
+		if (it) it.count = Math.max(1, Math.min(99, count));
+		this.#saveList();
+	}
+	/** Shops rename products: keep the name on the list the same as on the product page. */
+	rename(names: { key: string; title: string }[]) {
+		let changed = false;
+		for (const it of this.items) {
+			const title = it.productId === undefined ? undefined : names.find((n) => n.key === it.key)?.title;
+			if (title && title !== it.label) {
+				it.label = title;
+				changed = true;
+			}
+		}
+		if (changed) this.#saveList();
+	}
+	tick(key: string, done: boolean) {
+		const it = this.items.find((i) => i.key === key);
+		if (it) it.done = done;
+		this.#saveList();
+	}
+	/** Swap an item for another way of asking for it (exact product <-> any brand). Keeps its place and count. */
+	replace(key: string, item: Omit<SavedItem, 'key'>) {
+		const clean = cleanItem(item);
+		const at = this.items.findIndex((i) => i.key === key);
+		if (!clean || at < 0) return;
+		this.items = unique(this.items.with(at, clean));
+		this.#saveList();
+	}
+	remove(key: string): { item: SavedItem; at: number } | null {
+		const at = this.items.findIndex((i) => i.key === key);
+		if (at < 0) return null;
+		const [item] = this.items.splice(at, 1);
+		this.#saveList();
+		return { item: item!, at };
+	}
+	putBack(item: SavedItem, at: number) {
+		if (this.items.some((i) => i.key === item.key)) return;
+		this.items.splice(at, 0, item);
+		this.#saveList();
+	}
+	takeList(items: SavedItem[], how: 'add' | 'replace') {
+		this.items = unique(how === 'replace' ? items : [...this.items, ...items]);
+		this.#saveList();
+	}
+	/** The shop is done: what was ticked leaves the list and counts as bought. */
+	finishShop(day: string) {
+		for (const it of this.items.filter((i) => i.done)) {
+			const plain = { ...$state.snapshot(it), done: false } as SavedItem;
+			const r = this.regulars.find((x) => x.item.key === it.key);
+			if (r) Object.assign(r, { times: r.times + 1, last: day, item: plain });
+			else this.regulars.push({ item: plain, label: it.label, times: 1, last: day });
+		}
+		this.items = this.items.filter((i) => !i.done);
+		this.#saveList();
+		write('tt.regulars', this.regulars);
+	}
+	forgetRegular(key: string) {
+		this.regulars = this.regulars.filter((r) => r.item.key !== key);
+		write('tt.regulars', this.regulars);
+	}
+
+	setAlert(a: Alert) {
+		this.alerts = [...this.alerts.filter((x) => x.id !== a.id), a];
+		write('tt.alerts', this.alerts);
+	}
+	dropAlert(id: number) {
+		this.alerts = this.alerts.filter((x) => x.id !== id);
+		write('tt.alerts', this.alerts);
+	}
+
+	backup(): string {
+		return JSON.stringify({ app: 'trolley-truth', v: 1, prefs: this.prefs, list: this.items, alerts: this.alerts, regulars: this.regulars }, null, 1);
+	}
+	/** Returns what came in, or null when the file is not one of ours. */
+	restore(text: string): { items: number; alerts: number } | null {
+		let v: unknown;
+		try {
+			v = JSON.parse(text);
+		} catch {
+			return null;
+		}
+		if (!isObj(v) || v.app !== 'trolley-truth') return null;
+		this.setPrefs({ ...cleanPrefs(v.prefs), welcomed: true });
+		this.items = unique(list(v.list, cleanItem));
+		this.alerts = list(v.alerts, cleanAlert);
+		this.regulars = list(v.regulars, cleanRegular);
+		this.#saveList();
+		write('tt.alerts', this.alerts);
+		write('tt.regulars', this.regulars);
+		return { items: this.items.length, alerts: this.alerts.length };
+	}
+	wipe() {
+		this.setPrefs({ ...DEFAULTS });
+		this.items = [];
+		this.alerts = [];
+		this.regulars = [];
+		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs']) localStorage.removeItem(k);
+	}
+}
+export const mine = new Mine();
+
+// ---------------------------------------------------------------- a list in a link
+export function packList(items: SavedItem[]): string {
+	const rows = items.map((i) =>
+		i.productId !== undefined
+			? [i.productId, i.count, i.label]
+			: [i.want!.text, i.count, i.want!.type, i.want!.attrs, i.want!.qty ?? 0, i.want!.unit ?? '', i.want!.brand ?? '', i.want!.variant ?? '', ...(i.want!.words ? [i.want!.words] : [])]
+	);
+	const bytes = new TextEncoder().encode(JSON.stringify(rows));
+	let s = '';
+	for (const b of bytes) s += String.fromCharCode(b);
+	return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function unpackList(code: string): SavedItem[] | null {
+	try {
+		const s = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+		const rows: unknown = JSON.parse(new TextDecoder().decode(Uint8Array.from(s, (c) => c.charCodeAt(0))));
+		if (!Array.isArray(rows)) return null;
+		return unique(
+			list(rows, (r) => {
+				if (!Array.isArray(r)) return null;
+				return typeof r[0] === 'number'
+					? cleanItem({ productId: r[0], count: r[1], label: r[2] })
+					: cleanItem({ count: r[1], label: r[0], want: { text: r[0], type: r[2], attrs: r[3], qty: r[4] || undefined, unit: r[5], brand: r[6] || undefined, variant: r[7] || undefined, words: r[8] } });
+			})
+		);
+	} catch {
+		return null;
+	}
+}

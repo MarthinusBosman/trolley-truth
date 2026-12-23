@@ -1,0 +1,120 @@
+{
+ "products": [
+  {
+   "title": "4WKS - Coffee Pods Bootlegger 10s",
+   "handle": "4wks-coffee-pods-bootlegger-10s-60g-00519600001892",
+   "vendor": "4WKS",
+   "product_type": "Warm Drinks",
+   "tags": [
+    "level1:food_&_pantry",
+    "level1:real_foods",
+    "level2:beverages"
+   ],
+   "variants": [
+    {
+     "id": 60714697523570,
+     "title": "Coffee / 60g",
+     "price": "114.95",
+     "compare_at_price": null,
+     "available": true
+    }
+   ]
+  },
+  {
+   "title": "A Vogel - Herbamare 125g",
+   "handle": "a-vogel-herbamare-00203956127072",
+   "vendor": "A Vogel",
+   "product_type": "Seasoning",
+   "tags": [
+    "level1:food_&_pantry",
+    "level1:real_foods",
+    "level2:cooking"
+   ],
+   "variants": [
+    {
+     "id": 60712848523634,
+     "title": "N/A / 125g",
+     "price": "109.95",
+     "compare_at_price": null,
+     "available": true
+    },
+    {
+     "id": 60712848556402,
+     "title": "N/A / 250g",
+     "price": "179.95",
+     "compare_at_price": null,
+     "available": true
+    }
+   ]
+  },
+  {
+   "title": "Alkmy - Sparkling Tea African Ginger 300ml",
+   "handle": "alkmy-sparkling-tea-african-ginger-300ml-300ml-00519600000169",
+   "vendor": "Alkmy",
+   "product_type": "Beverages",
+   "tags": [
+    "level1:chilled_&_frozen",
+    "level1:food_&_pantry",
+    "level1:fresh_foods",
+    "level1:real_foods",
+    "level2:beverages",
+    "level2:free_from_foods",
+    "level2:ice_teas",
+    "level2:refrigerated",
+    "level3:beverages",
+    "level3:free_from_sugar",
+    "level4:ice_teas"
+   ],
+   "variants": [
+    {
+     "id": 60714591289714,
+     "title": "African Ginger / 300ml",
+     "price": "32.95",
+     "compare_at_price": null,
+     "available": true
+    }
+   ]
+  },
+  {
+   "title": "13 Nutrition - 100% Plant Protein Chocolate 495g",
+   "handle": "13-nutrition-100-plant-protein-chocolate-495g",
+   "vendor": "13 Nutrition",
+   "product_type": "Vegan Protein",
+   "tags": [
+    "level1:clean_fitness",
+    "level2:combination_proteins"
+   ],
+   "variants": [
+    {
+     "id": 63341425426802,
+     "title": "N/A / 495g",
+     "price": "379.95",
+     "compare_at_price": null,
+     "available": false
+    }
+   ]
+  },
+  {
+   "title": "Bags of Bites - Biscuits Chocolate Orange & Coconut 230g",
+   "handle": "bags-of-bites-biscuits-chocolate-orange-coconut-240g-240g-00519600002829",
+   "vendor": "Bags of Bites",
+   "product_type": "Biscuits & Rusks",
+   "tags": [
+    "level1:food_&_pantry",
+    "level1:real_foods",
+    "level2:bakery",
+    "level2:free_from_foods",
+    "level3:free_from_sugar"
+   ],
+   "variants": [
+    {
+     "id": 60714753524082,
+     "title": "Chocolate / 240g",
+     "price": "94.95",
+     "compare_at_price": null,
+     "available": true
+    }
+   ]
+  }
+ ]
+}

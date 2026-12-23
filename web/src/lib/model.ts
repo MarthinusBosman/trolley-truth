@@ -1,0 +1,117 @@
+/** What the search worker hands to the screens. Money is in cents; `unit` prices are cents per litre, kg or item, exact. */
+import type { Buy } from '@tt/shared/optimise';
+import type { CardId, ListItem, Meta, StoreId, Unit } from '@tt/shared/types';
+
+export interface RowOffer {
+	store: StoreId;
+	/** What this shopper pays for each, at best. */
+	each: number;
+	/** The normal shelf price for one. */
+	shelf: number;
+	needs: { card: CardId | null; buy: number | null };
+	unitPrice: number | null;
+	special: boolean;
+	stale: boolean;
+	inStock: boolean;
+	perKg: boolean;
+	/** The day this store was last checked. */
+	seen: string | null;
+}
+export interface Row {
+	id: number;
+	name: string;
+	brand: string | null;
+	type: string | null;
+	typeName: string | null;
+	aisle: string | null;
+	/** Zero-rated for VAT. */
+	vat0: boolean;
+	attrs: Record<string, string>;
+	variant: string | null;
+	qty: number | null;
+	unit: Unit | null;
+	packs: number;
+	size: string;
+	/** Its own way to show the unit price, when it differs from the rest of the list. */
+	show?: { factor: number; label: string };
+	/** What the title does not say, e.g. "Fat not stated". Such a product is never called the cheapest. */
+	unsure: string[];
+	/** Cheapest first, only the shopper's stores. */
+	offers: RowOffer[];
+}
+export interface FacetOption {
+	value: string;
+	label: string;
+	count: number;
+}
+/** `key` is what goes in the address bar: "type", "size", "brand", "store" or "a.fat". */
+export interface Facet {
+	key: string;
+	label: string;
+	options: FacetOption[];
+}
+export type Filters = Record<string, string[]>;
+export interface Shopper {
+	stores: StoreId[];
+	cards: CardId[];
+}
+export interface Answer {
+	q: string;
+	/** How we read the search, e.g. "Full cream milk, 2 l". Null when it is only words in a name. */
+	reading: string | null;
+	/** Set when nothing has the size that was asked ("3 l") and the best price is for another size. */
+	otherSize: string | null;
+	/** How many kinds of product are in the list. */
+	kinds: number;
+	/** All kinds of things (a search for a brand): sorted by kind, no "best price". */
+	mixed: boolean;
+	unitLabel: string;
+	factor: number;
+	winner: Row | null;
+	small: Row | null;
+	rows: Row[];
+	total: number;
+	facets: Facet[];
+	/** Other searches that do have results. */
+	tryThese: string[];
+	ms: number;
+}
+export type Suggestion =
+	| { kind: 'want'; text: string; want: NonNullable<ListItem['want']>; count: number; note: string }
+	| { kind: 'product'; text: string; id: number; count: number; note: string };
+
+/** One thing to put on the list, read from a text. */
+export interface WantRead {
+	want?: NonNullable<ListItem['want']>;
+	productId?: number;
+	count: number;
+	label: string;
+}
+export interface ListLine {
+	key: string;
+	title: string;
+	/** The exact product is still in the list of prices. */
+	known: boolean;
+	detail: string;
+	aisle: string;
+	vat0: boolean;
+	/** The kind of product, to turn an exact product into "any brand" and back. */
+	any: NonNullable<ListItem['want']> | null;
+	/** Cheapest way to buy it in any of the shopper's stores. */
+	pick: Buy | null;
+	size: string;
+}
+export interface SwapRow {
+	row: Row;
+	save: number;
+	otherVariant: boolean;
+}
+export type { Answer as ShopAnswer, Buy, Plan, Split } from '@tt/shared/optimise';
+export interface StapleTag {
+	q: string;
+	name: string;
+	unitLabel: string;
+	unitPrice: number;
+	row: Row;
+}
+export type EngineState = { meta: Meta; from: 'phone' | 'network' };

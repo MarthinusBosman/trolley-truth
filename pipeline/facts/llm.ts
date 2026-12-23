@@ -1,0 +1,54 @@
+/**
+ * Talks to a small language model (Claude Haiku) through any program that reads one JSON {system, user, max_tokens} per line
+ * and answers one JSON {text, usage} or {error} per line, in the same order. Set the program with TT_LLM_CMD; without it
+ * `ask` is not available and everything runs on rules.
+ */
+export interface Prompt { system: string; user: string; max_tokens: number }
+export interface Usage { calls: number; failed: number; in: number; out: number }
+export type Asker = (prompts: Prompt[], onAnswer: (i: number, text: string | null) => void) => Promise<Usage>;
+
+/** The program to call, or null when none is set up. `TT_LLM_CMD=off` switches it off. */
+export function llmCommand(): string[] | null {
+  const c = process.env.TT_LLM_CMD?.trim();
+  return !c || c === "off" ? null : c.split(/\s+/);
+}
+
+/** Runs the prompts and hands over each answer as it arrives, so work done is kept when the run stops halfway. Failed ones are tried again. */
+export function makeAsker(cmd: string[], tries = 3, wait = 8000): Asker {
+  return async (prompts, onAnswer) => {
+    const use: Usage = { calls: 0, failed: 0, in: 0, out: 0 };
+    let todo = prompts.map((_, i) => i);
+    for (let t = 1; todo.length && t <= tries; t++) {
+      if (t > 1) await Bun.sleep(wait * t);
+      const p = Bun.spawn(cmd, { stdin: new TextEncoder().encode(todo.map((i) => JSON.stringify(prompts[i])).join("\n") + "\n"), stdout: "pipe", stderr: "ignore" });
+      const again: number[] = []; let n = 0, rest = "";
+      const line = (s: string) => {
+        if (!s.trim()) return;
+        const i = todo[n++]; if (i === undefined) return;
+        use.calls++;
+        let a: { text?: string; usage?: { in?: number; out?: number }; error?: string } = {};
+        try { a = JSON.parse(s); } catch { a = { error: "not JSON" }; }
+        use.in += a.usage?.in ?? 0; use.out += a.usage?.out ?? 0;
+        if (typeof a.text === "string" && a.text) onAnswer(i, a.text); else { if (process.env.TT_LLM_LOG) console.error("llm:", a.error); again.push(i); }
+      };
+      const dec = new TextDecoder();
+      for await (const chunk of p.stdout) { rest += dec.decode(chunk, { stream: true }); const ls = rest.split("\n"); rest = ls.pop()!; ls.forEach(line); }
+      line(rest);
+      await p.exited;
+      todo = [...again, ...todo.slice(n)];
+    }
+    use.failed = todo.length;
+    for (const i of todo) onAnswer(i, null);
+    return use;
+  };
+}
+
+/** The JSON array in an answer, with or without ``` fences and stray words around it. A cut-off array gives the complete rows. */
+export function jsonArray(text: string): unknown[] | null {
+  const a = text.indexOf("["), b = text.lastIndexOf("]");
+  if (a < 0) return null;
+  try { const v = JSON.parse(text.slice(a, b + 1)); return Array.isArray(v) ? v : null; } catch { /* read it row by row */ }
+  const rows: unknown[] = [];
+  for (const l of text.slice(a).split("\n")) { try { const v = JSON.parse(l.trim().replace(/^\[(?=\s*\[)/, "").replace(/,$/, "").replace(/\](?=\s*\]$)/, "]")); if (Array.isArray(v)) rows.push(v); } catch { /* a broken row is asked again */ } }
+  return rows.length ? rows : null;
+}

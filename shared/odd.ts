@@ -1,0 +1,36 @@
+/**
+ * Neighbours on the shelf that are not quite what the word means: bones for "stewing beef", a dairy snack for "yoghurt", after-sun for
+ * "sunscreen". They stay in the list with a note, but never win and never land on a shopping list, unless they were asked for.
+ * Pure; runs in the browser and works on titles alone.
+ */
+type Rule = [type: string, title: RegExp, note: string, asked: RegExp, unless?: RegExp];
+const RULES: Rule[] = [
+  ["beef-stew", /\bbones\b|marrow/i, "bones", /bone|been|marrow|murg|soup|sop/i],
+  ["lamb-stew", /\bbones\b/i, "bones", /bone|been|soup|sop/i],
+  ["bacon", /minced|\bdiced\b|\bbits\b|bacon roll|off ?cuts|cutts|chopped/i, "bits or mince, not rashers", /minc|dice|bits|roll|cut|chop/i],
+  ["boerewors", /braai ?wors|\bwors\b|sizzler/i, "wors, not boerewors", /(?<!boere ?)wors/i, /boere ?wors/i],
+  ["yoghurt", /dairy snack|funyo/i, "a dairy snack, not yoghurt", /snack|funyo|yogofun/i],
+  ["sunscreen", /after ?-?sun|self ?-?tan|tanning|bronz/i, "after-sun or tanning, no sunscreen", /after|tan|bronz/i],
+  ["shaving", /eyebrow|double edge|\brazor blades\b(?! ?(?:refill|cartridge))|trimmer/i, "loose blades or an eyebrow razor", /blade|lemm|eyebrow|minora|double|trimmer/i, /disposable/i],
+  ["ice-cream", /frozen dess?ert/i, "a frozen dessert, not ice cream", /dess?ert/i, /ice ?cream/i],
+  ["mayonnaise", /salad cream/i, "salad cream", /salad|slaai/i],
+  ["conditioner", /2 ?-?in ?-?1|shampoo/i, "shampoo and conditioner in one", /shampoo|2 ?-?in/i],
+  ["juice", /smoothie|\b(?!100)\d{1,2} ?%|nectar|\bdrink\b|ready to drink|burst|flavoured(?!.*100 ?%)/i, "a juice drink or nectar, not 100% juice", /smooth|drink|nectar|%|oros|krush|cappy|burst|blend/i, /100 ?%(?!.*smoothie)/i],
+  ["cola", /\bzero\b|\blight\b|no sugar|sugar ?-?free|\bdiet\b|\bmax\b/i, "without sugar", /zero|light|lite|no sugar|sugar ?-?free|diet|max|suikervry/i],
+  ["soft-drink", /\bzero\b|no sugar|sugar ?-?free|\bdiet\b/i, "without sugar", /zero|light|lite|no sugar|sugar ?-?free|diet|suikervry/i],
+  ["jelly-sweets", /krush|fruit snack/i, "fruit purée, not sweets", /krush|fruit snack/i],
+  ["rice", /brown|whole ?grain|\bwild\b|basmati|jasmine|arborio|risotto|sushi|\bred\b/i, "another kind of rice", /brown|bruin|grain|wild|basmati|jasmine|arborio|risotto|sushi|red/i],
+  ["tomato-sauce", /chilli|\bhot\b|spicy|peri|braai/i, "a spicy one", /chil|hot|spicy|peri|braai/i],
+  ["baked-beans", /chilli|curry|bbq|barbe|peri|hot|spicy|sausage|vienna/i, "with another flavour", /chil|curr|bbq|barbe|peri|hot|spicy|saus|vien/i],
+  ["bird-food", /poultry|chick\b|layer|hen\b/i, "feed for chickens", /poultry|chick|layer|hen/i],
+  ["refuse-bags", /multi-? ?purpose|dog waste|\bpoop?\b/i, "small bags", /multi|dog|poo/i],
+  ["beef-mince", /beef (?:&|and) pork|\bmix(?:ed)?\b|\bsoya?\b/i, "mixed with other meat or soya", /mix|pork|soy/i],
+];
+const BY = new Map<string, Rule[]>();
+for (const r of RULES) { const l = BY.get(r[0]); if (l) l.push(r); else BY.set(r[0], [r]); }
+
+/** What to say about a product that is not quite the kind it stands with; null when it is, or when the shopper asked for it. */
+export function oddOne(type: string | null | undefined, title: string, asked = ""): string | null {
+  for (const [, says, note, wanted, unless] of BY.get(type ?? "") ?? []) if (says.test(title) && !unless?.test(title) && !wanted.test(asked)) return note;
+  return null;
+}

@@ -1,0 +1,181 @@
+/**
+ * Are two titles the same product? Pure. The answer is "same", "different" or "ask" (only a person or Haiku can tell).
+ * A wrong "same" is far worse than a missed one, so every word that one title has and the other lacks must be explained.
+ */
+import { DEF } from "../../shared/taxonomy.ts";
+import { distance, foldAll } from "../../shared/words.ts";
+import { brandKey } from "../facts/brands.ts";
+import type { FullFacts } from "../facts/decide.ts";
+
+export interface Item {
+  id: number; store: string; name: string; key: string; facts: FullFacts; perKg: boolean; price: number | null;
+  /** Checked barcode, or null. */
+  barcode: string | null;
+  category: string;
+  /** Filled by `prepare`. */
+  brand?: string; tokens?: string[]; sizeKey?: string; doubled?: string;
+}
+export type Verdict = { v: "same" | "different" | "ask"; why: string; sure: number };
+
+/** Words that shops add or leave out without meaning another product. */
+const SOFT = new Set(("the a an and or of in with for from to by on per at no your our new improved value pack packs saver save bulk family size bottle bottles can cans tin tinned box boxes bag bags tub jar carton cartons pouch sachet sachets tube " +
+  "roll-on each piece pieces pc pcs pk ea ct count unit units s x free flavour flavoured flavor scented fragranced style quality product products range ready may vary colour design assorted kg g ml l gram litre " +
+  "original classic regular standard traditional real genuine authentic natural pure fine finest selected choice best great delicious tasty instant drink food foods care daily").split(" ").flatMap((w) => foldAll(w)));
+/** Never soft, even though they look like filler: they do name another version. */
+const HARD = new Set(["zero", "light", "lite", "diet", "extra", "mini", "max", "plus", "decaf", "unsalted", "sensitive", "mild", "hot", "refill", "kids", "men", "women", "baby", "junior", "adult", "puppy", "kitten", "senior", "night", "day", "gold", "white", "dark", "milk"]);
+/** Pairs of words that say the same thing in the same place. */
+const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"]];
+const same2 = new Set(SAME_WORDS.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
+
+const NUMBER = /^\d/;
+/** Numbers that are part of the product's name (SPF 50, 70% cocoa, Stage 2, 3 in 1) stay; the size was read already. */
+function strip(name: string, f: FullFacts): string[] {
+  const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
+    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ");
+  const brand = new Set(foldAll(f.brand ?? ""));
+  return foldAll(s).filter((w) => !brand.has(w) || HARD.has(w));
+}
+
+export function prepare(i: Item): Item {
+  i.brand = brandKey(i.facts.brand ?? "");
+  const all = strip(i.name, i.facts);
+  i.tokens = [...new Set(all)];
+  i.doubled = all.filter((w, k) => all[k + 1] === w).join(" "); // "Extra Extra Hot"
+  i.sizeKey = i.perKg ? "kg" : i.facts.qty ? `${i.facts.qty}${i.facts.unit}` : "";
+  return i;
+}
+/** 13, 12 or 8 digits with a right check digit, and not a number a shop made up for itself. */
+export function goodBarcode(raw: string | null | undefined): string | null {
+  const b = (raw ?? "").replace(/\D/g, "").replace(/^0+/, "");
+  if (b.length < 7 || b.length > 14) return null;
+  const p = b.padStart(14, "0");
+  let sum = 0; for (let i = 0; i < 13; i++) sum += Number(p[i]) * (i % 2 ? 1 : 3);
+  if ((10 - (sum % 10)) % 10 !== Number(p[13])) return null;
+  return b.length === 13 && b.startsWith("2") ? null : b; // 2...: weighed in the shop
+}
+
+const near = (a: string, b: string) => a === b || same2.has(`${a}|${b}`) || (Math.min(a.length, b.length) >= 5 && !NUMBER.test(a) && distance(a, b, 1) <= 1) || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)) && Math.abs(a.length - b.length) <= 3)
+  || (a.length >= 8 && b.length >= 8 && distance(a, b, 2) <= 2);
+
+/** Words of the type and the attributes both sides agree on: they explain themselves. */
+const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice" };
+const typeWords = new Map<string, Set<string>>();
+function explained(f: FullFacts): Set<string> {
+  let base = f.type ? typeWords.get(f.type) : undefined;
+  if (!base) {
+    const d = f.type ? DEF.get(f.type) : undefined;
+    base = new Set(d ? [d.name, ALSO[d.slug] ?? d.names[0] ?? ""].flatMap((n) => foldAll(n)) : []);
+    if (f.type) typeWords.set(f.type, base);
+  }
+  return base;
+}
+/** Here every word for a value means the same ("whole" = "full cream"); in a "kind" they only point to the same corner of the shelf. */
+const EXACT = new Set(["fat", "sugar", "noSugar", "ply", "wash", "lactose", "salt", "eggSize", "breadColour", "caffeine", "gluten", "deoForm", "wings", "spf", "nappySize", "nappyForm", "formulaStage", "medForm", "greek", "peanut", "mince", "petTin", "gender", "state", "farming", "battery", "juiceType"]);
+function attrWords(f: FullFacts): Set<string> {
+  const out = new Set<string>(), d = f.type ? DEF.get(f.type) : undefined;
+  for (const [k, v] of Object.entries(f.attrs)) for (const w of [v.replace(/-/g, " "), ...(EXACT.has(k) ? d?.attrs[k]?.words?.[v] ?? [] : [])]) for (const t of foldAll(w)) out.add(t);
+  return out;
+}
+
+export interface Diff { a: string[]; b: string[]; shared: number }
+/** Hard words only one side has. */
+export function difference(a: Item, b: Item): Diff {
+  const left = a.tokens!.filter((w) => !b.tokens!.some((x) => near(w, x))), right = b.tokens!.filter((w) => !a.tokens!.some((x) => near(w, x)));
+  const joinedA = a.tokens!.join(""), joinedB = b.tokens!.join(""); // "roll on" = "rollon"
+  const sameType = a.facts.type && a.facts.type === b.facts.type, known = sameType ? explained(a.facts) : new Set<string>();
+  const both = new Set<string>();
+  if (sameType) for (const w of attrWords(a.facts)) if (attrWords(b.facts).has(w)) both.add(w);
+  const hard = (w: string, other: string) => HARD.has(w) ? !both.has(w) : !(SOFT.has(w) || both.has(w) || known.has(w) || (w.length > 3 && other.includes(w)));
+  const brandA = foldAll(a.facts.brand ?? ""), brandB = foldAll(b.facts.brand ?? "");
+  return {
+    a: left.filter((w) => hard(w, joinedB) && !brandB.includes(w)), b: right.filter((w) => hard(w, joinedA) && !brandA.includes(w)),
+    shared: a.tokens!.filter((w) => b.tokens!.some((x) => near(w, x)) && !SOFT.has(w) && !known.has(w)).length,
+  };
+}
+
+const clash = (a: FullFacts, b: FullFacts): string | null => {
+  if (a.type !== b.type) return null;
+  for (const [k, v] of Object.entries(a.attrs)) if (b.attrs[k] && b.attrs[k] !== v && !["kind", "for", "form", "juiceType", "taste", "gender"].includes(k)) return `${k}: ${v} or ${b.attrs[k]}`;
+  return null;
+};
+/** "+" scented, "-" unscented, "" says nothing. */
+const scent = (s: string): string => (/\bun-?(?:scented|perfumed|fragranced)|\b(?:fragrance|frag|scent|perfume)[\s-]*free|\bnon-?scented|\bno (?:scent|fragrance)/i.test(s) ? "-" : /\bscented|\bfragranced|\bperfumed/i.test(s) ? "+" : "");
+/** A 300 ml can and a 300 ml bottle of one drink are two products, often with two prices. */
+const vessel = (s: string): string => (/\bcans?\b|\btins?\b/i.test(s) ? "can" : /\bbottles?\b|\bbuddy\b/i.test(s) ? "bottle" : "");
+/** Sizes agree when they share one measure and contradict each other on none ("35 pieces 61g" and "35s"). */
+export function sizeMatch(a: Item, b: Item): "equal" | "other" | "unknown" {
+  if (a.perKg && b.perKg) return "equal";
+  const unit = (s: string) => s.replace(/^[\d.]+/, ""), A = a.facts.sizes, B = b.facts.sizes;
+  if (!A.length && !B.length && a.facts.qty === 1 && b.facts.qty === 1) return "equal"; // one broom, one broom
+  if (a.facts.sizeDoubt || b.facts.sizeDoubt) return A.join() === B.join() && A.length ? "equal" : "unknown";
+  for (const x of A) for (const y of B) if (unit(x) === unit(y) && x !== y) return "other";
+  if (a.facts.dims && b.facts.dims && a.facts.dims !== b.facts.dims) return "other";
+  return A.some((x) => B.includes(x)) ? "equal" : "unknown";
+}
+/** Brand names that the barcodes show to be one maker ("Orbit" and "Wrigley's"). Filled by `learnKin`. */
+const KIN = new Set<string>();
+const kin = (a: string, b: string) => KIN.has(a < b ? `${a}|${b}` : `${b}|${a}`);
+/** Learns them from items that share a barcode; two sightings are enough. Returns each brand's family for grouping. */
+export function learnKin(items: Item[]): Map<string, string> {
+  const by = new Map<string, Set<string>>(), n = new Map<string, number>();
+  for (const i of items) if (i.barcode && i.facts.brand && !i.facts.house) (by.get(i.barcode) ?? by.set(i.barcode, new Set()).get(i.barcode)!).add(brandKey(i.facts.brand));
+  for (const s of by.values()) if (s.size > 1) { const l = [...s].sort(); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const k = `${l[i]}|${l[j]}`; n.set(k, (n.get(k) ?? 0) + 1); } }
+  const root = new Map<string, string>(), find = (x: string): string => { const r = root.get(x); return r && r !== x ? find(r) : x; };
+  for (const [k, c] of n) if (c >= 2) { KIN.add(k); const [a, b] = k.split("|") as [string, string], x = find(a), y = find(b); if (x !== y) root.set(x > y ? x : y, x > y ? y : x); }
+  return new Map([...root.keys()].map((k) => [k, find(k)]));
+}
+/** How many times dearer one is than the other. */
+export const priceGap = (a: Item, b: Item): number => (a.price && b.price ? Math.max(a.price / b.price, b.price / a.price) : 1);
+export const MAX_GAP = 2.5;
+/** One company with two names; they sell each other's house brands ("Medirite", "Pot O' Gold"). */
+const SISTERS = new Set(["checkers", "shoprite"]);
+
+/** Compares two items of different shops (or two listings in one). */
+export function compare(a: Item, b: Item): Verdict {
+  const no = (why: string, sure = 1): Verdict => ({ v: "different", why, sure });
+  const barcodes = a.barcode && b.barcode, equal = !!barcodes && a.barcode === b.barcode;
+  if (a.store !== b.store && (a.facts.house || b.facts.house) && !(equal && SISTERS.has(a.store) && SISTERS.has(b.store))) return no("a house brand is only sold by its own shop");
+  if (a.perKg !== b.perKg) return no("one is sold by weight");
+  const z = sizeMatch(a, b), sized = z === "equal";
+  if (z === "other") {
+    const near = a.facts.unit === b.facts.unit && !!a.facts.qty && !!b.facts.qty && Math.abs(a.facts.qty - b.facts.qty) <= 0.03 * Math.max(a.facts.qty, b.facts.qty);
+    return equal && near ? { v: "ask", why: "same barcode, nearly the same size", sure: 0.5 } : no("another size");
+  }
+  const gap = priceGap(a, b);
+  if (equal) {
+    // Another kind AND not one word in common ("Halls Cherry Lozenges", "Halls Extra Strong Mints"): shops do mix up barcodes.
+    if (a.facts.type !== b.facts.type && !a.tokens!.some((w) => b.tokens!.some((x) => near(w, x)))) return { v: "ask", why: "same barcode, nothing else in common", sure: 0.5 };
+    if (!sized) return gap > 1.6 ? { v: "ask", why: "same barcode, one size unknown, prices far apart", sure: 0.5 } : { v: "same", why: "barcode", sure: 0.96 };
+    return gap > MAX_GAP ? { v: "ask", why: "same barcode, prices far apart", sure: 0.6 } : { v: "same", why: "barcode", sure: 0.995 };
+  }
+  if (!sized) return no("the size is unknown");
+  if (!a.brand || !b.brand) return no("no brand");
+  if (a.brand !== b.brand) {
+    const inside = (x: Item, y: Item) => foldAll(x.facts.brand!).every((w) => foldAll(y.name).includes(w));
+    if (!(inside(a, b) && inside(b, a)) && !kin(a.brand, b.brand)) return no("another brand");
+  }
+  const smell = scent(a.name) + scent(b.name);
+  if (smell === "+-" || smell === "-+") return no("scented or not");
+  const va = vessel(a.name), vb = vessel(b.name);
+  if (va && vb && va !== vb) return no(`a ${va} or a ${vb}`);
+  if (barcodes && gap >= 1.4) return no("another barcode and another price", 0.95);
+  if (a.doubled !== b.doubled) return no("a word said twice", 0.8);
+  const c = clash(a.facts, b.facts);
+  if (c) return no(c);
+  const d = difference(a, b), hard = d.a.length + d.b.length, sameType = a.facts.type === b.facts.type;
+  if (barcodes && hard) return no("another barcode", 0.95);
+  if (d.a.length && d.b.length) {
+    if (d.shared < 1 || hard > 5) return no(`${d.a.join(" ")} / ${d.b.join(" ")}`);
+    return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };
+  }
+  if (hard) return hard > 4 ? no(`only one says ${[...d.a, ...d.b].join(" ")}`, 0.8) : { v: "ask", why: `only one says ${[...d.a, ...d.b].join(" ")}`, sure: 0.5 };
+  if (smell.length === 1 && smell === "-") return { v: "ask", why: "only one says unscented", sure: 0.5 };
+  if (a.facts.packs !== b.facts.packs && a.facts.unit === b.facts.unit && !barcodes) return { v: "ask", why: `${a.facts.packs} packs or ${b.facts.packs}`, sure: 0.5 };
+  if (!sameType) return { v: "ask", why: `${a.facts.type} or ${b.facts.type}`, sure: 0.5 };
+  if (gap > MAX_GAP) return { v: "ask", why: "prices far apart", sure: 0.6 };
+  // The soft words differ: fine when enough is shared to be sure we talk about one thing.
+  const exact = a.tokens!.length === b.tokens!.length && a.tokens!.every((w) => b.tokens!.includes(w));
+  if (exact) return { v: "same", why: "same words", sure: barcodes ? 0.93 : 0.97 };
+  if (barcodes) return no("another barcode", 0.9);
+  return d.shared >= 1 ? { v: "same", why: "same but for filler words", sure: 0.92 } : { v: "ask", why: "little to go by", sure: 0.6 };
+}

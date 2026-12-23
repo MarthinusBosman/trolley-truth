@@ -1,0 +1,106 @@
+import { expect, test } from "bun:test";
+import { BrandBook } from "../facts/brands.ts";
+import { decide } from "../facts/decide.ts";
+import { candidatePairs, cluster, keepIds, type Pair } from "./cluster.ts";
+import { compare, goodBarcode, type Item, prepare } from "./compare.ts";
+import { checkPair } from "./haiku.ts";
+import { fixSizes } from "./sizes.ts";
+
+const BRANDS = ["Clover", "Koo", "Nivea", "Coca-Cola", "Black Cat", "Always", "Checkers Housebrand", "Ritebrand", "PnP", "Nando's", "Colgate"];
+const book = new BrandBook(BRANDS);
+let n = 0;
+const item = (store: string, name: string, brand: string | null, x: Partial<Item> & { id?: number } = {}): Item => {
+  const facts = decide({ store, name, brand, category: [] }, book);
+  return prepare({ id: x.id ?? ++n, store, name, key: `${name.toLowerCase()}|${brand}`, facts, perKg: false, price: 2000, barcode: null, category: "", ...x });
+};
+const verdict = (a: [string, string, string | null, object?], b: [string, string, string | null, object?]) => compare(item(...(a as [string, string, string])), item(...(b as [string, string, string]))).v;
+
+test("the same product in other words", () => {
+  expect(verdict(["checkers", "KOO Baked Beans in Tomato Sauce 410g", "Koo"], ["pnp", "Koo Baked Beans in Tomato Sauce 410 g", "Koo"])).toBe("same");
+  expect(verdict(["checkers", "Black Cat Smooth Peanut Butter 400g", "Black Cat"], ["woolworths", "Black Cat Smooth Peanut Butter 400 g", "Black Cat"])).toBe("same");
+});
+test("another size, brand, fat, flavour or scent is another product", () => {
+  expect(verdict(["checkers", "Clover Full Cream Fresh Milk 2L", "Clover"], ["pnp", "Clover Full Cream Fresh Milk 1L", "Clover"])).toBe("different");
+  expect(verdict(["checkers", "Clover Full Cream Fresh Milk 2L", "Clover"], ["pnp", "Clover Low Fat Fresh Milk 2L", "Clover"])).toBe("different");
+  expect(verdict(["checkers", "Koo Baked Beans 410g", "Koo"], ["pnp", "Black Cat Baked Beans 410g", "Black Cat"])).toBe("different");
+  expect(verdict(["checkers", "Always Normal Scented Pantyliners 80 Pack", "Always"], ["woolworths", "Always Normal Unscented Pantyliners 80 pk", "Always"])).toBe("different");
+  expect(verdict(["checkers", "Nando's Extra Extra Hot Peri-Peri Sauce 250g", "Nando's"], ["woolworths", "Nando's Extra Hot Peri-Peri Sauce 250 g", "Nando's"])).toBe("different");
+  expect(verdict(["checkers", "Coca-Cola Original Taste 2L", "Coca-Cola"], ["pnp", "Coca-Cola Zero Sugar 2L", "Coca-Cola"])).not.toBe("same");
+});
+test("a house brand never joins another shop", () => {
+  expect(verdict(["checkers", "Checkers Housebrand Baked Beans 410g", "Checkers Housebrand"], ["pnp", "PnP Baked Beans 410g", "PnP"])).toBe("different");
+  expect(verdict(["checkers", "Checkers Housebrand Baked Beans 410g", "Checkers Housebrand", { barcode: "6001234567895" }], ["pnp", "Checkers Housebrand Baked Beans 410g", "Checkers Housebrand", { barcode: "6001234567895" }])).toBe("different");
+});
+test("an equal barcode is not enough when the sizes or prices disagree", () => {
+  const b = { barcode: "6001007033323" };
+  expect(verdict(["checkers", "Nivea Body Lotion 400ml", "Nivea", b], ["dischem", "Nivea Body Lotion 200ml", "Nivea", b])).toBe("different");
+  expect(verdict(["checkers", "Nivea Body Lotion 400ml", "Nivea", { ...b, price: 2000 }], ["dischem", "Nivea Body Lotion 400ml", "Nivea", { ...b, price: 9000 }])).toBe("ask");
+});
+test("prices more than 2.5 times apart need a second opinion", () =>
+  expect(verdict(["checkers", "Koo Baked Beans 410g", "Koo", { price: 1500 }], ["pnp", "Koo Baked Beans 410g", "Koo", { price: 5000 }])).toBe("ask"));
+test("barcodes: check digit, and none that a shop made itself", () => {
+  expect(goodBarcode("6001240100011")).toBe(goodBarcode("06001240100011")); expect(goodBarcode("6001240100012")).toBeNull();
+  for (const x of [null, "", "0", "123", "2000000000008"]) expect(goodBarcode(x)).toBeNull();
+});
+
+test("groups never hold two different listings of one shop", () => {
+  const items = [item("checkers", "Koo Baked Beans 410g", "Koo"), item("pnp", "Koo Baked Beans 410g", "Koo"), item("checkers", "Koo Baked Beans Curry 410g", "Koo")];
+  const pairs = candidatePairs(items), g = cluster(items, pairs, () => "same");
+  for (const c of g) expect(c.items.filter((i) => i.store === "checkers").length).toBeLessThanOrEqual(1);
+});
+test("a tray under the title of one can stays apart, even when Haiku says yes", () => {
+  const items = [item("checkers", "Koo Baked Beans 410g", "Koo", { price: 1500 }), item("pnp", "Koo Baked Beans 410g", "Koo", { price: 6000 })], pairs = candidatePairs(items);
+  expect(cluster(items, pairs, () => "same")).toHaveLength(2);
+});
+test("a no from Haiku keeps items apart, silence too", () => {
+  const items = [item("checkers", "Nivea Body Lotion Cocoa 400ml", "Nivea"), item("pnp", "Nivea Body Lotion 400ml", "Nivea")], pairs = candidatePairs(items);
+  expect(pairs.map((p: Pair) => p.verdict.v)).toEqual(["ask"]);
+  expect(cluster(items, pairs, () => null)).toHaveLength(2); expect(cluster(items, pairs, () => "different")).toHaveLength(2); expect(cluster(items, pairs, () => "same")).toHaveLength(1);
+});
+test("product ids stay with their items from day to day", () => {
+  const [a, b, c, d] = [1, 2, 3, 4].map((id) => item("checkers", `Koo Thing ${id} 410g`, "Koo", { id })) as [Item, Item, Item, Item];
+  const one = (...items: Item[]) => ({ items, method: "rule", confidence: 1 });
+  const day1 = keepIds([one(a, b), one(c)], new Map(), 1); expect(day1.map((x) => x.id)).toEqual([1, 2]);
+  // b leaves, d arrives, the order changes
+  const day2 = keepIds([one(c), one(d), one(a)], new Map([[1, 1], [2, 1], [3, 2]]), 3);
+  expect(day2.map((x) => [x.id, x.isNew])).toEqual([[2, false], [3, true], [1, false]]);
+  // a group that splits: the id stays with one half and is never given twice
+  const split = keepIds([one(b), one(a)], new Map([[1, 1], [2, 1]]), 9).map((x) => x.id); expect(new Set(split).size).toBe(2); expect(split).toContain(1);
+});
+test("odd answers from Haiku are dropped", () => {
+  expect(checkPair([1, "same"], 3)).toEqual({ id: 1, same: true }); expect(checkPair([2, "unsure"], 3)).toEqual({ id: 2, same: false });
+  for (const x of [[4, "same"], [0, "same"], [1, "yes"], "1", null, [1.5, "same"]]) expect(checkPair(x, 3)).toBeNull();
+});
+
+test("a can is not a bottle; another barcode at another price is another product", () => {
+  expect(verdict(["shoprite", "Stoney Ginger Beer Bottle 300ml", "Stoney"], ["woolworths", "Stoney Ginger Beer Can 300 ml", "Stoney"])).toBe("different");
+  const at = (barcode: string, price: number) => ({ barcode, price });
+  expect(verdict(["checkers", "Coca-Cola Zero Sugar 300ml", "Coca-Cola", at("5449000256898", 1499)], ["shoprite", "Coca-Cola Zero Sugar 300ml", "Coca-Cola", at("6001007033323", 999)])).toBe("different");
+  expect(verdict(["checkers", "Coca-Cola Zero Sugar 300ml", "Coca-Cola", at("5449000256898", 1499)], ["shoprite", "Coca-Cola Zero Sugar 300ml", "Coca-Cola", at("6001007033323", 1449)])).toBe("same");
+});
+test("Zero and Light are two colas", () => {
+  expect(verdict(["checkers", "Coca-Cola Zero Sugar Soft Drink 2L", "Coca-Cola"], ["pnp", "Coca-Cola Light 2L", "Coca-Cola"])).toBe("different");
+});
+test("one barcode under two names with nothing in common goes to a second opinion", () => {
+  const b = { barcode: "6001007033323" };
+  expect(verdict(["checkers", "Nivea Cherry Lozenges 10 Pack", "Nivea", b], ["dischem", "Nivea Strong Mints 10s", "Nivea", b])).toBe("ask");
+});
+
+const sizes = (...items: Item[]) => { const fixes = fixSizes(items); return items.map((i) => `${i.facts.qty}${i.facts.unit ?? ""}${fixes.some((f) => f.item === i) ? "*" : ""}`); };
+test("a tray that its title hides, and a multipack that is one", () => {
+  const cola = (store: string, price: number, name = "Coca-Cola Zero Sugar 300ml") => item(store, name, "Coca-Cola", { price });
+  expect(sizes(cola("pnp", 5849), cola("checkers", 1499), cola("woolworths", 1599))).toEqual(["null*", "300ml", "300ml"]);
+  expect(sizes(cola("pnp", 2500), cola("checkers", 1499), cola("woolworths", 1599))).toEqual(["300ml", "300ml", "300ml"]); // dear is not wrong
+  expect(sizes(item("pnp", "Coca-Cola Zero 300ml", "Coca-Cola", { price: 300 }), cola("checkers", 1499), cola("woolworths", 1599))[0]).toBe("300ml"); // a real bargain stays
+});
+test("one barcode and price, two sizes", () => {
+  const b = { barcode: "6001007033323", price: 9999 }, nivea = (store: string, name: string, x = {}) => item(store, name, "Nivea", { ...b, ...x });
+  expect(sizes(nivea("woolworths", "Nivea Conditioner 1600 ml"), nivea("dischem", "Nivea Conditioner 160ml"))).toEqual(["160ml*", "160ml"]);
+  expect(sizes(nivea("checkers", "Nivea Body Lotion 400ml"), nivea("dischem", "Nivea Body Lotion 200ml", { price: 5000 }))).toEqual(["400ml", "200ml"]); // two prices: two packs
+  expect(sizes(nivea("checkers", "Nivea Body Lotion 400ml"), nivea("dischem", "Nivea Body Lotion 380ml"))).toEqual(["400ml", "380ml"]);
+});
+test("sister shops share house brands, by barcode only", () => {
+  const h = (store: string, barcode: string) => { const i = item(store, "Medirite Vitamin C Tablets 30 Pack", "Medirite", { barcode, price: 3999 }); i.facts = { ...i.facts, house: "shoprite" }; return i; };
+  const ask = (a: Item, b: Item) => compare(prepare(a), prepare(b)).v;
+  expect(ask(h("checkers", "6001224125559"), h("shoprite", "6001224125559"))).toBe("same"); expect(ask(h("checkers", "6001224125559"), h("dischem", "6001224125559"))).toBe("different");
+});

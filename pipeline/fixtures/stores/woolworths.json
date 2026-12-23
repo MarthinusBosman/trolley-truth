@@ -1,0 +1,202 @@
+{
+ "response": {
+  "total_num_results": 8434,
+  "groups": [
+   {
+    "display_name": "Food",
+    "group_id": "cat606520",
+    "children": [
+     {
+      "display_name": "Milk, Dairy & Eggs",
+      "group_id": "ncat0010049",
+      "children": []
+     },
+     {
+      "display_name": "Meat, Poultry & Fish",
+      "group_id": "ncat0010112",
+      "children": []
+     },
+     {
+      "display_name": "Fruit, Vegetables & Salads",
+      "group_id": "ncat0010002",
+      "children": []
+     },
+     {
+      "display_name": "Pantry",
+      "group_id": "ncat0010251",
+      "children": [
+       {
+        "display_name": "Long Life Milk & Dairy Alternatives",
+        "group_id": "ncat0010063",
+        "children": []
+       }
+      ]
+     },
+     {
+      "display_name": "Christmas",
+      "group_id": "cat766022",
+      "children": [
+       {
+        "display_name": "Meat, Poultry & Seafood",
+        "group_id": "cat766055",
+        "children": []
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "results": [
+   {
+    "value": "Long Life Full Cream Milk 6 x 1 L",
+    "data": {
+     "id": "6009171091446",
+     "description": "Long Life Full Cream Milk 6 x 1 L",
+     "p10": 126.99,
+     "p10_wp": 0,
+     "url": "prod/Food/Pantry/Long-Life-Milk-Dairy-Alternatives/Long-Life-Milk/Full-Cream/Long-Life-Full-Cream-Milk-6-x-1-L/_/A-6009171091446",
+     "brand": "Woolies Brands",
+     "liquor": 0,
+     "prodtype": "Food",
+     "group_ids": [
+      "cat718817",
+      "cat862065",
+      "cat814514",
+      "cat838713",
+      "cat814500",
+      "cat867002",
+      "cat838716",
+      "cat871050",
+      "cat871063",
+      "ncat0010063",
+      "cat871307",
+      "cat860600",
+      "cat810712",
+      "cat860606",
+      "cat858521",
+      "cat862077",
+      "cat866808"
+     ]
+    }
+   },
+   {
+    "value": "Green Beans 350 g",
+    "data": {
+     "id": "20087388",
+     "description": "Green Beans 350 g",
+     "p10": 21.99,
+     "p10_wp": 29.99,
+     "url": "prod/Food/Fruit-Vegetables-Salads/In-Season-Fruit-Veg-Salads/Green-Beans-350-g/_/A-20087388",
+     "brand": "Woolies Brands",
+     "liquor": 0,
+     "prodtype": "Food",
+     "group_ids": [
+      "cat847529",
+      "cat868800",
+      "cat854402",
+      "cat871312",
+      "cat814504",
+      "cat869839",
+      "cat727644",
+      "cat773758",
+      "cat869841",
+      "ncat0010010"
+     ]
+    }
+   },
+   {
+    "value": "Crumbed Chicken Schnitzels Avg 650 g",
+    "data": {
+     "id": "2034180000008",
+     "description": "Crumbed Chicken Schnitzels Avg 650 g",
+     "p10": 116.99,
+     "p10_wp": 0,
+     "p10_kg": 179.99,
+     "url": "prod/Food/Meat-Poultry-Fish/Poultry/Crumbed/Crumbed-Chicken-Schnitzels-Avg-650-g/_/A-2034180000008",
+     "brand": "Woolies Brands",
+     "liquor": 0,
+     "prodtype": "Food",
+     "group_ids": [
+      "cat817900",
+      "cat705093",
+      "cat789204",
+      "cat832410",
+      "cat773759",
+      "cat849004",
+      "cat857803",
+      "cat832459",
+      "cat771546",
+      "cat871314"
+     ]
+    }
+   },
+   {
+    "value": "Whole Chicken Avg 3 kg",
+    "data": {
+     "id": "2070940000000",
+     "description": "Whole Chicken Avg 3 kg",
+     "p10": 164.97,
+     "p10_wp": 0,
+     "p10_kg": 54.99,
+     "url": "prod/Food/Christmas/Meat-Poultry-Seafood/Poultry/Whole-Chicken-Avg-3-kg/_/A-2070940000000",
+     "brand": "Woolies Brands",
+     "liquor": 0,
+     "prodtype": "Food",
+     "group_ids": [
+      "cat871314",
+      "cat766055",
+      "ncat0010139",
+      "cat874551",
+      "cat800821"
+     ],
+     "promo": [
+      "Buy 2 Save 20% Fresh Whole Chicken"
+     ],
+     "product_promo_info": [
+      {
+       "bulk": "false",
+       "loyalty": "true",
+       "prd_promo_id": "promo14460003",
+       "prd_promomsg": "Buy 2 Save 20% Fresh Whole Chicken",
+       "prd_promo_qty": "2",
+       "prd_promo_typ": "Multi"
+      }
+     ]
+    }
+   },
+   {
+    "value": "Chocolate Mousse 175 ml",
+    "data": {
+     "id": "6009226889165",
+     "description": "Chocolate Mousse 175 ml",
+     "p10": 19.99,
+     "p10_wp": 0,
+     "url": "prod/Food/Puddings-Desserts/Chilled-Dessert/Chocolate-Mousse-175-ml/_/A-6009226889165",
+     "brand": "Woolies Brands",
+     "liquor": 0,
+     "prodtype": "Food",
+     "group_ids": [
+      "cat811611",
+      "cat739424",
+      "ncat0010199",
+      "cat607418",
+      "cat869528"
+     ],
+     "promo": [
+      "Buy any 2 for R36 Single desserts"
+     ],
+     "product_promo_info": [
+      {
+       "bulk": "false",
+       "loyalty": "false",
+       "prd_promo_id": "promo14060027",
+       "prd_promomsg": "Buy any 2 for R36 Single desserts",
+       "prd_promo_qty": "2",
+       "prd_promo_typ": "Multi"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

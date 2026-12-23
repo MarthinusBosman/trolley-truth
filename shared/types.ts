@@ -61,8 +61,10 @@ export interface TaxonomyType {
   attrs: Record<string, { values: string[]; /** search words that mean a value: { "full-cream": ["whole","volroom"] } */ words?: Record<string, string[]> }>;
   /** Attributes that must be equal for two products to be "the same kind". */
   keyAttrs: string[];
-  /** Zero-rated for VAT when true (only for the SARS list of basic foods). */
+  /** Every product of this type is zero-rated for VAT. Bread, flour and oil depend on the product: use the flag on the product instead. */
   vat0?: boolean;
+  /** A mixed family ("baby gear", "stomach medicine"): never offer one of these as a cheaper swap for another. */
+  loose?: true;
 }
 
 export interface Deal { n: number; total: number; card?: CardId | null } // "Buy 2 for R56" = { n: 2, total: 5600 }
@@ -93,8 +95,10 @@ export const FLAG_SPECIAL = 1, FLAG_OUT_OF_STOCK = 2, FLAG_PER_KG = 4, FLAG_STAL
 export type IndexRow = [
   id: number, name: string, brand: string, typeIndex: number /* in types.json, -1 unknown */, attrs: string /* "fat=full-cream;pack=bottle" */,
   variant: string, qty: number, unit: 0 | 1 | 2 /* ml, g, each */, packs: number, prices: IndexPrice[],
+  vat0?: 1 /* no VAT on this product; left out otherwise */,
 ];
-export interface IndexFile { v: 1; products: IndexRow[] }
+/** `more` names further files in the same folder (index-2.json, ...) when one would be too big; each is an IndexFile without `more`. */
+export interface IndexFile { v: 1; products: IndexRow[]; more?: string[] }
 /** data/types.json */
 export interface TypesFile { v: 1; types: TaxonomyType[] }
 
@@ -107,6 +111,8 @@ export interface Offer {
 export interface ProductDetail {
   id: number; slug: string; name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant: string | null;
   qty: number | null; unit: Unit | null; packs: number; offers: Offer[];
+  /** No VAT on this product. */
+  vat0?: true;
 }
 /** data/p/<id % PRODUCT_SHARDS>.json: { [id]: ProductDetail } */
 export const PRODUCT_SHARDS = 512;
@@ -129,7 +135,7 @@ export interface ListItem {
   key: string;
   /** Exact product, or a generic want ("full cream milk, 2 l"). */
   productId?: number;
-  want?: { text: string; type: string; attrs: Record<string, string>; variant?: string; brand?: string; /** size of ONE unit wanted */ qty?: number; unit?: Unit };
+  want?: { text: string; type: string; attrs: Record<string, string>; variant?: string; brand?: string; /** Folded words the title must have ("weetbix", "strawberry"). */ words?: string[]; /** size of ONE unit wanted */ qty?: number; unit?: Unit };
   count: number;
   done?: boolean;
 }

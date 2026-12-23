@@ -1,0 +1,228 @@
+/**
+ * Where to shop: the cheapest single store, two-store and three-store split for a list.
+ * Whole packs only. Nothing is left out silently: what a store lacks is named, with a stand-in where there is one.
+ */
+import type { BasketFile, CardId, ListItem, StoreId, TaxonomyType } from "./types.ts";
+import { priceForCount, type CatalogItem, type CatalogOffer, type Needs } from "./price.ts";
+import { nameWords } from "./query.ts";
+import { sizeText } from "./format.ts";
+import { oddOne } from "./odd.ts";
+
+/** A pack may be up to 5% short of what was asked (a 1.9 kg bag for 2 kg)... */
+const SHORT = 0.95;
+/** ...and you may end up with at most 25% more than asked. */
+const OVER = 1.25;
+/** Without a size on the list, a pack this near to the usual one will do. */
+const USUAL = [0.75, 1.4] as const;
+/** At most this many packs for each one asked: 4 x 500 ml for 2 l, not 8 x 250 ml. */
+const MAX_PACKS_PER_ONE = 4;
+
+export interface Buy {
+  key: string; store: StoreId; productId: number; name: string;
+  /** Packs to buy; 0 for loose goods sold by weight (see `grams`). */
+  packs: number; grams: number | null;
+  /** Total cents for this line, deals and cards included. */
+  cost: number;
+  needs: Needs;
+  /** How much you get in all, in the product's unit (null when the size is unknown). */
+  got: number | null;
+}
+export interface Missing {
+  key: string; text: string;
+  /** The nearest thing this trip does have: another brand or size. Never counted in the total. */
+  standIn: Buy | null;
+}
+export interface Plan {
+  stores: StoreId[]; picks: Buy[]; missing: Missing[];
+  /** What you pay at the tills for `picks`. */
+  total: number;
+  /** For ranking only: total, plus each missing item at its highest price in your other stores. */
+  ranked: number;
+}
+export interface Split extends Plan {
+  /** Cheaper than the best single store, on the things that store does have. */
+  saving: number;
+  /** saving minus the extra trips. */
+  net: number;
+  /** Things you can buy this way that the best single store does not have. */
+  adds: string[];
+  /** True when the extra stop pays for itself, counting missing items at their highest price elsewhere. */
+  worthIt: boolean;
+}
+export interface Answer {
+  /** Best plan first. */
+  singles: Plan[];
+  best: Plan | null; two: Split | null; three: Split | null;
+  /** Items none of the chosen stores has. */
+  nowhere: Missing[];
+  /** Sizes we had to assume because the list didn't say: key -> "2 l". */
+  assumed: Record<string, string>;
+}
+export interface Trip { stores: readonly StoreId[]; cards: readonly CardId[]; /** Cents for each extra stop. */ tripCost: number }
+
+/** Products by type and by id, so each search only looks at its own kind. Build once, reuse. */
+export interface Lookup { byType: Map<string, CatalogItem[]>; byId: Map<number, CatalogItem>; types: Map<string, { slug: string; keyAttrs: string[]; aisle?: string }> }
+export function lookup(catalog: Iterable<CatalogItem>, types: readonly TaxonomyType[] = []): Lookup {
+  const byType = new Map<string, CatalogItem[]>(), byId = new Map<number, CatalogItem>();
+  for (const c of catalog) {
+    byId.set(c.id, c);
+    if (c.type) (byType.get(c.type) ?? byType.set(c.type, []).get(c.type)!).push(c);
+  }
+  return { byType, byId, types: new Map(types.map((t) => [t.slug, t])) };
+}
+
+type Want = NonNullable<ListItem["want"]>;
+const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
+const usable = (o: CatalogOffer) => o.inStock && !o.stale;
+
+/** `loose` accepts products that don't say (a "Tastic Rice 2kg" for white rice) and other brands: good enough as a stand-in only. */
+function fits(c: CatalogItem, w: Want, loose = false): boolean {
+  if (!loose && oddOne(c.type, c.name, `${w.text} ${w.variant ?? ""} ${Object.values(w.attrs).join(" ")}`)) return false;
+  return Object.entries(w.attrs).every(([k, v]) => c.attrs[k] === v || (loose && c.attrs[k] == null)) && (!w.words?.length || w.words.every((x) => nameWords(c).has(x))) && (!w.variant || norm(c.variant) === norm(w.variant)) && (loose || !w.brand || norm(c.brand) === norm(w.brand));
+}
+
+/** How many packs of `size` make up `need`; 0 when that is not a sensible way to buy it. */
+export function packsFor(need: number, size: number, count: number, short = SHORT, over = OVER): number {
+  if (!(need > 0) || !(size > 0)) return 0;
+  const k = Math.max(1, Math.ceil((need * short) / size - 1e-9));
+  return k * size <= need * over + 1e-9 && k <= MAX_PACKS_PER_ONE * Math.max(1, count) ? k : 0;
+}
+
+function line(key: string, c: CatalogItem, o: CatalogOffer, packs: number, grams: number | null, cards: readonly CardId[]): Buy {
+  if (o.perKg) {
+    const g = grams ?? (c.qty ?? 1000) * packs, one = priceForCount(o, cards, 1);
+    return { key, store: o.store, productId: c.id, name: c.name, packs: 0, grams: g, cost: Math.round((one.each * g) / 1000), needs: one.needs, got: g };
+  }
+  const b = priceForCount(o, cards, packs);
+  return { key, store: o.store, productId: c.id, name: c.name, packs, grams: null, cost: Math.round(b.total), needs: b.needs, got: c.qty ? c.qty * packs : null };
+}
+const better = (a: Buy | undefined, b: Buy) => !a || b.cost < a.cost || (b.cost === a.cost && ((b.got ?? 0) > (a.got ?? 0) || (b.got === a.got && b.productId < a.productId)));
+
+interface Options { key: string; text: string; at: Map<StoreId, Buy>; standIns: Map<StoreId, Buy>; assumed?: string }
+
+/** The cheapest sensible way to buy one list line at every store. */
+export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
+  const at = new Map<StoreId, Buy>(), standIns = new Map<StoreId, Buy>(), allowed = new Set(trip.stores), count = Math.max(1, Math.floor(item.count) || 1);
+  const put = (m: Map<StoreId, Buy>, p: Buy) => { if (better(m.get(p.store), p)) m.set(p.store, p); };
+  const each = (c: CatalogItem, f: (o: CatalogOffer) => void) => { for (const o of c.offers) if (allowed.has(o.store) && usable(o)) f(o); };
+
+  if (item.productId != null) {
+    const c = l.byId.get(item.productId);
+    if (!c) return { key: item.key, text: item.want?.text ?? "A product that is no longer listed", at, standIns };
+    each(c, (o) => put(at, line(item.key, c, o, count, null, trip.cards)));
+    const t = c.type ? l.types.get(c.type) : undefined;
+    // Stand-ins: the same kind and flavour, about the same size.
+    if (c.type && c.qty && c.unit) for (const s of l.byType.get(c.type) ?? []) {
+      if (s === c || s.unit !== c.unit || norm(s.variant) !== norm(c.variant) || !(t?.keyAttrs ?? Object.keys(c.attrs)).every((k) => s.attrs[k] === c.attrs[k])) continue;
+      each(s, (o) => {
+        const k = o.perKg ? 1 : packsFor(c.qty! * count, s.qty ?? 0, count);
+        if (k && !at.has(o.store)) put(standIns, line(item.key, s, o, k, o.perKg ? c.qty! * count : null, trip.cards));
+      });
+    }
+    return { key: item.key, text: c.name, at, standIns };
+  }
+
+  const w = item.want;
+  if (!w) return { key: item.key, text: item.key, at, standIns };
+  const all = (l.byType.get(w.type) ?? []).filter((c) => fits(c, w, true));
+  let { qty, unit } = w, assumed: string | undefined; const open = !qty || !unit; let over = OVER;
+  if (!qty || !unit) {
+    // No size asked: use the size most shops sell, so a tiny pack can't win just by being tiny.
+    const sold = all.filter((c) => fits(c, w)).flatMap((c) => (c.qty && c.unit ? c.offers.filter((o) => allowed.has(o.store) && usable(o)).map((o) => ({ q: o.perKg ? 1000 : c.qty!, u: c.unit! })) : []));
+    const units = sold.map((s) => s.u), main = [...new Set(units)].sort((a, b) => units.filter((u) => u === b).length - units.filter((u) => u === a).length)[0];
+    if (!main) { // no title says how much is in it (foil): the cheapest one, and we say that we don't know
+      for (const c of all) each(c, (o) => { if (!o.perKg && fits(c, w)) put(at, line(item.key, c, o, count, null, trip.cards)); });
+      return { key: item.key, text: w.text, at, standIns, assumed: at.size ? "any size" : undefined };
+    }
+    const sizes = sold.filter((s) => s.u === main).map((s) => s.q).sort((a, b) => a - b);
+    qty = sizes[(sizes.length - 1) >> 1]!; unit = main;
+    // "3 avocados" are three, even though most shops sell them in twos.
+    if (main === "each" && l.types.get(w.type)?.aisle === "Fruit & vegetables") { qty = 1; over = 2; }
+    assumed = sizeText(qty, unit);
+  }
+  const need = qty * count;
+  for (const c of all) {
+    if (!c.qty || c.unit !== unit) { if (!(c.offers.some((o) => o.perKg) && unit === "g")) continue; }
+    const right = fits(c, w);
+    each(c, (o) => {
+      if (o.perKg) { if (unit === "g") put(right ? at : standIns, line(item.key, c, o, 1, need, trip.cards)); return; }
+      if (!c.qty || c.unit !== unit) return;
+      if (open && qty! > 1) { // no size asked: "bread x4" is four loaves of about the usual size, not the grams of four
+        const r = c.qty / qty!, usual = r >= USUAL[0] && r <= USUAL[1];
+        if (usual || (right && r >= 0.5 && r <= 2)) put(right && usual ? at : standIns, line(item.key, c, o, count, null, trip.cards));
+        return;
+      }
+      const k = packsFor(need, c.qty, count, SHORT, over);
+      if (k) put(right ? at : standIns, line(item.key, c, o, k, null, trip.cards));
+      else { const near = packsFor(need, c.qty, count, 0.6, 2); if (near && right) put(standIns, line(item.key, c, o, near, null, trip.cards)); }
+    });
+  }
+  for (const s of at.keys()) standIns.delete(s);
+  return { key: item.key, text: w.text, at, standIns, assumed };
+}
+
+/** Every line still to buy (done = in the trolley already). */
+export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answer {
+  const stores = [...new Set(trip.stores)], opts = list.filter((i) => !i.done).map((i) => optionsFor(i, l, trip));
+  const nowhere: Missing[] = [], some: Options[] = [], assumed: Record<string, string> = {};
+  const cheapest = (m: Map<StoreId, Buy>, among: readonly StoreId[]) => { let b: Buy | undefined; for (const s of among) { const p = m.get(s); if (p && (!b || p.cost < b.cost)) b = p; } return b ?? null; };
+  for (const o of opts) {
+    if (o.assumed) assumed[o.key] = o.assumed;
+    if (o.at.size) some.push(o); else nowhere.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, stores) });
+  }
+  // cost[line][store]; a missing item counts at its highest price, so lacking something never makes a store look cheap.
+  const cost = some.map((o) => stores.map((s) => o.at.get(s)?.cost ?? Infinity));
+  const worst = cost.map((c) => Math.max(...c.filter(Number.isFinite)));
+  const score = (set: readonly number[]) => {
+    let sum = 0, gaps = 0;
+    for (let i = 0; i < cost.length; i++) { let m = Infinity; for (const s of set) m = Math.min(m, cost[i]![s]!); if (m === Infinity) { gaps++; m = worst[i]!; } sum += m; }
+    return { sum, gaps };
+  };
+  const plan = (set: readonly number[]): Plan => {
+    const picks: Buy[] = [], missing: Missing[] = [], names = set.map((i) => stores[i]!);
+    for (const o of some) { const p = cheapest(o.at, names); if (p) picks.push(p); else missing.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, names) }); }
+    return { stores: names, picks, missing, total: picks.reduce((a, p) => a + p.cost, 0), ranked: score(set).sum };
+  };
+  const singles = stores.map((_, i) => plan([i])).filter((p) => p.picks.length).sort((a, b) => a.ranked - b.ranked || a.missing.length - b.missing.length || stores.indexOf(a.stores[0]!) - stores.indexOf(b.stores[0]!));
+  const best = singles[0] ?? null;
+
+  const split = (k: 2 | 3): Split | null => {
+    if (!best || stores.length < k) return null;
+    let win: number[] | null = null, ws = { sum: Infinity, gaps: Infinity };
+    const visit = (set: number[], from: number) => {
+      if (set.length === k) { const s = score(set); if (s.sum < ws.sum || (s.sum === ws.sum && s.gaps < ws.gaps)) { win = [...set]; ws = s; } return; }
+      for (let i = from; i < stores.length; i++) visit([...set, i], i + 1);
+    };
+    visit([], 0);
+    if (!win) return null;
+    const p = plan(win), used = new Set(p.picks.map((x) => x.store));
+    if (used.size < k) return null; // a stop with nothing to buy is no split
+    const mine = new Map(p.picks.map((x) => [x.key, x])), lacks = new Set(best.missing.map((m) => m.key));
+    const saving = best.picks.reduce((a, x) => a + x.cost - (mine.get(x.key)?.cost ?? x.cost), 0), trips = trip.tripCost * (k - 1);
+    return { ...p, saving, net: saving - trips, adds: p.picks.filter((x) => lacks.has(x.key)).map((x) => some.find((o) => o.key === x.key)!.text), worthIt: best.ranked - p.ranked > trips };
+  };
+  return { singles, best, two: split(2), three: split(3), nowhere, assumed };
+}
+
+// ---------------------------------------------------------------- the staple basket
+
+export interface BasketRank {
+  store: StoreId;
+  /** Cents for the staples that EVERY ranked store has: the only fair total to compare. Null when not ranked. */
+  total: number | null;
+  missing: string[];
+  ranked: boolean;
+}
+/** A store that lacks more than a fifth of the staples is not ranked. */
+export const MAX_GAPS = 0.2;
+export function rankBasket(b: BasketFile, day?: string): { day: string; compared: string[]; stores: BasketRank[] } | null {
+  const d = day ? b.days.find((x) => x.day === day) : b.days.at(-1);
+  if (!d) return null;
+  const rows = Object.entries(d.stores), good = rows.filter(([, s]) => s.missing <= b.staples.length * MAX_GAPS);
+  const common = b.staples.map((_, i) => i).filter((i) => good.length > 0 && good.every(([, s]) => s.items[i] != null));
+  const stores = rows.map(([store, s]): BasketRank => {
+    const ranked = good.some(([id]) => id === store);
+    return { store, ranked, total: ranked ? common.reduce((a, i) => a + s.items[i]!, 0) : null, missing: b.staples.filter((_, i) => s.items[i] == null).map((x) => x.name) };
+  });
+  return { day: d.day, compared: common.map((i) => b.staples[i]!.name), stores: stores.sort((a, x) => (a.total ?? Infinity) - (x.total ?? Infinity) || a.missing.length - x.missing.length) };
+}

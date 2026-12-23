@@ -1,0 +1,24 @@
+{
+	"id": "/",
+	"name": "Trolley Truth",
+	"short_name": "Trolley Truth",
+	"description": "What groceries really cost: the price per litre and kilogram across South African stores.",
+	"lang": "en-ZA",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"background_color": "#16191a",
+	"theme_color": "#16191a",
+	"categories": ["shopping", "food", "finance"],
+	"icons": [
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+		{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+	],
+	"shortcuts": [
+		{ "name": "My list", "url": "/list" },
+		{ "name": "In the store", "url": "/list?view=shop" },
+		{ "name": "Specials", "url": "/specials" }
+	]
+}

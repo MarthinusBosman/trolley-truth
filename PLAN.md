@@ -12,11 +12,11 @@ Live: https://trolleytruth.pages.dev (Cloudflare Pages, free). Code: github.com/
    say so; never call a special fake or genuine without evidence.
 3. **Private by design.** Lists, stores, cards and alerts live in the browser (localStorage). No tracking, no cookies.
 4. **Polite collection.** Honest bot User-Agent with a link to the repo, robots.txt respected (paths, crawl-delay,
-   visit-time), one pass a day, no logins, cookies, proxies, captcha solving or header tricks. A store that refuses is
+   visit-time), one pass a day, no logins, cookies, proxies, captcha solving or header tricks. A store that blocks us is
    left out. A store can ask to be removed (README + About page).
 5. **No store logos or product photos** (copyright). Store names as text with a colour chip; our own category icons.
 6. **Costs nothing to run.** Static files only: no server, database or paid API at request time.
-7. This is a public repo: no secrets, no personal data, no local paths, nothing about Kluis's owner.
+7. This is a public repo: no secrets, no personal data, no local paths.
 
 ## Architecture
 ```
@@ -48,7 +48,8 @@ taxonomy's allowed list, e.g. fat: full-cream|low-fat|fat-free), `qty` + `unit` 
 ### Matching levels
 - **Same product**: same brand + type + attrs + variant + total size. Shown as one product with a price per store.
 - **Same kind** (`group`): same type + key attrs, any brand and size. This is what "whole milk" compares, by unit price.
-- House brands never merge across stores as the same product, but do compare as the same kind.
+- House brands never merge across stores as the same product, but do compare as the same kind. One exception: Checkers and
+  Shoprite are one company and sell each other's house brands; with an equal barcode those are the same product.
 
 ### Taxonomy (`shared/taxonomy.ts`)
 ~350-500 grocery types: `{slug, name, aisle, synonyms[], unit, attrs{name:[values]}, keyAttrs[], essentials?, vat0?}`.
@@ -63,8 +64,9 @@ cooldrink, rusks, biltong, boerewors, washing powder, amasi/maas, Afrikaans name
 ## Truth check (fake specials), `shared/truth.ts`
 Verdict per special, with the evidence sentence shown:
 - `genuine`: price at least 5% under the median of the last 60 days before the promo (needs 21+ days of history).
-- `fake`: the "was" price was never charged in the time we watched, or the price was put up within 30 days before the
-  special, or the special is no lower than the usual price (needs 21+ days).
+- `fake`: the price was put up within 30 days before the special, or the special is no lower than the usual price, or it
+  never ends, or the "was" price was never charged and the real saving is under 5% (needs 21+ days). A special that really is
+  5% or more under the usual price is `genuine` even when its "was" price is wrong; the sentence then says that it is wrong.
 - `weak`: real but under 5%.
 - `beaten`: another store's normal price per unit is lower right now (needs no history).
 - `watching`: not enough history yet; show how many days we have.

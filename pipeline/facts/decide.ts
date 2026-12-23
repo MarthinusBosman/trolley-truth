@@ -1,0 +1,137 @@
+/**
+ * What a title means: rules and Haiku put together. `decide` is pure and runs again on every item every day, so a better rule
+ * helps at once; Haiku's own answers are kept with the facts and are never asked for twice.
+ */
+import { pickSize, possibleSizes, readSize, type Size } from "../../shared/size.ts";
+import { DEF, TAXONOMY_VERSION } from "../../shared/taxonomy.ts";
+import type { Facts, Unit } from "../../shared/types.ts";
+import { foldAll, plain, words } from "../../shared/words.ts";
+import { type BrandBook, brandKey, readBrand } from "./brands.ts";
+import type { Told } from "./haiku.ts";
+import { readAttrs, readType, type TypeRead } from "./rules.ts";
+
+export interface Title { store: string; name: string; brand: string | null; category: string[]; sizeText?: string | null; perKg?: boolean }
+export interface FullFacts extends Facts {
+  /** Shop group that owns the brand. */
+  house: string | null;
+  /** Lengths and flat sizes, which tell foil and cloths apart. */
+  dims: string | null;
+  /** Every size the title states, in ml, g and each; two titles of one product never disagree on any of them. */
+  sizes: string[];
+  /** Why the size is left out or only an estimate. */
+  sizeDoubt: string | null;
+  source: "rule" | "haiku" | "both" | "manual";
+}
+/** What is kept in the `facts` table: the result, and Haiku's answers it came from. */
+export interface Stored { facts: FullFacts; told?: Told | null; tie?: string | null; version: number }
+
+/** One title in one brand has one meaning, whichever shop it is in. */
+export const titleKey = (t: Pick<Title, "name" | "brand" | "store">): string =>
+  `${words(t.name).join(" ")}|${brandKey(t.brand ?? (t.store === "woolworths" ? "woolworths" : ""))}`;
+
+/** "10 pack 500g" of these weighs 500 g in all. */
+const INNER = new Set("viennas russians sausages burgers polony bacon boerewors chicken-crumbed chicken-portions chicken-breast chicken-thigh chicken-drumstick chicken-wings chicken-kebab chicken-whole beef-steak lamb-chops pork-chops pork-rashers pork-ribs sosaties fish-crumbed fish-frozen fish-fresh pies cheese-processed meat-free frozen-potato lollipops toffee hard-sweets jelly-sweets chocolate-box marshmallows gum mints rolls wraps flatbread bread bagels muffins doughnuts cake-ready tarts-puddings festive-bakes garlic-bread hot-cross-buns sandwiches sushi rice-cakes eggs potatoes onions tomatoes apples oranges lemons naartjies pears avocado mangoes sweetcorn-fresh pizza-base pizza-ready ready-meal droewors biltong rusks dog-treats cat-treats candles firelighters charcoal".split(" "));
+/** Without a size these are one item. */
+const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms baby-gear health-devices makeup-lips makeup-eyes makeup-face nail-care pet-accessories kitchen-storage cloths laundry-tools hair-colour lip-balm watermelon pineapple cabbage cauliflower lettuce cucumber melon pawpaw gift-set light-bulbs pest-traps car-freshener".split(" "));
+/** Haiku may not fill these in from memory: the title has to say so. */
+const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone", "lactose", "strength", "nappySize", "formulaStage", "wash", "breadColour", "sugar", "caffeine", "gluten", "noSugar", "spf", "gender", "heat", "mince"]);
+
+
+/** Borders that both readers get wrong now and then, and that one word in the title settles. */
+const BLEND = /\bblend(?:ed)?\b|\bnumel\b|\bgrowth\b|\bdairy (?:based )?drink\b/i, OFFAL = /\b(?:mala|necks?|feet|gizzards?|livers?|hearts?|heads?|giblets|carcass(?:es)?|walkie|soup pack|soup bones?|stew(?:ing)?)\b/i;
+const TODDLER = /\bnido\b|lactokid|pela?r?gr?[ao]?r?gon|pelagron|growing (?:up|children)|young children|\bstage ?\d/i;
+const BORDERS: [from: string, to: string, says: RegExp, not?: RegExp][] = [
+  ["milk-fresh", "milk-blend", BLEND], ["milk-uht", "milk-blend", BLEND], ["baby-formula", "milk-blend", /\bgrowth milk\b.*\b\d+ ?(?:ml|l)\b/i, /powder/i],
+  ["gravy", "stock", /\bstock\b|bouillon|\bbroth\b|knorrox|\boxo\b|\bcubes?\b/i, /gravy/i],
+  ["beef-mince", "dog-food-wet", /\bposh pets\b/i], ["chicken-mince", "dog-food-wet", /\bposh pets\b/i], ["chicken-breast", "chicken-whole", /butterflied chicken|spatchcock|flatt/i, /breast|fillet/i],
+  ["chips", "frozen-chips", /\bmccain\b|\boven\b|frozen/i], ["chips", "ready-meal", /\b(?:hot|fried) chips\b/i, /flavour/i], ["oil-olive", "oil", /canola|sunflower|\bseed oils?\b|\bblend\b/i], ["oil-olive", "hair-oil", /moisturis|\bhair\b|dark (?:&|and) lovely|scalp|sheen/i], ["oil-coconut", "hair-oil", /moisturis|\bhair\b|scalp|sheen/i], ["charcoal", "stomach", /activated|ativated|\bcaps/i],
+  ["frozen-veg-mixed", "veg-tinned", /\b4[01]\dg\b/i, /frozen|stix/i],
+  ["gravy", "dog-food-wet", /\bfor dogs\b/i], ["biltong", "seasoning", /chilli bites? mix/i], ["pepper", "seasoning", /salt (?:&|and) pepper/i, /mill|grinder/i],
+  ["milk-powder", "milk-plant", /\b(?:rice|soya?|almond|oats?|coconut)\b/i], ["milk-powder", "baby-formula", TODDLER],
+  ["chicken-portions", "chicken-offal", OFFAL], ["chicken-whole", "chicken-offal", OFFAL], ["chicken-breast", "chicken-offal", /\b(?:mala|carcass(?:es)?|soup pack)\b/i],
+  ["chips", "corn-snacks", /\b(?:doritos|tortilla|corn chips|nacho|nik ?naks|maize|cheese (?:curls|puffs)|ghost pops|fritos|bugles|flings|prawn crackers)\b/i, /potato/i],
+  ["chicken-crumbed", "pork-chops", /\bpork\b/i, /chicken/i], ["chicken-crumbed", "fish-crumbed", /\b(?:fish|hake|haddock|calamari|prawns?)\b/i, /chicken/i],
+  ["fish-frozen", "fish-crumbed", /\b(?:crumbed|batter(?:ed)?|fish fingers|fish cakes)\b/i, /uncrumbed/i], ["fish-fresh", "fish-crumbed", /\b(?:crumbed|battered)\b/i, /uncrumbed/i],
+  ["fish-fresh", "fish-frozen", /\bfrozen\b/i, /previously/i],
+  ["cake-ready", "tarts-puddings", /\b(?:trifle|tiramisu|malva|milk ?tart)\b/i], ["cake-ready", "festive-bakes", /\b(?:panettone|pandoro|stollen|christmas (?:\w+ )*cake|fruit ?cake)\b/i],
+  ["cook-in-sauce", "pasta-sauce", /\b(?:pasta sauce|napoletana|napolitana|arrabbiata|bolognese|bolognaise|alfredo|marinara|pesto)\b/i],
+  ["yoghurt", "yoghurt-drinking", /\b(?:drinking|yogi ?sip|smoothie|dan ?up)\b/i], ["cheese-processed", "cheese-cheddar", /full cream cheddar/i, /processed|melt|spread|wedge|flavour/i], ["cheese-processed", "cheese-gouda", /full cream gouda/i, /processed|melt|spread|wedge|flavour/i],
+  ["dog-food-dry", "dog-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i], ["cat-food-dry", "cat-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i],
+  ["glycerine", "stomach", /castor oil/i], ["oil", "scented-candles", /lemon ?grass|bergamot|lavender|tea ?tree|eucalyptus|citronella|patchouli|essential oil/i],
+];
+const settle = (type: string | null, name: string): string | null => { const b = type && BORDERS.find(([from, , says, not]) => from === type && says.test(name) && !not?.test(name)); return b ? b[1] : type; };
+
+const KITCHEN = new Set(["Dairy & eggs", "Fruit & vegetables", "Bakery", "Food cupboard", "Oils, sauces & spices", "Cold drinks", "Breakfast & spreads"]);
+const SHELVES: [says: RegExp, type: string | null][] = [[/dishwashing/i, "dishwasher"], [/hair/i, "hair-oil"], [/lip care/i, "lip-balm"], [/bath soaks/i, "bath-additives"], [/body moisturisers/i, "body-lotion"], [/oral care/i, "mouthwash"], [/toiletries|skin|bath and body|personal care|beauty/i, null]];
+/** Coconut oil on the hair shelf is not for cooking, whatever its title says. Without a better kind it is left out of comparisons. */
+function shelf(type: string | null, category: readonly string[]): string | null {
+  const path = category.join(" > ");
+  if (!type || !KITCHEN.has(DEF.get(type)!.aisle) || /food|snack|drink|beverage|baking|grocer/i.test(path)) return type;
+  const s = SHELVES.find(([says]) => says.test(path));
+  return s ? s[1] : type;
+}
+
+/** Puts the rules' reading and Haiku's answer together. `tie` is Haiku's second look when the two named different types. */
+export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: string | null, rule: TypeRead = readType(t.name, t.category)): FullFacts {
+  let type = rule.confidence >= 0.5 ? rule.type : null, confidence = type ? rule.confidence * 0.93 : 0, grocery = rule.grocery, source: FullFacts["source"] = "rule";
+  if (told) {
+    grocery = told.grocery;
+    if (told.type && told.type === rule.type) { source = "both"; confidence = 0.98; type = told.type; }
+    else if (tie !== undefined && tie !== null) { source = "haiku"; type = tie === "none" ? null : tie; confidence = tie === told.type || tie === rule.type ? 0.88 : 0.7; grocery = type ? true : told.grocery; }
+    else { source = "haiku"; type = told.type; confidence = told.type ? (rule.confidence > 0.85 ? 0.7 : 0.85) : 0.6; }
+  }
+  const settled = shelf(settle(type, t.name), t.category), was = type; type = settled;
+  const { brand: known, house } = readBrand(book, t.store, t.name, t.brand);
+  let brand = known;
+  if ((!brand || (brand === "Woolworths" && !t.brand)) && told?.brand && told.brand.length > 1 && plain(t.name).startsWith(plain(told.brand)) && brandKey(told.brand) !== "woolworths") brand = book.canon(told.brand);
+  const d = type ? DEF.get(type)! : null;
+
+  // Attributes: what the words say, then what Haiku adds.
+  let attrs: Record<string, string> = {}, used = new Set<string>();
+  if (d) {
+    const said = readAttrs(d, t.name, t.category);
+    ({ attrs, used } = said);
+    if (told && told.type === was) for (const [k, v] of Object.entries(told.attrs)) {
+      if (!d.attrs[k]?.values.includes(v)) continue;
+      if (said.clash.includes(k)) attrs[k] = v;
+      else if (!attrs[k] && !SAID.has(k)) attrs[k] = v;
+    }
+  }
+
+  if (attrs["nappySize"] && /\d\s*(?:-|to)\s*\d+\s*(?:y|j)/i.test(t.name)) delete attrs["nappySize"]; // "4-7 years" is an age
+
+  // Size: the text decides; Haiku only chooses between readings the text allows.
+  const read = readSize(t.name, { perKg: t.perKg, sizeText: t.sizeText });
+  const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) };
+  let size: Size | null = pickSize(read, d?.unit ?? null, o), sizeDoubt = size?.doubt ?? read.doubt;
+  if (size?.doubt && told?.qty && told.unit) {
+    const may = possibleSizes(read).find((p) => p.unit === told.unit && Math.abs(p.qty - told.qty!) <= 0.02 * p.qty);
+    if (may) { size = { qty: may.qty, unit: may.unit, packs: may.qty === read.other && read.count && read.measure ? read.count.qty : size.packs, doubt: null }; sizeDoubt = null; }
+  }
+  if (size?.doubt && size.doubt !== "a range of sizes") size = null; // shown, but never called the cheapest
+  const sizes = t.perKg || read.perKg ? [] : [...(read.measure && !(read.doubt && read.doubt !== "one pack or all of them" && !size) ? [`${read.measure.unit === size?.unit ? size.qty : read.measure.qty}${read.measure.unit}`] : []), ...(read.count && read.count.word !== "x" ? [`${read.count.qty}each`] : [])];
+  const variant = cleanVariant(told?.type === type ? told?.variant ?? null : null, attrs) ?? leftover(t.name, brand, new Set([...rule.used, ...used]), type);
+  return {
+    grocery, type, brand, variant, attrs, qty: size?.qty ?? null, unit: size?.unit ?? null, packs: size?.packs ?? 1,
+    confidence: Math.round(confidence * 100) / 100, house: brand === known ? house : null, dims: read.dims, sizes, sizeDoubt, source,
+  };
+}
+
+const EMPTY = /^(null|none|original|regular|plain|classic|standard|assorted|n\/a)$/;
+function cleanVariant(v: string | null, attrs: Record<string, string>): string | null {
+  if (!v) return null;
+  const s = v.toLowerCase().replace(/\s+/g, " ").trim();
+  return !s || EMPTY.test(s) || Object.values(attrs).some((a) => a.replace(/-/g, " ") === s) ? null : s;
+}
+
+const FILLER = new Set(["and", "the", "in", "with", "of", "for", "a", "an", "flavour", "flavoured", "pack", "value", "new", "each", "per", "kg", "g", "ml", "l", "s", "x", "free", "assorted", "original", "classic", "refill", "bottle", "box", "bag", "can", "tin", "jar", "tub", "sachet", "carton", "pouch", "quality", "premium", "style", "may", "vary", "colour", "design", "pk", "piece", "pc", "size"]);
+/** Words left when brand, type, attributes and size are taken away; the rules' idea of a variant. */
+export function leftover(name: string, brand: string | null, used: Set<string>, type: string | null): string | null {
+  const drop = new Set([...foldAll(brand ?? ""), ...used, ...(type ? foldAll(DEF.get(type)!.name) : [])]);
+  const w = foldAll(name.replace(/\([^)]*vary[^)]*\)/gi, " ")).filter((x) => !drop.has(x) && !FILLER.has(x) && !/^\d/.test(x) && x.length > 1);
+  return w.length ? [...new Set(w)].slice(0, 6).join(" ") : null;
+}
+
+/** The part of the facts that the contract in shared/types.ts knows. */
+export const plainFacts = ({ grocery, type, brand, variant, attrs, qty, unit, packs, confidence }: FullFacts): Facts => ({ grocery, type, brand, variant, attrs, qty, unit, packs, confidence });
+export { TAXONOMY_VERSION, type Unit };

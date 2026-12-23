@@ -1,0 +1,52 @@
+{
+ "queryResults": [
+  {
+   "id": "productSearch",
+   "meta": {
+    "totalResultsFound": 597
+   },
+   "records": [
+    {
+     "id": "56200",
+     "name": "Oral B Precision Clean 4 Brush Heads",
+     "price": "549.99",
+     "salePrice": "494.99",
+     "currency": "ZAR",
+     "url": "https://www.dischem.co.za/oral-b-precision-clean-4-brush-heads-847",
+     "imageUrl": "https://www.dischem.co.za/api/klevu_images/200X200/4/2/4210201757771_6b8e929ef95906ee431fa6328dda173a.jpg",
+     "product_brand": "oral b",
+     "product_bmc_cat_descr": "oral care",
+     "klevu_category": "KLEVU_PRODUCT;;Shop;Brands A-Z;O;Oral B;;Shop;Electrical Old;Beauty, Dental & Grooming Appliances;Electrical Toothbrushes;Brush Heads;;Shop;Personal Care Old;Toiletries;Oral Care;Electric Toothbrushes;Brush Heads;;Group;Oral B Brush Heads 2-pack AND 4-pack;;Group;Oral-B Manual Toothbrushes , Flosses AND Toothpaste;;Group;Discovery Healthy Care;;Group;Oral Care;;Group;Oral- B Replacement Brush heads ;;Group;Oral Heads Products;;Group;Oral B Replacement Brush Heads;;Group; Oral-B Brush Heads assorted;;Group;Oral-B iO Ultimate Clean Brush Heads 2-pac;;Shop;Personal Care;Toiletries;Oral Care;Electric Oral Care;Replacement Heads;;Shop;Electrical;Beauty, Dental And Grooming Appliances;Electric Oral Care;Brush Heads;;Group;ANY Oral-B Brush Heads;;Group;Oral-B Replacement Brush Heads;;Group;Oral B Replacement Heads 2-Pack and 4-Pack;;Group;Our Top Picks;;Group;Oral B Replacement Brush Heads 2 Pack And 4 Pack;;Group;Oral B Replacement Brush Heads 2 Pack And 4 Pack Assorted;;Group;All Oral-B iO Replacement Brush Heades 2 pack And 4-pack;;On Promotion;Better Rewards;;Group;Discovery Vitality HealthyCare;;Group;Discovery Vitality HealthyCare;HealthyCare - Personal Care;;Group;Save 50% On Dental Care;;Promotional Offers;1+1 Cheapest Free;Better Deals Better Savings;;On Promotion;Bigger and Better Savings  @ku@kuCategory@ku@",
+     "inStock": "yes"
+    },
+    {
+     "id": "101493",
+     "name": "Addis 3 In 1 Kitchen Scourers 3 Pack",
+     "price": "39.99",
+     "salePrice": "39.99",
+     "currency": "ZAR",
+     "url": "https://www.dischem.co.za/addis-3-in-1-kitchen-scourers-3-pack-146",
+     "imageUrl": "https://www.dischem.co.za/api/klevu_images/200X200/5/e/5e3c134e05714_6001246736573.jpg",
+     "product_brand": "addis",
+     "product_bmc_cat_descr": "household",
+     "klevu_category": "KLEVU_PRODUCT;;Shop;Household Old;Home Cleaning and Hygiene;Cloths and Wipes;;Shop;Brands A-Z;A;Addis;;Shop;Household Old;Home Cleaning and Hygiene;;Shop;Household;Cleaning and Hygiene;Essential Cleaning Tools;Sponges & Scourers  @ku@kuCategory@ku@",
+     "inStock": "yes"
+    },
+    {
+     "id": "117608-117395",
+     "name": "Addis Household Gloves Heavy Duty",
+     "price": "59.99",
+     "salePrice": "59.99",
+     "currency": "ZAR",
+     "url": "https://www.dischem.co.za/addis-household-gloves-heavy-duty-061",
+     "imageUrl": "https://www.dischem.co.za/api/klevu_images/200X200/5/e/5e3c134d2f257_6001246145610_front.jpg",
+     "product_brand": "addis",
+     "product_size": "large",
+     "product_bmc_cat_descr": "household",
+     "klevu_category": "KLEVU_PRODUCT;;Shop;Household Old;Home Cleaning and Hygiene;Sundries;;Shop;Brands A-Z;A;Addis;;Shop;Household Old;Home Cleaning and Hygiene;Sundries;Household Gloves;;Group;Effective Pests Control Solutions 2023;;Group;Effective Pests Control Solutions 2023;Protective Gear;;Shop;Household;Cleaning and Hygiene;Essential Cleaning Tools;Household Gloves  @ku@kuCategory@ku@",
+     "inStock": "yes"
+    }
+   ]
+  }
+ ]
+}
