@@ -11,7 +11,7 @@ export function takeLock(file: string): (() => void) | null {
   mkdirSync(dirname(file), { recursive: true });
   const take = () => {
     const db = new Database(file, { create: true });
-    try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE"); } catch (e) { db.close(); throw e; }
+    try { db.exec("PRAGMA busy_timeout = 0; PRAGMA journal_mode = MEMORY; BEGIN EXCLUSIVE"); } catch (e) { db.close(); throw e; }
     return () => { try { db.exec("ROLLBACK"); } catch { /* it was never begun */ } db.close(); };
   };
   try { return take(); } catch (e) {

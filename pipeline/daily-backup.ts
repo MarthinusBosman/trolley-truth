@@ -48,7 +48,7 @@ export function inspect(file: string): { counts: Counts; lastDay: string | null 
   try {
     db.exec("PRAGMA busy_timeout = 15000");
     const r = (db.query("PRAGMA integrity_check(5)").values() as string[][]).map((x) => x[0]);
-    if (r[0] !== "ok") throw new Error(`it is damaged (${r.slice(0, 2).join("; ").slice(0, 150)})`);
+    if (r[0] !== "ok") { console.log(r.join("\n")); throw new Error("it is damaged"); }
     const has = new Set((db.query("SELECT name FROM sqlite_master WHERE type = 'table'").values() as string[][]).map((x) => x[0]));
     const counts = Object.fromEntries(TABLES.map((t) => [t, has.has(t) ? (db.query(`SELECT count(*) n FROM ${t}`).get() as { n: number }).n : 0])) as Counts;
     return { counts, lastDay: has.has("runs") ? (db.query("SELECT max(day) d FROM runs").get() as { d: string | null }).d : null };
@@ -153,7 +153,7 @@ export async function ready(o: Ready): Promise<string[]> {
     state = inspect(o.file);
     if (!state.counts.items) wrong = "it is empty";
     else if (last && state.counts.prices < last.counts.prices * LOST) wrong = `it has ${state.counts.prices} prices, its copy of ${last.day} has ${last.counts.prices}`;
-  } catch (e) { wrong = (e as Error).message; }
+  } catch (e) { console.log(String(e)); wrong = /it is (?:missing|damaged)/.test((e as Error).message) ? (e as Error).message : "it is damaged"; }
   if (!wrong && state?.lastDay && state.lastDay > o.day) {
     if (o.trueTime == null) throw new Stop(`this computer says it is ${o.day}, but there are already prices of ${state.lastDay}, so its clock may be wrong`);
     wrong = `it has prices of ${state.lastDay}, a day that has not come yet`;
@@ -181,7 +181,7 @@ export async function timeElsewhere(url: string | null): Promise<number | null> 
   if (!url) return null;
   try {
     const r = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(15_000), cache: "no-store" }), t = Date.parse(r.headers.get("date") ?? "");
-    return Number.isFinite(t) ? t : null;
+    return r.ok && Number.isFinite(t) ? t : null;
   } catch { return null; }
 }
 

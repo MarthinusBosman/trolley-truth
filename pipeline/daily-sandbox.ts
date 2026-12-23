@@ -35,8 +35,8 @@ echo x >> deploys
 [ "$f" = halt ] && { echo "AT THE STOP"; sleep 600; }
 [ "$f" = fail ] && { echo "Error: upload failed halfway"; exit 1; }
 [ "$f" = lost ] && exit 0
-rm -rf public.next; cp -r web/build public.next
-[ "$f" = broken ] && { echo '{"v":1,"products":[]}' > public.next/data/index.json; rm deploy-fault; }
+new=$PWD/web/build; [ -z "$PUB" ] || cd "$PUB"; rm -rf public.next; cp -r "$new" public.next
+[ "$f" = broken ] && { echo '{"v":1,"products":[]}' > public.next/data/index.json; rm "$new/../../deploy-fault"; }
 rm -rf public.old; [ -d public ] && mv public public.old; mv public.next public
 [ "$f" = noisy ] && exit 1
 exit 0
@@ -60,7 +60,7 @@ export class Sandbox {
     const pub = join(this.root, "public");
     this.server = Bun.serve({ port, hostname: "127.0.0.1", fetch: (req) => {
       if (!this.site.up) return new Response("away", { status: 502 });
-      const p = new URL(req.url).pathname, f = join(pub, p === "/" ? "index.html" : p), date = new Date(this.site.date ?? this.clock).toUTCString();
+      const p = new URL(req.url).pathname, f = join(pub, p === "/" ? "index.html" : p), date = new Date(this.site.date ?? (this.has("now") ? Number(this.get("now")) : this.clock)).toUTCString();
       return existsSync(f) ? new Response(readFileSync(f), { headers: { date } }) : new Response("no", { status: 404, headers: { date } });
     } });
   }
@@ -73,7 +73,7 @@ export class Sandbox {
   at(day: string, time = "06:05"): this { this.clock = Date.parse(`${day}T${time}:00+02:00`); return this; }
   get url(): string { return `http://127.0.0.1:${this.server.port}`; }
   env(more: Record<string, string> = {}): Record<string, string> {
-    return { PATH: process.env.PATH!, HOME: this.root, TMPDIR: process.env.TMPDIR ?? "/tmp", FAKE_NOW: String(this.clock), TT_SAFE_DIR: this.safe, TT_SITE_URL: this.url, TT_DEPLOY_CMD: "sh deploy.sh", TT_LIVE_EVERY_MS: "200", TT_MIN_FREE_MB: "1", ...more };
+    return { PATH: process.env.PATH!, HOME: this.root, TMPDIR: process.env.TMPDIR ?? "/tmp", FAKE_NOW: String(this.clock), TT_SAFE_DIR: this.safe, TT_SITE_URL: this.url, TT_DEPLOY_CMD: "sh deploy.sh", TT_LIVE_EVERY_MS: "1000", TT_MIN_FREE_MB: "1", ...more };
   }
   start(args: string[], env: Record<string, string> = {}, wrap: string[] = []) {
     return Bun.spawn([...wrap, process.execPath, ...args], { cwd: this.root, env: this.env(env), stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });

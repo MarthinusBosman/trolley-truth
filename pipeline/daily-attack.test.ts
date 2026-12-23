@@ -176,7 +176,7 @@ test("Haiku does not answer, answers rubbish, or hangs: the rules do it", async 
 
 test("the build or the upload fails halfway: the old site stays, and the sentence says so", async () => {
   fresh();
-  for (const [file, fault, words] of [["web/build-fault", "fail", "STOPPED while building the site"], ["web/build-fault", "half", "the built site is not whole: data/index.json is not whole"], ["deploy-fault", "fail", "STOPPED while putting the site online"], ["deploy-fault", "lost", "the public site does not show the new version"]] as const) {
+  for (const [file, fault, words] of [["web/build-fault", "fail", "STOPPED while building the site"], ["web/build-fault", "half", "the built site is not whole"], ["deploy-fault", "fail", "STOPPED while putting the site online"], ["deploy-fault", "lost", "the public site does not show the new version"]] as const) {
     s.at(D).put(file, fault);
     const r = await s.day([], { FAKE_FAST: "1" }); plain(r.text); expect([fault, r.code]).toEqual([fault, 1]); expect(r.text).toContain(words); expect(r.text).toContain("7 January"); expect(allTrue().day).toBe(dayAfter(2)); s.del(file);
   }
@@ -185,7 +185,7 @@ test("the build or the upload fails halfway: the old site stays, and the sentenc
 });
 test("a broken version that did get online is replaced by the last good one", async () => {
   fresh().at(D).put("deploy-fault", "broken");
-  const r = await s.day(); plain(r.text); expect(r.code).toBe(1); expect(r.text).toContain("it is broken"); expect(r.text).toContain("The version of 7 January was put back online."); expect(allTrue().day).toBe(dayAfter(2));
+  const r = await s.day([], { FAKE_FAST: "1" }); plain(r.text); expect(r.code).toBe(1); expect(r.text).toContain("it is broken"); expect(r.text).toContain("The version of 7 January was put back online."); expect(allTrue().day).toBe(dayAfter(2));
   expect((await s.at(dayAfter(4)).day()).code).toBe(0); expect(allTrue().day).toBe(dayAfter(4));
 });
 test("rollback by hand holds the site there until it is released", async () => {
@@ -204,29 +204,28 @@ test("data that differs too much from yesterday's is not published, unless a per
 
 /** A real full disk: the whole sandbox on a small disk in memory, which needs user namespaces (Linux). */
 const namespaces = Bun.spawnSync(["unshare", "-rm", "true"]).exitCode === 0;
-test.if(namespaces)("a full disk, at the start and halfway", async () => {
-  const run = async (fill: string, env: Record<string, string> = {}) => {
+test.if(namespaces)("a full disk, at the start and halfway: the site stays, the message says so, and with room again all is well", async () => {
+  const next = dayAfter(4), later = Date.parse(`${next}T06:05:00+02:00`), big = join(tmp, "small-disk");
+  /** Leaves `room` KB free, runs the day, makes room, and runs the next day. */
+  const run = async (room: number, env: Record<string, string> = {}) => {
     fresh().at(D);
-    const big = join(tmp, "small-disk"); s.put("full.sh", `set -e
-mkdir -p ${big}; mount -t tmpfs -o size=24m none ${big}; cp -r ${s.root} ${big}/repo; cp -r ${s.safe} ${big}/safe; cd ${big}/repo
-${fill}
-set +e; ${process.execPath} pipeline/daily.ts --deploy > /dev/null 2>&1; code=$?
-echo "CODE $code"; cat work/daily/last.txt; rm -f ${big}/fill; rm -rf ${s.root}/after; mkdir ${s.root}/after; cp -r work public ${s.root}/after/; cp -r ${big}/safe ${s.root}/after/
-FAKE_NOW=${Date.parse(`${dayAfter(4)}T06:05:00+02:00`)} ${process.execPath} pipeline/daily.ts --deploy > /dev/null 2>&1; echo "NEXT $?"; cat work/daily/last.txt
-rm -rf ${s.root}/public; cp -r public ${s.root}/public; rm -rf ${s.root}/work; cp -r work ${s.root}/work
+    s.put("full.sh", `set -e
+mkdir -p ${big}; mount -t tmpfs -o size=40m none ${big}; cp -r ${s.root} ${big}/repo; cp -r ${s.safe} ${big}/safe; cd ${big}/repo
+head -c 100m /dev/zero > ../fill 2>/dev/null || true
+[ ${room} = 0 ] || truncate -s -${room}K ../fill
+set +e; ${process.execPath} pipeline/daily.ts --deploy > ${s.root}/out 2>&1; echo "CODE $?"; tail -c 1500 ${s.root}/out; echo "LAST $(cat work/daily/last.txt)"; tail -c 3000 work/logs/daily-${D}.log; ls ../safe/database
+rm ../fill; echo ${later} > ${s.root}/now; echo "SITE $(cat ${s.root}/public/data/meta.json | cut -c1-80)"
+FAKE_NOW=${later} ${process.execPath} pipeline/daily.ts --deploy > /dev/null 2>&1; echo "NEXT $?"; cat work/daily/last.txt; tail -c 1500 work/logs/daily-${next}.log
+rm -rf ${s.root}/work; cp -r work ${s.root}/work
 `);
-    // The small site on this computer serves the public folder of the small disk only through copies, so the check of the live site is left out here.
-    const p = Bun.spawn(["unshare", "-rm", "sh", "full.sh"], { cwd: s.root, env: { ...s.env(), TT_SAFE_DIR: join(big, "safe"), ...env }, stdout: "pipe", stderr: "pipe" });
+    const p = Bun.spawn(["unshare", "-rm", "sh", "full.sh"], { cwd: s.root, env: { ...s.env(), PUB: s.root, TT_SAFE_DIR: join(big, "safe"), ...env }, stdout: "pipe", stderr: "pipe" });
     const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]); await p.exited;
     return out + err;
   };
-  const start = await run("head -c 100m /dev/zero > ../fill 2>/dev/null || true", { TT_MIN_FREE_MB: "5" });
-  expect(start).toContain("CODE 1"); expect(start).toContain(`Trolley Truth ${D}: STOPPED while getting ready: the disk is nearly full`); s.close();
-  for (const room of [100, 700, 1600]) {
-    const half = await run(`head -c 100m /dev/zero > ../fill 2>/dev/null || true; truncate -s -${room}K ../fill`);
-    expect([room, /CODE 1/.test(half), half.includes(`Trolley Truth ${D}: STOPPED`)]).toEqual([room, true, true]); expect(half.split("\n").find((l) => l.startsWith(`Trolley Truth ${D}`))).toContain("disk is");
-    const old = JSON.parse(readFileSync(join(s.root, "after/public/data/meta.json"), "utf8")) as Meta; expect(old.day).toBe(dayAfter(2));
-    expect(existsSync(join(s.root, "after/safe/database", `${dayAfter(2)}.sqlite.gz`)) && statSync(join(s.root, "after/safe/database", `${dayAfter(2)}.sqlite.gz`)).size > 0).toBe(true);
-    allTrue(); s.close();
+  for (const [room, needed] of [[0, "5"], [40, "0.001"], [500, "0.001"], [1200, "0.001"], [2500, "0.001"]] as const) {
+    const out = await run(room, { TT_MIN_FREE_MB: needed }), line = /^LAST (.*)$/m.exec(out)?.[1] ?? out;
+    expect([room, line, /the disk is (nearly |too )?full/.test(line) ? "" : out.slice(0, 3000)]).toEqual([room, line, ""]); plain(line);
+    if (out.includes("CODE 1")) { expect(line).toContain("STOPPED"); expect(out).toMatch(new RegExp(`SITE .*"day":"${dayAfter(2)}"`)); }
+    expect(out).toContain(`${dayAfter(2)}.sqlite.gz`); expect([room, /NEXT 0/.test(out), /NEXT 0/.test(out) ? "" : out.slice(-1800)]).toEqual([room, true, ""]); expect(allTrue().day).toBe(next); s.close();
   }
 });

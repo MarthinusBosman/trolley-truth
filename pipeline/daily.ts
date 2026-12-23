@@ -69,7 +69,7 @@ export function steps(o: Options, root = ROOT, env: Record<string, string | unde
   list.push(
     // Right after the prices came in: they can never be collected again. The copy is unpacked and checked before it counts.
     { name: "backup", minutes: 15, soft: true, cmd: [bun, "pipeline/daily-backup.ts", ...day] },
-    { name: "classify", minutes: 45, heavy: true, cmd: [bun, "pipeline/classify.ts"], instead: [bun, "pipeline/classify.ts", "--rules"], after: (t) => { noHaiku = !t || silent(t); } },
+    { name: "classify", minutes: 45, heavy: true, cmd: [bun, "pipeline/classify.ts"], instead: [bun, "pipeline/classify.ts", "--rules"], after: (t) => { noHaiku = t === NO_HAIKU || silent(t); } },
     { name: "match", minutes: 45, heavy: true, cmd: () => [bun, "pipeline/match.ts", ...(noHaiku ? ["--rules"] : [])], instead: [bun, "pipeline/match.ts", "--rules"] },
     { name: "export", minutes: 10, heavy: true, cmd: [bun, "pipeline/export.ts", "--out", next, ...day], after: () => addStatus(next) },
     { name: "check", minutes: 5, heavy: true, always: true, before: undo, cmd: [bun, "pipeline/check-data.ts", next, ...(o.accept ? [] : ["--against", data])] },
@@ -99,6 +99,7 @@ export function steps(o: Options, root = ROOT, env: Record<string, string | unde
   }
   return list;
 }
+const NO_HAIKU = "Haiku did not answer, so new product names were read by the rules alone";
 /** Haiku was asked and gave no answer at all. */
 const silent = (out: string): boolean => { const m = /Haiku read (\d+), .*?(\d+) failed/.exec(out); return !!m && m[1] === "0" && m[2] !== "0"; };
 
@@ -176,7 +177,7 @@ export async function daily(list: Step[], o: DayOptions): Promise<Outcome> {
         if (!r.code || n >= (s.tries ?? 1)) break;
         log(`\n== ${s.name}: failed, trying again\n`); await (o.pause ?? Bun.sleep)(n * 60_000);
       }
-      if (r.code && s.instead) { notes.push(NO_HAIKU); log(`\n== ${s.name}: again without Haiku\n`); const again = await go(s.instead); r = { ...again, ms: r.ms + again.ms, mb: Math.max(r.mb, again.mb), output: again.output }; if (!r.code) s.after?.(""); }
+      if (r.code && s.instead) { log(`\n== ${s.name}: again without Haiku\n`); const again = await go(s.instead); r = { ...again, ms: r.ms + again.ms, mb: Math.max(r.mb, again.mb), output: again.output }; if (!r.code) { notes.push(NO_HAIKU); s.after?.(NO_HAIKU); } }
       else if (!r.code) { if (silent(r.output)) notes.push(NO_HAIKU); s.after?.(r.output); }
     } catch (e) { const text = (e as Error).message || String(e); r = { ...r, code: r.code || 1, output: `${r.output}\n${text}` }; log(`${text}\n`); }
     peakMb = Math.max(peakMb, r.mb); out.set(s.name, r.output); times.push(`${s.name} ${Math.round(r.ms / 1000)} s`);
@@ -200,7 +201,6 @@ export async function daily(list: Step[], o: DayOptions): Promise<Outcome> {
   const r = told(stopped);
   return { ok: !stopped, stopped: stopped && `${stopped.step}: ${stopped.why}`, done: saved.done, peakMb, text: r, details: details({ times, out, peakMb, seconds: Math.round((performance.now() - t0) / 1000) }) };
 }
-const NO_HAIKU = "Haiku did not answer, so new product names were read by the rules alone";
 const SOFT: Record<string, string> = { crawl: "reading the stores broke off", backup: "there is no new safe copy of the prices", copy: "the small history file was not renewed", keep: "today's version was not kept for going back to" };
 const readSaved = (file: string): Saved | null => { try { const s = JSON.parse(readFileSync(file, "utf8")) as Saved; return Array.isArray(s.done) && Array.isArray(s.notes) ? s : null; } catch { return null; } };
 
@@ -220,7 +220,8 @@ export function details(x: { times: string[]; out: Map<string, string>; peakMb: 
 /** Replaces a small file at once. On a full disk it writes over the old one in place, which needs no new room. */
 export function writeLine(file: string, text: string): boolean {
   const line = `${text}\n`;
-  try { writeFileSync(`${file}.part`, line); if (readFileSync(`${file}.part`, "utf8") !== line) throw new Error("cut off"); renameSync(`${file}.part`, file); return true; } catch { rmSync(`${file}.part`, { force: true }); }
+  try { writeFileSync(`${file}.part`, line); if (readFileSync(`${file}.part`, "utf8") !== line) throw new Error("cut off"); renameSync(`${file}.part`, file); return true; } catch { /* no room for a new file */ }
+  try { rmSync(`${file}.part`, { force: true }); } catch { /* it stays */ }
   try { const f = openSync(file, "r+"), b = Buffer.from(line); try { const n = writeSync(f, b, 0, b.length, 0); if (n === b.length) ftruncateSync(f, n); return n === b.length; } finally { closeSync(f); } } catch { return false; }
 }
 

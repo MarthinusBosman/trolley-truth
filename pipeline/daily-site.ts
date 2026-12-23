@@ -64,12 +64,16 @@ export async function look(url: string, build: string, o: { get?: Get; pick?: ()
   } catch (e) { return { state: "broken", day, why: (e as Error).message }; }
   return { state: "good", day, why: "" };
 }
+/** Longest time a site may look broken while the new version spreads; after that the last good one goes back. */
+const BROKEN_MINUTES = 2;
 /** A new version needs a moment to show everywhere, so look again until it is good or the time is up. */
 export async function waitLive(url: string, build: string, o: { minutes: number; every?: number; get?: Get; log?: (s: string) => void }): Promise<Live> {
   const end = performance.now() + o.minutes * 60_000;
+  let bad = 0;
   for (;;) {
-    const l = await look(url, build, { get: o.get });
-    if (l.state === "good" || performance.now() >= end) return l;
+    const l = await look(url, build, { get: o.get }), now = performance.now();
+    bad = l.state === "broken" ? bad || now : 0;
+    if (l.state === "good" || now >= end || (bad && now - bad >= BROKEN_MINUTES * 60_000)) return l;
     o.log?.(`not yet: ${l.why}`);
     await Bun.sleep(o.every ?? 20_000);
   }

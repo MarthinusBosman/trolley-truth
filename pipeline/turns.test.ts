@@ -29,6 +29,11 @@ test("a missed turn is made up once, not tried day after day", () => {
   expect(notDue(d, "pnp", addDays(D, 5))).toBe("not its turn");
   expect(notDue(d, "pnp", addDays(D, 6))).toBeNull(); // its own turn
 });
+test("a day without internet asked nothing of the store, so the next day may try", () => {
+  const d = db();
+  add(d, "pnp", D); saveRun(d, { store: "pnp", day: addDays(D, 4), started: "", ended: "", pages: 0, items: 0, error: "Unable to connect", status: "failed", next_unit: null });
+  expect(notDue(d, "pnp", addDays(D, 5))).toBeNull();
+});
 test("a run that was cut off today goes on; a store that refused rests a week", () => {
   const d = db();
   add(d, "pnp", D, "partial", "down");
