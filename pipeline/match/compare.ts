@@ -149,11 +149,13 @@ export function brandTie(a: Item, b: Item): "same" | "maybe" | "other" {
   return ab || ba || (short >= 4 && (x.startsWith(y) || y.startsWith(x))) || (short >= 6 && distance(x, y, 1) <= 1) ? "maybe" : "other";
 }
 /** Attributes that a title states in so many words, so that two values are two products. Others can be a misreading: Haiku decides. */
+/** "Normal" against "Long", "Super" or "Night". Not "Maxi": shops say that of any thick pad. Not "Super" against "Long": one pad can be both. */
+const OTHER_PAD = /^padSize: (?:regular or (?!maxi)|(?!maxi)\S+ or regular$)/;
 const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "eggSize", "ply", "breadColour", "caffeine", "lactose", "salt", "deoForm", "sugar", "diet"]);
 /** Words that name a flavour, scent or colour. When each title has one that the other lacks, they are two versions, whatever Haiku thinks. */
 export const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
   papaya fig vanilla caramel toffee fudge cinnamon ginger honey mint peppermint spearmint menthol eucalyptus aniseed liquorice almond cashew macadamia pistachio hazelnut peanut pecan walnut chicken beef lamb pork tuna salmon ocean turkey duck cheese onion tomato chilli
-  bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat red blue green black white pink purple yellow brown gold silver grey beige navy`));
+  bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat tropical nut citrus floral cola bubblegum butterscotch mocha red blue green black white pink purple yellow brown gold silver grey beige navy`));
 /** Which shops list a barcode. Filled by `learnShops`. */
 const LISTED = new Map<string, Set<string>>();
 export function learnShops(items: readonly Item[]): void { LISTED.clear(); for (const i of items) if (i.barcode) (LISTED.get(i.barcode) ?? LISTED.set(i.barcode, new Set()).get(i.barcode)!).add(i.store); }
@@ -196,7 +198,7 @@ export function compare(a: Item, b: Item): Verdict {
   if (barcodes && gap >= 1.4) return no("another barcode and another price", 0.95);
   if (a.doubled !== b.doubled) return { ...no("a word said twice"), weak: true };
   const c = clash(a.facts, b.facts);
-  if (c && FIRM.has(c.split(":")[0]!)) return no(c);
+  if (c && (FIRM.has(c.split(":")[0]!) || OTHER_PAD.test(c))) return no(c);
   if (!sized) {
     const d = difference(a, b);
     if (!a.facts.sizes.length && !b.facts.sizes.length && a.facts.type === b.facts.type && !d.a.length && !d.b.length && d.shared >= 2) return { v: "same", why: "same words, no size", sure: 0.9 };

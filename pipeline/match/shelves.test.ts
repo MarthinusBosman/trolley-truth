@@ -61,7 +61,7 @@ test("brands: a range inside the maker's title, a short form, a typing error", (
 });
 test("two flavours are two products; grams and millilitres of one number are one size", () => {
   const v = (a: string, b: string) => compare(item("pnp", a, "Clere"), item("clicks", b, "Clere")).v;
-  expect(v("Clere Cocoa Lavender Body Cream 400ml", "Clere Cocoa Honey Body Cream 400ml")).toBe("different");
+  expect(v("Clere Cocoa Lavender Body Cream 400ml", "Clere Cocoa Honey Body Cream 400ml")).toBe("different"); expect(v("Clere Tropical Energy Bar 40g", "Clere Energy Bar 40g Nuts")).toBe("different");
   expect(v("Clere Cocoa Butter Body Cream 400ml", "Clere Cocoa Butter Body Cream 400g")).toBe("same"); expect(v("Clere Cocoa Butter Body Cream 400ml", "Clere Cocoa Butter Body Cream 500g")).toBe("different");
 });
 test("a title without a size needs a price that fits", () => {
@@ -95,4 +95,11 @@ test("a title joins a product when most of the other shops' titles agree", () =>
   expect(size(() => "same")).toBe(3);
   expect(size((x, y) => (x === a && y === c ? "same" : "different"))).toBe(2); // one yes, one no
   expect(size((x, y) => (x === a && y === c ? "same" : null))).toBe(3); // one yes, one without an opinion
+});
+
+test("normal pads are not long ones; maxi says little, and super can also be long", () => {
+  const pad = (store: string, word: string, padSize: string) => { const i = item(store, `Clere ${word} Slim Sanitary Pads 26 Pack`, "Clere"); return { ...i, facts: { ...i.facts, type: "pads", attrs: { padSize } } }; };
+  const v = (a: string, b: string) => compare(pad("pnp", a, a.toLowerCase()), pad("clicks", b, b.toLowerCase())).v;
+  expect(v("Regular", "Long")).toBe("different"); expect(v("Night", "Regular")).toBe("different");
+  expect(v("Regular", "Maxi")).toBe("ask"); expect(v("Maxi", "Regular")).toBe("ask"); expect(v("Super", "Long")).toBe("ask");
 });
