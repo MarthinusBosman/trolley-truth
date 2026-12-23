@@ -39,7 +39,7 @@ Measured on 23 December 2026 with six shops. Labels were made by reading titles,
 | Pairs 1 (180): precision, recall | 98.2% of 56, 80% of 69 | 98% |
 | Searches (96, used for tuning) | 96 right | |
 | Searches written afterwards (44) | 42 right at first sight, 44 after one fix and one corrected expectation | |
-| Whole answers 1 (782, used for tuning) | 782 right; the release before scores 639 | |
+| Whole answers 1 (792, used for tuning) | 792 right; the release before scores 639 of the first 782 | |
 | Whole answers 2 (211) | 188 right at first sight, all after fixes and corrected expectations; the release before scores 164 | |
 | Whole answers 3 (143) | 135 right at first sight, all after fixes and corrected expectations; the release before scores 89 | |
 | Whole answers 4 (112, everyday words) | 110 right at first sight, 111 after one fix | |
@@ -49,6 +49,7 @@ Barcodes give a much larger check. Of 10 294 pairs of items in different shops t
 Notes for honest reading:
 
 - "Whole answers" run through the browser's own search over the exported data: kinds, the best price, size, count and what we say nobody has. Sets 1 to 3 had expectations corrected after reading the answers, so the late scores flatter; the first-sight numbers are the ones to trust. The release before could not say that nobody has a word, so it fails the searches that ask for that.
+- A right but far too short list ("cooldrink" gave 13 of 607 products) passed the first runs unseen. Searches with `>200` now check for it.
 - Set 4 has easier, more common words than 2 and 3.
 - With about 50 joined pairs per set, the true precision could be a few points lower than measured.
 - 49 pairs could not be judged from their titles and are not in the scores; 21 of them were joined.
