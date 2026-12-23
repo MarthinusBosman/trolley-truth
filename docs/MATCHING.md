@@ -5,7 +5,7 @@ Shops write titles in their own way. Before prices can be compared, each title i
 ## The steps
 
 1. **Kinds** (`shared/taxonomy.ts`, `shared/taxonomy/`): 478 kinds of grocery, each with an aisle, a unit (ml, g or each), the names people use (English, Afrikaans, brand names that became words) and attributes such as fat, ply or nappy size. `kindKey` gives the "same kind" key: the kind plus its key attributes. Mixed families (`loose`) are never offered as each other's cheaper swap.
-2. **Size** (`shared/size.ts`): reads `6 x 200ml`, `2 x 1L + 500ml free`, `18s`, `2 Ply 9 Pack`, `per kg`. The title decides. Haiku may only choose between sizes the title allows. An unclear size stays empty.
+2. **Size** (`shared/size.ts`): reads `6 x 200ml`, `2 x 1L + 500ml free`, `18s`, `2 Ply 9 Pack`, `per kg`. `pipeline/facts/sizetext.ts` first puts shorthand and typing errors right (`Condoms 12`, `Cough Syrup 200m`, `1. 75kg`) and takes out numbers that are no size (the weight of a baby or a dog, a 360 cup). The title decides. Haiku may only choose between sizes the title allows. An unclear size, or one that can't be (a 194 ml lip balm), stays empty.
 3. **Facts** (`pipeline/facts/`, `bun pipeline/classify.ts`): rules read every title; Claude Haiku reads each new title once. If they disagree, Haiku looks again at a short list of choices with explanations. Answers outside the taxonomy are refused. Haiku may not fill in fat, ply, stage and similar facts that the title does not state.
 4. **Same product** (`pipeline/match/`, `bun pipeline/match.ts`): see below.
 5. **Search** (`shared/query.ts`): `parseQuery` and `rank`, small enough for the browser.
@@ -15,39 +15,58 @@ Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for ab
 
 ## When are two items the same product?
 
-- Never when one is a house brand of another shop (Checkers and Shoprite share theirs, by barcode only), when the sizes differ, or when the brands differ.
+- Never when one is a house brand of another shop, when the sizes differ, or when the brands differ. Checkers and Shoprite share house brands by barcode, and unbranded things by the very same title. What Woolworths lists as Woolworths is its own, also when the title starts with a word that is a brand elsewhere ("Canola Oil"), except for a few outside brands.
+- Sizes less than one gram or millilitre apart, one with a fraction, are one size (48 g and 48.5 g).
 - An equal barcode joins them if the sizes agree. Some shops reuse a barcode for different things, so a barcode alone is not trusted.
-- Otherwise every word that only one title has must be explained by the kind, an agreed attribute or a filler word. If not, Haiku gives a second opinion, and "unsure" counts as no.
+- Otherwise every word that only one title has must be explained by the kind, an agreed attribute or a filler word. If not, Haiku is asked (`pipeline/match/shelves.ts`), in three looks:
+  1. **Shelf:** all titles of one brand and size together, from all shops. Only then can one see whether a short title fits one product or five.
+  2. **Pick:** for each product, which of the others is it? Asked from both sides.
+  3. **Last look:** pairs where the titles still say different things.
+  Two yeses make a match, or one and a yes from the last look. A no from the last look always counts. A short title that fits several products of a shop is left alone.
+- Two titles that each name another flavour, scent or colour are two products, whatever Haiku says.
+- All titles of a product are heard. A new title joins when most of them agree and none rules it out. After joining, the bigger groups are looked at again, at most three times.
+- Answers are kept by title, so a day without new titles asks nothing and changes nothing.
 - Items without the same barcode whose prices are more than 2.5 times apart are never joined. They were nearly always one can against a tray with the same title.
-- Two titles with different barcodes and prices more than 1.4 times apart are two products; so are a can and a bottle.
+- Two titles with different barcodes and prices more than 1.4 times apart are two products; so are a can and a bottle. With nearly the same price the second barcode may be a renewed pack, so Haiku is asked, but not when one shop lists both barcodes side by side.
 - A group never holds two different listings of one shop.
 - **Sizes are checked against each other** (`pipeline/match/sizes.ts`). One barcode with two sizes at about one price: the title that stands alone is wrong. The same words and size at three times the price: that is a tray, and its size is left open. "6 x 100g" for the price of one 100 g box is one box.
 - Product ids stay the same from day to day (`keepIds`).
 
 ## How good is it?
 
-Measured on 23 December 2026 with six shops. Labels were made by reading titles, before looking at the engine's answer. Set 3 and pair set 2 were drawn last and are the fairest measure.
+Measured on 24 December 2026 with six shops. Labels were made by reading titles, before looking at the engine's answer. "Before" is the first release.
 
-| Set | Result | Target |
+**Fair samples.** Drawn at random after the work was done, and read before scoring. The questions are found by the words of the titles only, so products the matcher never compared are in them too.
+
+| Sample | Before | Now |
 |---|---|---|
-| Titles 3 (200): kind | 98.5% at first sight, 99.0% after one fix and one corrected label | 96% |
-| Titles 3: size | 98.8% at first sight, 99.4% after the fix | 99% |
-| Titles 1 and 2 (400, used for tuning): kind | 96.5% | |
-| Titles 1 and 2: size | 100% of 347 | |
-| Pairs 2 (170): precision | 100% of 51 joined | 98% |
-| Pairs 2: recall | 80% of 64 | |
-| Pairs 1 (180): precision, recall | 98.2% of 56, 80% of 69 | 98% |
-| Searches (96, used for tuning) | 96 right | |
-| Searches written afterwards (44) | 42 right at first sight, 44 after one fix and one corrected expectation | |
+| 420 look-ups (1 229 pairs, 97 the same): found | 66.0% | **80.4%** at first sight, 84.5% after fixing three causes it showed |
+| The same: right among those joined | 98.5% of 65 | 95.1% of 82 at first sight |
+| Random links (160 from each version): right | 99.3% | 98.6% |
+| 200 random links without an equal barcode, drawn after the last change to the matching rules: right | | 98.4% |
+| Products sold at two or more shops | 11 599 | 12 579 |
+| Links by words alone | 14 198 | 21 370 |
 
-Barcodes give a much larger check. Of 10 294 pairs of items in different shops that share a barcode, 98.4% are one product with us (92.8% before sister shops shared house brands). Of 10 278 joined pairs where both have a barcode, 98.6% have the same one. This checks the barcodes we used ourselves, so it shows consistency, not independent precision. By words alone we find 56.8% of the pairs that share a barcode, and 93.4% of what words join has the same barcode.
+So about one in five identical products is still not linked; it was one in three. The aim of one in twelve was not reached.
+
+**Older samples**, all used for tuning by now:
+
+| Set | Before | Now |
+|---|---|---|
+| Pairs 1 (180): right, found | 98.2% of 56, 80% of 69 | 98.4% of 63, 89.9% |
+| Pairs 2 (170): right, found | 100% of 51, 80% of 64 | 100% of 62, 96.9% |
+| Titles 1 and 2 (400): kind, size | 96.5%, 100% | 96.5%, 100% |
+| Titles 3 (200): kind, size | 99.0%, 99.4% | 99.0%, 99.4% |
+| Searches (96 + 44) | all right after fixes | not changed here |
+
+**Barcodes** as a judge: hide them, match by words, then look. In one brand in five, 77.4% of the 2 082 pairs that share a barcode are found, and 88.6% of what is joined has the same barcode. Before, over all brands, that was 56.8% and 93.4%. Many of the others are one product with an old and a new barcode: same words, same price. But not all, so this is a warning sign to watch and not a measure of wrong links.
 
 Notes for honest reading:
 
-- With about 50 joined pairs per set, the true precision could be a few points lower than measured.
-- 49 pairs could not be judged from their titles and are not in the scores; 21 of them were joined.
-- The one wrong pair in set 1 has the same barcode in both shops, so the label may be what is wrong.
-- A few labels were corrected where they went against the written meaning of a kind (`shared/taxonomy/notes.ts`).
+- Between 80 and 185 joined pairs per sample: the true figures can be a few points higher or lower.
+- Pairs that can't be judged from their titles are left out of the scores (39 of the look-ups, 22 and 16 of the links). We join most of those among the links, because that is where they were drawn. They are usually a short title against a full one.
+- One person read each sample once.
+- A few older labels were corrected where they went against the written meaning of a kind (`shared/taxonomy/notes.ts`).
 
 Run them again with:
 
@@ -55,13 +74,18 @@ Run them again with:
 bun pipeline/gold/score.ts titles-1.json titles-2.json titles-3.json --errors
 bun pipeline/gold/score-pairs.ts pairs-1.json pairs-2.json --errors
 bun pipeline/gold/score-queries.ts [--fresh] [--all]
-bun pipeline/gold/barcodes.ts --show
+bun pipeline/gold/score-pairs.ts lookups-held.json links-held.json links-words.json --errors
+bun pipeline/gold/why.ts pipeline/gold/lookups-held.json     # why each one is missed or wrong
+bun pipeline/gold/barcodes.ts --show [--part 5] [--ask]      # --ask on a copy of the database only
+bun pipeline/gold/lookups.ts SEED COUNT questions.json       # a new sample; then lookups-label.ts
+bun pipeline/gold/links.ts SEED COUNT links.json [--words]   # links to check; then links-label.ts
 ```
 
 ## Known weak spots
 
-- Short titles ("Dove Conditioner 350ml") are not joined with fuller ones. That is most of the missed 20%.
-- Old and new packs of one product can have two barcodes and stay apart unless the words are the same.
+- Short titles ("Pantene Conditioner 400ml") fit several products and are mostly left alone. That is right, but it is a good part of what is missed.
+- One title says a word more ("Essentials", "Granules", "Dairy Milk") and Haiku can't tell whether it names another version. Joining these more freely brought wrong links in faster than right ones.
+- Wrong links are mostly a plain title joined to one version ("Rooibos 20's" and "Rooibos Chai 20 Pack"), or razors whose ranges sound alike.
 - Borders between kinds: smoothies (juice or yoghurt), yoghurt sold as a drink without saying so, trifles, traditional remedies, tiny bottles of scented oil.
 - A multipack whose title does not say so is only caught when another shop, or another listing, has the single one.
 - Toilet paper is compared per roll. Rolls differ in length, and most titles do not say how long they are.

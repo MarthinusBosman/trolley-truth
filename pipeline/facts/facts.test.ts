@@ -58,3 +58,13 @@ test("false winners of the cheapest per kilogram: a dog's weight, a stop in the 
   const read = (name: string) => decide({ store: "pnp", name, brand: null, category: [] }, new Book());
   expect(read("Blistex Mint Lip Balm 194ml")).toMatchObject({ type: "lip-balm", qty: null, sizeDoubt: "more than there can be" }); expect(read("Blistex Mint Lip Balm 7ml")).toMatchObject({ qty: 7, sizeDoubt: null });
 });
+
+test("a duo pack that also says how many is not doubled", () => {
+  expect(decide({ store: "clicks", name: "Kotex Designer Ultra Thin Pads Duo Pack Normal 20 Pads", brand: "Kotex", category: [] }, new Book())).toMatchObject({ type: "pads", qty: 20 });
+  expect(sizeText("Colgate 360 Toothbrush Twin Pack Medium", "toothbrush", "each")).toContain("2 pack");
+});
+
+test("a fragrance mist for body and hair is not an air freshener", () => {
+  const told = { grocery: true, type: "deodorant", brand: null, variant: null, attrs: {}, qty: null, unit: null } as unknown as Parameters<typeof decide>[2];
+  expect(decide({ store: "clicks", name: "Lentheric I Love Caramel Vanilla Body And Hair Fragrance Mist 100ml", brand: "Lentheric", category: [] }, new Book(), told).type).toBe("deodorant");
+});

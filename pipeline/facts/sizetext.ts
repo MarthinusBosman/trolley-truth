@@ -20,7 +20,7 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
   if (type === "plasters" || type === "bath-accessories" || type === "cloths") s = s.replace(/\b\d{1,3}\s*x\s*\d{1,3}(?:\s*c?m?)?\s*$/i, " "); // "Anchor 38x72", "Mat 69x39c"
   if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
   if (type === "nappies") s = s.replace(/\(?\s*\d+(?:\s*-\s*\d+)?\s*\+?\s*kg(?:\s*(?:and up|\+))?\s*\)?/gi, " ");
-  if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
+  if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x|pads?|(?:panty)?liners?|tampons?|nappies|pants|diapers|tab(?:let)?s?|caps(?:ules)?|condoms?|wipes|razors?|blades?|cartridges?|sticks?|strips|plasters|rolls?|bags|pieces?|units?|ea)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
   if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");
   if (/\d\s*(?:mg|mcg)\b/i.test(s) ? !/\d\s*(?:g|ml|l|s|'s)\b/i.test(s.replace(/\d+\s*(?:mg|mcg)/gi, "")) : !/\d\s*(?:kg|g|ml|l|lt|'?s|pk|pc?s?|packs?|ea)\b|\d\s*x\s*\d/i.test(s)) {
     s = s.replace(/(?<!\d\s*)\bx\s*(\d{1,3})\s*$/i, "$1 pack");
