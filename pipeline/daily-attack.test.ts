@@ -1,7 +1,7 @@
 /** Does to the real daily job what a bad night would do to it, on invented stores (daily-fake.ts, daily-sandbox.ts). */
 import { Database } from "bun:sqlite";
 import { afterAll, afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, truncateSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Meta, ProductDetail } from "../shared/types.ts";
@@ -120,7 +120,7 @@ test("three misread prices among good ones are kept back; a real big change is b
 });
 test("a was-price a hundred times too high is not shown as a saving", async () => {
   fresh().at(D).world({ faults: { clicks: "badwas" } });
-  expect((await s.day()).code).toBe(0);
+  const r = await s.day(); expect(r.code).toBe(0); expect(r.text).toContain("Clicks gave 168 old prices or card prices that can't be right");
   const o = site().offers.filter((x) => x.store === "clicks" && x.seen === D); expect(o.length).toBe(168); expect(o.every((x) => x.was == null)).toBe(true);
 });
 test("no internet at all: the day ends in a plain sentence and the site stays", async () => {

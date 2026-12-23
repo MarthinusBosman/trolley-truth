@@ -41,7 +41,7 @@ export interface CrawlContext {
 }
 /** Out of time: not the store's fault and not ours. */
 export class OutOfTime extends Error {}
-export interface Summary extends Applied { store: string; status: RunStatus; pages: number; found: number; seconds: number; error: string | null; short: string[] }
+export interface Summary extends Applied { store: string; status: RunStatus; pages: number; found: number; seconds: number; error: string | null; short: string[]; /** Products whose "was" or card price can't be right; the claim is left out. */ claims?: number }
 
 /** Start at the list where the last run stopped, then go round to the ones before it. */
 export function rotate(units: Unit[], from: string | null | undefined): Unit[] {
@@ -66,7 +66,7 @@ function save(file: string, v: unknown): void { writeFileSync(`${file}.part`, JS
 /** Guard, store and record one store's result. */
 export function finish(ctx: Pick<CrawlContext, "db" | "day" | "trust">, r: { store: string; started: number; items: StoreItem[]; pages: number; complete: boolean; error: string | null; nextUnit: string | null; short?: string[] }): Summary {
   const none: Applied = { items: 0, added: 0, changed: 0, gone: 0 };
-  const items = r.items.filter(usable), bad = r.items.length - items.length;
+  const items = r.items.filter(usable), bad = r.items.length - items.length, claims = items.filter((i) => usable(i) !== i).length;
   // Every list was read and not one product could be used: the store has changed its fields. That must never count as a visit.
   const nothing = r.complete && !r.items.length;
   let status: RunStatus = nothing ? "failed" : r.complete ? "complete" : items.length ? "partial" : "failed", error = nothing ? "The answer has changed shape: no product in it could be read" : r.error, applied = none;
@@ -82,7 +82,7 @@ export function finish(ctx: Pick<CrawlContext, "db" | "day" | "trust">, r: { sto
   // A failed or partial second try must not hide a complete run from earlier today.
   const earlier = lastRun(ctx.db, r.store, "complete");
   if (!(earlier?.day === ctx.day && status !== "complete")) saveRun(ctx.db, run);
-  return { ...applied, store: r.store, status, pages: r.pages, found: r.items.length, seconds: Math.round((Date.now() - r.started) / 1000), error, short: r.short ?? [] };
+  return { ...applied, store: r.store, status, pages: r.pages, found: r.items.length, seconds: Math.round((Date.now() - r.started) / 1000), error, short: r.short ?? [], claims };
 }
 
 export async function crawlStore(a: Adapter, ctx: CrawlContext): Promise<Summary> {
@@ -182,14 +182,14 @@ export function salvage(a: Pick<Adapter, "id" | "name">, ctx: Pick<CrawlContext,
 }
 
 /** What a person should know about one store's visit, or null when it went well. */
-export function plainNote(name: string, s: Pick<Summary, "status" | "error" | "found">): string | null {
-  if (s.status === "complete") return null;
+export function plainNote(name: string, s: Pick<Summary, "status" | "error" | "found" | "claims">): string | null {
+  if (s.status === "complete") return (s.claims ?? 0) > Math.max(20, s.found * 0.05) ? `${name} gave ${s.claims} old prices or card prices that can't be right, so those are not shown` : null;
   const e = s.error ?? "";
   if (/refused/i.test(e)) return `${name} refused us and is left alone for a week`;
   if (s.status === "flagged") return `${name} sent prices that look wrong, so its earlier prices stay (${e.replace(/^Kept the old prices: /, "")})`;
   if (/no space|disk|SQLITE_FULL|ENOSPC/i.test(e)) return `${name} could not be saved: the disk is full`;
-  if (/^Fewer products/.test(e)) return `${name} gave fewer products than usual (${e.replace(/^[^:]*: /, "")})`;
-  if (/^Out of time/.test(e)) return `${name} was too slow to finish; the rest follows at the next visit`;
+  if (e.startsWith("Fewer products")) return `${name} gave fewer products than usual (${e.replace(/^[^:]*: /, "")})`;
+  if (e.startsWith("Out of time")) return `${name} was too slow to finish; the rest follows at the next visit`;
   if (/may only be read between/.test(e)) return `${name} was ${s.found ? "read only in part" : "not read"}: it may only be visited between 06:00 and 10:45`;
   if (/changed shape|unreadable|same page|promises|is empty/i.test(e)) return `${name} has changed how it answers, so it was ${s.found ? "read only in part" : "not read"}`;
   return `${name} was ${s.found ? "read only in part" : "not reachable"}`;

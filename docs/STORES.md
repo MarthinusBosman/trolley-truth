@@ -29,8 +29,14 @@ Prices are each store's online prices; a branch can differ.
 - A page that fails is tried again after a pause. Three failures in a row, or one refusal (401, 403, 429, 503), end that
   store's run. What was read is kept.
 - A run that is not complete never marks anything as gone, and the next day's run starts at the list where it stopped.
-- `guard` in `pipeline/db.ts`: a complete run with under 60% of the previous complete run's items, or any run where over 30%
-  of known prices moved by more than half, is stored as `flagged` and the old prices stay.
+- `guard` in `pipeline/db.ts`: the old prices stay and the run is stored as `flagged` when a complete run has under 60% of the usual number
+  of products, over 30% of known prices moved by more than half, over 4% are three times higher or lower, most product codes are new,
+  or over 2% of the products have no usable price or link. A person who has looked can store it anyway: `--stores <id> --trust`.
+- A run with 60-85% of the usual products counts as incomplete, so nothing is called gone. The third time in a row it is the store's new size.
+- One wild price (a third or less, or three times or more) is kept back until the next visit gives it again, or two more visits when it is
+  eight times off. A special that names the old price is believed at once. A "was" over five times the price is left out.
+- The same page twice, a list without counts or more than 400 pages for one list end the run: the store has changed how it answers.
+- A visit has a time limit (`--minutes`). What was read is kept, also after a power cut: saved pages go into the history the next day.
 - Never kept: alcohol, tobacco, toys, clothing, appliances, electronics, garden, stationery, make-up and perfume, prams
   and furniture, prescription medicine (schedule 3 and up). See `SKIP_CATEGORY` and `SKIP_NAME` in `pipeline/stores/adapter.ts`.
 
@@ -112,6 +118,7 @@ bun pipeline/crawl.ts                                   the stores whose turn it
 bun pipeline/crawl.ts --stores checkers,clicks          some stores
 bun pipeline/crawl.ts --resume                          go on with today's run
 bun pipeline/crawl.ts --max-pages 2                     a trial (counts as partial)
+bun pipeline/crawl.ts --minutes 90                      stop after 90 minutes and keep what was read
 bun pipeline/crawl.ts --import-pnp <folder>             Pick n Pay pages saved earlier today
 bun pipeline/crawl.ts --titles                          rewrite work/raw/titles.jsonl
 bun pipeline/crawl.ts --export <file.gz> | --import <file.gz>
@@ -120,4 +127,4 @@ Use another database with `TT_STATE=<path>`. Exit code 0 means every store was c
 failed, 2 a wrong option.
 
 The whole day, from reading the stores to a built site, is one command: `bun pipeline/daily.ts` (`--no-crawl`, `--resume`,
-`--deploy`; see the top of that file).
+`--deploy`; see docs/DAILY.md).

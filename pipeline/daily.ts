@@ -151,7 +151,7 @@ export async function daily(list: Step[], o: DayOptions): Promise<Outcome> {
   const times: string[] = [], notes = [...(o.notes ?? []), ...saved.notes], out = new Map<string, string>(); let peakMb = 0, stopped: Ended["stopped"] = null, online: string | null = null, deployed = "";
   const told = (stop: Ended["stopped"]) => sentence({ day, stopped: stop, notes, out, shown: o.shown ?? null, online, deploys: list.some((s) => s.name === "live") });
   // What a later step reads is gone once an earlier one runs again, so only an unbroken row of finished steps is skipped.
-  let skipping = o.resume;
+  let skipping = o.resume, turn = TURN_MINUTES;
   for (const s of list) {
     if (skipping && saved.done.includes(s.name) && !s.always) { log(`\n== ${s.name}: done earlier today\n`); continue; }
     if (skipping && !(s.always && saved.done.includes(s.name))) { skipping = false; const i = list.findIndex((x) => x.name === s.name); saved.done = saved.done.filter((d) => list.findIndex((x) => x.name === d) < i); }
@@ -164,8 +164,9 @@ export async function daily(list: Step[], o: DayOptions): Promise<Outcome> {
       if (left < 1000) return { code: 1, output: "STOP the day took too long", ms: 0, mb: 0, timedOut: false };
       const x = { cwd: s.cwd ?? root, log }, limit = (m: number) => Math.min(m * MIN, left);
       if (!s.heavy || !o.heavyLock) return exec(cmd, { ...x, limitMs: limit(minutes) });
-      const r = await exec(["flock", "-w", String(TURN_MINUTES * 60), "-E", String(NO_TURN), o.heavyLock, ...cmd], { ...x, limitMs: limit(minutes + TURN_MINUTES) });
+      const r = await exec(["flock", "-w", String(turn * 60), "-E", String(NO_TURN), o.heavyLock, ...cmd], { ...x, limitMs: limit(minutes + turn) });
       if (r.code !== NO_TURN) return r;
+      turn = 1; // waiting half an hour again at every step would cost the whole day
       log("\nAnother heavy job keeps its turn for too long; going ahead without waiting\n");
       return exec(cmd, { ...x, limitMs: limit(minutes) });
     };
