@@ -1,0 +1,15 @@
+{
+  "name": "trolley-truth",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "workspaces": ["shared", "pipeline", "web"],
+  "scripts": {
+    "test": "bun test shared pipeline",
+    "check": "tsc --noEmit -p tsconfig.json && bun run --cwd web check",
+    "lint": "oxlint shared pipeline web/src",
+    "daily": "bun pipeline/daily.ts",
+    "build": "bun run --cwd web build"
+  },
+  "devDependencies": { "@types/bun": "latest", "oxlint": "latest", "typescript": "^6.0.3" }
+}

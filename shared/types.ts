@@ -1,0 +1,136 @@
+/**
+ * The contract between the pipeline (writes) and the web app (reads). Money is integer cents, days are YYYY-MM-DD (SAST).
+ * Change it only by adding optional fields; tell the coordinator about anything else.
+ */
+
+export type StoreId = string; // "pnp" | "checkers" | "shoprite" | "woolworths" | "clicks" | "dischem" | ...
+export type Unit = "ml" | "g" | "each";
+/** Loyalty cards a user can tick. */
+export type CardId = "smart-shopper" | "xtra-savings" | "clubcard" | "wrewards" | "dischem-benefits" | (string & {});
+
+/** One product exactly as a store lists it today (collector output). */
+export interface RawItem {
+  store: StoreId;
+  sku: string;
+  name: string;
+  brand?: string | null;
+  /** The store's own size field, if any. */
+  sizeText?: string | null;
+  /** The store's own category path, broad to narrow, e.g. ["Beverages","Soft Drinks","Colas"]. */
+  category?: string[];
+  /** What anyone pays for one, now. */
+  price: number;
+  /** The store's claimed previous price. */
+  was?: number | null;
+  /** Price for one with a loyalty card. */
+  cardPrice?: number | null;
+  card?: CardId | null;
+  /** Promotion text as shown (max 200 characters). */
+  promo?: string | null;
+  promoEnds?: string | null;
+  /** True when `price` is per kg (loose produce, butchery). */
+  perKg?: boolean;
+  inStock?: boolean | null;
+  url: string;
+}
+
+/** What a title means, once read (rules or Haiku). */
+export interface Facts {
+  grocery: boolean;
+  /** Taxonomy slug, e.g. "milk-fresh"; null when unsure. */
+  type: string | null;
+  brand: string | null;
+  /** Flavour, cut, scent or range that makes it a different product ("strawberry", "lean", "zero sugar"). Lower case. */
+  variant: string | null;
+  /** Only names and values allowed by the taxonomy type, e.g. { fat: "full-cream" }. */
+  attrs: Record<string, string>;
+  /** Whole pack: 6 x 330 ml = 1980 "ml". Null when unknown. */
+  qty: number | null;
+  unit: Unit | null;
+  packs: number;
+  confidence: number;
+}
+
+export interface TaxonomyType {
+  slug: string;
+  name: string; // "Fresh milk"
+  aisle: string; // "Dairy & eggs"
+  /** Everything a South African might type, including Afrikaans; lower case. */
+  synonyms: string[];
+  unit: Unit;
+  attrs: Record<string, { values: string[]; /** search words that mean a value: { "full-cream": ["whole","volroom"] } */ words?: Record<string, string[]> }>;
+  /** Attributes that must be equal for two products to be "the same kind". */
+  keyAttrs: string[];
+  /** Zero-rated for VAT when true (only for the SARS list of basic foods). */
+  vat0?: boolean;
+}
+
+export interface Deal { n: number; total: number; card?: CardId | null } // "Buy 2 for R56" = { n: 2, total: 5600 }
+
+export type Verdict = "genuine" | "fake" | "weak" | "beaten" | "watching";
+export interface Truth {
+  verdict: Verdict;
+  /** One plain sentence with the evidence, e.g. "Was R29.99 for 41 of the last 60 days, so R24.99 is a real 17% saving." */
+  why: string;
+  daysWatched: number;
+  usual?: number | null;
+}
+
+// ---------------------------------------------------------------- web/static/data
+
+export interface StoreMeta {
+  id: StoreId; name: string; colour: string; items: number; lastDay: string | null; ok: boolean; note: string;
+  cards: { id: CardId; name: string }[];
+}
+/** data/meta.json */
+export interface Meta { builtAt: string; day: string; historyFrom: string; stores: StoreMeta[]; counts: { items: number; products: number; specials: number } }
+
+/** One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags]. */
+export type IndexPrice = [number, number, number, number, number, number];
+export const FLAG_SPECIAL = 1, FLAG_OUT_OF_STOCK = 2, FLAG_PER_KG = 4, FLAG_STALE = 8;
+
+/** data/index.json: { v: 1, products: IndexRow[] }. Rows without a size have qty 0. */
+export type IndexRow = [
+  id: number, name: string, brand: string, typeIndex: number /* in types.json, -1 unknown */, attrs: string /* "fat=full-cream;pack=bottle" */,
+  variant: string, qty: number, unit: 0 | 1 | 2 /* ml, g, each */, packs: number, prices: IndexPrice[],
+];
+export interface IndexFile { v: 1; products: IndexRow[] }
+/** data/types.json */
+export interface TypesFile { v: 1; types: TaxonomyType[] }
+
+export interface Offer {
+  store: StoreId; name: string; url: string; price: number; was: number | null; cardPrice: number | null; card: CardId | null;
+  deal: Deal | null; promo: string | null; promoEnds: string | null; perKg: boolean; inStock: boolean | null; seen: string; truth: Truth | null;
+  /** Changes only, oldest first: [day, price, bestPriceForOne incl. card]. The last one holds until `seen`. */
+  history: [string, number, number][];
+}
+export interface ProductDetail {
+  id: number; slug: string; name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant: string | null;
+  qty: number | null; unit: Unit | null; packs: number; offers: Offer[];
+}
+/** data/p/<id % PRODUCT_SHARDS>.json: { [id]: ProductDetail } */
+export const PRODUCT_SHARDS = 512;
+
+/** data/specials.json */
+export interface SpecialRow { id: number; store: StoreId; name: string; type: string | null; price: number; was: number | null; card: CardId | null; deal: Deal | null; savePct: number; truth: Truth; ends: string | null; unitPrice: number | null; unit: Unit | null }
+/** data/movers.json */
+export interface MoverRow { id: number; store: StoreId; name: string; from: number; to: number; day: string; pct: number }
+/** data/shrink.json */
+export interface ShrinkRow { store: StoreId; name: string; brand: string | null; fromQty: number; toQty: number; unit: Unit; fromPrice: number; toPrice: number; day: string; unitPct: number; id: number | null }
+/** data/basket.json: the same staple basket at each store; `items` says what was used, missing ones are named. */
+export interface BasketFile {
+  v: 1; staples: { key: string; name: string; type: string; attrs: Record<string, string>; qty: number; unit: Unit }[];
+  days: { day: string; stores: Record<StoreId, { total: number; /** cents, scaled to the staple's size */ items: (number | null)[]; missing: number }> }[];
+}
+
+// ---------------------------------------------------------------- in the browser
+
+export interface ListItem {
+  key: string;
+  /** Exact product, or a generic want ("full cream milk, 2 l"). */
+  productId?: number;
+  want?: { text: string; type: string; attrs: Record<string, string>; variant?: string; brand?: string; /** size of ONE unit wanted */ qty?: number; unit?: Unit };
+  count: number;
+  done?: boolean;
+}
+export interface Prefs { stores: StoreId[]; cards: CardId[]; tripCost: number; theme?: "light" | "dark" | "auto" }
