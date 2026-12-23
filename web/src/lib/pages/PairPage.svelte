@@ -16,6 +16,8 @@
 	const description = $derived(w.pairDescription(a, b, n(p.shared), n(p.aCheaper), n(p.bCheaper), day));
 	/** Only a clear lead gets a winner. */
 	const lead = $derived(Math.abs(p.aCheaper - p.bCheaper) < p.shared * 0.05 ? null : p.aCheaper > p.bCheaper ? a : b);
+	/** The cheapest basics of any brand can be at the other store; then one name on top would mislead. */
+	const basics = $derived(p.basket && Math.abs(p.basket.a - p.basket.b) > Math.min(p.basket.a, p.basket.b) * 0.02 ? (p.basket.a < p.basket.b ? a : b) : null);
 	const days = $derived([p.a, p.b].map((id) => { const s = live.stores.find((x) => x.id === id); return s?.lastDay ? `${s.name} ${shortDay(s.lastDay)}` : ''; }).filter(Boolean).join(', '));
 	const facts = $derived(pageFacts({ title, description, path: data.path, html: tr().html, day: data.day, crumbs: [[w.compareH1, data.root], [w.pairH1(a, b), data.path]] }));
 	const first = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -24,7 +26,7 @@
 <Head {title} {description} path={data.path} og={tr().html === 'af-ZA' ? 'af-compare' : 'compare'} alternates={data.alternates} {facts} />
 <h1>{w.pairH1(a, b)}</h1>
 <section class="mt-4 max-w-3xl rounded-[5px] bg-label p-4 text-label-ink" aria-labelledby="answer">
-	<h2 id="answer" class="text-2xl">{lead ? w.moreOften(lead) : w.close}</h2>
+	<h2 id="answer" class="text-2xl">{lead && basics && basics !== lead ? w.split(lead, basics) : lead ? w.moreOften(lead) : w.close}</h2>
 	<p class="mt-1.5 text-lg leading-snug"><Rich text={w.counted} values={{ a, b, shared: n(p.shared), x: n(p.aCheaper), y: n(p.bCheaper), same: n(p.same) }} /> {w.gap(Math.round(p.gap * 100))}</p>
 	{#if p.basket}<p class="mt-2 leading-snug"><Rich text={w.basket} values={{ a, b, n: String(p.basket.things), x: rand(p.basket.a).replace(' ', '\u00a0'), y: rand(p.basket.b).replace(' ', '\u00a0') }} /></p>{/if}
 </section>

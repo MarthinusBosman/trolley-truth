@@ -2,6 +2,8 @@
 import { expect, test } from "bun:test";
 import { groceryPage, pairPages, storeSlug } from "../web/src/lib/pages/make.ts";
 import { GROCERIES, type Grocery } from "../web/src/lib/pages/groceries.ts";
+import { sizeAnswer } from "../web/src/lib/pages/sizes.ts";
+import type { Line } from "../web/src/lib/pages/types.ts";
 import type { Engine } from "../web/src/lib/engine.ts";
 import type { Row, RowOffer } from "../web/src/lib/model.ts";
 
@@ -36,6 +38,14 @@ test("pack sizes only when at least three products come in each", () => {
   expect(groceryPage(milk, engine(usual()))!.sizes).toEqual([]);
   expect(groceryPage(milk, engine([...usual(), ...big]))!.sizes.map((l) => [l.qty, l.unitPrice])).toEqual([[1000, 1500], [2000, 1306]]);
   expect(groceryPage(milk, engine([...usual(), ...big.slice(1)]))!.sizes).toEqual([]);
+});
+test("a bigger pack only wins when no smaller one is cheaper", () => {
+  const of = (...prices: number[]) => { const s = sizeAnswer(prices.map((unitPrice, i) => ({ qty: (i + 1) * 500, unitPrice }) as Line)); return s && [s.kind, s.best.qty, s.other.qty, s.pct]; };
+  expect(of(2598, 1499, 1633)).toEqual(["middle", 1000, 1500, 9]);
+  expect(of(2000, 1500, 1000)).toEqual(["yes", 1500, 500, 50]);
+  expect(of(1000, 1500, 1200)).toEqual(["no", 500, 1500, 20]);
+  expect(of(1000, 1001)?.[0]).toBe("same"); expect(of(1000, 999)?.[0]).toBe("same");
+  expect(of(1000)).toBeNull(); expect(of()).toBeNull();
 });
 test("two stores: only the same product in stock at both, and no page for a handful", () => {
   const o = (store: string, price: number, x = {}) => ({ store, price, perKg: false, inStock: true, stale: false, special: false, ...x });

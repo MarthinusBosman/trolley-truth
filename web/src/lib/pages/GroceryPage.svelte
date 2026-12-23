@@ -8,6 +8,7 @@
 	import Store from '../ui/Store.svelte';
 	import { pageFacts } from './facts.ts';
 	import SearchBox from './SearchBox.svelte';
+	import { sizeAnswer } from './sizes.ts';
 	import type { Line } from './types.ts';
 	let { data }: { data: ReturnType<typeof import('../server/made.ts').groceryData> } = $props();
 	const p = $derived(data.page);
@@ -19,12 +20,11 @@
 	const description = $derived(w.description(rand(best.unitPrice), unit, storeName(best.store), best.name, p.products, day));
 	const size = (l: Line) => (l.perKg ? unitName('per kg') : l.unit === 'each' ? (l.qty === 1 ? tr().row.each : tr().size.for(tr().size.packOf(sizeText(l.qty, l.unit)))) : tr().size.for(sizeText(l.qty, l.unit, l.packs)));
 	const amount = (l: Line) => (l.unit === 'each' ? tr().size.packOf(sizeText(l.qty, l.unit)) : sizeText(l.qty, l.unit));
-	/** The biggest common pack against the smallest one. */
 	const bulk = $derived.by(() => {
-		const small = p.sizes[0], big = p.sizes.at(-1);
-		if (!small || !big || small === big) return null;
-		const pct = Math.round((1 - big.unitPrice / small.unitPrice) * 100);
-		return pct > 0 ? w.sizeYes(amount(big), amount(small), pct, unit) : w.sizeNo(amount(big), amount(small), -pct, unit);
+		const s = sizeAnswer(p.sizes);
+		if (!s) return null;
+		if (s.kind === 'same') return w.sizeSame(unit);
+		return { yes: w.sizeYes, no: w.sizeNo, middle: w.sizeMiddle }[s.kind](amount(s.best), amount(s.other), s.pct, unit);
 	});
 	const facts = $derived(pageFacts({ title, description, path: data.path, html: tr().html, day: data.day, crumbs: [[w.groceriesH1, data.root], [w.h1(data.name), data.path]] }));
 </script>
