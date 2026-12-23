@@ -254,6 +254,9 @@ test('without signal, after one visit: scan, answer and type', async ({ page, co
 	await expect(page.getByRole('heading', { name: p.name })).toBeVisible();
 	await page.getByRole('group', { name: 'Which shop are you in?' }).getByRole('button', { name: 'Checkers' }).click();
 	await expect(answer(page)).toHaveAttribute('data-level', 'better');
+	const special = products().find((x) => x.id % 512 !== p.id % 512 && x.offers.some((o) => o.truth?.verdict === 'genuine' && o.store === 'checkers'))!;
+	await page.goto(`/scan?id=${special.id}`);
+	await expect(page.getByText('without signal we can’t show if the special is real')).toBeVisible();
 	await page.getByRole('button', { name: 'Type price' }).click();
 	await page.getByLabel('What is it?').fill('sugar');
 	await page.getByLabel('Price', { exact: true }).fill('R900 for 1 kg');
