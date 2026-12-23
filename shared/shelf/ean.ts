@@ -189,10 +189,10 @@ function reversed(l: Line, n: number): Float64Array {
   for (let i = 0; i < n; i++) l.back[i] = l.runs[n - 1 - i]!;
   return l.back;
 }
-/** One line alone is only a hint: the caller must see it again in another picture. */
+/** One line alone is only a hint: the caller must see it again in another picture. For a short code it is not even that. */
 function best(votes: Map<string, number>): Found | null {
   let win: Found | null = null, tie = false;
-  for (const [code, lines] of votes) { if (!win || lines > win.lines) { win = { code, lines }; tie = false; } else if (lines === win.lines) tie = true; }
+  for (const [code, lines] of votes) { if (code.length < 9 && lines < 2) continue; if (!win || lines > win.lines) { win = { code, lines }; tie = false; } else if (lines === win.lines) tie = true; }
   return tie ? null : win;
 }
 /** Where a line through (x, y) enters and leaves the picture, in steps from that point. */

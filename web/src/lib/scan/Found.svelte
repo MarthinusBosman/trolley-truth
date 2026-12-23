@@ -1,0 +1,197 @@
+<script lang="ts">
+	import { rand, shortDay, sizeText } from '@tt/shared/format';
+	import { isSpecial, priceForOne, unitPrice, unitShow } from '@tt/shared/price';
+	import { judgeKind, judgeProduct, type KindAnswer } from '@tt/shared/shelf/judge';
+	import { pricesFor, specialSays, usualPrice } from '@tt/shared/shelf/offers';
+	import { readShelfPrice } from '@tt/shared/shelf/read';
+	import type { ProductDetail } from '@tt/shared/types';
+	import { cardName, data, product, rowsById, shopper, storeName, swaps } from '../data.svelte.ts';
+	import type { Row, SwapRow } from '../model.ts';
+	import { mine } from '../store.svelte.ts';
+	import { packSize } from '../words.ts';
+	import AddButton from '../ui/AddButton.svelte';
+	import Icon from '../ui/Icon.svelte';
+	import Needs from '../ui/Needs.svelte';
+	import Price from '../ui/Price.svelte';
+	import Store from '../ui/Store.svelte';
+	import Verdict, { VERDICTS } from '../ui/Verdict.svelte';
+	import Answer from './Answer.svelte';
+	import { here } from './here.svelte.ts';
+	import { kindPrices } from './kind.ts';
+	import ShopPicker from './ShopPicker.svelte';
+	/** One product: is the price on this shelf good, what do others ask, is the special worth it, and what is cheaper. */
+	let { id, others = [], onother, onagain, onmissing }: { id: number; /** Other products with the same barcode. */ others?: number[]; onother: (id: number) => void; onagain: () => void; onmissing: () => void } = $props();
+
+	let row = $state.raw<Row | null>(null);
+	let detail = $state.raw<ProductDetail | null>(null);
+	let twins = $state.raw<Row[]>([]);
+	let near = $state.raw<SwapRow[]>([]);
+	let elsewhere = $state.raw<SwapRow[]>([]);
+	let kind = $state.raw<KindAnswer | null>(null);
+	let noProof = $state(false);
+	/** What was typed; null = the shop's own online price is used. */
+	let typed = $state<string | null>(null);
+
+	const cards = $derived([...mine.prefs.cards]);
+	$effect(() => {
+		const want = id;
+		if (!data.build) return;
+		const who = { stores: [], cards: shopper().cards };
+		rowsById([want], who).then((r) => { if (id !== want) return; row = r[0] ?? null; if (!row) onmissing(); }).catch(() => {});
+		product(want).then((d) => { if (id === want) { detail = d; noProof = false; } }, () => { if (id === want) noProof = true; });
+	});
+	$effect(() => {
+		const list = others;
+		if (list.length && data.build) rowsById(list, { stores: [], cards: [] }).then((r) => (twins = r)).catch(() => {});
+		else twins = [];
+	});
+	$effect(() => {
+		const want = id, shop = here.store, who = shopper();
+		if (!data.build) return;
+		swaps(want, who).then((s) => { if (id === want) elsewhere = s; }).catch(() => {});
+		if (shop) swaps(want, { ...who, stores: [shop] }).then((s) => { if (id === want && here.store === shop) near = s; }).catch(() => {});
+		else near = [];
+	});
+
+	const offer = $derived.by(() => {
+		const o = detail?.id === id ? detail.offers.filter((x) => x.store === here.store) : [];
+		return o.find((x) => x.inStock !== false) ?? o[0] ?? null;
+	});
+	const quick = $derived(row?.offers.find((o) => o.store === here.store) ?? null);
+	/** The shop's own web price for one, with the cards this shopper has. */
+	const online = $derived(offer ? priceForOne(offer, cards).each : quick ? (quick.needs.buy ? quick.shelf : quick.each) : null);
+	const text = $derived(typed ?? (online ? rand(online) : ''));
+	const shelf = $derived(text ? readShelfPrice(text) : null);
+	const each = $derived(shelf ? shelf.total / shelf.count : null);
+	const loose = $derived(!!(offer?.perKg ?? quick?.perKg ?? row?.offers[0]?.perKg));
+	const unit = $derived(each && row ? unitPrice(each, row.qty, row.unit, loose) : null);
+	const show = $derived(row?.unit ? unitShow(row.unit, [row.qty ?? 0], row.type) : { factor: 1, label: '' });
+	const size = $derived(row ? packSize(sizeText(row.qty, row.unit, row.packs), row.unit) : '');
+
+	const allowed = (s: string) => !mine.prefs.stores.length || mine.prefs.stores.includes(s);
+	const prices = $derived(row ? pricesFor(row.offers, detail?.id === id ? detail.offers : null, cards, shelf?.count ?? 1) : []);
+	const rivals = $derived(prices.filter((p) => p.store !== here.store && allowed(p.store)));
+	const usual = $derived(offer && here.store ? usualPrice(offer) : null);
+
+	// Nobody else sells it: judge it among its own kind.
+	$effect(() => {
+		const r = row, e = each;
+		if (!r || !e || !r.type || !r.qty || !r.unit || loose || rivals.some((p) => p.sure)) { kind = null; return; }
+		const { type, attrs, qty, unit: u } = r;
+		kindPrices({ type, attrs, text: r.typeName ?? r.name }, shelf?.count ?? 1).then((k) => {
+			if (row === r && each === e) kind = k.mixed || k.unit !== u ? null : judgeKind({ each: e, qty, unit: u, offers: k.offers.filter((o) => o.id !== r.id), type, today: data.today });
+		}).catch(() => {});
+	});
+	const answer = $derived(each ? judgeProduct({ each, usual, kind, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }) : null);
+	const lowest = $derived(prices.find((p) => p.sure && allowed(p.store)) ?? null);
+
+	/** Ways to pay in this shop, as buttons: one, the multi-buy, with the card. */
+	const ways = $derived.by(() => {
+		if (!offer) return [];
+		const out = [{ text: rand(offer.price), note: 'for one' }];
+		if (offer.cardPrice && offer.card && offer.cardPrice < offer.price) out.push({ text: rand(offer.cardPrice), note: `with ${cardName(offer.card)}` });
+		if (offer.deal && offer.deal.n > 1) out.push({ text: `${offer.deal.n} for ${rand(offer.deal.total)}`, note: offer.deal.card ? `with ${cardName(offer.deal.card)}` : '' });
+		return out.length > 1 ? out : [];
+	});
+	/** Swaps against the price on this shelf, not against the lowest price in the country. */
+	const against = (list: SwapRow[]) => list.flatMap((s) => { const u = s.row.offers[0]?.unitPrice, base = unit ?? row?.offers[0]?.unitPrice; const save = u && base ? 1 - u / base : 0; return save >= 0.095 ? [{ ...s, save }] : []; });
+	const onShelf = $derived(against(near));
+	const away = $derived(against(elsewhere).filter((s) => !onShelf.some((x) => x.row.id === s.row.id)).slice(0, onShelf.length ? 2 : 4));
+	const differs = $derived(typed !== null && online && each && shelf?.count === 1 && Math.abs(each - online) > online * 0.01 ? each - online : 0);
+	const special = $derived(offer && isSpecial(offer) ? offer : null);
+</script>
+
+{#snippet swapList(list: SwapRow[])}
+	<ul class="sheet divide-y divide-line">
+		{#each list as s (s.row.id)}
+			{const o = $derived(s.row.offers[0]!)}
+			<li><a href="/product?id={s.row.id}" class="flex items-center gap-3 px-4 py-3 hover:bg-sunk">
+				<span class="min-w-0 flex-1 leading-snug"><b class="font-[650]">{s.row.name}</b><span class="mt-0.5 block text-[0.9375rem]"><Store id={o.store} /> <span class="text-muted">· {rand(o.each)}{o.seen ? ` · seen ${shortDay(o.seen, data.today)}` : ''}</span></span><Needs needs={o.needs} class="block text-[0.9375rem]" />{#if s.otherVariant}<span class="block text-sm text-muted">Not the same flavour or kind</span>{/if}</span>
+				<span class="text-right"><b class="fig text-2xl leading-none text-good">{Math.round(s.save * 100)}% less</b><span class="block text-sm text-muted">{rand((o.unitPrice ?? 0) * show.factor)} {show.label}</span></span>
+			</a></li>
+		{/each}
+	</ul>
+{/snippet}
+
+{#if !row}
+	<div aria-hidden="true"><div class="skeleton h-8 w-3/4"></div><div class="skeleton mt-4 h-28"></div><div class="skeleton mt-4 h-40"></div></div>
+{:else}
+	<h2 class="!text-2xl">{row.name}</h2>
+	<p class="mt-1 mb-4 text-muted">{[row.brand, size === 'one' ? '' : size || 'size not known'].filter(Boolean).join(' · ')}</p>
+
+	{#if answer}
+		<Answer level={answer.level} why={answer.why} unit={unit && !loose && size !== 'one' ? `${rand(unit * show.factor)} ${show.label} on this shelf.` : ''} />
+	{:else if lowest}
+		<div class="rounded bg-label px-4 py-4 text-label-ink">
+			<p class="font-bold">Lowest today</p>
+			<p class="flex flex-wrap items-baseline gap-x-2"><span class="text-[3.5rem] leading-none"><Price cents={lowest.each} raised /></span><span class="text-xl"><span class="font-medium">at</span> <Store id={lowest.store} strong /></span></p>
+			<p class="mt-1">{lowest.seen ? `Seen ${shortDay(lowest.seen, data.today)}. ` : ''}Pick your shop or type the price to see if it is good.</p>
+		</div>
+	{/if}
+
+	<div class="mt-4 grid gap-4">
+		<ShopPicker has={row.offers.map((o) => o.store)} onpick={() => (typed = null)} />
+		<div>
+			<label class="font-bold" for="shelf-price">Price on the shelf{loose ? ', per kg' : ''}</label>
+			<input id="shelf-price" class="field mt-1 !text-xl font-bold" inputmode="text" autocomplete="off" placeholder="54.99 or 2 for R90" value={text} oninput={(e) => (typed = e.currentTarget.value)} onfocus={(e) => e.currentTarget.select()} aria-describedby="shelf-note" />
+			<p id="shelf-note" class="mt-1 text-[0.9375rem] text-muted">
+				{#if text && !shelf}<span class="font-semibold text-warn">Type a price like 54.99, or 2 for R90.</span>
+				{:else if differs}{rand(Math.abs(differs))} {differs > 0 ? 'more' : 'less'} than {storeName(here.store!)}’s own website ({rand(online!)}).
+				{:else if here.store && online && typed === null}This is {storeName(here.store)}’s price online, seen {shortDay((offer?.seen ?? quick?.seen)!, data.today)}. Is the shelf different? Type it here.
+				{:else if here.store && !online}We have no price for this at {storeName(here.store)}. Type what the shelf says.{/if}
+			</p>
+			{#if ways.length}
+				<div class="mt-2 flex flex-wrap gap-2">{#each ways as w (w.text)}<button class="chip h-auto py-1.5" aria-pressed={text === w.text} onclick={() => (typed = w.text)}>{w.text}<span class="text-sm font-medium opacity-80">{w.note}</span></button>{/each}</div>
+			{/if}
+		</div>
+	</div>
+
+	<div class="mt-4 flex flex-wrap gap-2">
+		<button class="btn btn-label" onclick={onagain}><Icon name="scan" size={20} />Scan the next one</button>
+		<AddButton wide item={{ productId: row.id, count: 1, label: row.name }} name={row.name} />
+	</div>
+
+	{#if special?.truth && answer}
+		<section class="mt-8" aria-labelledby="worth">
+			<h3 id="worth" class="mb-2 text-xl font-bold [font-stretch:88%]">Is the special worth it?</h3>
+			<div class="sheet p-4">
+				<p class="text-lg font-bold">{specialSays(special.truth.verdict, answer.level)}</p>
+				<p class="mt-1.5 flex flex-wrap items-center gap-2"><Verdict verdict={special.truth.verdict} />{#if special.promo}<span class="text-[0.9375rem] text-muted">“{special.promo}”</span>{:else if special.was}<span class="text-[0.9375rem] text-muted">“was {rand(special.was)}”</span>{/if}</p>
+				<p class="mt-1.5">{special.truth.why}</p>
+				{#if special.truth.verdict === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}
+				{#if special.promoEnds}<p class="mt-1 text-sm text-muted">Ends {shortDay(special.promoEnds, data.today)}.</p>{/if}
+			</div>
+		</section>
+	{:else if noProof && quick?.special}
+		<p class="mt-6 rounded bg-sunk px-4 py-3">It is on special here, but without signal we can’t show if the special is real.</p>
+	{/if}
+
+	{#if rivals.length}
+		<section class="mt-8" aria-labelledby="elsewhere">
+			<h3 id="elsewhere" class="mb-2 text-xl font-bold [font-stretch:88%]">At other shops{(shelf?.count ?? 1) > 1 ? `, each if you buy ${shelf!.count}` : ''}</h3>
+			<ul class="sheet divide-y divide-line">
+				{#each rivals as p (p.store)}
+					{const q = $derived(row.offers.find((o) => o.store === p.store))}
+					{const u = $derived(unitPrice(p.each, row.qty, row.unit, !!q?.perKg))}
+					<li class="flex items-center gap-3 px-4 py-2.5">
+						<span class="min-w-0 flex-1 leading-snug"><Store id={p.store} /><span class="block text-[0.9375rem] text-muted">seen {p.seen ? shortDay(p.seen, data.today) : 'some time ago'}{q?.stale ? ', may have changed' : ''}{q && !q.inStock ? ' · out of stock' : ''}</span>{#if q && q.each < p.each - 0.5}<span class="block text-[0.9375rem]">{rand(q.each)} each <Needs needs={q.needs} /></span>{:else if q?.needs.card}<Needs needs={{ card: q.needs.card, buy: null }} class="block text-[0.9375rem]" />{/if}</span>
+						<span class="text-right"><Price cents={p.each} class="text-2xl leading-none {each && p.sure && p.each < each * 0.99 ? 'text-good' : ''}" /><span class="block text-sm text-muted">{q?.perKg ? 'per kg' : u && size !== 'one' ? `${rand(u * show.factor)} ${show.label}` : 'each'}</span></span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+
+	{#if onShelf.length}
+		<section class="mt-8" aria-labelledby="near"><h3 id="near" class="mb-2 text-xl font-bold [font-stretch:88%]">Cheaper, also at {storeName(here.store!)}</h3>{@render swapList(onShelf)}</section>
+	{/if}
+	{#if away.length}
+		<section class="mt-8" aria-labelledby="swaps"><h3 id="swaps" class="mb-2 text-xl font-bold [font-stretch:88%]">{onShelf.length ? 'Cheaper at other shops' : 'Cheaper swaps'}</h3>{@render swapList(away)}</section>
+	{/if}
+
+	{#if twins.length}
+		<div class="mt-8"><p class="font-semibold">Shops describe this barcode in more than one way. Not what you hold?</p>
+			<div class="mt-2 flex flex-wrap gap-2">{#each twins as t (t.id)}<button class="btn text-left" onclick={() => onother(t.id)}>{t.name}</button>{/each}</div></div>
+	{/if}
+	<a class="link mt-6 inline-flex min-h-11 items-center font-semibold" href="/product?id={row.id}">Price history and more</a>
+{/if}

@@ -15,6 +15,7 @@
 	let { children } = $props();
 	const TABS: { href: string; name: string; icon: IconName }[] = [
 		{ href: '/', name: 'Prices', icon: 'search' },
+		{ href: '/scan', name: 'Scan', icon: 'scan' },
 		{ href: '/specials', name: 'Specials', icon: 'tag' },
 		{ href: '/list', name: 'My list', icon: 'list' },
 		{ href: '/basket', name: 'Basket', icon: 'basket' },
@@ -138,7 +139,7 @@
 		inset: auto 0 0 0;
 		z-index: 30;
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 		background: var(--bar);
 		color: var(--bar-ink);
 		padding-bottom: env(safe-area-inset-bottom);
