@@ -154,6 +154,10 @@ const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "e
 const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
   papaya fig vanilla caramel toffee fudge cinnamon ginger honey mint peppermint spearmint menthol eucalyptus aniseed liquorice almond cashew macadamia pistachio hazelnut peanut pecan walnut chicken beef lamb pork tuna salmon ocean turkey duck cheese onion tomato chilli
   bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat red blue green black white pink purple yellow brown gold silver grey beige navy`));
+/** Which shops list a barcode. Filled by `learnShops`. */
+const LISTED = new Map<string, Set<string>>();
+export function learnShops(items: readonly Item[]): void { LISTED.clear(); for (const i of items) if (i.barcode) (LISTED.get(i.barcode) ?? LISTED.set(i.barcode, new Set()).get(i.barcode)!).add(i.store); }
+const sideBySide = (x: string, y: string) => { const X = LISTED.get(x), Y = LISTED.get(y); return !X || !Y || [...X].some((s) => Y.has(s)); };
 /** How many times dearer one is than the other. */
 export const priceGap = (a: Item, b: Item): number => (a.price && b.price ? Math.max(a.price / b.price, b.price / a.price) : 1);
 export const MAX_GAP = 2.5;
@@ -199,7 +203,9 @@ export function compare(a: Item, b: Item): Verdict {
     return { v: "ask", why: "the size is unknown", sure: 0.3 };
   }
   const d = difference(a, b), hard = d.a.length + d.b.length, sameType = a.facts.type === b.facts.type;
-  if (barcodes && hard) return no("another barcode", 0.95);
+  // A renewed pack gets a new number, and shops change over at different times. Two numbers that one shop lists side by side are two products.
+  const renewed = barcodes && gap < 1.25 && !sideBySide(a.barcode!, b.barcode!);
+  if (barcodes && hard && !renewed) return no("another barcode", 0.95);
   if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
   if ((a.vague && d.b.length) || (b.vague && d.a.length)) return { ...no("the title fits several products"), weak: true };
   if (c) return { v: "ask", why: c, sure: 0.3 };
@@ -213,6 +219,6 @@ export function compare(a: Item, b: Item): Verdict {
   // The soft words differ: fine when enough is shared to be sure we talk about one thing.
   const exact = a.tokens!.length === b.tokens!.length && a.tokens!.every((w) => b.tokens!.includes(w));
   if (exact) return { v: "same", why: "same words", sure: barcodes ? 0.93 : 0.97 };
-  if (barcodes) return no("another barcode", 0.9);
+  if (barcodes) return renewed ? { v: "ask", why: "another barcode", sure: 0.4 } : no("another barcode", 0.9);
   return d.shared >= 1 ? { v: "same", why: "same but for filler words", sure: 0.92 } : { v: "ask", why: "little to go by", sure: 0.6 };
 }

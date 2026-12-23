@@ -1,5 +1,5 @@
 /** Groups items into products: candidate pairs, verdicts, clusters that hold no contradiction, and ids that stay the same. Pure. */
-import { compare, type Item, learnKin, MAX_GAP, prepare, priceGap, type Verdict } from "./compare.ts";
+import { compare, type Item, learnKin, learnShops, MAX_GAP, prepare, priceGap, type Verdict } from "./compare.ts";
 
 export interface Pair { a: Item; b: Item; verdict: Verdict; /** how much the two titles share; the best go first */ like: number }
 
@@ -20,6 +20,7 @@ const PER_STORE = 4;
 export function candidatePairs(items: Item[]): Pair[] {
   items.forEach(prepare);
   const family = learnKin(items);
+  learnShops(items);
   markVague(items);
   const out = new Map<string, Pair>();
   const put = (a: Item, b: Item, verdict = compare(a, b)) => { const [x, y] = a.id < b.id ? [a, b] : [b, a]; const k = `${x.id}|${y.id}`; if (!out.has(k)) out.set(k, { a: x, b: y, verdict, like: likeness(x, y) }); };
