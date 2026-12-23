@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { IndexRow } from "@tt/shared/types";
+import { buildMeals } from "../meals/build.ts";
 import type { Built } from "./build.ts";
 
 export const MAX_FILE = 5_000_000, MAX_INDEX_GZIP = 2_000_000, MAX_FILES = 15_000;
@@ -28,6 +29,7 @@ export function toFiles(b: Built, indexLimit = MAX_FILE * 0.9): Map<string, stri
   put("index.json", names.length ? { ...first, more: names } : first); more.forEach((m, i) => put(names[i]!, m));
   put("types.json", b.types); put("specials.json", b.specials);
   put("movers.json", b.movers); put("shrink.json", b.shrink); put("basket.json", b.basket);
+  put("meals.json", buildMeals(b));
   for (const [n, s] of [...b.shards].sort((x, y) => x[0] - y[0])) put(`p/${n}.json`, s);
   return f;
 }

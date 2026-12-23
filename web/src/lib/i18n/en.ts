@@ -3,6 +3,7 @@
  * How to add a string or a language: README.md in this folder.
  * `{name}` in a text is filled in by <Rich values={...}>; `**bold**` and `[link](/address)` work there too.
  */
+import { minutes } from '@tt/shared/meals/text';
 import { plural } from './plural.ts';
 
 /** "per litre" at the start of a sentence. */
@@ -103,7 +104,7 @@ export const en = {
 		oldPage: (day: string) => `You are offline. This page was saved on ${day}; prices may have changed since.`, offlineDay: (day: string) => `You are offline. These are the prices of ${day}, saved on this phone.`
 	},
 	failed: {
-		prices: 'We could not load the prices', product: 'We could not load the product', specials: 'We could not load the specials', basket: 'We could not load the basket', list: 'We could not load the list', stores: 'We could not load the stores',
+		prices: 'We could not load the prices', product: 'We could not load the product', specials: 'We could not load the specials', basket: 'We could not load the basket', meals: 'We could not load the meals', list: 'We could not load the list', stores: 'We could not load the stores',
 		wrong: 'Something went wrong on the way here. Nothing on your phone is lost.', offline: 'You are offline and this part is not saved on your phone yet.', again: 'Try again'
 	},
 	picker: { stores: 'My stores', cards: 'My cards' },
@@ -174,6 +175,36 @@ export const en = {
 		count: (n: number) => `${plural(n, 'special')} on this page, the biggest ones`, ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says was ${price}`, need: (card: string) => `You need the ${card}`,
 		more: (n: number) => `Show more (${n} left)`, none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices', showAll: 'Show all specials',
 		on: 'On special today', alsoOn: 'Also on special', open: 'Open one to see whether it is a good price, with and without a card.'
+	},
+	/** /meals. The recipes themselves (names, what goes in, steps) are English in every language; `inEnglish` says so. */
+	meals: {
+		title: 'What can we cook, and what will it cost?', planTitle: 'Suppers for the week', description: 'Weekday recipes from South African kitchens, priced from the latest shelf prices: what a serving costs, what you pay at the till, and a week of suppers for your money.',
+		h1: 'What can we cook tonight?', lead: 'Every meal has two prices: what one serving uses, and what you pay at the till, because stores sell whole packs.', planLead: 'Say how much money you have and for how many people. You get the meals, one shopping list and the total at the till.', inEnglish: '',
+		gone: 'We don’t have that meal, or no store has everything for it now.', meals: 'Meals', plan: 'Plan my week', all: 'All meals', minutes,
+		filters: 'Only show', filter: { cheap: 'Under R20 a serving', quick: '30 minutes', veg: 'No meat or fish', nopork: 'No pork', few: '6 things to buy or fewer' },
+		noporkNote: '“No pork” leaves out pork and things that often contain it, such as wors, viennas and polony. It does not mean halaal certified: look for the mark on the pack.', vegNote: 'These meals use no meat, fish or meat stock. Some use eggs, milk or cheese.',
+		find: 'What do you have? Try mince cabbage', findLabel: 'Find a meal by name or ingredient', kind: 'Kind of meal', kinds: { supper: 'Suppers and soups', lunchbox: 'Lunchbox', breakfast: 'Breakfast', side: 'Sides and braai', all: 'Everything' },
+		order: 'Order', orders: { serving: 'Cheapest serving', till: 'Least to pay now', time: 'Quickest', protein: 'Most protein for the money' }, count: (n: number) => plural(n, 'meal'), soak: 'soak the night before', toBuy: (n: number) => (n ? `${plural(n, 'thing')} to buy` : 'you have it all'),
+		aServing: 'a serving', atTill: '**{price}** at the till, {store}', proteinFor: (g: number) => `about ${g} g protein for R10`, noStore: 'None of your stores has everything for this.', more: (n: number) => `Show more (${n} left)`,
+		none: 'No meals like that', noneText: 'Take a filter away, or search for one ingredient.', showAll: 'Show all meals', people: 'People', stepPeople: 'people', stepSuppers: 'suppers', suppers: 'Suppers',
+		// One meal
+		ahead: 'start the night before', veg: 'no meat or fish', shareText: (name: string, n: number, price: string) => `${name} for ${n}${price ? `, about ${price} a serving` : ''}`, partUsed: 'That is for the part you use.', whole: (store: string, price: string) => `At ${store} you pay ${price} for whole packs.`, haveAll: 'You have everything already.',
+		noPrice: 'None of your stores has everything for this, so we can’t give one price.', goesIn: 'What goes in', tick: 'Tick what you have. We already ticked what most kitchens have; salt, pepper and water are not counted.', steps: 'What to do', dayBefore: 'The day before:',
+		scaled: (n: number) => `The steps are written for ${n} people. Change the water in the steps in the same way as the rest, and use a pot that fits.`, food: 'In one serving, roughly', foodText: (g: number, kj: number) => `${g} g protein and ${kj} kJ.`, foodRand: (g: number) => `That is about ${g} g protein for every R10.`,
+		foodNote: 'Worked out from raw weights with the food tables of the US Department of Agriculture ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Our food differs a little, so this is a guide, not diet advice.', share: 'Share this meal', buyFor: (n: number) => `What to buy for ${n}`,
+		// The till slip
+		packsAt: 'Whole packs at {store}', loose: (size: string, price: string) => `${size} at ${price} per kg, `, forThe: (what: string) => `for the ${what}`, noSize: ', size not on the label', till: 'At the till', haveThis: 'You have everything for this.', lacks: (store: string, things: string) => `${store} has no ${things} that we can price.`,
+		home: (things: string, price: string) => `Not in this total, because you have it: ${things}. Buying all of that would cost ${price} more.`, addAll: (n: number) => `Add ${plural(n, 'thing')} to my list`, added: (n: number) => `${plural(n, 'thing')} added to your list`, eachStore: 'The same at each store', without: (things: string) => `without ${things}`,
+		seenOn: (day: string) => `Prices seen on ${day}.`, seenFrom: (a: string, b: string) => `Prices seen from ${a} to ${b}.`, tap: 'Tap a product to see it at the store.', guess: 'Where the label has no size we use a careful guess.',
+		// What is at home
+		atHome: 'What I have at home', ticked: (n: number) => `${plural(n, 'thing')} ticked`, fresh: 'Fresh, frozen, dry and tinned food', basics: 'Basics, spices and sauces', atHomeNote: 'We ticked what most kitchens have. Only tick something if there is enough of it for the week.',
+		// The week
+		week: 'Your week', money: 'Money for these meals', noLimit: 'no limit', busy: 'Working it out…', oneShop: 'One shop at one store. The plan picks meals that use up each other’s packs, so less goes to waste.', cant: 'We can’t fill that many days',
+		cantText: (n: number) => `No single store of yours has everything for ${plural(n, 'different supper')} with these filters. Take a filter away or plan fewer days.`, over: (price: string) => `This is the cheapest plan we could find, and it is still ${price} over your money. Try fewer suppers, or tick what you have at home.`,
+		fits: (n: number, people: number, price: string) => `${plural(n, 'supper')} for ${people}: ${price}`, under: (price: string) => `, ${price} under your money`, each: (price: string) => `That is ${price} a person a meal.`, alone: (price: string) => `Buying for each meal by itself would cost ${price}.`,
+		inOrder: 'Cook them in this order', keep: 'Keep', keepLabel: (name: string) => `Keep ${name}`, swap: 'Swap', swapLabel: (name: string) => `Swap ${name} for another meal`, spoils: 'What spoils first comes first.', freeze: 'Freeze the meat for later in the week, and take it out the night before.',
+		rest: 'Change the rest', another: 'Another plan', sharePlan: 'Share this plan', shareWeek: 'Meals for the week', shared: 'Used in more than one meal', inMeals: (what: string, n: number) => `${what}: ${n} meals`, left: 'What is left over', leftLine: (much: string, what: string, price: string, days: number) => `${much} ${what}, worth ${price}. Use it within ${days} days.`,
+		noLeft: 'Almost nothing that spoils.', keeps: (things: string) => `Keeps for next time: ${things}.`, buyWeek: 'What to buy for the week'
 	},
 	basket: {
 		title: 'The staple basket: which store is cheapest?', description: 'The same basic groceries priced at every store: maize meal, bread, milk, eggs, oil and more. See which store is cheapest and how food prices move.', h1: 'Which store is cheapest for the basics?',

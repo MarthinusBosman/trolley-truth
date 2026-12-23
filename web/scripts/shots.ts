@@ -19,7 +19,7 @@ const SHOTS: Record<string, Shot> = {
 	product: { url: `/product?id=${PRODUCT}` }, gone: { url: '/product?id=99999999' },
 	empty: { url: '/list' }, list: { url: '/list', list: true }, where: { url: '/list?view=where', list: true }, shop: { url: '/list?view=shop', list: true, fold: true },
 	typing: { url: '/list', list: true, fold: true, act: (p) => p.getByRole('combobox').pressSequentially('butter') },
-	specials: { url: '/specials', fold: true }, basket: { url: '/basket' }, shrink: { url: '/shrink' }, about: { url: '/about' }, settings: { url: '/settings' }, missing: { url: '/nope' },
+	specials: { url: '/specials', fold: true }, basket: { url: '/basket' }, meals: { url: '/meals', fold: true }, meal: { url: '/meals?m=pap-mince-gravy' }, week: { url: '/meals?view=plan&p=pap-mince-gravy,butternut-soup' }, shrink: { url: '/shrink' }, about: { url: '/about' }, settings: { url: '/settings' }, missing: { url: '/nope' },
 	offline: { url: '/list?view=shop', list: true, fold: true, mode: 'offline' }, 'offline-basket': { url: '/basket', mode: 'offline' }, failed: { url: '/?q=whole+milk', mode: 'failed' }
 };
 

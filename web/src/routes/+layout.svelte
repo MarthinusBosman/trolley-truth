@@ -203,7 +203,7 @@
 		inset: auto 0 0 0;
 		z-index: 30;
 		display: grid;
-		grid-template-columns: repeat(5, 1fr);
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 		background: var(--bar);
 		color: var(--bar-ink);
 		padding-bottom: env(safe-area-inset-bottom);

@@ -9,6 +9,7 @@ export interface NavItem { href: string; name: string; icon: IconName; /** In th
 export const menu = (): NavItem[] => [
 	{ href: '/', name: tr().nav.prices, icon: 'search', top: true },
 	{ href: '/list', name: tr().nav.list, icon: 'list', top: true },
+	{ href: '/meals', name: tr().nav.meals, icon: 'pot', top: true },
 	{ href: '/specials', name: tr().nav.specials, icon: 'tag', top: true },
 	{ href: '/basket', name: tr().nav.basics, icon: 'basket', top: true },
 	{ href: '/settings', name: tr().nav.stores, icon: 'shop' },
