@@ -8,7 +8,7 @@ import { lang, tr } from './i18n/index.svelte.ts';
 import { mine } from './store.svelte.ts';
 
 /** Made with the site (scripts/pages.ts): the stores, and the lowest prices for the front page, so a first visit does not start empty. */
-export const built: Front = Object.values(import.meta.glob<Front>('./made/front.json', { eager: true, import: 'default' }))[0] ?? { day: '', builtAt: '', stores: [], tags: [] };
+export const built: Front = Object.values(import.meta.glob<Front>('./made/front.json', { eager: true, import: 'default' }))[0] ?? { day: '', builtAt: '', historyFrom: '', stores: [], tags: [] };
 
 class Data {
 	meta = $state.raw<Meta | null>(null);

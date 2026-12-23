@@ -301,6 +301,10 @@
 		scrollbar-width: none;
 		padding-block: 4px;
 	}
+	/* While a page loads its footer stays below the screen, so it does not jump when the answer comes. */
+	main:has(.skeleton) {
+		min-height: 100vh;
+	}
 	.skeleton {
 		background: var(--line);
 		border-radius: 3px;

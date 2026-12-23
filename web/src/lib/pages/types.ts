@@ -55,5 +55,5 @@ export interface PairPage {
 }
 export interface FrontTag { q: string; unitLabel: string; unitPrice: number; store: string; buy: number | null }
 /** For the front page, so that the first visit has prices at once. Goes to every visitor: keep it small. */
-export interface Front { day: string; builtAt: string; stores: StoreMeta[]; tags: FrontTag[] }
+export interface Front { day: string; builtAt: string; historyFrom: string; stores: StoreMeta[]; tags: FrontTag[] }
 export interface Made { day: string; historyFrom: string; groceries: GroceryPage[]; pairs: PairPage[] }

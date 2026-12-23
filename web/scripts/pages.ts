@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 const write = (name: string, v: Made | Front) => writeFileSync(path.join(out, name), JSON.stringify(v));
 if (!existsSync(path.join(data, 'meta.json'))) {
 	write('pages.json', { day: '', historyFrom: '', groceries: [], pairs: [] });
-	write('front.json', { day: '', builtAt: '', stores: [], tags: [] });
+	write('front.json', { day: '', builtAt: '', historyFrom: '', stores: [], tags: [] });
 	console.warn(`No prices in ${path.relative(web, data)}: no grocery pages this time.`);
 	process.exit(0);
 }
@@ -26,6 +26,6 @@ const engine = new Engine(index, types, meta);
 const groceries = GROCERIES.flatMap((g) => groceryPage(g, engine) ?? []);
 const pairs = pairPages(engine, groceries, basket);
 write('pages.json', { day: meta.day, historyFrom: meta.historyFrom, groceries, pairs });
-write('front.json', { day: meta.day, builtAt: meta.builtAt, stores: meta.stores, tags: frontTags(engine) });
+write('front.json', { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, tags: frontTags(engine) });
 const missing = GROCERIES.filter((g) => !groceries.some((p) => p.slug === g.slug)).map((g) => g.slug);
 console.log(`Pages: ${groceries.length} groceries, ${pairs.length} pairs of stores.${missing.length ? ` Not enough prices for: ${missing.join(', ')}` : ''}`);
