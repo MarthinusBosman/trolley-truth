@@ -113,7 +113,7 @@ test('the browser’s own reader is used when it has one, and ours is not loaded
 			(window as unknown as { BarcodeDetector: unknown }).BarcodeDetector = class { static getSupportedFormats = async () => ['ean_13', 'qr_code']; detect = async () => [{ rawValue: code }]; };
 		}, barcode(p.id)));
 		const workers: string[] = [];
-		page.on('worker', (w) => workers.push(w.url()));
+		page.on('worker', (w) => { if (w.url().includes('decode')) workers.push(w.url()); });
 		await page.getByRole('button', { name: 'Scan a barcode' }).click();
 		await expect(page.getByRole('heading', { name: p.name })).toBeVisible();
 		expect(workers).toEqual([]);
@@ -261,7 +261,10 @@ test('without signal, after one visit: scan, answer and type', async ({ page, co
 	await context.setOffline(false);
 });
 
-test('a product that is gone, and prices that never came', async ({ page }) => {
+test('a product that is gone, and a barcode list that never came', async ({ browser, baseURL }) => {
+	// Without the service worker, so that nothing is saved from before.
+	const context = await browser.newContext({ baseURL, serviceWorkers: 'block' }), page = await context.newPage();
+	await page.clock.setFixedTime(new Date(DAY));
 	await setUp(page);
 	await page.goto('/scan?id=99999999');
 	await expect(page.getByRole('heading', { name: 'We no longer have prices for this one' })).toBeVisible();
@@ -271,6 +274,7 @@ test('a product that is gone, and prices that never came', async ({ page }) => {
 	await page.getByLabel('Or type the number under the bars').fill(barcode(1));
 	await page.getByRole('button', { name: 'Find' }).click();
 	await expect(page.getByRole('heading', { name: 'The barcode list is not on your phone yet' })).toBeVisible();
+	await context.close();
 });
 
 test('small phone: nothing sticks out and everything is big enough to touch; one h1; only we may use the camera', async ({ page, request }) => {

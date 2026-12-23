@@ -5,6 +5,7 @@ export function trouble(e: unknown): Trouble {
 	const name = (e as DOMException)?.name;
 	if (name === 'NotAllowedError' || name === 'SecurityError') return 'refused';
 	if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') return 'none';
+	if (name === 'NotSupportedError' || name === 'TypeError') return 'unsupported';
 	return 'busy';
 }
 /** The browser asks for permission here, so only call it after a tap. */

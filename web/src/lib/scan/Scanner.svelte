@@ -21,7 +21,7 @@
 	let run = 0;
 
 	const WHY: Record<Trouble, [string, string]> = {
-		refused: ['The camera is switched off for this site', 'To change that, tap the sign next to the web address, choose Permissions and allow the camera. Or carry on without it:'],
+		refused: ['The camera is switched off for this site', 'To change that, open the menu next to the web address, find the settings or permissions for this site, and allow the camera. Or carry on without it:'],
 		none: ['We can’t find a camera', 'Carry on without it:'],
 		busy: ['The camera did not start', 'Another app may be using it. Close that app and try again, or carry on without it:'],
 		unsupported: ['This browser can’t use the camera here', 'Carry on without it:']

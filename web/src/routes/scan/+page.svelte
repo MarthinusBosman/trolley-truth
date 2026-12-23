@@ -78,6 +78,7 @@
 	} as const;
 </script>
 
+<svelte:window onpopstate={fromAddress} />
 <Head title="In the shop: is this price good?" description="Scan a barcode or type the shelf price and see at once if it is a good price, what other stores ask, and which pack is really the cheapest. Works without signal." path="/scan" og="home" />
 <DataNote loud />
 <h1>Is this price good?</h1>
