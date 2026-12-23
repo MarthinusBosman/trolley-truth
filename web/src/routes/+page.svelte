@@ -3,7 +3,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { rand } from '#lib/i18n/format.ts';
 	import { data, search, shopper, storeName } from '#lib/data.svelte.ts';
-	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { lang, tr } from '#lib/i18n/index.svelte.ts';
 	import type { Answer, Filters } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
@@ -59,6 +59,7 @@
 	$effect(() => {
 		const text = q.trim(), f = $state.snapshot(filters), n = limit, who = shopper();
 		void data.build; // new prices: ask again
+		void lang(); // read here too: a search that waits its turn below is not followed
 		const mineNow = ++last;
 		if (!ready || text.length < 2) {
 			answer = null;

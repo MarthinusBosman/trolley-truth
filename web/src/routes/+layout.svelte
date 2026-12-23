@@ -62,7 +62,7 @@
 		</div>
 	</header>
 	{#if mounted && data.demo}
-		<p class="border-b border-line bg-paper px-4 py-1.5 text-center text-sm font-semibold">{tr().nav.demo}</p>
+		<aside class="border-b border-line bg-paper px-4 py-1.5 text-center text-sm font-semibold">{tr().nav.demo}</aside>
 	{/if}
 	<main id="main" tabindex="-1" class="mx-auto w-full max-w-5xl flex-1 px-4 py-5 outline-none md:py-8">
 		{@render children()}
