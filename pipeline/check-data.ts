@@ -1,10 +1,11 @@
 /**
  * Checks the exported files: `bun pipeline/check-data.ts [folder] [--all]`. Exits 1 on nonsense (the build must stop), and lists odd rows for a person to look at.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { median, rand } from "@tt/shared/format";
 import { unitPrice } from "@tt/shared/price";
+import { Barcodes } from "@tt/shared/shelf/barcode";
 import { PRODUCT_SHARDS, type IndexFile, type Offer, type ProductDetail } from "@tt/shared/types";
 import type { Built } from "./export/build.ts";
 import { DATA_DIR } from "./export/write.ts";
@@ -69,6 +70,13 @@ export function checkBuilt(b: Built): Report {
   for (const m of [...b.movers, ...b.shrink]) if (m.id != null && !details.has(m.id)) errors.push(`${"pct" in m ? "mover" : "shrink row"} ${m.id} has no product file`);
   for (const d of b.basket.days) for (const [s, x] of Object.entries(d.stores)) if (!ids.has(s) || x.items.length !== b.basket.staples.length || !Number.isFinite(x.total)) errors.push(`basket ${d.day} ${s} is broken`);
   for (const s of b.basket.staples) if (!typeSlugs.has(s.type)) errors.push(`staple "${s.name}": unknown type "${s.type}"`);
+  if (b.barcodes) {
+    try {
+      const lost = new Barcodes(b.barcodes).ids().filter((id) => !details.has(id));
+      if (lost.length) errors.push(`${lost.length} barcodes point to a product without a file, first ${lost[0]}`);
+      if (!b.barcodes.n) review.push("no barcodes: scanning a pack will find nothing");
+    } catch (e) { errors.push((e as Error).message); }
+  }
   const last = b.basket.days.at(-1);
   if (last) b.basket.staples.forEach((s, i) => { if (Object.values(last.stores).every((x) => x.items[i] == null)) review.push(`staple "${s.name}": no store has it`); });
   return { errors, review };
@@ -101,7 +109,7 @@ export function readBuilt(dir = DATA_DIR): Built {
   const shards = new Map(readdirSync(join(dir, "p")).filter((f) => f.endsWith(".json")).map((f) => [parseInt(f), j(`p/${f}`)] as [number, Record<string, ProductDetail>]));
   const { more = [], ...index } = j("index.json") as IndexFile;
   for (const f of more) index.products.push(...(j(f) as IndexFile).products);
-  return { meta: j("meta.json"), index, types: j("types.json"), specials: j("specials.json"), movers: j("movers.json"), shrink: j("shrink.json"), basket: j("basket.json"), shards };
+  return { meta: j("meta.json"), index, types: j("types.json"), specials: j("specials.json"), movers: j("movers.json"), shrink: j("shrink.json"), basket: j("basket.json"), shards, ...(existsSync(join(dir, "barcodes.json")) ? { barcodes: j("barcodes.json") } : {}) };
 }
 
 export function summary(b: Built, r: Report): string {
@@ -110,7 +118,7 @@ export function summary(b: Built, r: Report): string {
   return [`Day ${b.meta.day}, history from ${b.meta.historyFrom}: ${b.meta.counts.products} products, ${b.meta.counts.items} prices, ${b.meta.counts.specials} specials ${JSON.stringify(v)}`,
     `size known ${((sized / n) * 100).toFixed(1)}%, type known ${((typed / n) * 100).toFixed(1)}%, at 2+ stores ${((multi / n) * 100).toFixed(1)}%`,
     ...b.meta.stores.map((s) => `  ${s.name}: ${s.items} prices, last read ${s.lastDay ?? "never"}${s.ok ? "" : " (STALE)"}`),
-    `${r.errors.length} errors, ${r.review.length} rows to look at`].join("\n");
+    `${b.barcodes?.n ?? 0} barcodes`, `${r.errors.length} errors, ${r.review.length} rows to look at`].join("\n");
 }
 
 if (import.meta.main) {

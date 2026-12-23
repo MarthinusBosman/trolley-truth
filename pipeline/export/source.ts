@@ -6,6 +6,8 @@ export interface SrcRow { day: string; price: number; was: number | null; cardPr
 export interface SrcItem {
   id: number; store: StoreId; name: string; url: string; perKg: boolean; firstSeen: string; lastSeen: string; productId: number | null;
   card: CardId | null; promoEnds: string | null;
+  /** As the store gives it, unchecked. */
+  barcode?: string | null;
   /** Oldest first, at least one. */
   rows: SrcRow[];
 }

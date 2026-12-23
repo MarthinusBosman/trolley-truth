@@ -60,16 +60,16 @@ export function loadSource(db: Database, o: LoadOptions): Source {
   }
 
   let items: SrcItem[] = [];
-  const q = db.query(`SELECT i.id, i.store, i.name, i.url, i.per_kg AS perKg, i.first_seen AS firstSeen, i.last_seen AS lastSeen, ip.product_id AS productId, ${opt(ic, "card", "card")}, ${opt(ic, "promo_ends", "ends")}, ${opt(ic, "in_stock", "stock")}
+  const q = db.query(`SELECT i.id, i.store, i.name, i.url, i.per_kg AS perKg, i.first_seen AS firstSeen, i.last_seen AS lastSeen, ip.product_id AS productId, ${opt(ic, "card", "card")}, ${opt(ic, "promo_ends", "ends")}, ${opt(ic, "in_stock", "stock")}, ${opt(ic, "barcode", "barcode")}
     FROM items i LEFT JOIN item_product ip ON ip.item_id = i.id WHERE i.last_seen >= ? ORDER BY i.id`);
-  for (const r of q.iterate(addDays(o.day, -KEEP_GONE_DAYS)) as Iterable<{ id: number; store: string; name: string; url: string; perKg: number; firstSeen: string; lastSeen: string; productId: number | null; card: string | null; ends: string | null; stock: number | null }>) {
+  for (const r of q.iterate(addDays(o.day, -KEEP_GONE_DAYS)) as Iterable<{ id: number; store: string; name: string; url: string; perKg: number; firstSeen: string; lastSeen: string; productId: number | null; card: string | null; ends: string | null; stock: number | null; barcode: string | null }>) {
     const h = history.get(r.id);
     if (!h) continue;
     // Selling out is not a price change, so the latest stock sits on the item, not in the history.
     if (r.stock != null) h[h.length - 1] = { ...h.at(-1)!, inStock: !!r.stock };
     // A card price without a named card can only be the store's own card.
     const card: CardId | null = r.card ?? cardOf.get(r.id) ?? (h.some((x) => x.cardPrice) ? known.find((s) => s.id === r.store)?.cards[0]?.id ?? null : null);
-    items.push({ id: r.id, store: r.store, name: r.name, url: r.url, perKg: !!r.perKg, firstSeen: r.firstSeen, lastSeen: r.lastSeen, productId: r.productId, card, promoEnds: (r.ends ?? endsOf.get(r.id) ?? null)?.slice(0, 10) ?? null, rows: h });
+    items.push({ id: r.id, store: r.store, name: r.name, url: r.url, perKg: !!r.perKg, firstSeen: r.firstSeen, lastSeen: r.lastSeen, productId: r.productId, card, promoEnds: (r.ends ?? endsOf.get(r.id) ?? null)?.slice(0, 10) ?? null, barcode: r.barcode, rows: h });
   }
 
   let products = (db.query("SELECT id, slug, json FROM products").all() as { id: number; slug: string; json: string }[]).map((r): SrcProduct => {
