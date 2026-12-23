@@ -62,12 +62,20 @@ export class Memory {
   picked(a: string, b: string): boolean | null { return this.#picked.get(`${a}>${b}`) ?? null; }
   /** The verdict of the third round; null when it was not needed or not asked. */
   checked(a: string, b: string): boolean | null { return this.#checked.get(`${a}>${b}`) ?? null; }
-  votes(a: string, b: string): (boolean | null)[] { return [this.shelf(a, b), this.picked(a, b), this.picked(b, a)]; }
-  /** Three chances to say yes: together on the shelf, b picked for a, a picked for b. Three make a match. Two do too, unless the last look says no. */
+  /** Answers from before there were shelves, when every pair was asked on its own. Only a yes counts. */
+  readonly #pairs = new Set<string>();
+  addPair(a: string, b: string): void { this.#pairs.add(`${a}>${b}`); this.#pairs.add(`${b}>${a}`); this.together.push([[a], [b]]); }
+  votes(a: string, b: string): (boolean | null)[] { return [this.shelf(a, b), this.picked(a, b), this.picked(b, a), this.#pairs.has(`${a}>${b}`) || null]; }
+  yes(a: string, b: string): number { return this.votes(a, b).filter(Boolean).length; }
+  /**
+   * Three chances to say yes: together on the shelf, b picked for a, a picked for b. Three make a match. Two do too, unless the last look
+   * says no; one is enough when the last look says yes.
+   */
   said(a: string, b: string): "same" | "different" | null {
     if (a === b) return null;
-    const votes = this.votes(a, b), yes = votes.filter(Boolean).length;
-    return votes.every((v) => v === null) ? null : yes === 3 || (yes === 2 && this.checked(a, b) !== false) ? "same" : "different";
+    const yes = this.yes(a, b), last = this.checked(a, b);
+    if (!yes) return this.votes(a, b).every((v) => v === null) ? null : "different";
+    return yes >= 3 || (yes === 2 && last !== false) || last ? "same" : "different";
   }
 }
 const first = <T>(a: Unit, b: Unit, f: (x: string, y: string) => T | null): T | null => { for (const x of a.items) for (const y of b.items) { const s = f(lineKey(x), lineKey(y)); if (s !== null) return s; } return null; };
@@ -215,12 +223,14 @@ export function readPicks(rows: unknown[] | null, qs: readonly Question[]): Pick
 }
 
 const CHECKS_PER_CALL = 40;
-/** Pairs that got two votes although one title says something the other does not: these get a last look. */
+/** Pairs with one or two votes where one title says something the other does not: these get a last look. With one vote only when just one of them says more; two titles that each have words of their own need more than that. */
 export function doubtful(near: Map<Unit, Unit[]>, memory: Memory): [Unit, Unit][] {
   const out: [Unit, Unit][] = [];
   for (const [a, l] of near) for (const b of l) {
-    if (a.items[0]!.id > b.items[0]!.id || first(a, b, (x, y) => memory.checked(x, y)) !== null || first(a, b, (x, y) => { const v = memory.votes(x, y); return v.every((z) => z === null) ? null : v.filter(Boolean).length; }) !== 2 || ambiguous(a, b, near)) continue;
-    const d = difference(merged(a.items), merged(b.items)); if (d.a.length || d.b.length) out.push([a, b]);
+    if (a.items[0]!.id > b.items[0]!.id || first(a, b, (x, y) => memory.checked(x, y)) !== null ) continue;
+    const yes = first(a, b, (x, y) => (memory.votes(x, y).every((v) => v === null) ? null : memory.yes(x, y))); if (yes !== 1 && yes !== 2) continue;
+    const d = difference(merged(a.items), merged(b.items)), one = !d.a.length || !d.b.length;
+    if ((yes === 1 ? one : !one || d.a.length || d.b.length) && !ambiguous(a, b, near)) out.push([a, b]);
   }
   return out.sort((x, y) => x[0].items[0]!.name.toLowerCase().localeCompare(y[0].items[0]!.name.toLowerCase()));
 }

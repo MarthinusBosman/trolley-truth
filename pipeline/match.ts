@@ -43,7 +43,9 @@ export function namer(book: BrandBook, items: Item[]): (i: Item) => string[] {
 }
 
 export function loadMemory(db: Database): Memory {
-  return new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
+  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
+  for (const r of db.query("SELECT title_key AS k FROM facts WHERE title_key LIKE 'pair:%' AND title_key LIKE '% <> %' AND json LIKE '%true%' ORDER BY title_key").all() as { k: string }[]) { const [a, b] = r.k.slice(5).split(" <> "); if (a && b) m.addPair(a, b); }
+  return m;
 }
 /** Sends the questions in rounds and keeps the answers as they arrive, in the memory and in the database. */
 async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "check", all: Q[][], build: (q: Q[]) => Prompt, read: (rows: unknown[] | null, q: Q[]) => Kept[] | null, memory: Memory, ask: Asker, usage: Usage, log: (s: string) => void): Promise<void> {
@@ -78,7 +80,7 @@ export async function group(db: Database, items: Item[], book: BrandBook, o: { a
     if (o.ask && checks.length) await askAll(db, "check", checkCalls(checks), buildChecks, readChecks, memory, o.ask, usage, log);
     if (o.ask) asked += now.open.length + picks.length + checks.length;
     const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
-    groups = cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && unclear(a, b) ? "different" : s; }, (a, b) => memory.votes(lineKey(a), lineKey(b)).filter(Boolean).length);
+    groups = cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && unclear(a, b) ? "different" : s; }, (a, b) => memory.yes(lineKey(a), lineKey(b)));
     if (asked === before) break;
   }
   return { groups, near, pairs: pairs.length, asked };
