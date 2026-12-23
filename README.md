@@ -6,7 +6,9 @@ Shops print the pack price big and the price per litre small. This turns it arou
 price per litre first, across Pick n Pay, Checkers, Shoprite, Woolworths, Clicks and Dis-Chem.
 
 ## What it does
-- Best price per litre, kilogram or item for any search, over all brands and sizes, in English and with common Afrikaans words
+- Best price per litre, kilogram or item for any search, over all brands and sizes; search in English or Afrikaans
+- The whole site in English and Afrikaans ([add a language](web/src/lib/i18n/README.md))
+- Plain pages for everyday groceries and for pairs of stores, made from the prices at every build (`web/scripts/pages.ts`)
 - Shopping lists that work out the cheapest store, or the best split and whether the second stop is worth the trip
 - Price history, and a check on whether a special is real (needs about three weeks of history before it judges)
 - Loyalty cards and multi-buys counted properly, cheaper swaps, price alerts, shrinking packs, a staple basket per store
@@ -26,7 +28,10 @@ bun install
 bun pipeline/export.ts --sample    # invented stores and prices, no store data needed
 bun run --cwd web dev
 bun test shared pipeline
+bun run --cwd web build            # needs prices in web/static/data for the grocery pages
 ```
+With `bun web/scripts/serve.ts 8862` running: `web/scripts/measure.ts` times a first visit on a slow phone, `web/scripts/a11y.ts` runs axe on every page.
+
 More: [plan](PLAN.md), [matching](docs/MATCHING.md), [fake-special check](docs/TRUTH.md), [stores](docs/STORES.md).
 
 ## Good to know

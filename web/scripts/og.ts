@@ -13,12 +13,19 @@ const PAGES: Record<string, { say: string; big: string; small: string; strip: st
 	specials: { say: 'Which specials are real?', big: 'Was?', small: 'We kept the slips', strip: 'Every special checked against the prices we saw before it' },
 	basket: { say: 'Which store is cheapest?', big: 'The basics', small: 'same basket, every store', strip: 'Maize meal, bread, milk, eggs, oil and more, every day' },
 	shrink: { say: 'Packs that got smaller', big: '1 kg', small: 'is now 900 g', strip: 'Less inside, same price. Named here.' },
-	about: { say: 'How Trolley Truth works', big: 'R0.00', small: 'no ads, no account', strip: 'Free and open source. It knows nothing about you.' }
+	about: { say: 'How Trolley Truth works', big: 'R0.00', small: 'no ads, no account', strip: 'Free and open source. It knows nothing about you.' },
+	prices: { say: 'What is the lowest price?', big: 'R/litre', small: 'at every store', strip: 'Everyday groceries: the best price at each South African store' },
+	compare: { say: 'Which store is cheaper?', big: 'A or B?', small: 'same brand, same size', strip: 'The same products at two stores, counted aisle by aisle' },
+	'af-prices': { say: 'Wat is die laagste prys?', big: 'R/liter', small: 'by elke winkel', strip: 'Alledaagse kruideniersware: die beste prys by elke winkel' },
+	'af-compare': { say: 'Watter winkel is goedkoper?', big: 'A of B?', small: 'selfde merk, selfde grootte', strip: 'Dieselfde produkte by twee winkels, afdeling vir afdeling getel' }
 };
 const logo = '<svg width="76" height="76" viewBox="0 0 32 32"><path d="M3 5h22l4 5v12H3z" fill="#ffd21f"/><path d="m9 13 4.5 4.5L22 9" fill="none" stroke="#16191a" stroke-width="3.6" stroke-linecap="square"/><circle cx="9" cy="27" r="2.8" fill="#ffd21f"/><circle cx="23" cy="27" r="2.8" fill="#ffd21f"/></svg>';
 const browser = await chromium.launch({ executablePath: installedChromium() });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+/** `bun scripts/og.ts prices compare` draws only those. */
+const only = process.argv.slice(2);
 for (const [name, p] of Object.entries(PAGES)) {
+	if (only.length && !only.includes(name)) continue;
 	await page.setContent(`<style>
 		@font-face{font-family:A;src:url(data:font/woff2;base64,${font});font-weight:400 800;font-stretch:62% 100%}
 		*{margin:0;box-sizing:border-box}body{width:1200px;height:630px;background:#16191a;color:#f3f5f1;font-family:A;word-spacing:.07em;padding:52px 64px;display:flex;flex-direction:column}
