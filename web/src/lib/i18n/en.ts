@@ -34,15 +34,15 @@ export const en = {
 	...enWords,
 	name: 'English', html: 'en-ZA', og: 'en_ZA',
 	nav: {
-		skip: 'Skip to the page', main: 'Main', more: 'More', prices: 'Prices', specials: 'Specials', list: 'My list', basket: 'Basket', stores: 'Stores', find: 'Find a price', how: 'How it works', shrink: 'Shrinking packs', privacy: 'Privacy',
-		source: 'Source code', groceries: 'Cheapest groceries', compare: 'Stores compared', language: 'Language', demo: 'Demo with made-up products and prices.'
+		skip: 'Skip to the page', main: 'Main', more: 'More', close: 'Close', prices: 'Prices', specials: 'Specials', list: 'My list', meals: 'Meals', scan: 'Scan in the shop', basics: 'Basics', stores: 'Stores and cards', allStores: (n: number) => `All ${n} stores`, myStores: (n: number) => plural(n, 'store'),
+		find: 'Find a price', how: 'How it works', shrink: 'Shrinking packs', privacy: 'Privacy', source: 'Source code', groceries: 'Cheapest groceries', compare: 'Stores compared', language: 'Language', demo: 'Demo with made-up products and prices.'
 	},
 	/** Pages made in advance: /prices, /compare and their Afrikaans twins. `day` is written out: "23 December 2026". */
 	pages: {
 		groceriesTitle: (day: string) => `Cheapest groceries in South Africa, ${day}`, groceriesH1: 'Cheapest groceries in South Africa',
 		groceriesDescription: (n: number, day: string) => `The lowest price per litre, kilogram or item for ${n} everyday groceries at South African stores, seen up to ${day}. Tap one for the best price at each store.`,
 		groceriesIntro: (day: string) => `The lowest price per litre, kilogram or item that we saw up to ${day}, over all brands and sizes. Tap a name for the best price at each store.`,
-		item: 'Grocery', lowest: 'Lowest price', store: 'Store',
+		item: 'Grocery', store: 'Store',
 		title: (name: string, day: string) => `Cheapest ${name} in South Africa, ${day}`, h1: (name: string) => `Cheapest ${name} in South Africa`,
 		description: (price: string, unit: string, store: string, product: string, n: number, day: string) => `${price} ${unit} at ${store}: ${product}. We compared ${n} products up to ${day}. See the best price at each store and per pack size.`,
 		intro: (n: number, stores: number, day: string) => `We compared ${plural(n, 'product')} in ${plural(stores, 'store')}. Prices seen up to ${day}.`,
@@ -73,20 +73,26 @@ export const en = {
 	home: {
 		title: 'Trolley Truth: what groceries really cost', titleFor: (q: string) => `${q}: best price today`,
 		description: 'Type “whole milk” and see the cheapest price per litre across South African stores, with loyalty cards and multi-buys counted properly. Free, no ads, no account.',
-		ask: 'What do you want the best price for?', placeholder: 'whole milk', clear: 'Clear the search', try: 'Try', examples: ['whole milk', 'brown bread', 'eggs'],
+		/** Runs on into the search box below it. */
+		h1: 'Who has the cheapest…', ask: 'What do you want the best price for?', placeholder: 'milk, bread, nappies', clear: 'Clear the search', scan: 'Scan a barcode',
+		what: (n: number) => `We compare ${n} stores by the price per litre, kilogram or item. Free, no adverts, no account.`,
 		products: (n: number) => plural(n, 'product'), nothing: 'Nothing found', spoken: (found: string, unit: string, price: string, store: string) => `${found}. Best price ${unit}: ${price} at ${store}`,
 		broken: 'That search did not work', brokenText: 'Please try other words. If it keeps happening, tell us on GitHub.',
-		slow: 'Still fetching. The first visit takes a moment; after that it is instant, even without signal.', getting: 'Getting today’s prices…',
-		otherSize: (size: string) => `Nobody has ${size} right now. This is the best price in other sizes.`, best: (unit: string) => `Best price ${unit}`, small: 'Best for one small pack',
-		with: (q: string) => `Products with “${q}”`, byShelf: 'lowest shelf price first', byUnit: (unit: string) => `cheapest ${unit} first`, byKind: 'sorted by kind', noSizes: 'sizes not known',
-		more: (n: number) => `Show more (${n} left)`, onlyMine: (n: number) => `Only your ${plural(n, 'store')}.`, change: 'Change stores',
+		/** `mb` is how much the first visit downloads; null when we don't know. */
+		getting: (mb: string | null) => `Getting today’s prices${mb ? ` (${mb} MB)` : ''}. After this it is quick, and it works without signal.`, slow: 'Still coming in. Your connection is slow, but it will get there.',
+		otherSize: (size: string) => `Nobody has ${size} right now. This is the best price in other sizes.`, best: (unit: string) => `Best price ${unit}`,
+		with: (q: string) => `Products with “${q}”`, rest: (n: number) => `${n} more`, only: 'That is the only one we found.', byShelf: 'lowest shelf price first', byUnit: (unit: string) => `cheapest ${unit} first`, byKind: 'sorted by kind', noSizes: 'sizes not known',
+		more: (n: number) => `Show more (${n} left)`, change: 'Change stores', onlyMine: (n: number) => `Only prices from your ${plural(n, 'store')}.`, fromAll: (n: number) => `Prices from all ${n} stores.`,
+		pick: 'Pick my stores', pickWhy: 'Tell us which stores you can get to and which loyalty cards you have. Then every price is one you can pay.', done: 'Done',
 		nothingFor: (q: string) => `Nothing found for “${q}”`, narrow: 'Your filters may be too narrow.', clearFilters: 'Clear filters',
-		spelling: 'Check the spelling or use a plainer word: “milk” instead of a brand name.', onlyIn: (n: number) => `You are only looking in ${plural(n, 'store')}.`, allStores: 'Look in all stores',
+		spelling: 'Check the spelling, or use a plainer word: “milk” instead of a brand name.', onlyIn: (n: number) => `You are only looking in ${plural(n, 'store')}.`, allStores: 'Look in all stores',
 		oneThing: 'One thing at a time, please', whichFirst: 'Which one first?', missing: (words: string) => `Nothing here matches “${words}”. This is the closest we have.`,
 		forCount: (price: string, n: number) => `${price} for ${n}`, withCard: 'With the **{card}** it is cheaper, {price} at {store}{buy}:', haveCard: 'Have the card? [Tick it](/settings).'
 	},
+	/** The yellow ticket and the other stores under it. */
+	answer: { today: (what: string) => `${what}, cheapest today`, rest: 'At the other stores', more: (price: string) => `${price} more`, same: 'about the same', none: (stores: string) => `Nothing to compare at ${stores}.`, small: 'For one small pack:' },
 	filters: { group: 'Filters', shelf: 'Lowest shelf price first', clear: 'Clear filters', find: (what: string) => `Find a ${what}`, none: (what: string, text: string) => `No ${what} with “${text}”.` },
-	row: { andMore: (n: number) => `and ${n} more`, noVat: 'no VAT', special: 'Special', out: 'Out of stock', older: 'Older price', at: 'at', each: 'each', seen: (day: string) => `seen ${day}` },
+	row: { andMore: (n: number) => `and ${n} more`, out: 'Out of stock', older: 'Older price', at: 'at', each: 'each', seen: (day: string) => `seen ${day}` },
 	add: {
 		many: (name: string, n: number) => `${name}: ${n} on your list`, one: (name: string) => `${name} is on your list`, see: 'See list', have: (n: number) => `On your list (${n}). Add one more`, add: 'Add to my list',
 		haveLabel: (name: string, n: number) => `${name}: ${n} on your list, add one more`, addLabel: (name: string) => `Add ${name} to my list`
@@ -100,13 +106,10 @@ export const en = {
 		prices: 'We could not load the prices', product: 'We could not load the product', specials: 'We could not load the specials', basket: 'We could not load the basket', list: 'We could not load the list', stores: 'We could not load the stores',
 		wrong: 'Something went wrong on the way here. Nothing on your phone is lost.', offline: 'You are offline and this part is not saved on your phone yet.', again: 'Try again'
 	},
-	welcome: { text: (n: number) => `**You see prices from all ${plural(n, 'store')}.** Pick yours, and your loyalty cards, for prices you can really pay.`, pick: 'Pick my stores', skip: 'Skip', done: 'Done' },
 	picker: { stores: 'My stores', cards: 'My cards' },
 	front: {
-		hit: '**{name}** is {price} at {store}. You asked for {below} or less.', often: 'You often buy', today: 'Today’s lowest prices for everyday things',
-		young: (day: string) => `We have watched prices since ${day}. After 21 days we can start telling you which specials are real; until then we only say what we know.`,
-		real: 'Specials that are real', usually: (price: string) => `usually ${price}`, all: 'All specials', drops: 'Biggest price drops', was: (price: string) => `was ${price}`,
-		groceries: 'All everyday groceries',
+		hit: '**{name}** is {price} at {store}. You asked for {below} or less.', often: 'You often buy', everyday: 'Everyday things today', groceries: 'All everyday groceries', list: (n: number) => `${plural(n, 'thing')} on your list`, listGo: 'See where it is cheapest',
+		real: 'Specials that are real', usually: (price: string) => `usually ${price}`, traps: 'On special, but not the best price', another: 'Check another special', drops: 'Biggest price drops', was: (price: string) => `was ${price}`,
 		staples: {
 			'full cream milk': 'Full cream milk', eggs: 'Eggs', 'brown bread': 'Brown bread', 'maize meal': 'Maize meal', 'white rice': 'White rice', 'white sugar': 'White sugar', 'sunflower oil': 'Sunflower oil', 'chicken breasts': 'Chicken breasts',
 			potatoes: 'Potatoes', 'toilet paper': 'Toilet paper'
@@ -131,6 +134,12 @@ export const en = {
 		buy: 'Buy now.', wait: 'Wait if you can.', either: 'No rush either way.', swaps: 'Cheaper swaps', otherVariant: 'Not the same flavour or kind', less: (pct: number) => `${pct}% less`,
 		alert: 'Tell me when it is cheaper', alertSet: 'You will see it on the front page when it is **{price}** or less.', stop: 'Stop watching', price: 'Price, in rand', watch: 'Watch', alertNote: 'Checked when you open this app. We can’t send messages, because we don’t know who you are.',
 		typePrice: 'Type a price, for example 25 or 24.99', already: (price: string) => `It is already ${price}. We will keep watching.`, willTell: (price: string) => `We will tell you when it is ${price} or less`, report: 'Report a mistake'
+	},
+	/** Is it a good price today? `what` is a kind: "full cream fresh milk". */
+	standing: {
+		title: 'Is it a good price today?', best: (of: number, what: string) => `Yes. Of ${of} kinds of ${what} at your stores, none costs less.`, good: (n: number, of: number, what: string) => `Yes. Of ${of} kinds of ${what} at your stores, only ${n} cost${n === 1 ? 's' : ''} less.`,
+		mid: (n: number, of: number, what: string) => `Of ${of} kinds of ${what} at your stores, ${n} cost${n === 1 ? 's' : ''} less.`, poor: (n: number, of: number, what: string) => `Not really. Of ${of} kinds of ${what} at your stores, ${n} cost less.`, cheapest: (unit: string) => `Cheapest ${unit}:`,
+		firstDay: (day: string) => `We saw this price for the first time on ${day}. A price chart comes here as we keep watching.`
 	},
 	list: {
 		title: 'My shopping list', description: 'Write a list the way you talk (“milk 2l x3”), see which store is cheapest for the whole list, and tick it off in the store, even without signal.',
@@ -160,17 +169,17 @@ export const en = {
 		toGo: (price: string) => `${price} to go.`, done: 'Done'
 	},
 	specials: {
-		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence.', h1: 'Which specials are real?',
-		introYoung: 'Ranked by what the store says you save, for now. Once we have watched long enough, we compare each special with the prices we saw before it started.', intro: 'Ranked by what you really save, not by what the sign says. We compare each special with the prices we saw before it started.',
-		young: (day: string) => `We have watched prices since ${day}. We only call a special real or fake after 21 days of prices from before it, so most still say “Still checking”.`, show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
-		count: (n: number) => plural(n, 'special'), ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: 'says the store', sign: (price: string) => `sign says was ${price}`, need: (card: string) => `You need the ${card}`, more: (n: number) => `Show more (${n} left)`,
-		none: 'No specials like that today', showAll: 'Show all specials'
+		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence.', h1: 'Is that special any good?', lead: 'We compare each special with the other stores, and with the price before it started.',
+		young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`, find: 'Find a special', show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
+		count: (n: number) => `${plural(n, 'special')} on this page, the biggest ones`, ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says was ${price}`, need: (card: string) => `You need the ${card}`,
+		more: (n: number) => `Show more (${n} left)`, none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices', showAll: 'Show all specials',
+		on: 'On special today', alsoOn: 'Also on special', open: 'Open one to see whether it is a good price, with and without a card.'
 	},
 	basket: {
 		title: 'The staple basket: which store is cheapest?', description: 'The same basic groceries priced at every store: maize meal, bread, milk, eggs, oil and more. See which store is cheapest and how food prices move.', h1: 'Which store is cheapest for the basics?',
 		intro: 'We price the same basic groceries at every store, from our last visit to each. Only things that every store here sells are added up, so the totals are fair.', none: 'No basket yet', noneText: 'We need more of the basics at more stores before a fair total is possible.',
 		totals: 'Totals per store', cheaper: '{a} is **{price}** cheaper than {b} for these {n} things.', prices: (day: string) => `Prices of ${day}, scaled to the same size, without loyalty cards.`,
-		left: (stores: string) => `Left out because they lack too many of the basics: ${stores}.`, missing: (store: string, n: number) => `${store} (${plural(n, 'thing')} missing)`, time: 'The basket over time', apart: 'How far apart they are',
+		left: (stores: string) => `Left out because they lack too many of the basics: ${stores}.`, missing: (store: string, n: number) => `${store} (${plural(n, 'thing')} missing)`, time: 'The basket over time',
 		chart: (words: string) => `Basket total per store over time. ${words}.`, now: (store: string, price: string) => `${store}: now ${price}`, same: (store: string, day: string) => `${store}: the same as on ${day}`,
 		more: (store: string, price: string, day: string) => `${store}: ${price} more than on ${day}`, less: (store: string, price: string, day: string) => `${store}: ${price} less than on ${day}`, days: (n: number) => `${plural(n, 'day')} of prices so far. Food inflation shows up over months, so come back.`,
 		inside: 'What is in the basket', /** By key in basket.json, without the size; English has them in the file. */ names: {} as Record<string, string>, basic: 'Basic', notIn: 'not in the total', noPrice: 'none', yellow: 'The lowest price in each row is on yellow.'

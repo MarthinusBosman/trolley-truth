@@ -2,13 +2,10 @@
 import { browser } from '$app/env';
 import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta } from '@tt/shared/types';
 import { daysBetween } from '@tt/shared/format';
-import type { Front } from './pages/types.ts';
-import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
+import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, Standing, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
+import { FRONT } from './front.ts';
 import { lang, tr } from './i18n/index.svelte.ts';
 import { mine } from './store.svelte.ts';
-
-/** Made with the site (scripts/pages.ts): the stores, and the lowest prices for the front page, so a first visit does not start empty. */
-export const built: Front = Object.values(import.meta.glob<Front>('./made/front.json', { eager: true, import: 'default' }))[0] ?? { day: '', builtAt: '', historyFrom: '', stores: [], tags: [] };
 
 class Data {
 	meta = $state.raw<Meta | null>(null);
@@ -20,7 +17,8 @@ class Data {
 	/** The last look for newer prices did not work. */
 	checkFailed = $state(false);
 	online = $state(true);
-	stores = $derived<StoreMeta[]>(this.meta?.stores ?? built.stores);
+	/** Known from the page itself before any price file has arrived. */
+	stores = $derived<StoreMeta[]>(this.meta?.stores ?? FRONT?.stores ?? []);
 	/** Changes when new prices are swapped in, so screens ask again. */
 	build = $derived(this.meta?.builtAt ?? '');
 	today = $state(browser ? localDay() : '2000-01-01');
@@ -113,6 +111,7 @@ export const rowsById = (ids: number[], who: Shopper) => ask<Row[]>('rowsById', 
 export const listLines = (items: ListItem[], who: Shopper) => ask<ListLine[]>('listLines', items, who);
 export const plan = (items: ListItem[], who: Shopper, tripCost: number) => ask<ShopAnswer>('plan', items, who, tripCost);
 export const staples = (who: Shopper) => ask<StapleTag[]>('staples', who);
+export const standing = (id: number, who: Shopper) => ask<Standing | null>('standing', id, who);
 export const swaps = (id: number, who: Shopper) => ask<SwapRow[]>('swaps', id, who);
 export const readWant = (text: string) => ask<WantRead | null>('readWant', text);
 

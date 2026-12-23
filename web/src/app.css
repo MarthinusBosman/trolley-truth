@@ -115,8 +115,8 @@
 			scroll-padding-bottom: 6rem;
 		}
 	}
-	html[data-q] .front,
-	html[data-known] .first-visit {
+	/* theme.js sets this for a link to a search. */
+	html[data-q] .front {
 		display: none;
 	}
 	/* theme.js sets this when the page must still change to the shopper's language. */
@@ -140,17 +140,17 @@
 		text-wrap: balance;
 	}
 	h1 {
-		font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
-		line-height: 1.08;
+		font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+		line-height: 1;
 		font-weight: 800;
-		font-stretch: 82%;
-		letter-spacing: -0.01em;
+		font-stretch: 70%;
+		letter-spacing: -0.005em;
 	}
 	h2 {
-		font-size: 1.25rem;
-		line-height: 1.2;
-		font-weight: 750;
-		font-stretch: 88%;
+		font-size: 1.375rem;
+		line-height: 1.15;
+		font-weight: 800;
+		font-stretch: 78%;
 	}
 	p {
 		text-wrap: pretty;
@@ -181,6 +181,13 @@
 }
 
 @layer components {
+	/* A headline as on a hand-lettered shop window. */
+	.shout {
+		font-size: clamp(2.375rem, 11.2vw, 4rem);
+		font-stretch: 64%;
+		line-height: 0.95;
+		letter-spacing: -0.005em;
+	}
 	/* Condensed heavy figures, as printed on shelf labels. */
 	.fig {
 		font-stretch: 68%;
@@ -210,6 +217,10 @@
 	}
 	.btn:hover {
 		border-color: var(--ink);
+	}
+	.btn:active,
+	.chip:active {
+		translate: 0 1px;
 	}
 	.btn-main {
 		background: var(--ink);

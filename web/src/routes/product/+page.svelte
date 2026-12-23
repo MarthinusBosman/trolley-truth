@@ -8,8 +8,9 @@
 	import Rich from '#lib/i18n/Rich.svelte';
 	import { lowestEach, unitPrice } from '@tt/shared/price';
 	import type { Offer, ProductDetail } from '@tt/shared/types';
-	import { data, product, rowsById, shopper, storeName, swaps } from '#lib/data.svelte.ts';
-	import type { Row, SwapRow } from '#lib/model.ts';
+	import { data, product, rowsById, shopper, standing, storeName, swaps } from '#lib/data.svelte.ts';
+	import type { Row, Standing, SwapRow } from '#lib/model.ts';
+	import { oncePerStore } from '#lib/offers.ts';
 	import { mine } from '#lib/store.svelte.ts';
 	import { say } from '#lib/toast.svelte.ts';
 	import { forSize, packSize } from '#lib/words.ts';
@@ -30,6 +31,7 @@
 	let stage = $state<'loading' | 'ready' | 'missing' | 'failed'>('loading');
 	let better = $state.raw<SwapRow[]>([]);
 	let kind = $state.raw<Row | null>(null);
+	let place = $state.raw<Standing | null>(null);
 	let below = $state('');
 	let tries = $state(0);
 
@@ -44,13 +46,14 @@
 		const want = id;
 		if (want === null || !data.build) return;
 		if (want < 0) { stage = 'missing'; return; }
-		if (p?.id !== want) { stage = 'loading'; better = []; kind = null; }
+		if (p?.id !== want) { stage = 'loading'; better = []; kind = null; place = null; }
 		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});
 	$effect(() => {
 		const want = id, who = shopper();
 		if (!want || want < 0 || !data.build) return;
 		swaps(want, who).then((s) => { if (id === want) { better = s; } }).catch(() => {});
+		standing(want, who).then((s) => { if (id === want) place = s; }).catch(() => {});
 		rowsById([want], { stores: [], cards: [] }).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
 	});
 
@@ -58,22 +61,30 @@
 	const lines = $derived.by((): Line[] => {
 		if (!p || !data.meta) return [];
 		const who = shopper(), d = p, day = data.meta.day;
-		return d.offers
+		const sorted = d.offers
 			.filter((o) => !who.stores.length || who.stores.includes(o.store))
 			.map((o) => { const best = lowestEach(o, who.cards); return { o, best, unit: unitPrice(best.each, d.qty, d.unit, o.perKg), old: o.seen < addDay(day, -3) }; })
 			.sort((a, b) => Number(a.old || a.o.inStock === false) - Number(b.old || b.o.inStock === false) || a.best.each - b.best.each);
+		return oncePerStore(sorted);
 	});
 	const addDay = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-	const elsewhere = $derived(p ? p.offers.length - lines.length : 0);
+	const elsewhere = $derived(p ? new Set(p.offers.map((o) => o.store)).size - lines.length : 0);
 	const top = $derived(lines[0]);
 	const show = $derived(p?.unit ? unitShow(p.unit, [p.qty ?? 0], p.type) : { factor: 1, label: '' });
 	const sizeOf = (d: ProductDetail) => { const s = sizeText(d.qty, d.unit, d.packs); return packSize(s, d.unit); };
 	const size = $derived(p?.qty && p.unit ? sizeOf(p) : '');
+	const placeWords = $derived.by(() => {
+		if (!place) return '';
+		const { cheaper, of, what } = place, share = cheaper / of, s = tr().standing;
+		return cheaper === 0 ? s.best(of, what) : share <= 0.15 ? s.good(cheaper, of, what) : share <= 0.5 ? s.mid(cheaper, of, what) : s.poor(cheaper, of, what);
+	});
 	const checks = $derived(lines.filter((l) => l.o.truth));
 	const cycle = $derived(top && !top.old ? buyOrWait({ points: historyPoints(top.o.history), seen: top.o.seen }) : null);
 	const series = $derived(lines.filter((l) => l.o.history.length).slice(0, 6).map((l) => ({
 		id: l.o.store, name: storeName(l.o.store), colour: data.stores.find((s) => s.id === l.o.store)?.colour ?? '#777', until: l.o.seen, points: l.o.history.map((h): [string, number] => [h[0], h[2]])
 	})));
+	/** One day of prices is not a history: it would only repeat the prices above. */
+	const firstDay = $derived(series.every((s) => s.points.length === 1 && s.points[0]![0] === s.until));
 	const chartWords = $derived(series.map((s) => { const v = s.points.map((x) => x[1]); return tr().product.historyOf(s.name, rand(v.at(-1)!), rand(Math.min(...v)), rand(Math.max(...v))); }).join('. '));
 	const alert = $derived(mine.alerts.find((a) => a.id === id));
 	const suggestion = $derived(top ? Math.floor((top.best.each * 0.9) / 100) : 0);
@@ -153,9 +164,16 @@
 				{/each}
 			</ul>
 			{#if elsewhere}<p class="mt-2 text-sm text-muted">{tr().product.elsewhere(elsewhere)} <a href="/settings" class="link">{tr().home.change}</a></p>{/if}
-			<div class="mt-4 flex flex-wrap gap-2">
+			<div class="mt-3 grid sm:flex">
 				<AddButton wide item={{ productId: p.id, count: 1, label: p.name }} name={p.name} />
 			</div>
+			{#if place}
+				<section class="mt-7 max-w-prose" aria-labelledby="place">
+					<h2 id="place">{tr().standing.title}</h2>
+					<p class="mt-1">{placeWords}</p>
+					{#if place.cheaper}<p class="mt-1">{tr().standing.cheapest(place.unitLabel)} <a class="link font-semibold" href="/product?id={place.best.id}">{place.best.name}</a>, {rand((place.best.offer.unitPrice ?? 0) * place.factor)} {tr().row.at} <Store id={place.best.offer.store} /> <Needs needs={place.best.offer.needs} /></p>{/if}
+				</section>
+			{/if}
 		</section>
 	{:else}
 		<div class="sheet mt-5 p-5"><h2>{tr().product.notMine}</h2><p class="mt-1 text-muted">{tr().product.sells(p.offers.map((o) => storeName(o.store)).join(', '), p.offers.length)}</p><a href="/settings" class="btn mt-3">{tr().product.changeMine}</a></div>
@@ -174,13 +192,15 @@
 					</ul>
 				</section>
 			{/if}
-			{#if series.length}
+			{#if series.length && !firstDay}
 				<section aria-labelledby="history">
 					<h2 id="history" class="mb-2">{tr().product.history}</h2>
 					<div class="sheet p-4"><StepChart {series} usual={checks[0]?.o.truth?.usual ?? null} label={tr().product.historyLabel(chartWords)} />
 						{#if cycle}<p class="mt-3 border-t border-line pt-3"><b>{tr().product[cycle.advice]}</b> {tr().evidence(cycle.why)}</p>{/if}
 					</div>
 				</section>
+			{:else if series.length}
+				<p class="text-muted">{tr().standing.firstDay(shortDay(series[0]!.until, data.today))}</p>
 			{/if}
 		</div>
 		<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-9">

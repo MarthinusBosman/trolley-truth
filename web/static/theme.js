@@ -4,10 +4,9 @@
 	try {
 		var t = JSON.parse(localStorage.getItem('tt.prefs') || '{}').theme;
 		if (t === 'light' || t === 'dark') html.dataset.theme = t;
-		// The front page was made for a first visit: leave out what does not belong on this one (app.css), so nothing jumps.
-		if (JSON.parse(localStorage.getItem('tt.prefs') || '{}').welcomed) html.setAttribute('data-known', '');
-		if (/[?&]q=[^&]/.test(location.search)) html.setAttribute('data-q', '');
 	} catch (e) {}
+	// A link to a search: the front page inside the HTML stays hidden (app.css) until the answer takes its place.
+	if (location.pathname === '/' && /[?&]q=[^&]{2}/.test(location.search)) html.setAttribute('data-q', '');
 	try {
 		var l = localStorage.getItem('tt.lang'), af = /^\/af(\/|$)/.test(location.pathname);
 		// Someone who starts on an Afrikaans page goes on in Afrikaans.

@@ -48,7 +48,7 @@ test.describe('a browser in Afrikaans', () => {
 	test('starts in Afrikaans without a choice', async ({ page }) => {
 		await setUp(page);
 		await page.goto('/');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waarvoor soek jy die beste prys?');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wie het die goedkoopste…');
 		await expect(page.locator('html')).not.toHaveAttribute('data-wait', '');
 	});
 });

@@ -23,6 +23,12 @@ export const ICONS = {
 	down2: 'M12 5v14M6 13l6 6 6-6',
 	up2: 'M12 19V5M6 11l6-6 6 6',
 	wave: 'M4 13c2.5-4 5-4 8 0s5.5 4 8 0',
+	more: 'M5 7h14M5 12h14M5 17h14',
+	help: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M9.500 9.500c0-3.300 5-3.300 5 0 0 2-2.500 2-2.500 4M12 16.800h.01',
+	shrink: 'M4 4v5h5M4 9l5-5M20 20v-5h-5M20 15l-5 5M9 15h.01M15 9h.01',
+	// For /meals and /scan
+	pot: 'M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM2 12h2M20 12h2M9 7V4M15 7V4',
+	barcode: 'M4 5v14M7.500 5v14M11 5v14M13.500 5v14M17 5v14M20 5v14',
 	// Aisles
 	dairy: 'M8 3h8v3l2 4v11H6V10l2-4zM8 6h8M6 13h12',
 	bakery: 'M5 11a4 4 0 0 1 2-6.500h10A4 4 0 0 1 19 11v9H5zM10 8v3M14 8v3',

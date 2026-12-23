@@ -9,7 +9,7 @@ import { installedChromium } from './browser.ts';
 const base = process.argv[2] ?? 'http://127.0.0.1:8862', times = Number(process.argv[3] ?? 3), only = process.argv[4]?.split(',');
 /** Page -> what a person came for. */
 const PAGES: Record<string, [path: string, useful: string]> = {
-	home: ['/', '.shelf .fig'], search: ['/?q=full+cream+milk', 'main article .fig'], product: ['/product?id=1', '.offer .fig'], list: ['/list', 'main input[role=combobox]'],
+	home: ['/', 'main article .fig'], search: ['/?q=full+cream+milk', 'main article .fig'], product: ['/product?id=1', '.offer .fig'], list: ['/list', 'main input[role=combobox]'],
 	specials: ['/specials', 'main ol .fig'], basket: ['/basket', '.slip .fig'], about: ['/about', 'main h1'], settings: ['/settings', 'main input[type=checkbox]'],
 	grocery: ['/prices/full-cream-milk', 'main table'], groceries: ['/prices', 'main ul'], compare: ['/compare/checkers-vs-pick-n-pay', 'main table']
 };

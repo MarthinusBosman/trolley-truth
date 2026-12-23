@@ -1,5 +1,5 @@
 /** What scripts/pages.ts works out from the prices before a build, and the pages made in advance read. Money in cents; unit prices exact. */
-import type { StoreMeta, Unit } from '@tt/shared/types';
+import type { Unit } from '@tt/shared/types';
 
 export interface Line {
 	id: number;
@@ -53,7 +53,4 @@ export interface PairPage {
 	/** The staple basket, when both stores sell enough of it. */
 	basket: { a: number; b: number; things: number } | null;
 }
-export interface FrontTag { q: string; unitLabel: string; unitPrice: number; store: string; buy: number | null }
-/** For the front page, so that the first visit has prices at once. Goes to every visitor: keep it small. */
-export interface Front { day: string; builtAt: string; historyFrom: string; stores: StoreMeta[]; tags: FrontTag[] }
 export interface Made { day: string; historyFrom: string; groceries: GroceryPage[]; pairs: PairPage[] }

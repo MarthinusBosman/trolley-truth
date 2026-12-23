@@ -20,14 +20,16 @@ for (const line of readFileSync(path.join(root, '_headers'), 'utf8').split('\n')
 }
 return rules;
 }
-const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
+/** Text goes out compressed, as it does online, so that timings mean something. */
 const packed = new Map<string, { at: number; bytes: Uint8Array<ArrayBuffer> }>();
-function small(file: string): Uint8Array<ArrayBuffer> {
-	const at = statSync(file).mtimeMs;
-	let p = packed.get(file);
-	if (p?.at !== at) packed.set(file, (p = { at, bytes: Bun.gzipSync(readFileSync(file)) }));
-	return p!.bytes;
+function zipped(file: string): Uint8Array<ArrayBuffer> {
+	const at = statSync(file).mtimeMs, have = packed.get(file);
+	if (have?.at === at) return have.bytes;
+	const bytes = Bun.gzipSync(readFileSync(file));
+	packed.set(file, { at, bytes });
+	return bytes;
 }
+const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
 
 const server = Bun.serve({
 	port, hostname: '127.0.0.1',
@@ -48,10 +50,9 @@ const server = Bun.serve({
 		if (!file) return new Response(Bun.file(path.join(root, '404.html')), { status: 404, headers });
 		const body = Bun.file(file);
 		headers.set('content-type', body.type);
-		// Text goes out compressed, as on the real host, so that loading times can be measured.
 		if (/text|json|javascript|xml|svg|manifest/.test(body.type) && /\bgzip\b/.test(req.headers.get('accept-encoding') ?? '')) {
 			headers.set('content-encoding', 'gzip');
-			return new Response(small(file), { headers });
+			return new Response(zipped(file), { headers });
 		}
 		return new Response(body, { headers });
 	}

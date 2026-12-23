@@ -1,20 +1,23 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
-	import { rand } from '#lib/i18n/format.ts';
-	import { cardName, data, search, shopper, storeName } from '#lib/data.svelte.ts';
+	import { decimals, rand } from '#lib/i18n/format.ts';
 	import { lang, tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
+	import { cardName, data, search, shopper, storeName } from '#lib/data.svelte.ts';
+	import { FRONT } from '#lib/front.ts';
 	import type { Answer, Filters } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
+	import { forSize } from '#lib/words.ts';
+	import AnswerTicket from '#lib/ui/Answer.svelte';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import FilterChips from '#lib/ui/FilterChips.svelte';
-	import Front from '#lib/ui/Front.svelte';
 	import Head from '#lib/ui/Head.svelte';
+	import Home from '#lib/ui/Home.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import ResultRow from '#lib/ui/ResultRow.svelte';
-	import ShelfLabel from '#lib/ui/ShelfLabel.svelte';
+	import PriceRow from '#lib/ui/PriceRow.svelte';
+	import Store from '#lib/ui/Store.svelte';
 
 	const PAGE = 40;
 	let q = $state('');
@@ -48,7 +51,7 @@
 		if (typed) q = typed;
 		ready = true;
 		document.documentElement.removeAttribute('data-q');
-		setTimeout(() => (slow = true), 3000);
+		setTimeout(() => (slow = true), 8000);
 		if (!q && matchMedia('(pointer: fine)').matches) box.focus();
 	});
 	afterNavigate((n) => {
@@ -103,11 +106,17 @@
 		if (!w || !o) return answer.total ? tr().home.products(answer.total) : tr().home.nothing;
 		return tr().home.spoken(tr().home.products(answer.total), answer.unitLabel, rand((o.unitPrice ?? 0) * answer.factor), storeName(o.store));
 	});
-	/** The best price for someone who has the card, said in words under the label. */
+	/** The best price for someone who has the card, said in words under the ticket. */
 	const card = $derived.by(() => {
 		const w = answer?.cardWinner, o = w?.offers[0];
 		return w && o?.needs.card ? { row: w, offer: o, name: cardName(o.needs.card) } : null;
 	});
+	const asking = $derived(q.trim().length > 1);
+	const filtered = $derived(Object.values(filters).some((v) => v.length));
+	const lookedIn = $derived(filters.store?.length ? filters.store : mine.prefs.stores.length ? mine.prefs.stores : data.stores.map((s) => s.id));
+	/** The winner has its own ticket; saying it twice only pushes the rest down. */
+	const rows = $derived(answer?.rows.filter((r) => filters.sort?.length || r.id !== answer?.winner?.id) ?? []);
+	const small = $derived(answer?.small);
 </script>
 
 <Head
@@ -118,7 +127,7 @@
 />
 
 <DataNote loud />
-<h1 class={q.trim().length > 1 ? 'sr-only' : 'mb-4 max-w-xl'}>{tr().home.ask}</h1>
+<h1 class={asking ? 'sr-only' : 'shout front mb-3'}>{asking ? tr().home.ask : tr().home.h1}</h1>
 <form role="search" onsubmit={submit} class="relative mb-4" action="/">
 	<Icon name="search" size={26} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2" />
 	<input
@@ -129,63 +138,81 @@
 </form>
 <p class="sr-only" role="status">{spoken}</p>
 
-{#if q.trim().length < 2}
-	<p class="-mt-1 mb-6 flex flex-wrap items-center gap-x-1 text-muted">{tr().home.try}
-		{#each tr().home.examples as t (t)}<button class="min-h-11 px-1.5 font-semibold text-ink underline underline-offset-3" onclick={() => typed(t)}>{t}</button>{/each}
-	</p>
-{/if}
-
-{#if data.status === 'failed'}
+{#if !asking}
+	{#if data.stores.length}<p class="front -mt-1 mb-5 max-w-prose leading-snug text-muted">{tr().home.what(data.stores.length)}</p>{/if}
+	<div class="front">
+		{#if data.status === 'failed'}<div class="mb-6"><Failed /></div>{/if}
+		{#if data.status !== 'failed' || FRONT}<Home />{/if}
+	</div>
+{:else if data.status === 'failed'}
 	<Failed />
-{:else if q.trim().length < 2}
-	<div class="front"><Front /></div>
 {:else if broken}
 	<div class="sheet p-5"><h2>{tr().home.broken}</h2><p class="mt-1 text-muted">{tr().home.brokenText}</p></div>
 {:else if !answer}
+	<p class="mb-3 font-semibold" role="status">{slow ? tr().home.slow : tr().home.getting(FRONT ? decimals(FRONT.mb.toFixed(1)) : null)}</p>
 	<div class="grid gap-3" aria-hidden="true"><div class="skeleton h-64"></div>{#each { length: 5 } as _, i (i)}<div class="skeleton h-16"></div>{/each}</div>
-	<p class="mt-3 text-center text-muted" role="status">{slow ? tr().home.slow : tr().home.getting}</p>
+{:else if answer.parts.length}
+	<div class="sheet p-5">
+		<h2>{tr().home.oneThing}</h2>
+		<p class="mt-1 text-muted">{tr().home.whichFirst}</p>
+		<div class="mt-3 flex flex-wrap gap-2">{#each answer.parts as x (x)}<button class="chip" onclick={() => typed(x)}>{x}</button>{/each}</div>
+	</div>
+{:else if !answer.rows.length}
+	<div class="sheet p-5">
+		<h2>{tr().home.nothingFor(answer.q)}</h2>
+		{#if filtered}
+			<p class="mt-1 text-muted">{tr().home.narrow}</p><button class="btn btn-main mt-3" onclick={() => (filters = {})}>{tr().home.clearFilters}</button>
+		{:else}
+			<p class="mt-1 text-muted">{tr().home.spelling}{#if mine.prefs.stores.length}{' '}{tr().home.onlyIn(mine.prefs.stores.length)}{/if}</p>
+			{#if answer.tryThese.length}<div class="mt-3 flex flex-wrap gap-2">{#each answer.tryThese as x (x)}<button class="chip" onclick={() => typed(x)}>{x}</button>{/each}</div>{/if}
+			{#if mine.prefs.stores.length}<button class="btn mt-3" onclick={() => mine.setPrefs({ stores: [] })}>{tr().home.allStores}</button>{/if}
+		{/if}
+	</div>
 {:else}
-	{#if answer.facets.length || Object.values(filters).some((v) => v.length)}<div class="mb-4"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
-	{#if answer.otherSize}<p class="mb-3 font-semibold">{tr().home.otherSize(answer.otherSize)}</p>{/if}
 	{#if answer.missing.length}<p class="mb-3 font-semibold">{tr().home.missing(answer.missing.join(' '))}</p>{/if}
-	{#if answer.winner}
-		<div class="grid gap-3 {answer.small ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}">
-			<ShelfLabel wide={!answer.small} count={answer.count} row={answer.winner} factor={answer.factor} unitLabel={answer.unitLabel} title={tr().home.best(answer.unitLabel)} />
-			{#if answer.small}<ShelfLabel small row={answer.small} factor={answer.factor} unitLabel={answer.unitLabel} title={tr().home.small} />{/if}
-		</div>
-		{#if card}<p class="mt-3"><Rich text={tr().home.withCard} values={{ card: card.name, price: `${rand((card.offer.unitPrice ?? 0) * answer.factor)} ${answer.unitLabel}`, buy: card.offer.needs.buy && card.offer.needs.buy > 1 ? ` ${tr().needs.buy(card.offer.needs.buy)}` : '' }} stores={{ store: card.offer.store }} /> <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. <Rich text={tr().home.haveCard} /></p>{/if}
-	{/if}
-	{#if answer.rows.length}
-		<div class="mt-7 mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+	<div class={['results', answer.winner && 'two']}>
+		{#if answer.winner && answer.stores.length}
+			<div class="best">
+				{#if answer.otherSize}<p class="mb-3 font-semibold">{tr().home.otherSize(answer.otherSize)}</p>{/if}
+				<AnswerTicket count={answer.count} title={tr().home.best(answer.unitLabel)} stores={answer.stores} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} asked={lookedIn} />
+				{#if card}<p class="mt-3 leading-snug"><Rich text={tr().home.withCard} values={{ card: card.name, price: `${rand((card.offer.unitPrice ?? 0) * answer.factor)} ${answer.unitLabel}`, buy: card.offer.needs.buy && card.offer.needs.buy > 1 ? ` ${tr().needs.buy(card.offer.needs.buy)}` : '' }} stores={{ store: card.offer.store }} /> <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. <Rich text={tr().home.haveCard} /></p>{/if}
+				{#if small}
+					{const o = $derived(small.offers[0]!)}
+					<a href="/product?id={small.id}" class="sheet mt-3 block px-4 py-3 leading-snug hover:bg-sunk">{tr().answer.small} <b>{small.name}</b>, {rand(o.each)} {forSize(small.size)} {tr().row.at} <Store id={o.store} />, {rand((o.unitPrice ?? 0) * answer.factor)} {answer.unitLabel}.</a>
+				{/if}
+			</div>
+		{/if}
+		<div class="min-w-0">
 			<h2>{answer.reading ?? tr().home.with(answer.q)}</h2>
-			<p class="text-muted">{tr().home.products(answer.total)}, {filters.sort?.[0] === 'shelf' ? tr().home.byShelf : answer.winner ? tr().home.byUnit(answer.unitLabel) : answer.mixed ? tr().home.byKind : tr().home.noSizes}</p>
-		</div>
-		<ol class="sheet">
-			{#each answer.rows as row (row.id)}<ResultRow {row} factor={answer.factor} unitLabel={answer.unitLabel} showKind={answer.kinds > 1} />{/each}
-		</ol>
-		{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>{tr().home.more(answer.total - answer.rows.length)}</button>{/if}
-		{#if mine.prefs.stores.length}<p class="mt-3 text-sm text-muted">{tr().home.onlyMine(mine.prefs.stores.length)} <a class="link" href="/settings">{tr().home.change}</a></p>{/if}
-	{:else if answer.parts.length}
-		<div class="sheet p-5">
-			<h2>{tr().home.oneThing}</h2>
-			<p class="mt-1 text-muted">{tr().home.whichFirst}</p>
-			<div class="mt-3 flex flex-wrap gap-2">{#each answer.parts as x (x)}<button class="chip" onclick={() => typed(x)}>{x}</button>{/each}</div>
-		</div>
-	{:else}
-		<div class="sheet p-5">
-			<h2>{tr().home.nothingFor(answer.q)}</h2>
-			{#if Object.values(filters).some((v) => v.length)}
-				<p class="mt-1 text-muted">{tr().home.narrow}</p><button class="btn btn-main mt-3" onclick={() => (filters = {})}>{tr().home.clearFilters}</button>
-			{:else}
-				<p class="mt-1 text-muted">{tr().home.spelling}{#if mine.prefs.stores.length}{' '}{tr().home.onlyIn(mine.prefs.stores.length)}{/if}</p>
-				{#if answer.tryThese.length}<div class="mt-3 flex flex-wrap gap-2">{#each answer.tryThese as t (t)}<button class="chip" onclick={() => typed(t)}>{t}</button>{/each}</div>{/if}
-				{#if mine.prefs.stores.length}<button class="btn mt-3" onclick={() => mine.setPrefs({ stores: [] })}>{tr().home.allStores}</button>{/if}
+			<p class="mb-3 text-muted">{answer.total === 1 && answer.winner ? tr().home.only : `${rows.length < answer.rows.length ? tr().home.rest(answer.total - 1) : tr().home.products(answer.total)}, ${filters.sort?.[0] === 'shelf' ? tr().home.byShelf : answer.winner ? tr().home.byUnit(answer.unitLabel) : answer.mixed ? tr().home.byKind : tr().home.noSizes}`}</p>
+			{#if answer.facets.length || filtered}<div class="mb-3"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
+			{#if rows.length}
+				<ol class="sheet">
+					{#each rows as row (row.id)}<PriceRow {row} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} showKind={answer.kinds > 1} />{/each}
+				</ol>
 			{/if}
+			{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>{tr().home.more(answer.total - answer.rows.length)}</button>{/if}
 		</div>
-	{/if}
+	</div>
 {/if}
 
 <style>
+	.results {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.75rem;
+	}
+	@media (min-width: 900px) {
+		.two {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+			align-items: start;
+			gap: 2.5rem;
+		}
+		.best {
+			position: sticky;
+			top: 1rem;
+		}
+	}
 	.big-search {
 		width: 100%;
 		height: 3.75rem;
@@ -200,5 +227,6 @@
 	.big-search::placeholder {
 		color: var(--muted);
 		font-weight: 450;
+		opacity: 1;
 	}
 </style>

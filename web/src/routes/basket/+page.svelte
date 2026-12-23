@@ -61,7 +61,7 @@
 {:else if !b}<div class="skeleton h-80" aria-hidden="true"></div>
 {:else if !rank || !top}<div class="sheet p-5"><h2>{tr().basket.none}</h2><p class="mt-1 text-muted">{tr().basket.noneText}</p></div>
 {:else}
-	<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 md:grid-cols-2">
+	<div class={['grid grid-cols-[minmax(0,1fr)] items-start gap-6', days > 1 ? 'md:grid-cols-2' : 'max-w-xl']}>
 		<section class="slip p-4 pb-7" aria-label={tr().basket.totals}>
 			<ol>
 				{#each ranked as s, i (s.store)}
@@ -71,15 +71,16 @@
 			<p class="mt-3 border-t-2 border-dashed border-edge pt-3">{#if dearest && dearest !== top}<Rich text={tr().basket.cheaper} values={{ a: storeName(top.store), b: storeName(dearest.store), price: rand(dearest.total! - top.total!), n: String(rank.compared.length) }} />{/if} {tr().basket.prices(shortDay(rank.day, data.today))}</p>
 			{#if others.length}<p class="mt-2 text-[0.9375rem] text-muted">{tr().basket.left(others.map((o) => tr().basket.missing(storeName(o.store), o.missing.length)).join(', '))}</p>{/if}
 		</section>
-		<section aria-labelledby="time">
-			<h2 id="time" class="mb-2">{days > 1 ? tr().basket.time : tr().basket.apart}</h2>
+		<!-- One day of prices would only repeat the slip above. -->
+		{#if days > 1}<section aria-labelledby="time">
+			<h2 id="time" class="mb-2">{tr().basket.time}</h2>
 			<div class="sheet p-4">
 				<StepChart {series} label={tr().basket.chart(change.map((c) => tr().basket.now(c.s.name, rand(c.now))).join('. '))} />
 				{#if days > 20}
 					<ul class="mt-3 border-t border-line pt-3 text-[0.9375rem]">{#each change as c (c.s.id)}<li>{moved(c)}</li>{/each}</ul>
-				{:else if days > 1}<p class="mt-3 border-t border-line pt-3 text-[0.9375rem] text-muted">{tr().basket.days(days)}</p>{/if}
+				{:else}<p class="mt-3 border-t border-line pt-3 text-[0.9375rem] text-muted">{tr().basket.days(days)}</p>{/if}
 			</div>
-		</section>
+		</section>{/if}
 	</div>
 	{#if latest}
 		<div class="mt-9">

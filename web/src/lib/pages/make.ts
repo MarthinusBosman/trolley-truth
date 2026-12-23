@@ -6,7 +6,7 @@ import type { BasketFile, StoreMeta } from '@tt/shared/types';
 import type { Engine } from '../engine.ts';
 import type { Row, RowOffer } from '../model.ts';
 import type { Grocery } from './groceries.ts';
-import type { FrontTag, GroceryPage, Line, PairPage } from './types.ts';
+import type { GroceryPage, Line, PairPage } from './types.ts';
 
 /** Fewer stores or products than this and "cheapest in South Africa" would be an empty claim. */
 export const MIN_STORES = 3, MIN_PRODUCTS = 5;
@@ -14,7 +14,7 @@ export const MIN_STORES = 3, MIN_PRODUCTS = 5;
 export const ODD = 0.5;
 /** Two stores get a page when they sell this many of the same products and this many of the same everyday groceries. */
 export const MIN_SHARED = 500, MIN_COMMON = 10;
-const NOBODY = { stores: [], cards: [] };
+export const NOBODY = { stores: [], cards: [] };
 
 export const storeSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const good = (o: RowOffer) => o.inStock && !o.stale && o.unitPrice !== null;
@@ -83,5 +83,3 @@ function pair(engine: Engine, a: StoreMeta, b: StoreMeta, aisleOf: Map<string, s
 	}
 	return { shared: all.shared, aCheaper: all.aCheaper, bCheaper: all.bCheaper, same: all.same, gap: gaps.length ? median(gaps) : 0, aisles: [...by.values()].filter((n) => n.shared >= 20).sort((x, y) => y.shared - x.shared) };
 }
-
-export const frontTags = (engine: Engine): FrontTag[] => engine.staples(NOBODY).map((t) => ({ q: t.q, unitLabel: t.unitLabel, unitPrice: t.unitPrice, store: t.row.offers[0]!.store, buy: t.row.offers[0]!.needs.buy }));

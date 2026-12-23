@@ -2,19 +2,20 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { aisleName, dayYear, rand, shortDay, unitName } from '#lib/i18n/format.ts';
-	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
-	import { cardName, data, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
-	import { mine } from '#lib/store.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
+	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
+	import { cardName, data, search, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
+	import type { Row } from '#lib/model.ts';
+	import { mine } from '#lib/store.svelte.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import Head from '#lib/ui/Head.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Needs from '#lib/ui/Needs.svelte';
 	import Price from '#lib/ui/Price.svelte';
+	import PriceRow from '#lib/ui/PriceRow.svelte';
 	import Store from '#lib/ui/Store.svelte';
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
-	import { aisleIcon } from '#lib/ui/icons.ts';
 
 	let all = $state.raw<SpecialRow[] | null>(null);
 	let aisles = $state.raw<Record<string, string>>({});
@@ -23,6 +24,7 @@
 	let verdict = $state<V | ''>('');
 	let store = $state('');
 	let aisle = $state('');
+	let q = $state('');
 	let limit = $state(50);
 	let mounted = $state(false);
 	onMount(() => {
@@ -31,40 +33,80 @@
 		if (v && v in VERDICTS) verdict = v as V;
 		store = p.get('store') ?? '';
 		aisle = p.get('aisle') ?? '';
+		q = p.get('q') ?? '';
 		mounted = true;
 	});
 	$effect(() => {
 		void tries;
 		if (!data.build) return;
-		specials().then((s) => { all = s; failed = false; }, () => (failed = !all));
+		specials().then((s) => {
+			// A store can list one product twice; the first is the better special.
+			const seen = new Set<string>();
+			const once = s.filter((x) => { const k = `${x.id} ${x.store}`; return !seen.has(k) && seen.add(k); });
+			// What we can judge first. The order inside each half stays: most saved on top.
+			all = [...once.filter((x) => x.truth.verdict !== 'watching'), ...once.filter((x) => x.truth.verdict === 'watching')];
+			failed = false;
+		}, () => (failed = !all));
 		typeAisles().then((a) => (aisles = a)).catch(() => {});
 	});
 	$effect(() => {
 		if (!mounted) return;
-		const p = new URLSearchParams(Object.entries({ verdict, store, aisle }).filter(([, v]) => v));
-		goto(p.size ? `/specials?${p}` : '/specials', { replace: true, shallow: true });
+		const p = new URLSearchParams(Object.entries({ verdict, store, aisle, q: q.trim() }).filter(([, v]) => v));
+		const to = p.size ? `/specials?${p}` : '/specials';
+		const wait = setTimeout(() => { if (location.pathname === '/specials' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true }); }, 200);
+		return () => clearTimeout(wait);
 	});
 	const who = $derived(shopper());
 	const aisleOf = (s: SpecialRow) => aisles[s.type ?? ''] ?? 'Other';
-	const mineOnly = $derived((all ?? []).filter((s) => (!who.stores.length || who.stores.includes(s.store))));
-	const near = $derived(mineOnly.filter((s) => (!store || s.store === store) && (!aisle || aisleOf(s) === aisle)));
+	const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	const words = $derived(fold(q).split(/\s+/).filter(Boolean));
+	const mineOnly = $derived((all ?? []).filter((s) => !who.stores.length || who.stores.includes(s.store)));
+	const near = $derived(mineOnly.filter((s) => (!store || s.store === store) && (!aisle || aisleOf(s) === aisle) && (!words.length || words.every((w) => fold(s.name).includes(w)))));
 	const rows = $derived(near.filter((s) => !verdict || s.truth.verdict === verdict));
+	/** The file has the biggest specials only. For a name, look through every price, so we never say "none" about a special that is there. */
+	let found = $state.raw<Row[]>([]);
+	let unit = $state.raw({ factor: 1, label: '' });
+	let looking = $state(false);
+	$effect(() => {
+		const text = q.trim(), me = shopper(), at = store;
+		let old = false;
+		if (text.length < 2 || !data.build) { found = []; looking = false; return; }
+		looking = true;
+		search(text, {}, me, 300).then((a) => {
+			if (old) return;
+			unit = { factor: a.factor, label: a.unitLabel };
+			// On special somewhere is what puts it in the list; the price shown is the best one there is for this shopper.
+			found = a.rows.flatMap((r) => { const offers = r.offers.filter((o) => !at || o.store === at); return offers.some((o) => o.special) ? [{ ...r, offers }] : []; });
+			looking = false;
+		}).catch(() => { if (!old) looking = false; });
+		return () => { old = true; };
+	});
+	const others = $derived(verdict || aisle ? [] : found.filter((r) => !rows.some((s) => s.id === r.id)).slice(0, 30));
 	const count = (v: V) => near.filter((s) => s.truth.verdict === v).length;
 	const stores = $derived(data.stores.filter((s) => mineOnly.some((x) => x.store === s.id)));
 	const aisleNames = $derived([...new Set(mineOnly.map(aisleOf))].sort());
 	const each = (s: SpecialRow) => (s.deal ? Math.min(s.price, s.deal.total / s.deal.n) : s.price);
-	const unitWords = { ml: 'per litre', g: 'per kg', each: 'per item' } as const;
+	const UNITS = { ml: 'per litre', g: 'per kg', each: 'per item' } as const;
+	const saved = (s: SpecialRow) => (s.savePct > 0 && s.truth.verdict !== 'fake' ? (s.truth.verdict === 'watching' ? tr().specials.claims(Math.round(s.savePct)) : tr().specials.off(Math.round(s.savePct))) : '');
+	const small = (s: SpecialRow) => [saved(s), s.was && s.was > s.price ? tr().specials.sign(rand(s.was)) : '', s.ends ? tr().specials.ends(shortDay(s.ends, data.today)) : ''].filter(Boolean).join(', ');
 </script>
 
 <Head title={tr().specials.title} description={tr().specials.description} path="/specials" og="specials" />
 <DataNote loud />
 <h1>{tr().specials.h1}</h1>
-<p class="mt-2 mb-5 max-w-prose text-muted">{data.young ? tr().specials.introYoung : tr().specials.intro}</p>
+<p class="mt-2 mb-4 max-w-prose text-muted">{tr().specials.lead}{#if data.young && data.meta}{' '}{tr().specials.young(dayYear(data.meta.historyFrom))}{/if}</p>
 
 {#if data.status === 'failed' || failed}<Failed what="specials" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 {:else if !all}<div aria-hidden="true" class="grid gap-2">{#each { length: 7 } as _, i (i)}<div class="skeleton h-20"></div>{/each}</div>
 {:else}
-	{#if data.young && data.meta}<p class="mb-5 max-w-prose rounded bg-info-bg px-4 py-3 text-info">{tr().specials.young(dayYear(data.meta.historyFrom))}</p>{/if}
+	<div class="relative mb-3">
+		<Icon name="search" size={22} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2" />
+		<input class="field h-13 !pl-11 text-lg font-semibold" type="search" enterkeyhint="search" autocomplete="off" value={q} oninput={(e) => { q = e.currentTarget.value; limit = 50; }} placeholder={tr().specials.find} aria-label={tr().specials.find} />
+	</div>
+	<div class="mb-3 grid grid-cols-2 gap-2 sm:flex">
+		<select class="field sm:w-52" bind:value={store} aria-label={tr().specials.store}><option value="">{tr().specials.allStores}</option>{#each stores as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select>
+		<select class="field sm:w-52" bind:value={aisle} aria-label={tr().specials.aisle}><option value="">{tr().specials.allAisles}</option>{#each aisleNames as a (a)}<option value={a}>{aisleName(a)}</option>{/each}</select>
+	</div>
 	<div class="-mx-4 md:mx-0"><div class="rail-scroll px-4 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label={tr().specials.show}>
 		<button class="chip" aria-pressed={verdict === ''} onclick={() => (verdict = '')}>{tr().specials.all} <span class="text-sm opacity-75">{near.length}</span></button>
 		{#each Object.entries(VERDICTS) as [v, x] (v)}
@@ -72,36 +114,42 @@
 			{#if n || verdict === v}<button class="chip" aria-pressed={verdict === v} onclick={() => { verdict = verdict === v ? '' : (v as V); limit = 50; }}><Icon name={x.icon} size={16} />{x.name} <span class="text-sm opacity-75">{n}</span></button>{/if}
 		{/each}
 	</div></div>
-	<div class="mt-3 mb-3 grid grid-cols-2 gap-2 sm:flex">
-		<select class="field sm:w-52" bind:value={store} aria-label={tr().specials.store}><option value="">{tr().specials.allStores}</option>{#each stores as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select>
-		<select class="field sm:w-52" bind:value={aisle} aria-label={tr().specials.aisle}><option value="">{tr().specials.allAisles}</option>{#each aisleNames as a (a)}<option value={a}>{aisleName(a)}</option>{/each}</select>
-	</div>
-	<p class="mb-2 text-muted" role="status">{tr().specials.count(rows.length)}{verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
+	<p class="mt-2 mb-2 text-muted" role="status">{rows.length ? tr().specials.count(rows.length) : ''}{rows.length && verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
 	{#if rows.length}
 		<ol class="sheet divide-y divide-line">
-			{#each rows.slice(0, limit) as s (s.id + s.store)}
-				<li class="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 px-4 py-3 hover:bg-sunk sm:grid-cols-[2rem_minmax(0,1fr)_auto] sm:grid-rows-[auto_1fr]">
-					<Icon name={aisleIcon(aisleOf(s))} size={26} class="mt-0.5 hidden text-muted sm:block" />
-					<div class="min-w-0">
-						<a class="leading-tight font-[650] after:absolute after:inset-0 hover:underline" href="/product?id={s.id}">{s.name}</a>
-						<p class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.9375rem]"><Store id={s.store} /><Verdict verdict={s.truth.verdict} />{#if s.ends}<span class="text-muted">{tr().specials.ends(shortDay(s.ends, data.today))}</span>{/if}</p>
+			{#each rows.slice(0, limit) as s (`${s.id} ${s.store}`)}
+				<li class="relative px-4 py-3.5 hover:bg-sunk">
+					<div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
+						<div class="min-w-0">
+							<a class="block leading-tight font-[650] after:absolute after:inset-0 hover:underline" href="/product?id={s.id}">{s.name}</a>
+							<p class="mt-1"><Store id={s.store} /></p>
+						</div>
+						<div class="text-right">
+							<p class="text-[2rem] leading-none"><Price cents={each(s)} /></p>
+							{#if s.unitPrice && s.unit}<p class="text-sm text-muted">{rand(s.unitPrice)} {unitName(UNITS[s.unit])}</p>{/if}
+							<Needs needs={{ card: s.card, buy: s.deal && s.deal.n > 1 ? s.deal.n : null }} class="block max-w-36 text-sm leading-tight" />
+						</div>
 					</div>
-					<div class="text-right sm:row-span-2">
-						<p class="text-[1.875rem] leading-none"><Price cents={each(s)} /></p>
-						<Needs needs={{ card: s.card, buy: s.deal && s.deal.n > 1 ? s.deal.n : null }} class="block max-w-32 text-sm leading-tight" />
-						{#if s.savePct > 0 && s.truth.verdict !== 'fake'}<p class="mt-1 font-bold {s.truth.verdict === 'genuine' ? 'text-good' : 'text-muted'}">{tr().specials.off(Math.round(s.savePct))}</p>{#if s.truth.verdict === 'watching'}<p class="text-sm text-muted">{tr().specials.claims}</p>{/if}{/if}
-						{#if s.was && s.was > s.price}<p class="text-sm text-muted">{tr().specials.sign(rand(s.was))}</p>{/if}
-						{#if s.unitPrice && s.unit}<p class="text-sm text-muted">{rand(s.unitPrice)} {unitName(unitWords[s.unit])}</p>{/if}
-					</div>
-					<div class="col-span-full sm:col-span-1 sm:col-start-2 sm:row-start-2">
-						<p class="mt-1 max-w-prose text-[0.9375rem] leading-snug text-muted">{tr().evidence(s.truth.why)}</p>
-						{#if s.card && !mine.prefs.cards.includes(s.card)}<p class="mt-0.5 text-[0.9375rem] font-semibold">{tr().specials.need(cardName(s.card))}</p>{/if}
-					</div>
+					<p class="why mt-2 max-w-prose leading-snug"><Verdict verdict={s.truth.verdict} /> {tr().evidence(s.truth.why)}</p>
+					{#if small(s)}<p class="mt-1 text-sm text-muted">{small(s)}</p>{/if}
+					{#if s.card && !mine.prefs.cards.includes(s.card)}<p class="mt-0.5 text-sm font-semibold">{tr().specials.need(cardName(s.card))}</p>{/if}
 				</li>
 			{/each}
 		</ol>
 		{#if rows.length > limit}<button class="btn mt-3 w-full" onclick={() => (limit += 100)}>{tr().specials.more(rows.length - limit)}</button>{/if}
-	{:else}
-		<div class="sheet p-5"><h2>{tr().specials.none}</h2><button class="btn mt-3" onclick={() => { verdict = ''; store = ''; aisle = ''; }}>{tr().specials.showAll}</button></div>
+	{:else if looking}<div class="skeleton h-40" aria-hidden="true"></div>
+	{:else if !others.length}
+		<div class="sheet p-5"><h2>{tr().specials.none}</h2>
+			{#if q.trim()}<p class="mt-1 text-muted">{tr().specials.noneText}</p>{/if}
+			<div class="mt-3 flex flex-wrap gap-2">
+				{#if q.trim()}<a class="btn btn-main" href="/?q={encodeURIComponent(q.trim())}">{tr().specials.search}</a>{/if}
+				<button class="btn" onclick={() => { verdict = ''; store = ''; aisle = ''; q = ''; }}>{tr().specials.showAll}</button>
+			</div>
+		</div>
+	{/if}
+	{#if others.length}
+		<h2 class={rows.length ? 'mt-8' : 'mt-2'}>{rows.length ? tr().specials.alsoOn : tr().specials.on}</h2>
+		<p class="mb-2 text-muted">{tr().specials.open}</p>
+		<ol class="sheet">{#each others as r (r.id)}<PriceRow row={r} factor={unit.factor} unitLabel={unit.label} day={data.meta?.day ?? ''} />{/each}</ol>
 	{/if}
 {/if}
