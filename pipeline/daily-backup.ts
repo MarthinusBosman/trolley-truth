@@ -154,6 +154,8 @@ export async function ready(o: Ready): Promise<string[]> {
     if (!state.counts.items) wrong = "it is empty";
     else if (last && state.counts.prices < last.counts.prices * LOST) wrong = `it has ${state.counts.prices} prices, its copy of ${last.day} has ${last.counts.prices}`;
   } catch (e) { console.log(String(e)); wrong = /it is (?:missing|damaged)/.test((e as Error).message) ? (e as Error).message : "it is damaged"; }
+  // Some days no store has its turn, so the newest prices can be older than the last run. That one left a copy with its day.
+  if (!wrong && o.trueTime == null && last && last.day > o.day) throw new Stop(`this computer says it is ${o.day}, but the prices were already done on ${last.day}, so its clock may be wrong`);
   if (!wrong && state?.lastDay && state.lastDay > o.day) {
     if (o.trueTime == null) throw new Stop(`this computer says it is ${o.day}, but there are already prices of ${state.lastDay}, so its clock may be wrong`);
     wrong = `it has prices of ${state.lastDay}, a day that has not come yet`;

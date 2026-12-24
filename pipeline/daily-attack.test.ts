@@ -31,7 +31,7 @@ function fresh(): Sandbox {
   return s;
 }
 
-const D = dayAfter(3); // Pick n Pay and Clicks, or whichever two have their turn
+const D = dayAfter(3); // Clicks and at least one other store have their turn; which one is up to the timetable
 const site = (b = s): { meta: Meta; offers: (ProductDetail["offers"][number] & { product: number })[] } => {
   const dir = join(b.root, "public/data"), meta = JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")) as Meta;
   return { meta, offers: readdirSync(join(dir, "p")).filter((f) => f.endsWith(".json")).flatMap((f) => Object.values(JSON.parse(readFileSync(join(dir, "p", f), "utf8")) as Record<string, ProductDetail>).flatMap((d) => d.offers.map((o) => ({ ...o, product: d.id })))) };
@@ -111,7 +111,7 @@ for (const [fault, words, some] of TROUBLE) test.if(all || ["newcodes", "somehun
   const before = rows(), r = await s.day([], { FAKE_FAST: "1" });
   expect([r.code, r.code ? s.log(D).slice(-1500) : ""]).toEqual([0, ""]); plain(r.text);
   expect(r.text).toContain(`Trolley Truth ${D}: done. The site shows today's version. Note: `); expect(r.text).toMatch(words);
-  const m = allTrue(); expect([m.day, m.stores.find((x) => x.id === "pnp")!.lastDay]).toEqual([D, D]); expect(rows()).toBeGreaterThanOrEqual(before);
+  const m = allTrue(); expect([m.day, m.stores.some((x) => x.id !== "clicks" && x.lastDay === D)]).toEqual([D, true]); expect(rows()).toBeGreaterThanOrEqual(before);
   expect(site().offers.filter((o) => o.store === "clicks").length).toBe(168); expect(site().offers.some((o) => o.store === "clicks" && o.seen === D)).toBe(some);
   // Better again: the store comes back by itself (a store that refused us only after a week).
   s.world({ faults: {} });
