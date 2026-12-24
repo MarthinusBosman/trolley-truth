@@ -2,6 +2,7 @@
  * First visit on a slow phone: `bun scripts/measure.ts <base address> [times] [only,these]`. Two addresses with a comma compare two versions,
  * turn by turn, so both get the same load on this machine. The slower processor is for the page only: Chromium does not slow down workers.
  * `--memory` instead measures what the browser holds after a search, once all prices are in (Linux). 4x slower processor, slow 4G (1.6 Mbit/s, 150 ms), empty cache.
+ * `--again` measures the second visit: all prices are on the phone already.
  * `--moves` also names what moved on the screen, when, and from where to where: the biggest three moves of the last try.
  * Prints the middle of all tries: what came over the line, first paint, when the answer is on screen, and how long the main thread was blocked
  * (the part of every task over 50 ms). Needs scripts/serve.ts, which compresses files like the real host.
@@ -9,7 +10,7 @@
 import { chromium } from '@playwright/test';
 import { installedChromium } from './browser.ts';
 
-const memory = process.argv.includes('--memory'), moves = process.argv.includes('--moves'), args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const memory = process.argv.includes('--memory'), again = process.argv.includes('--again'), moves = process.argv.includes('--moves'), args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const bases = (args[0] ?? 'http://127.0.0.1:8862').split(','), times = Number(args[1] ?? 3), only = args[2]?.split(',');
 /** A milk from today's prices, for the pages about one product. */
 const [milk] = await fetch(`${bases[0]}/data/index.json`).then(async (r) => ((await r.json()) as { products: [id: number, name: string][] }).products.find((p) => /full cream.* milk 2l/i.test(p[1])) ?? [1]);
@@ -70,6 +71,13 @@ for (const [name, [path, useful, list]] of Object.entries(PAGES)) {
 			const look = () => { if (document.querySelector(sel)) w.tt.useful = performance.now(); else requestAnimationFrame(look); };
 			look();
 		}, useful);
+		if (again) {
+			// The first visit without the slow line, until everything is saved.
+			const first = await ctx.newPage();
+			await first.goto(base);
+			await first.waitForFunction(async () => !!(await (await caches.open('tt-index-v1')).match('/__saved-meta')), null, { timeout: 60_000 });
+			await first.close();
+		}
 		const r = await page.goto(base + path, { waitUntil: 'commit' });
 		if (!r?.ok()) { await ctx.close(); continue; }
 		await page.waitForFunction(() => (window as unknown as { tt: { useful: number } }).tt.useful > 0, null, { timeout: 90_000 }).catch(() => {});

@@ -27,10 +27,28 @@ test('answers before the whole index is in, with the same best price and the sam
 	expect(await list(other)).toEqual(early);
 });
 
-test('a brand alone waits for all prices and shows no guess', async ({ page }) => {
+test('a brand alone, or words in a name, answer before the whole index is in, the same as after it', async ({ page, context }) => {
+	await setUp(page);
+	const list = async (p: Page, q: string) => { await p.goto(`/?q=${encodeURIComponent(q)}`); await expect(p.locator('ol > li').first()).toBeVisible(); await p.waitForTimeout(400); return p.locator('ol > li').allInnerTexts(); };
+	const other = await context.newPage(), searches = ['bergview', 'bergview 2l', 'karoo gold family'];
+	await other.clock.setFixedTime(new Date('2026-12-23T10:00:00+02:00'));
+	await other.goto('/');
+	await expect.poll(async () => (await saved(other)).length).toBe(4);
+	const whole = []; for (const q of searches) whole.push(await list(other, q));
+	await other.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); });
+	await other.close();
+	await noIndex(page);
+	const early = []; for (const q of searches) early.push(await list(page, q));
+	expect(early).toEqual(whole);
+	expect((await saved(page)).length).toBe(0);
+	await page.goto('/?q=zzqxv');
+	await expect(page.getByRole('heading', { name: 'Nothing found for “zzqxv”' })).toBeVisible();
+});
+
+test('a search that needs all prices waits and shows no guess', async ({ page }) => {
 	await setUp(page);
 	await noIndex(page);
-	await page.goto('/?q=bergview');
+	await page.goto('/?q=3+x+2l+bergview');
 	await expect(page.getByRole('status').filter({ hasText: 'Getting today’s prices' })).toBeVisible();
 	await page.waitForTimeout(1000);
 	await expect(page.locator('ol > li')).toHaveCount(0);
@@ -48,10 +66,18 @@ test('a file of another build is not used: the whole index answers', async ({ pa
 
 test('an older set of files, without the small ones, still works', async ({ page }) => {
 	await setUp(page);
-	await page.route(/\/data\/(start\.json|k\/)/, (r) => r.fulfill({ status: 404, body: 'no' }));
+	await page.route(/\/data\/(start\.json|[kbw]\/)/, (r) => r.fulfill({ status: 404, body: 'no' }));
 	await page.goto('/?q=whole+milk');
 	await expect(best(page)).toContainText('Best price per litre');
 	await expect.poll(() => saved(page)).toContain('/data/index.json');
+});
+
+test('a brand file that is missing or of another build is not used', async ({ page }) => {
+	await setUp(page);
+	await page.route('**/data/b/*.json*', async (r) => { const j = await (await r.fetch()).json(); await r.fulfill({ json: { ...j, built: 'yesterday' } }); });
+	await page.goto('/?q=bergview');
+	await expect(page.locator('ol > li').first()).toContainText('Bergview');
+	expect(await page.locator('ol > li').count()).toBeGreaterThan(3);
 });
 
 test('prices saved by the app of before (no start file) still open without signal', async ({ page, context }) => {
@@ -70,14 +96,14 @@ test('prices saved by the app of before (no start file) still open without signa
 
 test('losing the signal after the first answer keeps it, and other things can be tried again', async ({ page }) => {
 	await setUp(page);
-	await page.route('**/data/index*.json*', (r) => r.abort());
+	await page.route(/\/data\/(index|b\/)/, (r) => r.abort());
 	await page.goto('/?q=whole+milk');
 	await expect(best(page)).toContainText('Best price per litre');
 	await expect(page.getByText(/You are offline/).first()).toBeVisible();
 	await expect(best(page)).toBeVisible();
 	await box(page).fill('bergview');
 	await expect(page.getByRole('alert')).toContainText('We could not load the prices');
-	await page.unroute('**/data/index*.json*');
+	await page.unroute(/\/data\/(index|b\/)/);
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect(page.locator('ol > li').first()).toContainText('Bergview');
 });

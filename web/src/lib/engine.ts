@@ -45,19 +45,24 @@ const MANY_KINDS = 60;
  * worked out over complete kinds: it is the answer the whole index gives, or none yet.
  */
 class ByKind extends Map<string, CatalogItem[]> {
-	whole = false;
+	/** Once everything is here: makes the list of a kind when it is asked for the first time. */
+	make: ((kind: string) => CatalogItem[] | undefined) | null = null;
 	constructor(readonly sold: ReadonlyMap<string, number>) { super(); }
+	get whole(): boolean { return !!this.make; }
 	lacks(kind: string): boolean { return !this.whole && !this.has(kind) && !!this.sold.get(kind); }
 	override get(kind: string): CatalogItem[] | undefined {
 		if (this.lacks(kind)) throw new Needs([`k/${kind}`]);
-		return super.get(kind);
+		let list = super.get(kind);
+		if (!list && (list = this.make?.(kind))) this.set(kind, list);
+		return list;
 	}
 }
 class ById extends Map<number, CatalogItem> {
-	whole = false;
+	make: ((id: number) => CatalogItem | undefined) | null = null;
 	override get(id: number): CatalogItem | undefined {
+		if (this.make) return this.make(id);
 		const c = super.get(id);
-		if (!c && !this.whole) throw new Needs(null);
+		if (!c) throw new Needs(null);
 		return c;
 	}
 }
@@ -66,7 +71,9 @@ class ById extends Map<number, CatalogItem> {
 const books = new WeakMap<StartFile, Lexicon>();
 
 export class Engine {
-	#items: CatalogItem[] = [];
+	/** The whole index as it came. Reading 48 000 products takes a cheap phone a second, so each is read when it is first needed (`warm` does the rest). */
+	#rows: readonly IndexRow[] = [];
+	#items: (CatalogItem | undefined)[] = [];
 	readonly types: TaxonomyType[];
 	#kinds: ByKind;
 	#ids = new ById();
@@ -84,7 +91,7 @@ export class Engine {
 	#lex: Lexicon;
 
 	/**
-	 * With only `start` it can read any text, and `add` gives it the kinds it asks for (see `Needs`). With an index it has everything at once;
+	 * With only `start` it can read any text, and `take` gives it the files it asks for (see `Needs`). With an index it has everything at once;
 	 * `start` then only saves counting the words of all titles again.
 	 */
 	constructor(index: IndexFile | null, types: TypesFile, readonly meta: Meta, start: StartFile | null = null) {
@@ -101,13 +108,14 @@ export class Engine {
 		this.#allStores = meta.stores.map((s) => s.id);
 		let lex = start && books.get(start);
 		if (start && !lex) books.set(start, (lex = makeLexicon(types.types, start.brands, readWords(start))));
-		this.#lex = lex ?? makeLexicon(types.types, new Set(this.items.map((i) => i.brand)), this.items.map((i) => i.name));
+		this.#lex = lex ?? makeLexicon(types.types, new Set(this.#rows.map((r) => r[2])), this.#rows.map((r) => r[1]));
 	}
 	/** Every product, in index order. */
 	get items(): CatalogItem[] {
 		if (!this.whole) throw new Needs(null);
-		return this.#items;
+		return this.#rows.map((_, i) => this.#item(i));
 	}
+	#item(i: number): CatalogItem { return (this.#items[i] ??= unpackRow(this.#rows[i]!, this.meta.stores, this.types)); }
 	get whole(): boolean { return this.#kinds.whole; }
 	/** One of the files it asked for: all products of a kind, those of some brands, or the kinds that have some words. */
 	take(name: string, file: KindFile | BrandFile | WordFile): void {
@@ -126,7 +134,7 @@ export class Engine {
 	 * brand, or all of the kinds in which every word occurs. `rank` leaves out the rest anyway, so the answer is the same.
 	 */
 	#any(q: Query): CatalogItem[] {
-		if (this.whole) return this.#items;
+		if (this.whole) return this.items;
 		// "3 x 2l" of no kind: whether anybody sells such a pack, only the whole index can tell (see `settle`).
 		if (!this.#cuts || (q.packs > 1 && q.qty)) throw new Needs(null);
 		if (q.brand) {
@@ -152,22 +160,20 @@ export class Engine {
 		return [...place].sort(([a, x], [b, y]) => x - y || a.id - b.id).map(([c]) => c);
 	}
 	/** The whole index, in steps so that a slow phone can answer something in between. Until the last step nothing changes. */
-	*fill(rows: readonly IndexRow[], step = 4000): Generator<void> {
-		const items: CatalogItem[] = [], kinds = new Map<string, CatalogItem[]>();
-		for (let i = 0; i < rows.length; i += step) {
-			for (const r of rows.slice(i, i + step)) {
-				const c = unpackRow(r, this.meta.stores, this.types);
-				items.push(c);
-				if (c.type) (kinds.get(c.type) ?? kinds.set(c.type, []).get(c.type)!).push(c);
-			}
-			yield;
+	*fill(rows: readonly IndexRow[], step = 16_000): Generator<void> {
+		const kinds = new Map<string, number[]>(), ids = new Map<number, number>();
+		for (let i = 0; i < rows.length; i++) {
+			const r = rows[i]!, kind = this.types[r[3]]?.slug;
+			ids.set(r[0], i);
+			if (kind) (kinds.get(kind) ?? kinds.set(kind, []).get(kind)!).push(i);
+			if (i % step === step - 1) yield;
 		}
-		this.#kinds.clear();
-		for (const [k, list] of kinds) { this.#kinds.set(k, list); this.#sold.set(k, list.length); }
-		for (const c of items) this.#ids.set(c.id, c);
-		this.#items = items;
-		this.#kinds.whole = this.#ids.whole = true;
-		this.#brands.clear(); this.#words.clear();
+		yield;
+		for (const [k, list] of kinds) this.#sold.set(k, list.length);
+		this.#rows = rows;
+		this.#kinds.clear(); this.#ids.clear(); this.#brands.clear(); this.#words.clear();
+		this.#kinds.make = (kind) => kinds.get(kind)?.map((i) => this.#item(i));
+		this.#ids.make = (id) => { const i = ids.get(id); return i === undefined ? undefined : this.#item(i); };
 	}
 	/** Asks for all of these at once, so they are fetched together and not one after the other. */
 	#need(kinds: Iterable<string>): void {
@@ -577,9 +583,8 @@ export class Engine {
 	 * Returns where to go on, or null when done.
 	 */
 	warm(from: number, n = 1500): number | null {
-		rank({ ...parseQuery('', this.#lex), left: ['~'] }, this.items.slice(from, from + n));
-		for (const i of this.items.slice(from, from + n)) headOf(i);
-		return from + n < this.items.length ? from + n : null;
+		for (let i = from; i < Math.min(from + n, this.#rows.length); i++) { const c = this.#item(i); nameWords(c); headOf(c); }
+		return from + n < this.#rows.length ? from + n : null;
 	}
 	aisles(): Record<string, string> {
 		return Object.fromEntries(this.types.map((t) => [t.slug, t.aisle]));
