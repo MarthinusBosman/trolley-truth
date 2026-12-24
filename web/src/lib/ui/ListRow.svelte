@@ -24,7 +24,8 @@
 	let row = $state<HTMLLIElement>();
 	async function chosen() {
 		await tick();
-		row?.querySelector('button')?.focus({ preventScroll: true });
+		// Kept as a note there is nothing to open: then the line itself, never its bin.
+		(row?.querySelector<HTMLElement>('button.open') ?? row)?.focus({ preventScroll: true });
 	}
 	const canSwap = $derived(!!line && (!!line.any || (!!item.want?.type && !!pick)));
 	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(item.label.replace(',', ''))}`);
@@ -47,7 +48,7 @@
 	</span>
 {/snippet}
 
-<li class="item" bind:this={row}>
+<li class="item" tabindex="-1" bind:this={row}>
 	{#if note}<div class="min-w-0 py-2 pl-9">{@render summary()}</div>
 	{:else}
 		<button class="open" aria-expanded={open} onclick={() => onopen(open ? null : item.key)}>
