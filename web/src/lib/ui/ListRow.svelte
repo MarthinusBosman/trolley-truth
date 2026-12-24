@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { rand } from '../i18n/format.ts';
 	import { storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
@@ -8,6 +9,7 @@
 	import Icon from './Icon.svelte';
 	import Needs from './Needs.svelte';
 	import Stepper from './Stepper.svelte';
+	import Which from './Which.svelte';
 	/**
 	 * One thing on the list: its name, what it costs at the cheapest store for the whole list, and how many.
 	 * So the lines add up to the total below them. The rest (which product, a lower price elsewhere, any brand) opens on a tap.
@@ -16,7 +18,15 @@
 	const line = $derived(plan.line.get(item.key));
 	const here = $derived(plan.atBest.get(item.key));
 	const pick = $derived(here ?? line?.pick);
-	const note = $derived(item.want?.type === '');
+	/** The word covers quite different things ("fruit"): no price until one is chosen. */
+	const ask = $derived(item.done ? undefined : line?.ask);
+	const note = $derived(item.want?.type === '' || !!line?.ask);
+	let row = $state<HTMLLIElement>();
+	async function chosen() {
+		await tick();
+		// Kept as a note there is nothing to open: then the line itself, never its bin.
+		(row?.querySelector<HTMLElement>('button.open') ?? row)?.focus({ preventScroll: true });
+	}
 	const canSwap = $derived(!!line && (!!line.any || (!!item.want?.type && !!pick)));
 	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(item.label.replace(',', ''))}`);
 	function anyBrand() {
@@ -28,7 +38,8 @@
 {#snippet summary()}
 	<span class={['name', { short: !open && !note, 'text-muted': item.done }]}>{item.label}</span>
 	<span class={['block text-[0.9375rem] leading-snug', { truncate: here && !open }]}>
-		{#if note}<span class="text-muted">{tr().list.aNote}</span>
+		{#if ask}{tr().list.which}
+		{:else if note && (line || plan.failed || !plan.busy)}<span class="text-muted">{tr().list.aNote}</span>
 		{:else if item.done}<span class="text-muted">{tr().list.inTrolley}</span>
 		{:else if here}<b>{rand(here.cost)}</b>{#if here.name !== item.label && !open}<span class="ml-2 text-muted">{here.packs > 1 && here.packs !== item.count ? `${here.packs} x ` : ''}{here.name}</span>{/if}
 		{:else if line?.pick && plan.best}<Rich text={tr().list.notAt} values={{ here: storeName(plan.best.stores[0]!), price: rand(line.pick.cost) }} stores={{ store: line.pick.store }} />
@@ -37,7 +48,7 @@
 	</span>
 {/snippet}
 
-<li class="item">
+<li class="item" tabindex="-1" bind:this={row}>
 	{#if note}<div class="min-w-0 py-2 pl-9">{@render summary()}</div>
 	{:else}
 		<button class="open" aria-expanded={open} onclick={() => onopen(open ? null : item.key)}>
@@ -46,7 +57,8 @@
 		</button>
 	{/if}
 	<Stepper value={item.count} name={item.label} onchange={(n) => mine.setCount(item.key, n)} {onremove} />
-	{#if open}
+	{#if ask}<div class="which"><Which {item} {ask} ondone={chosen} /></div>
+	{:else if open && !note}
 		<div class="inside">
 			{#if pick}
 				<p>{pick.grams ? `${pick.grams / 1000} kg ` : pick.packs > 1 ? `${pick.packs} x ` : ''}{pick.name}{line?.detail ? ` (${line.detail})` : ''}{line?.vat0 ? `, ${tr().list.noVat}` : ''} <Needs needs={pick.needs} class="block" /></p>
@@ -103,6 +115,10 @@
 		height: 0.75em;
 		border-radius: 3px;
 		background: var(--line);
+	}
+	.which {
+		grid-column: 1 / -1;
+		padding: 0 0 0.625rem 2.25rem;
 	}
 	.inside {
 		grid-column: 1 / -1;

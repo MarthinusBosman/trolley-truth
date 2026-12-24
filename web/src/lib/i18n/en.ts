@@ -30,7 +30,17 @@ export const enWords = {
 	engine: {
 		product: 'Product', size: 'Size', brand: 'Brand', store: 'Store', anySize: 'Any size', anyBrand: 'Any brand', thisBrand: 'This brand', from: (price: string) => `from ${price}`, took: (size: string | null) => `we took ${size ?? 'any size'}`, notStated: (what: string) => `${what} not stated`,
 		/** Offered when a search finds nothing at all. The search must understand them. */
-		popular: ['milk', 'bread', 'eggs', 'rice', 'chicken']
+		popular: ['milk', 'bread', 'eggs', 'rice', 'chicken'],
+		/** Shorter names for the choices under a vague word on the list (shared/vague.ts). The others have the name of their kind. */
+		choices: {
+			naartjies: 'Naartjies', spinach: 'Spinach', lettuce: 'Lettuce', 'salad-prepared': 'Ready-made salad', sosaties: 'Sosaties', burgers: 'Burger patties', chips: 'Chips', 'jelly-sweets': 'Jelly sweets', 'cake-ready': 'Cake', 'custard-ready': 'Custard',
+			'dessert-mix': 'Jelly or instant pudding', 'tarts-puddings': 'Tart or pudding', 'cereal-bar': 'Snack bars', 'soft-drink': 'Other fizzy cooldrink', 'juice-concentrate': 'Squash', 'tomato-sauce': 'Tomato sauce', 'chilli-sauce': 'Chilli or peri-peri sauce',
+			'braai-sauce': 'Braai sauce', 'pasta-sauce': 'Pasta sauce', 'soy-sauce@kind=soy': 'Soy sauce', jam: 'Jam', 'spread-sweet': 'Chocolate or sweet spread', 'soup-powder': 'Packet soup', 'soup-fresh': 'Fresh soup', 'baking-powder@kind=baking-powder': 'Baking powder', 'beans-dried@beans=sugar': 'Sugar beans', bread: 'Bread',
+			'baking-extras': 'Icing and decorations', charcoal: 'Charcoal, briquettes or wood', 'spice-braai': 'Braai spice', rolls: 'Bread rolls', viennas: 'Viennas', pies: 'Pies', 'toilet-cleaner@kind=liquid': 'Toilet cleaner', 'sponges-scourers': 'Sponges and scourers',
+			'washing-liquid': 'Washing liquid', 'stain-remover': 'Stain remover', 'body-lotion': 'Body lotion', shaving: 'Razors and blades', 'hair-oil': 'Hair food and oil', 'hair-styling': 'Hair gel and spray', 'baby-food': 'Baby food', 'nappy-cream': 'Bum cream',
+			'pain-tablets': 'Pain and fever medicine', 'flu-remedy': 'Cold and flu medicine', 'cough-syrup': 'Cough medicine', antacid: 'Heartburn medicine', 'stomach@for=diarrhoea': 'Diarrhoea medicine', 'plasters@kind=plasters': 'Plasters',
+			'nuts@nut=peanuts': 'Peanuts', 'nuts@nut=mixed': 'Mixed nuts', 'nuts@nut=cashews': 'Cashews', 'nuts@nut=almonds': 'Almonds', 'nuts@nut=pecans': 'Pecan nuts', 'nuts@nut=macadamias': 'Macadamias'
+		} as Record<string, string>
 	}
 };
 
@@ -162,7 +172,7 @@ export const en = {
 		views: { where: 'Where to shop', shop: 'In the store' }, damaged: 'That list link is damaged. Ask for it again.', removed: (name: string) => `${name} removed`, undo: 'Undo',
 		shareTitle: 'Shopping list', shareText: (items: string) => `Shopping list:\n${items}`, copied: 'Link copied. Anyone with it can see this list.', notCopied: 'Your browser would not copy the link',
 		shared: 'Someone shared a list with you', andMore: (n: number) => ` and ${n} more`, addToMine: 'Add to my list', use: 'Use this list', replace: 'Replace my list', no: 'No thanks',
-		h1: 'My list', notSaved: 'Your browser will not save this list (private window or full storage). Share it to yourself before you close the page.', notAt: 'Not at {here}. **{price}** at {store}', lower: 'It costs less at {store}: **{price}**', inTrolley: 'In the trolley', allPrices: 'All prices', takeOff: 'Remove', noVat: 'no VAT', noPlain: 'No plain one here, only this kind.', aNote: 'A note. We have no price for it.', nowhere: 'None of your stores has it now.',
+		h1: 'My list', notSaved: 'Your browser will not save this list (private window or full storage). Share it to yourself before you close the page.', notAt: 'Not at {here}. **{price}** at {store}', lower: 'It costs less at {store}: **{price}**', inTrolley: 'In the trolley', allPrices: 'All prices', takeOff: 'Remove', noVat: 'no VAT', noPlain: 'No plain one here, only this kind.', aNote: 'A note. We have no price for it.', which: 'Which one? Then we can price it.', keepNote: 'Keep it as a note', kept: (name: string) => `${name} stays on your list as a note`, chose: (name: string) => `${name} is on your list`, nowhere: 'None of your stores has it now.',
 		anyBrand: 'Any brand', remove: (name: string) => `Remove ${name}`, whatsapp: 'Send on WhatsApp', share: 'Share', clear: 'Clear the list',
 		cheapestFor: (have: number, all: number) => (all === 1 && have === 1 ? 'Cheapest store for this' : have === all ? `Cheapest for all ${plural(all, 'thing')}` : `Cheapest for ${have} of ${plural(all, 'thing')}`), shop: 'Shop', goOn: 'Go on',
 		getting: 'Getting today’s prices…', working: 'Adding up your list at every store…',
@@ -171,7 +181,7 @@ export const en = {
 		how: 'Write it the way you say it', howText: '“milk 2l x3” finds any brand of milk. “brown bread, eggs, sugar” adds all three. For one exact product, pick it from the suggestions. Your list stays on this phone.', basics: 'Start with the basics', bring: 'Bring back a saved list',
 		again: 'Buy again', needPrices: 'We need prices for this, and they could not be loaded. Your list is safe.', count: (n: number) => `${plural(n, 'item')} on your list`
 	},
-	quick: { add: 'Add', label: 'Add to your list', placeholder: 'milk 2l x3', suggestions: 'Suggestions', added: (name: string) => `${name} added`, addedMany: (n: number) => `${plural(n, 'thing')} added`, asNote: (name: string) => `${name} added as a note, we have no price for it` },
+	quick: { add: 'Add', label: 'Add to your list', placeholder: 'milk 2l x3', suggestions: 'Suggestions', added: (name: string) => `${name} added`, addedMany: (n: number) => `${plural(n, 'thing')} added`, asNote: (name: string) => `${name} added as a note, we have no price for it`, which: (name: string) => `${name} added. Choose which one on your list.` },
 	where: {
 		extra: (things: string, store: string) => ` It also gets you ${things}, which ${store} does not have.`, yes: (price: string) => `Yes, a second stop saves you ${price}`,
 		yesText: (a: string, b: string, saving: string, trip: string) => `Shopping at both ${a} and ${b} is ${saving} cheaper, and the extra trip costs ${trip}.`, whole: 'A second stop gets you the whole list',
@@ -181,11 +191,12 @@ export const en = {
 		oneStop: 'Cheapest in one stop', what: 'What to buy', forSome: (price: string, have: number, all: number) => (have === all ? `${price} for everything` : `${price} for ${have} of ${all}`), few: (n: number) => (n === 1 ? '1 store has less than half of your list' : `${n} stores have less than half of your list`),
 		more: (price: string) => `${price} more`, aboutMore: (price: string) => `about ${price} more`, same: 'costs the same', aboutSame: 'about the same', shopAt: (store: string) => `Shop this list at ${store}`, nowhere: 'None of your stores has',
 		closestAt: (name: string, store: string) => `, closest is ${name} at ${store}`, worth: 'Is a second stop worth it?', split: (price: string) => `What to buy where, ${price} in all`, best: 'No, one store has the best of everything',
+		choose: 'Still to choose', chooseText: (names: string) => `Not in any total yet: ${names}. Choose which one on your list.`,
 		costs: 'An extra stop costs me R', costsLabel: 'Cost of an extra stop in rand', costsNote: 'Petrol and your time. Change it to what it is worth to you.', missing: (n: number, names: string) => `${n === 1 ? 'Not here' : `${n} not here`}${names ? `: ${names}` : ''}`,
 		ranked: 'If a store does not have something, we add the highest price from another store for it. So a store does not look cheap just because it has less.'
 	},
 	shop: {
-		hide: 'Hide ticked', allIn: 'Everything on your list is ticked.', at: 'I am at', notePrice: 'Note, no price', notSeen: 'We don’t see it here', inTrolley: (n: number, all: number) => `in the trolley, ${n} of ${all}.`,
+		hide: 'Hide ticked', allIn: 'Everything on your list is ticked.', at: 'I am at', notePrice: 'Note, no price', which: 'Which one? No price yet', notSeen: 'We don’t see it here', inTrolley: (n: number, all: number) => `in the trolley, ${n} of ${all}.`,
 		toGo: (price: string) => `${price} to go.`, done: 'Finish'
 	},
 	specials: {

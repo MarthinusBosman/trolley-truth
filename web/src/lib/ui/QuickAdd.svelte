@@ -50,6 +50,7 @@
 			const w = await readWant(part).catch(() => null);
 			const key = mine.add(w ?? { want: { text: part, type: '', attrs: {} }, count: 1, label: part });
 			if (parts.length > 1) say(tr().quick.addedMany(parts.length));
+			else if (w?.ask) say(tr().quick.which(brief(w.label)));
 			else if (w) added(key, w.count, `${w.count > 1 ? `${w.count} x ` : ''}${w.label}`);
 			else say(tr().quick.asNote(brief(part)));
 		}

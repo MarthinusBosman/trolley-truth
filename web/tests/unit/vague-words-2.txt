@@ -1,0 +1,61 @@
+# More list words, not used while making the rule: expectations written before the first run. Same format as vague-words.txt.
+greens | ask
+stuff for school lunches | ask
+something for breakfast | ask
+party stuff | ask
+bathroom stuff | ask
+washing stuff | ask
+dairy | ask
+tins | ask
+cakes and treats | ask, note
+spreads | ask
+condiments | ask
+puddings | ask
+seafood | seafood
+veggies for soup | ask, note
+fruit for the kids | ask
+a bag of sweets | ask
+two packets of chips | chips
+chicken pieces | chicken-portions
+chicken 2kg | ask
+hoendervleis | ask
+varkvleis | ask
+skaapvleis | ask
+huisgoed | ask
+bakgoed | ask
+medisyne | ask
+kruie | ask
+sop | ask
+boontjies | ask
+neute | ask
+drinkgoed | ask
+hondekos | dog-food-dry
+seep | soap-bath
+botter | butter
+aartappels | potatoes
+wasgoed | ask
+wasmiddel | washing-powder, washing-liquid
+jam | jam
+spices for curry | ask, curry-powder
+salt and vinegar chips | chips
+mixed nuts | nuts
+fish fingers | fish-crumbed
+hake | fish-frozen
+tuna | tuna-tinned
+ribs | pork-ribs
+sausages | sausages
+ham | ham
+muffins | muffins
+sanitary pads | pads
+razors | shaving
+light bulbs | light-bulbs
+cat litter | cat-litter
+porridge | porridge, oats
+peas | frozen-peas
+sweetcorn | sweetcorn-tinned
+frozen fruit | frozen-fruit
+tinned fruit | fruit-tinned
+rooibos | tea-rooibos
+hair stuff | ask
+plates | plates-disposable
+supper | note
