@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clean, IGNORE, NONSENSE, oddUnitPrices } from "./sanity.ts";
+import { clean, NONSENSE, oddUnitPrices } from "./sanity.ts";
 import type { Source, SrcItem, SrcProduct } from "./source.ts";
 
 const DAY = "2026-12-24";
@@ -19,8 +19,20 @@ test("a misread size still goes: when the part is too small to know, and when it
   expect(clean(shelf([...exam, ["reusable", 2, 3000]])).removed).toHaveLength(1);
   const wrong = clean(shelf([...exam, ["disposable", 1, 17000]])); expect(wrong.removed.map((o) => o.name)).toEqual(["disposable 1 #12"]);
 });
-test("nothing that check-data would stop the build for gets through, however normal it is for its part", () => {
-  const dear = Array.from({ length: 5 }, (): [string, number, number] => ["reusable", 2, 9000]), c = clean(shelf([...exam, ...dear]));
-  expect(c.removed).toHaveLength(5);
-  expect(oddUnitPrices(c.source, IGNORE).filter((o) => o.times >= NONSENSE)).toEqual([]);
+test("a part that costs far more than the rest of its kind keeps its sizes, and check-data agrees", () => {
+  const dear = Array.from({ length: 5 }, (): [string, number, number] => ["reusable", 2, 9000]), c = clean(shelf([...exam, ...dear])); // 25 times the middle of the kind
+  expect(c.removed).toEqual([]);
+  expect(oddUnitPrices(c.source, NONSENSE)).toEqual([]);
+});
+test("what the exporter leaves in never stops the build", () => {
+  let seed = 11; const r = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let n = 0; n < 80; n++) {
+    const c = clean(shelf(Array.from({ length: 5 + Math.floor(r() * 25) }, (): [string, number, number] => [r() < 0.5 ? "disposable" : "reusable", Math.ceil(Math.exp(r() * 7)), 3000])));
+    expect(oddUnitPrices(c.source, NONSENSE)).toEqual([]);
+  }
+});
+test("too cheap is judged more strictly than too dear, inside a part", () => {
+  const pairs = Array.from({ length: 6 }, (): [string, number, number] => ["reusable", 2, 9000]);
+  expect(clean(shelf([...exam, ...pairs, ["reusable", 2, 9000 * 6]])).removed).toEqual([]); // six times too dear: only looks dear
+  expect(clean(shelf([...exam, ...exam, ...pairs, ["reusable", 13, 200]])).removed.map((o) => o.name)).toEqual(["reusable 13 #30"]);
 });
