@@ -55,7 +55,8 @@
 		if (!q && matchMedia('(pointer: fine)').matches) box.focus();
 	});
 	afterNavigate((n) => {
-		if (n.type !== 'enter' && n.to && n.to.url.pathname + n.to.url.search !== address) fromAddress(new URL(n.to.url));
+		// From the address bar: after Back, `n.to` is the page as it was opened, without what was typed there since.
+		if (n.type !== 'enter' && n.to?.url.pathname === '/' && location.pathname + location.search !== address) fromAddress(new URL(location.href));
 	});
 
 	let last = 0, turn = 0, busy = false;
@@ -100,9 +101,12 @@
 		filters = {};
 		limit = PAGE;
 	}
-	/** One of the kinds under "Which one?": its button is gone after this. A phone would show its keyboard over the answer. */
-	function choose(v: string) {
+	/** One of the kinds under "Which one?": its button is gone after this. A step of its own, so that Back returns to the question. A phone would show its keyboard over the answer. */
+	async function choose(v: string) {
+		clearTimeout(wait);
+		if (location.pathname + location.search !== address) await goto(address, { replace: true, shallow: true }); // typed a moment ago
 		typed(v);
+		await goto(address);
 		if (matchMedia('(pointer: fine)').matches) box.focus();
 		else window.scrollTo(0, 0);
 	}

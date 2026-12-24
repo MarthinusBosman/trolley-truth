@@ -14,7 +14,23 @@ test('a word for many things asks which one, each with the price its button lead
 	await expect(which).toHaveCount(0);
 	expect(cents((await page.getByRole('article').first().locator('.figure .fig').textContent())!)).toBe(cents(price));
 	await page.goBack();
-	await expect(box(page)).toHaveValue(/fruit/i);
+	await expect(box(page)).toHaveValue('fruit');
+	await expect(which.getByRole('button')).toHaveCount(2);
+});
+
+test('Back returns to a question that was typed, also when a button is tapped at once', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/');
+	const which = page.getByRole('region', { name: 'Which one?' });
+	for (const kind of [/^Bananas/, /^Apples/]) {
+		await box(page).fill('vrugte');
+		await which.getByRole('button', { name: kind }).click();
+		await expect(page.getByRole('article').first()).toContainText('Best price');
+		await expect(which).toHaveCount(0);
+		await page.goBack();
+		await expect(box(page)).toHaveValue('vrugte');
+		await expect(which.getByRole('button')).toHaveCount(2);
+	}
 });
 
 test('it fits on the screen and is announced', async ({ page }) => {
