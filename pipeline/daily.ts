@@ -54,16 +54,18 @@ export interface Step {
 }
 export interface Options { crawl: boolean; deploy: boolean; resume: boolean; accept?: boolean; day?: string; /** The site is held at an earlier version: collect, but don't publish. */ hold?: boolean }
 
-/** Moves a folder into place; the one that was there waits in `.old` until the caller is sure. */
-function swap(next: string, dir: string): void { rmSync(`${dir}.old`, { recursive: true, force: true }); if (existsSync(dir)) renameSync(dir, `${dir}.old`); renameSync(next, dir); }
-function putBack(dir: string): void { if (!existsSync(`${dir}.old`)) return; rmSync(dir, { recursive: true, force: true }); renameSync(`${dir}.old`, dir); }
+/** Moves a folder into place; the one that was there waits in `old` until the caller is sure. */
+function swap(next: string, dir: string, old: string): void { rmSync(old, { recursive: true, force: true }); if (existsSync(dir)) renameSync(dir, old); renameSync(next, dir); }
+function putBack(dir: string, old: string): void { if (!existsSync(old)) return; rmSync(dir, { recursive: true, force: true }); renameSync(old, dir); }
 
 export function steps(o: Options, root = ROOT, env: Record<string, string | undefined> = process.env): Step[] {
   const bun = process.execPath, next = join(root, "work/next-data"), data = join(root, "web/static/data"), site = join(root, "web/build"), copy = join(root, "work/backup/history.gz");
+  /** Not next to the data: everything in web/static is built into the site, and yesterday's prices would go online a second time. */
+  const oldData = join(root, "work/old-data"), oldSite = `${site}.old`;
   const list: Step[] = [], day = o.day ? ["--day", o.day] : [];
   let noHaiku = false, sent = false;
   /** Old data and old site back in place; the new data waits in its own folder, so that --resume can build again. */
-  const undo = () => { if (existsSync(`${data}.old`)) { if (!existsSync(next) && existsSync(data)) renameSync(data, next); putBack(data); } putBack(site); };
+  const undo = () => { if (existsSync(oldData)) { if (!existsSync(next) && existsSync(data)) renameSync(data, next); putBack(data, oldData); } putBack(site, oldSite); };
   list.push({ name: "ready", minutes: 15, always: true, cmd: [bun, "pipeline/daily-backup.ts", "--ready", ...day] });
   if (o.crawl) list.push({ name: "crawl", minutes: 175, soft: true, cmd: [bun, "pipeline/crawl.ts", "--resume", "--minutes", "165", ...day] });
   list.push(
@@ -79,10 +81,11 @@ export function steps(o: Options, root = ROOT, env: Record<string, string | unde
       before: () => {
         undo(); /* a run that was cut off here */
         rmSync(`${site}.part`, { recursive: true, force: true });
-        if (existsSync(site)) { cpSync(site, `${site}.part`, { recursive: true }); renameSync(`${site}.part`, `${site}.old`); }
-        swap(next, data);
+        if (existsSync(site)) { cpSync(site, `${site}.part`, { recursive: true }); renameSync(`${site}.part`, oldSite); }
+        rmSync(`${data}.old`, { recursive: true, force: true }); // left there by an earlier version of this job
+        swap(next, data, oldData);
       },
-      after: () => { const wrong = brokenBuild(site, data); if (wrong) throw new Error(`STOP the built site is not whole: ${wrong}`); for (const d of [data, site]) rmSync(`${d}.old`, { recursive: true, force: true }); },
+      after: () => { const wrong = brokenBuild(site, data); if (wrong) throw new Error(`STOP the built site is not whole: ${wrong}`); for (const d of [oldData, oldSite]) rmSync(d, { recursive: true, force: true }); },
       failed: undo,
     },
     // Prices, product numbers and Haiku's answers in one small file, for the day this computer dies.

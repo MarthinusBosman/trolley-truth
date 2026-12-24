@@ -71,7 +71,7 @@ for (const stage of STAGES) test.if(all || ["crawl", "build", "deploy"].includes
       const r = await s.at(D, "09:00").day(["--resume"]); expect([r.code, r.code ? s.log(D).slice(-1500) : ""]).toEqual([0, ""]); expect(allTrue().day).toBe(D);
     }
     const r = await s.at(dayAfter(4)).day(); expect([r.code, r.code ? s.log(dayAfter(4)).slice(-1500) : ""]).toEqual([0, ""]);
-    expect(allTrue().day).toBe(dayAfter(4)); expect(s.has("web/build.old") || s.has("web/static/data.old")).toBe(false);
+    expect(allTrue().day).toBe(dayAfter(4)); expect(s.has("web/build.old") || s.has("work/old-data")).toBe(false);
     s.close();
   }
 });
