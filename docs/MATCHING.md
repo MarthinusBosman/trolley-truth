@@ -25,6 +25,7 @@ Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for ab
   3. **Last look:** pairs where the titles still say different things.
   Two yeses make a match, or one and a yes from the last look. A no from the last look always counts. A short title that fits several products of a shop is left alone.
 - Two titles that each name another flavour, scent or colour are two products, whatever Haiku says.
+- Some words look like filler but name another version, so `compare.ts` lists them: "Gold" baby formula, body lotion and body cream, hair food and oil moisturiser, whitening and original toothpaste, shaving foam and gel, X-Large and Large, a coin cell with another number. A pair goes on that list only when equal barcodes don't contradict it (Dis-Chem's short titles aside). An equal barcode still wins over a word.
 - All titles of a product are heard. A new title joins when most of them agree and none rules it out. After joining, the bigger groups are looked at again, at most three times.
 - Answers are kept by title, so a day without new titles asks nothing and changes nothing.
 - Items without the same barcode whose prices are more than 2.5 times apart are never joined. They were nearly always one can against a tray with the same title.
@@ -106,12 +107,17 @@ bun pipeline/gold/barcodes.ts --show [--part 5] [--ask]      # --ask on a copy o
 bun pipeline/gold/lookups.ts SEED COUNT questions.json       # a new sample; then lookups-label.ts
 bun pipeline/gold/links.ts SEED COUNT links.json [--words]   # links to check; then links-label.ts
 bun pipeline/gold/searches.ts --set 1,2,3,4 [--show] [--only text]
+bun pipeline/gold/risky.ts OUT.json --count 175              # joins where a mistake would hurt; then risky-label.ts
+bun pipeline/gold/odd-words.ts OUT.json [--care]             # joins with a word that another shop leaves out
+bun pipeline/gold/risky-again.ts risky-read.json --errors    # the 3 575 joins read: which wrong ones are still there?
+bun pipeline/gold/known.ts [--all]                           # the best known groceries: one product in every shop?
 ```
 
 ## Known weak spots
 
 - Short titles ("Pantene Conditioner 400ml") fit several products and are mostly left alone. That is right, but it is a good part of what is missed.
 - One title says a word more ("Essentials", "Granules", "Dairy Milk") and Haiku can't tell whether it names another version. Joining these more freely brought wrong links in faster than right ones.
+- One barcode under two different names ("Huggies Gold" at one shop, "Huggies Extra Care" at two others) is joined, because the shops' numbers agree and we can't see who is wrong. These are most of the wrong joins that are left.
 - Wrong links are mostly a plain title joined to one version ("Rooibos 20's" and "Rooibos Chai 20 Pack"), or razors whose ranges sound alike.
 - Borders between kinds: smoothies (juice or yoghurt), yoghurt sold as a drink without saying so, trifles, traditional remedies, tiny bottles of scented oil.
 - A multipack whose title does not say so is only caught when another shop, or another listing, has the single one.

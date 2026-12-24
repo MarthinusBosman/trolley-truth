@@ -135,3 +135,64 @@ test("a cooling strip and black castor oil are other versions; a berry mix is th
   expect(verdict(["checkers", "Clover Assorted Berry Flavoured Smooth Low Fat Yoghurt 6 x 100g", "Clover"], yog("Clover Classic Low Fat Smooth Berry Yoghurt 6 x 100g"))).not.toBe("different");
   expect(verdict(["checkers", "Clover Assorted Smooth Low Fat Yoghurt 6 x 100g", "Clover"], yog("Clover Low Fat Smooth Strawberry Yoghurt 6 x 100g"))).toBe("different");
 });
+
+type Side = [string, string, string | null, object?];
+const both = (a: Side, b: Side) => [verdict(a, b), verdict(b, a)];
+test("versions whose words look like filler stay apart, in either order", () => {
+  const apart: [Side, Side][] = [
+    [["shoprite", "Alula Stage 2 6-12 Months Follow-On Formula 1.8kg", "Alula"], ["clicks", "Alula Gold Follow On Formula Stage 2 1.8kg", "Alula"]],
+    [["clicks", "Similac Gold Comfort Stage 1 Starter Infant Formula 0-6 Months 820g", "Similac"], ["pnp", "Similac Total Comfort 1 Infant Formula 820g", "Similac"]],
+    [["checkers", "JOHNSON'S Baby Regular Soap 100g", "Johnson's"], ["clicks", "Johnson's Baby Lotion Soap 100g", "Johnson's"]],
+    [["shoprite", "Dark and Lovely Anti-Breakage Oil Moisturiser 250ml", "Dark and Lovely"], ["pnp", "Dark & Lovely Hair Food Anti-Breakage 250ml", "Dark and Lovely"]],
+    [["checkers", "Royco Cheddar Cheese & Onion Flavour Potato Bake 41g", "Royco"], ["pnp", "Royco Creamy Cheddar Cheese Potato Bake 41g", "Royco"]],
+    [["checkers", "Sensodyne Complete Protection Advanced Whitening Fluoride Toothpaste 75ml", "Sensodyne"], ["clicks", "Sensodyne Complete Protection Toothpaste Original 75ml", "Sensodyne"]],
+    [["checkers", "Colgate Sensitive Pro-Relief + Gum Care Fluoride Toothpaste 75ml", "Colgate"], ["clicks", "Colgate Sensitive Pro-Relief Fluoride Toothpaste 75ml", "Colgate"]],
+    [["woolworths", "Nivea Men Sensitive Post Shave Balm 100 ml", "Nivea"], ["pnp", "Nivea Men Post Shave Balm Sensitive Cool 100ml", "Nivea"]],
+    [["woolworths", "Nivea Men Originals Moisturising Shaving Gel 200 ml", "Nivea"], ["clicks", "Nivea Men Shaving Gel Deep 200ml", "Nivea"]],
+    [["checkers", "Ingram's Men Moisture Max Triple Glycerine Body Lotion 400ml", "Ingram's"], ["pnp", "Ingram's Men Moisture Max Body Cream 400ml", "Ingram's"]],
+    [["clicks", "Nuby Suction Bowl And Spoon Set Blue", "Nuby"], ["dischem", "Nuby Suction Bowl & Spoon Set Girl", "Nuby"]],
+  ];
+  for (const [a, b] of apart) expect([a[1], ...both(a, b)]).toEqual([a[1], "different", "different"]);
+});
+test("two products one shop lists side by side are never the same by the rules", () => {
+  const twins: [string, string, string][] = [
+    ["Bio-Oil Skincare Oil Natural 25ml", "Bio-Oil Skincare Oil 25ml", "Bio-Oil"],
+    ["Sage Large Disposable Adult Pull Ups 10 Pack", "Sage X-Large Disposable Adult Pull Ups 10 Pack", "Sage"],
+    ["Molicare Premium Elastic 8 Drop Large", "Molicare Premium Elastic 8 Drop X-large", "Molicare"],
+    ["Duracell 2025 3 V Lithium Coin Battery 2 pk", "Duracell 2016 3 V Lithium Coin Battery 2 pk", "Duracell"],
+    ["Energizer CR2032 Lithium Coin Battery 2 pk", "Energizer 2025 3 V Lithium Coin Battery 2 pk", "Energizer"],
+    ["Fairview Brie Cheese 125g", "Fairview Camembert Cheese 125g", "Fairview"],
+    ["Lancewood Coffee Flavoured Low Fat Drinking Yoghurt 225g", "Lancewood Toffee Flavoured Low Fat Drinking Yoghurt 225g", "Lancewood"],
+    ["Darling Fresh Full Cream Milk Bottle 1L", "Darling Fresh Full Cream Milk Sachet 1L", "Darling"],
+    ["Nivea Men Sensitive Shaving Gel 200ml", "Nivea Men Sensitive Shaving Foam 200ml", "Nivea"],
+  ];
+  for (const [a, b, brand] of twins) expect([a, ...both(["clicks", a, brand], ["pnp", b, brand])]).toEqual([a, "different", "different"]);
+  expect(both(["clicks", "Energizer CR2032 Lithium Coin Battery 2 pk", "Energizer"], ["pnp", "Energizer 2032 Lithium Coin Battery 2 pk", "Energizer"])).not.toContain("different");
+  expect(both(["clicks", "Tena Flex Plus XL 30's", "Tena"], ["pnp", "Tena Flex Plus X-Large 30's", "Tena"])).not.toContain("different");
+});
+test("a lotion that one shop calls cream under the same barcode still finds its partners", () => {
+  const b = { barcode: "6001051005178", price: 16000 }, l = [item("checkers", "Nivea Q10 Firming Body Lotion 400ml", "Nivea", b), item("dischem", "Nivea Body Cream Q10 Firming 400ml", "Nivea", b), item("clicks", "Nivea Q10 Firming Body Lotion 400ml", "Nivea", { price: 16000 })];
+  expect(cluster(l, candidatePairs(l), () => null)).toHaveLength(1);
+});
+test("those rules leave right joins alone", () => {
+  const fine: [Side, Side][] = [
+    [["clicks", "Alula Gold Starter Formula Stage 1 200ml", "Alula"], ["pnp", "Alula Gold No.1 Ready To Feed Formula 200ml", "Alula"]],
+    [["clicks", "Closeup Whitening Gel Toothpaste Menthol Fresh 125g", "Closeup"], ["pnp", "Closeup Toothpaste Menthol Fresh 125g", "Closeup"]],
+    [["checkers", "NIVEA Soft Hand & Body Lotion 75ml", "Nivea"], ["clicks", "Nivea Soft Body Cream 75ml", "Nivea"]],
+    [["clicks", "Nivea Men Sensitive Cooling Post Shave Balm 100ml", "Nivea"], ["pnp", "Nivea Men Post Shave Balm Sensitive Cool 100ml", "Nivea"]],
+  ];
+  for (const [a, b] of fine) expect([a[1], ...both(a, b).map((v) => v === "different")]).toEqual([a[1], false, false]);
+  const b = { barcode: "6001076002770" }; // a short title under the same barcode
+  expect(verdict(["checkers", "Alula Gold Stage 1 Infant Formula 900g", "Alula", b], ["dischem", "Alula 1 900g Tin", "Alula", b])).toBe("same");
+});
+test("well-known products that shops word differently", () => {
+  expect(both(["checkers", "Coca-Cola Original Taste Less Sugar Soft Drink 2L", "Coca-Cola"], ["woolworths", "Coca-Cola Original Soft Drink 2 L", "Coca-Cola"])).toEqual(["same", "same"]);
+  expect(both(["dischem", "Sunlight Dishwash Liq 750ml Regular", "Sunlight"], ["pnp", "Sunlight Original Dishwashing Liquid 750ml", "Sunlight"])).toContain("same"); // "Liq"
+  expect(both(["woolworths", "Five Roses Smooth Ceylon Blend Tagged Tea Bags 100 pk", "Five Roses"], ["pnp", "Five Roses Tagged Tea Bags 100 Pack", "Five Roses"])).toEqual(["same", "same"]);
+  expect(both(["clicks", "Vaseline Blue Seal Hypoallergenic Pure Petroleum Jelly Original 250ml", "Vaseline"], ["shoprite", "Vaseline Blue Seal Original Pure Petroleum Jelly 250ml", "Vaseline"])).toEqual(["same", "same"]);
+  expect(both(["pnp", "Five Roses Tagless Tea Bags 100 Pack", "Five Roses"], ["woolworths", "Five Roses Smooth Ceylon Blend Tagged Tea Bags 100 pk", "Five Roses"])).not.toContain("same");
+  expect(both(["checkers", "Coca-Cola Original Taste Less Sugar Soft Drink 2L", "Coca-Cola"], ["pnp", "Coca-Cola Plastic 2L", "Coca-Cola"])).toEqual(["same", "same"]);
+  expect(both(["woolworths", "Coca-Cola Original Soft Drink Can 300 ml", "Coca-Cola"], ["pnp", "Coca-Cola Plastic 300ml", "Coca-Cola"])).not.toContain("same"); // can or bottle?
+  expect(both(["pnp", "Coca-Cola Plastic 2L", "Coca-Cola"], ["woolworths", "Coca-Cola Light Soft Drink 2 L", "Coca-Cola"])).not.toContain("same");
+  expect(both(["checkers", "Coca-Cola Original Taste Less Sugar Soft Drink 2L", "Coca-Cola"], ["pnp", "Coca-Cola Zero Sugar Soft Drink 2L", "Coca-Cola"])).not.toContain("same");
+});
