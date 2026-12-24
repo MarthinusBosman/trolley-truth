@@ -1,0 +1,61 @@
+# What a South African shopper compares for each kind of product: the price per ...
+# Written from the list of kinds alone, before looking at what the site does (pipeline/gold/units.ts compares the two).
+# One line: <per what> | <kinds>. "metre", "wash", "roll" and so on are what one of it is called.
+# "kind / other" means: most of it by the first line, but the part named after the slash by something else. A part is only a note for the reader.
+
+kg | apples bananas oranges naartjies lemons limes grapefruit pears grapes strawberries blueberries raspberries blackberries cherries mangoes peaches nectarines plums apricots kiwi granadilla litchis pomegranate figs fruit-other fruit-salad
+kg | potatoes sweet-potatoes onions spring-onions tomatoes carrots spinach peppers chillies garlic ginger broccoli butternut pumpkin baby-marrow mushrooms green-beans beetroot-fresh celery aubergine peas-fresh asparagus radish herbs-fresh veg-mix-fresh salad-prepared
+item | pineapple pawpaw watermelon melon avocado cabbage lettuce/leaves=kg cucumber cauliflower sweetcorn-fresh
+kg | bread tarts-puddings cake-ready
+item | rolls hot-cross-buns wraps flatbread garlic-bread bagels baguette muffins doughnuts pizza-base/pastry=kg festive-bakes/cake=kg
+kg | chicken-whole chicken-portions chicken-breast chicken-thigh chicken-drumstick chicken-wings chicken-offal chicken-mince chicken-kebab turkey beef-mince beef-steak beef-stew beef-roast beef-other beef-offal lamb-chops lamb-roast lamb-stew lamb-mince pork-chops pork-rashers pork-ribs pork-roast pork-mince gammon sosaties boerewors sausages burgers fish-fresh seafood game-meat
+kg | chicken-cooked viennas russians polony bacon ham pate cold-meat fish-smoked biltong droewors pies ready-meal dips soup-fresh pasta-fresh
+item | sushi sandwiches
+litre | milk-fresh milk-uht milk-blend milk-goat milk-flavoured milk-plant buttermilk kefir cream-fresh cream-uht yoghurt-drinking custard-ready dairy-juice
+kg | milk-powder milk-condensed milk-evaporated maas cream-dessert cream-spray cream-sour creamer yoghurt yoghurt-plant dairy-dessert
+kg | cheese-cheddar cheese-gouda cheese-mozzarella cheese-feta cheese-halloumi cheese-cream cheese-cottage cheese-processed cheese-parmesan cheese-soft-ripened cheese-blue cheese-ricotta cheese-mascarpone cheese-goat cheese-other cheese-vegan butter butter-spread margarine
+egg | eggs eggs-other
+kg | chicken-crumbed fish-frozen fish-crumbed meat-free frozen-chips frozen-potato frozen-veg-mixed frozen-peas frozen-corn frozen-green-beans frozen-veg-single frozen-fruit ice pizza-ready
+litre | ice-cream
+item | ice-cream-novelty
+kg | flour maize-meal samp sorghum sugar sweetener/tablets=tablet salt baking-powder custard-powder baking-mix baking-extras/essence=litre cocoa dessert-mix dessert-topping/cones=item caramel-treat syrup honey rice rice-flavoured pasta pasta-meal noodles-instant noodles-asian grains
+kg | baked-beans beans-tinned beans-dried lentils sweetcorn-tinned peas-tinned tomatoes-tinned tomato-paste veg-tinned chakalaka fruit-tinned tuna-tinned pilchards fish-tinned meat-tinned soup-tinned olives pickles soup-powder soya-mince packet-sauce breadcrumbs vegetarian-dry nori taco-kit
+litre | coconut-milk tomato-sauce salad-dressing chilli-sauce soy-sauce oil oil-olive cooking-spray vinegar braai-sauce marinade condiment chutney
+kg | mayonnaise mustard pasta-sauce gravy stock oil-coconut spice-braai seasoning curry-powder pepper herbs-dried spice-single curry-paste cook-in-sauce garlic-paste tahini
+kg | rusks oats porridge cereal muesli cereal-bar jam peanut-butter nut-butter spread-savoury spread-sweet
+kg | chips popcorn rice-cakes crackers biscuits chocolate-slab chocolate-bar chocolate-box mints nuts dried-fruit snack-mix corn-snacks veg-crisps marshmallows jelly-sweets toffee hard-sweets
+item | gum lollipops
+litre | cola soft-drink mixers sparkling-juice water water-flavoured juice juice-concentrate iced-tea energy-drink sports-drink/powder=kg mageu non-alcoholic coffee-ready
+kg | drink-powder milkshake-mix coffee-instant coffee-ground cappuccino hot-chocolate
+capsule | coffee-pods
+bag | tea-rooibos/loose=kg tea-black/loose=kg tea-green/loose=kg tea-herbal/loose=kg
+nappy | nappies
+wipe | baby-wipes face-wipes cleaning-wipes moist-toilet-tissue
+kg | baby-formula baby-cereal baby-food baby-snacks nappy-cream baby-powder
+item | baby-gear
+litre | baby-wash baby-lotion baby-jelly
+kg | baby-soap soap-bath talc
+tissue | tissues
+litre | shampoo conditioner toothpaste mouthwash hand-wash feminine-wash/wipes=wipe body-wash body-scrub bath-additives/salts=kg sunscreen deodorant shaving-cream perfume hair-oil relaxer hair-styling hair-treatment face-cream face-wash face-scrub-mask/sheets=item face-serum petroleum-jelly aqueous-cream glycerine hand-cream body-lotion
+item | hair-colour hair-accessories toothbrush dental-care lip-balm shaving bath-accessories gift-set makeup-lips makeup-eyes makeup-face nail-care/remover=litre
+pad | pads incontinence
+liner | pantyliners
+tampon | tampons
+item | cotton-wool/wool=kg
+kg | meal-replacement/drinks=litre
+tablet | flu-remedy allergy/syrup=litre antacid/liquid=litre stomach/liquid=litre multivitamin/tonic=litre vitamin-single minerals omega-oils/oil=litre probiotics supplements-other pain-tablets/syrup=litre
+lozenge | throat-lozenges/sprays=litre
+litre | cough-syrup snuff nasal-chest antiseptic hand-sanitiser/masks=item muscle-rub/patches=item eye-ear skin-medicine pain-topical
+item | plasters condoms/lubricant=litre health-devices
+kg | washing-powder laundry-bar stain-remover/liquid=litre
+litre | washing-liquid/capsules=wash fabric-softener dishwashing-liquid bleach toilet-cleaner/blocks=item all-purpose-cleaner glass-cleaner bathroom-cleaner kitchen-degreaser floor-cleaner disinfectant drain-cleaner metal-polish carpet-cleaner solvents insect-spray mosquito-repellent air-freshener shoe-polish furniture-polish
+tablet | dishwasher/salt=kg dishwasher/rinse=litre
+item | sponges-scourers cloths mops-brooms rubber-gloves laundry-tools mosquito-coils pest-traps air-freshener-refill/liquid=litre scented-candles car-freshener
+kg | carpet-freshener
+roll | toilet-paper kitchen-towel
+item | serviettes batteries light-bulbs foil-trays candles party-candles matches firelighters plates-disposable cups-disposable cutlery-disposable straws-skewers kitchen-storage
+bag | refuse-bags food-bags oven-bags
+metre | foil cling-wrap baking-paper/cases=item
+kg | charcoal dog-food-dry dog-food-wet dog-treats cat-food-dry cat-food-wet cat-treats cat-litter bird-food pet-other
+item | tick-flea pet-accessories puppy-pads
+litre | pet-grooming

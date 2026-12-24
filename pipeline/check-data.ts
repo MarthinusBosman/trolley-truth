@@ -4,15 +4,14 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { median, rand } from "@tt/shared/format";
-import { unitPrice } from "@tt/shared/price";
+import { rand } from "@tt/shared/format";
 import { Barcodes } from "@tt/shared/shelf/barcode";
 import { PRODUCT_SHARDS, type IndexFile, type Offer, type ProductDetail } from "@tt/shared/types";
 import type { Built } from "./export/build.ts";
 import { DATA_DIR } from "./export/write.ts";
 import { exportStores } from "./config.ts";
 import { SAMPLE_STORES, STORES } from "./export/stores.ts";
-import { NONSENSE, ODD } from "./export/sanity.ts";
+import { NONSENSE, ODD, oddOnes, seen, type Seen } from "./export/sanity.ts";
 
 export interface Report { errors: string[]; review: string[] }
 /** R20 000 for one grocery item is a misread price. */
@@ -36,7 +35,7 @@ export function checkBuilt(b: Built): Report {
     if (d.id !== +k || d.id % PRODUCT_SHARDS !== n) errors.push(`product ${k} is in the wrong file p/${n}.json`);
     details.set(d.id, d);
   }
-  const units = new Map<string, { u: number; what: string }[]>();
+  const units: Seen[] = [];
   for (const d of details.values()) {
     const what = `#${d.id} ${d.name}`;
     if (!d.name.trim()) errors.push(`${what}: no name`);
@@ -47,15 +46,13 @@ export function checkBuilt(b: Built): Report {
     if (new Set(d.offers.map((o) => o.store)).size > 1 && hi > lo * 2.5) review.push(`${what}: ${rand(lo)} to ${rand(hi)} for "the same" product, wrong match?`);
     for (const o of d.offers) {
       checkOffer(o, `${what} (${o.store})`, ids, errors, review);
-      const u = unitPrice(o.price, d.qty, d.unit, o.perKg), k = `${d.type}|${o.perKg ? "g" : d.unit}`;
-      if (d.type && u != null) (units.get(k) ?? units.set(k, []).get(k)!).push({ u, what: `${what} (${o.store})` });
+      const u = seen(d, o.store, o.price, o.perKg); if (u) units.push(u);
     }
   }
-  for (const [k, list] of units) {
-    if (list.length < 8) continue;
-    const mid = median(list.map((x) => x.u));
-    for (const x of list) { const t = Math.max(x.u / mid, mid / x.u); if (t >= NONSENSE) errors.push(`${x.what}: ${rand(x.u)} per unit, ${t.toFixed(0)}x off the middle of ${k.split("|")[0]} (${rand(mid)})`); else if (t >= ODD) review.push(`${x.what}: ${rand(x.u)} per unit, ${t.toFixed(1)}x off the middle of ${k.split("|")[0]}`); }
-  }
+  // The exporter's own check, a little looser: what stops the build here is something the exporter didn't see.
+  const nonsense = new Set<string>(), at = (x: { productId: number; store: string; unitPrice: number }) => `${x.productId} ${x.store} ${x.unitPrice}`;
+  for (const x of oddOnes(units, NONSENSE)) { nonsense.add(at(x)); errors.push(`#${x.productId} ${x.name} (${x.store}): ${rand(x.unitPrice)} per unit, ${x.times.toFixed(0)}x off the middle of ${x.type} (${rand(x.normal)})`); }
+  for (const x of oddOnes(units, ODD)) if (!nonsense.has(at(x))) review.push(`#${x.productId} ${x.name} (${x.store}): ${rand(x.unitPrice)} per unit, ${x.times.toFixed(1)}x off the middle of ${x.type}`);
   // Every pointer between files must land somewhere.
   if (b.index.products.length !== details.size) errors.push(`index has ${b.index.products.length} products, the product files ${details.size}`);
   for (const r of b.index.products) {
