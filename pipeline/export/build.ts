@@ -7,7 +7,7 @@ import { isVat0 } from "@tt/shared/taxonomy";
 import { packBarcodes, type BarcodeFile } from "@tt/shared/shelf/barcode";
 import { checkSpecial, type Point } from "@tt/shared/truth";
 import {
-  PRODUCT_SHARDS, type BasketFile, type Deal, type IndexFile, type IndexPrice, type IndexRow, type Meta, type MoverRow, type Offer, type ProductDetail,
+  FLAG_NORMAL, PRODUCT_SHARDS, sawNormal, type BasketFile, type Deal, type IndexFile, type IndexPrice, type IndexRow, type Meta, type MoverRow, type Offer, type ProductDetail,
   type ShrinkRow, type SpecialRow, type TypesFile, type UsualFile,
 } from "@tt/shared/types";
 import { buildBasket } from "../basket.ts";
@@ -72,7 +72,7 @@ export function build(all: Source): Built {
   const staleStore = new Map(src.stores.map((s) => [s.id, !s.lastDay || daysBetween(s.lastDay, src.day) > STALE_AFTER_DAYS]));
   const lastDay = new Map(src.stores.map((s) => [s.id, s.lastDay ?? src.day]));
 
-  type Live = { item: SrcItem; offer: Offer; points: Point[]; stale: boolean };
+  type Live = { item: SrcItem; offer: Offer; points: Point[]; stale: boolean; /** Days from today to the last day of the special we saw. */ ends: number | null; /** It is over, and that is the only thing wrong with the price. */ ended: boolean };
   const byProduct = new Map<number, Live[]>();
   const counts = new Map<string, number>(), barcodes: [string, number][] = [];
   let itemCount = 0;
@@ -88,8 +88,8 @@ export function build(all: Source): Built {
       seen: item.lastSeen, truth: null, history: toHistory(points),
     };
     // A special that ended after our last visit: we don't know today's price, so it can't win anything.
-    const ended = !!item.promoEnds && item.promoEnds < src.day && item.lastSeen <= item.promoEnds;
-    const live = { item, offer, points, stale: ended || staleStore.get(item.store)! || item.lastSeen < lastDay.get(item.store)! || daysBetween(item.lastSeen, src.day) > STALE_AFTER_DAYS };
+    const ends = item.promoEnds && item.lastSeen <= item.promoEnds ? daysBetween(src.day, item.promoEnds) : null, old = staleStore.get(item.store)! || daysBetween(item.lastSeen, src.day) > STALE_AFTER_DAYS;
+    const live: Live = { item, offer, points, ends, ended: ends !== null && ends < 0 && !old, stale: old || (ends !== null && ends < 0) || item.lastSeen < lastDay.get(item.store)! };
     (byProduct.get(item.productId) ?? byProduct.set(item.productId, []).get(item.productId)!).push(live);
     counts.set(item.store, (counts.get(item.store) ?? 0) + 1); itemCount++;
     const code = goodBarcode(item.barcode);
@@ -117,7 +117,10 @@ export function build(all: Source): Built {
     }
     const prices: IndexPrice[] = [...perStore.values()].map((l) => {
       const n = storeNo.get(l.item.store)!;
-      return packPrice(n, l.offer, l.stale, src.stores[n]!.cards[0]?.id ?? null);
+      const p = packPrice(n, l.offer, l.stale, src.stores[n]!.cards[0]?.id ?? null);
+      // The last day of the special, so that a phone with these files knows when it is over. Not next to a price that is old for another reason.
+      if (l.ends === null || (l.stale && !l.ended)) return p;
+      return [p[0], p[1], p[2], p[3], p[4], p[5] | (sawNormal(l.offer) ? FLAG_NORMAL : 0), l.ends];
     });
     const vat0 = isVat0(p.type, p.attrs, p.name);
     index.push([id, p.name, p.brand ?? "", p.type ? typeNo.get(p.type) ?? -1 : -1, packAttrs(p.attrs), p.variant ?? "", p.qty ?? 0, p.unit ? UNIT_NO[p.unit] : 0, p.packs || 1, prices, ...(vat0 ? [1 as const] : [])] as IndexRow);

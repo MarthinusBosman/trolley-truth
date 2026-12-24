@@ -1,4 +1,4 @@
-import { FLAG_STALE } from "@tt/shared/types";
+import { FLAG_NORMAL, FLAG_STALE, type IndexPrice } from "@tt/shared/types";
 import { Database } from "bun:sqlite";
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -71,6 +71,18 @@ describe("build", () => {
 
 const product = (id: number, qty: number, x: Partial<SrcProduct> = {}): SrcProduct => ({ id, slug: `p${id}`, name: `Umfula Rice ${qty}g`, brand: "Umfula", type: "rice", variant: null, attrs: {}, qty, unit: "g", packs: 1, ...x });
 const item = (id: number, productId: number, price: number, x: Partial<SrcItem> = {}): SrcItem => ({ id, store: "pnp", name: `Umfula Rice ${id}`, url: "https://example.com/x", perKg: false, firstSeen: addDays(DEMO_DAY, -100), lastSeen: DEMO_DAY, productId, card: null, promoEnds: null, rows: [{ day: addDays(DEMO_DAY, -100), price, was: null, cardPrice: null, promo: null, inStock: true }], ...x });
+test("the index knows the last day of a special, counted from today, and whether we saw the normal price", () => {
+  const row = (x: Partial<SrcRow> = {}): SrcRow[] => [{ day: addDays(DEMO_DAY, -2), price: 3000, was: null, cardPrice: null, promo: null, inStock: true, ...x }], seen = addDays(DEMO_DAY, -2), ends = (n: number) => addDays(DEMO_DAY, n);
+  const s = small([
+    item(1, 1, 0, { lastSeen: seen, rows: row({ was: 4000 }), promoEnds: ends(3) }), item(2, 2, 0, { lastSeen: seen, rows: row({ cardPrice: 2000 }), card: "smart-shopper", promoEnds: ends(0) }), item(3, 3, 0, { lastSeen: seen, rows: row({ cardPrice: 2000 }), card: "smart-shopper", promoEnds: ends(-1) }),
+    item(4, 4, 0, { lastSeen: seen, rows: row({ was: 4000 }), promoEnds: ends(-3) }), item(5, 5, 0, { lastSeen: seen, rows: row() }), item(6, 6, 0, { lastSeen: ends(-8), rows: row({ day: ends(-9), was: 4000 }), promoEnds: ends(2) }),
+  ], [1, 2, 3, 4, 5, 6].map((n) => product(n, 1000)));
+  const b = build({ ...s, stores: s.stores.map((x) => ({ ...x, lastDay: x.id === "pnp" ? seen : x.lastDay })) }), of = (id: number): IndexPrice => b.index.products.find((r) => r[0] === id)![9][0]!;
+  expect([1, 2, 3, 4, 5, 6].map((id) => of(id)[6])).toEqual([3, 0, -1, undefined, undefined, undefined]); // 4 was over when we saw it, 6 is not in the list any more
+  expect([1, 2, 3, 4, 6].map((id) => !!(of(id)[5] & FLAG_NORMAL))).toEqual([false, true, true, false, false]);
+  expect([1, 2, 3, 4, 5, 6].map((id) => !!(of(id)[5] & FLAG_STALE))).toEqual([false, false, true, false, false, true]);
+});
+
 const small = (items: SrcItem[], products: SrcProduct[]): Source => ({ ...src, items, products, gaps: {}, historyFrom: addDays(DEMO_DAY, -100) });
 
 describe("shrunk packs", () => {
@@ -169,9 +181,14 @@ describe("runs", () => {
     const ended = build({ ...later, items: later.items.map((i) => (i.store === id ? { ...i, promoEnds: addDays(DEMO_DAY, -1) } : i)) });
     expect(stale(ended)).toBeGreaterThan(stale(b));
   });
+  test("a turn that was put off a day or two for the end of specials is no hole, not on the days of waiting either", () => {
+    const back = (...n: number[]) => n.map((x) => addDays(DEMO_DAY, -x));
+    expect(holes(back(12, 8, 3), DEMO_DAY)).toEqual([]); expect(holes(back(4), DEMO_DAY)).toEqual([]);
+    expect(holes(back(5), DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -4), DEMO_DAY]]);
+  });
   test("a failed or half-finished run is a hole", () => {
-    const g = goodDays([run(12), run(9), run(6, 0, "HTTP 503"), run(5, 200), run(3)]);
-    expect(holes(g, DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -8), addDays(DEMO_DAY, -4)], [addDays(DEMO_DAY, -2), DEMO_DAY]]);
+    const g = goodDays([run(14), run(11), run(8, 0, "HTTP 503"), run(7, 200), run(5)]);
+    expect(holes(g, DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -10), addDays(DEMO_DAY, -6)], [addDays(DEMO_DAY, -4), DEMO_DAY]]);
   });
   test("partial and flagged runs only count when they got nearly everything", () => {
     const s = (back: number, items: number, status: string) => ({ ...run(back, items), status });
@@ -188,7 +205,7 @@ describe("from the database", () => {
     const out = join(tmp, "fromdb"), r = await exportData({ db: file, out, day: DEMO_DAY, types: src.types, stores: src.stores.map((x) => x.id) });
     expect(r.check.errors).toEqual([]);
     const strip = (b: typeof built) => ({ ...b, meta: { ...b.meta, builtAt: "", stores: b.meta.stores.map((s) => ({ ...s, note: "" })) }, shards: null });
-    expect(r.built.specials.map((s) => ({ ...s, ends: null }))).toEqual(built.specials.map((s) => ({ ...s, ends: null })));
+    expect(r.built.specials).toEqual(built.specials);
     expect(strip(r.built).index).toEqual(strip(built).index); expect(strip(r.built).meta).toEqual(strip(built).meta); expect(r.built.basket).toEqual(built.basket); expect(r.built.shrink).toEqual(built.shrink);
   });
   test("a smaller size under the same code is noticed only when the title changed", async () => {

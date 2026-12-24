@@ -25,6 +25,19 @@ Messages that need a look have `STOPPED`, `Note:` or `Not read lately` in them. 
 The website says the same in the shopper's language, from the same facts per store: `lastDay`, and `missed` when the last visit brought no prices or only a
 part of the list (`shared/fresh.ts`). Up to four days without a visit is normal and shows nothing but the date.
 
+## When specials end
+Which stores are read on a day is planned anew every morning from the database (`pipeline/turns.ts`, rules in docs/STORES.md). The log says why a store is left
+alone: `clicks left alone: not its turn: planned for 2026-12-29, when 2834 specials have ended`.
+
+A special that ended after our last visit has no price we can vouch for. The product stays on the site and says so ("Special ended on 28 Dec, new price not
+seen yet"), but it never counts as the cheapest. What ended was often only a card price or a multi-buy; then the normal price stands next to it, because
+we saw it. The price a store crosses out is never shown as the normal one.
+
+The phone does this by itself, also when this job fails: the index holds the last day of every special (`IndexPrice` in `shared/types.ts`), `meals.json` holds
+`ends` and what takes the place of an ended pack (`later`, seven days ahead). Today is the day in South Africa, never earlier than the day of the files. When the phone
+names another day than the files, the app looks at the time our own site gives with a small file (`setClock` in `web/src/lib/data.svelte.ts`).
+Pages made in advance (`/prices`, `/compare`, `/recipes`) can't do this: they show the prices of the day they name.
+
 ## Safe copies of the database
 In `TT_SAFE_DIR`, or else `~/.local/share/trolley-truth/<name of the repository folder>`: the last 14 days and the first of every month for a year. A copy only counts after it was
 unpacked and every table was counted. A database that has lost prices never replaces a good copy.

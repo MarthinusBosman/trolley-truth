@@ -21,7 +21,7 @@ import { notDue, STALE_AFTER_DAYS } from "./turns.ts";
 
 setDefaultTimeout(300_000);
 export const DAYS = 60;
-/** [day, store, trouble]: nothing on most days, as in real life. */
+/** [day, store, trouble]: nothing on most days, as in real life. It strikes at the first visit from that day on: the days of the visits are not fixed. */
 const BAD: [number, string, Fault][] = [[6, "pnp", "tenth"], [9, "clicks", "hundredth"], [10, "checkers", "down"], [14, "woolworths", "blocked"], [15, "pnp", "short"], [18, "clicks", "somehundredth"], [21, "pnp", "repeat"], [25, "dischem", "half"], [27, "clicks", "fewhundredth"], [29, "shoprite", "robot"], [33, "pnp", "noprice"], [40, "checkers", "most"], [45, "clicks", "newcodes"], [47, "shoprite", "badwas"]];
 
 const tmp = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "days-")), file = join(tmp, "state.sqlite"), out = join(tmp, "data");
@@ -30,6 +30,7 @@ let today = dayAfter(0);
 const world: World = { faults: {} }, stores = fakeStores(() => world, () => today), wrong: string[] = [], ids = new Map<string, number>(), sizes: number[] = [], asked: number[] = [];
 /** Days each store was read well, by our own bookkeeping, not the program's. */
 const visits = new Map<string, string[]>();
+const struck = new Map<Fault, string>();
 let last: Built, moved = 0, maxLag = 0;
 
 beforeAll(async () => {
@@ -37,10 +38,11 @@ beforeAll(async () => {
   for (let d = 0; d < DAYS; d++) {
     today = dayAfter(d);
     if (d === 50) continue; // the computer was off
-    world.faults = Object.fromEntries(BAD.filter((b) => b[0] === d).map((b) => [b[1], b[2]]));
+    world.faults = {};
     const db = openDb(file), http = new Http({ sleep: async () => {} });
     for (const s of stores) {
       if (notDue(db, s.id, today)) continue;
+      const b = BAD.find((x) => x[1] === s.id && x[0] <= d && !struck.has(x[2])); world.faults = b ? { [s.id]: b[2] } : {}; if (b) struck.set(b[2], today);
       s.asked = 0; const r = await crawlStore(s, { db, http, rawDir: join(tmp, "raw"), day: today, until: undefined });
       asked.push(s.asked); if (r.status === "complete") (visits.get(s.id) ?? visits.set(s.id, []).get(s.id)!).push(today);
     }
@@ -51,7 +53,7 @@ beforeAll(async () => {
     before = b;
     for (const shard of b.shards.values()) for (const p of Object.values(shard)) for (const o of p.offers) {
       const f = productOf(o.url), t = truePrice(o.store, f, o.seen);
-      const noWas = o.store === "shoprite" && o.seen === dayAfter(47); // the day its was-prices were rubbish
+      const noWas = o.store === "shoprite" && o.seen === struck.get("badwas"); // the day its was-prices were rubbish
       if (!t || t.price !== o.price || (t.was !== o.was && !(noWas && o.was == null)) || t.cardPrice !== o.cardPrice) wrong.push(`${today} ${o.store} ${o.name}: shows ${o.price}/${o.was}/${o.cardPrice}, was ${t?.price}/${t?.was}/${t?.cardPrice} on ${o.seen}`);
       for (const [day, price] of o.history) if (truePrice(o.store, f, day)?.price !== price) wrong.push(`${today} ${o.name}: history says ${price} on ${day}`);
       const k = `${o.store} ${f.n}`; if (ids.has(k) && ids.get(k) !== p.id) moved++; ids.set(k, p.id);
@@ -71,8 +73,8 @@ test("every visit's prices are in the history: nothing is lost, nothing is made 
   const at = db.query("SELECT price, was, card_price AS cardPrice, promo FROM prices WHERE item_id = ? AND day <= ? ORDER BY day DESC LIMIT 1");
   for (const i of db.query("SELECT id, store, sku FROM items").all() as { id: number; store: string; sku: string }[]) for (const day of visits.get(i.store)!) {
     const t = truePrice(i.store, productOf(i.sku), day); if (!t) continue;
-    // Three misread prices on day 27 are kept back, and a was-price a hundred times too high on day 47 is left out.
-    const held = (i.store === "clicks" && day === dayAfter(27)) || (i.store === "shoprite" && day === dayAfter(47));
+    // Three misread prices are kept back once, and was-prices a hundred times too high are left out once.
+    const held = (i.store === "clicks" && day === struck.get("fewhundredth")) || (i.store === "shoprite" && day === struck.get("badwas"));
     points++; if (!held && JSON.stringify(at.get(i.id, day)) !== JSON.stringify(t)) miss.push(`${i.sku} ${day}: ${JSON.stringify(at.get(i.id, day))}, really ${JSON.stringify(t)}`);
   }
   expect(points).toBeGreaterThan(15_000); expect([miss.length, miss.slice(0, 5)]).toEqual([0, []]);
@@ -98,7 +100,7 @@ test("the staple basket is the true price of the cheapest fitting product on the
 });
 
 test("product numbers stay, files grow slowly, and the stores are visited no more than planned", () => {
-  expect(moved).toBe(0);
+  expect(struck.size).toBe(BAD.length); expect(moved).toBe(0);
   expect(sizes.at(-1)!).toBeLessThan(sizes[0]! * 2); expect(last.meta.counts.products).toBeGreaterThan(170);
   const visitsMade = asked.length; expect(visitsMade).toBeLessThanOrEqual(6 * 21 + BAD.length); expect(Math.max(...asked)).toBeLessThanOrEqual(6 * 2 + 1 + 6);
   expect(maxLag).toBeLessThanOrEqual(7);

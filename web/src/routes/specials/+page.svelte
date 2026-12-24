@@ -67,7 +67,9 @@
 	const aisleOf = (s: SpecialRow) => aisles[s.type ?? ''] ?? 'Other';
 	const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 	const words = $derived(fold(q).split(/\s+/).filter(Boolean));
-	const mineOnly = $derived((all ?? []).filter((s) => !who.stores.length || who.stores.includes(s.store)));
+	/** Over since the files were made. One with an earlier day was still on when we saw it after that day. */
+	const over = (s: SpecialRow) => !!s.ends && s.ends >= data.day && s.ends < data.now;
+	const mineOnly = $derived((all ?? []).filter((s) => !over(s) && (!who.stores.length || who.stores.includes(s.store))));
 	const near = $derived(mineOnly.filter((s) => (!store || s.store === store) && (!aisle || aisleOf(s) === aisle) && (!words.length || words.every((w) => fold(s.name).includes(w)))));
 	const rows = $derived(near.filter((s) => !verdict || s.truth.verdict === verdict));
 	/** The file has the biggest specials only. For a name, look through every price, so we never say "none" about a special that is there. */

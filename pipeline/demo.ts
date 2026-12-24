@@ -198,7 +198,7 @@ function invent(STORES: StoreInfo[]): Source {
   return {
     day: DEMO_DAY, builtAt: `${DEMO_DAY}T06:05:00+02:00`, historyFrom: START,
     stores: STORES.map((s) => ({ ...s, lastDay: s.id === "okfoods" ? addDays(DEMO_DAY, -5) : DEMO_DAY, ok: s.id !== "okfoods", note: s.id === "okfoods" ? `${note} We could not read this store for 5 days.` : note, ...(s.id === "shoprite" ? { missed: { day: DEMO_DAY, got: "part" as const } } : {}) })),
-    types: DEMO_TYPES, items, products, gaps: real ? { okfoods: [[addDays(DEMO_DAY, -4), DEMO_DAY]], shoprite: [[addDays(DEMO_DAY, -50), addDays(DEMO_DAY, -48)]] } : {},
+    types: DEMO_TYPES, items, products, gaps: real ? { okfoods: [[addDays(DEMO_DAY, -4), DEMO_DAY]], shoprite: [[addDays(DEMO_DAY, -52), addDays(DEMO_DAY, -48)]] } : {},
   };
 }
 export const demoSource = (): Source => invent(DEMO_STORES);

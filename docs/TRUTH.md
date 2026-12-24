@@ -45,10 +45,10 @@ invented shops whose habits we know over a copy of the real data and counts how 
 
 ## What we do about holes in our data
 
-- **The days between two visits count.** When a visit is three days after the last one, we take the earlier price to have held until then, and
-  those days are in "21 days" and in "31 of the 40 days before". So 21 days of history are about seven visits. A price that went up and down again
-  between two visits is missed, and a special can have started up to two days before we saw it.
-- When a visit is missed, the days until the next good one are **unknown**. They are not counted as days of history, and not taken as "the price stayed the same".
+- **The days between two visits count.** When a visit is three days after the last one, or up to five when its turn waited for specials to end, we
+  take the earlier price to have held until then, and those days are in "21 days" and in "31 of the 40 days before". So 21 days of history are about six visits.
+  A price that went up and down again between two visits is missed, and a special can have started a few days before we saw it.
+- When there are more than five days between two good visits, the days between them are **unknown**. They are not counted as days of history, and not taken as "the price stayed the same".
   A run that found less than half of the store's normal number of products counts as a failed day.
 - If we missed a week or more in a row, or more than 15% of the days, we never say that we "never" saw a price.
 - A product we first saw while it was already on special stays on "watching" until it has been at that price for more than 60 days.

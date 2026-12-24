@@ -97,6 +97,10 @@ export interface Pack {
   special?: true;
   /** Day the store showed this price. */
   seen: string;
+  /** Last day of the special: the pack does not count after it. */
+  ends?: string;
+  /** Only in `later`: the first day it counts. */
+  from?: string;
 }
 export interface MealIngredient {
   key: string; name: string; unit: Unit; diet: Diet; pork?: true; piece?: Ingredient["piece"]; spoon?: number; cupboard?: true; keeps: number;
@@ -105,6 +109,8 @@ export interface MealIngredient {
   /** How to put loose goods on the shopping list. */
   want: { type: string; attrs: Record<string, string>; words?: string[] };
   packs: Record<StoreId, Pack[]>;
+  /** What takes the place of packs whose special has ended (`from`), for a phone that has no newer file yet. */
+  later?: Record<StoreId, Pack[]>;
 }
 /** What the export worked out for someone with no cards and the usual cupboard: the cheapest single store that has everything. */
 export interface BasePrice { store: StoreId; /** Cents, for one serving, only what is used. */ serving: number; till: number }
