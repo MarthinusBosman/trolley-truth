@@ -144,7 +144,7 @@ export const GROCERIES: Grocery[] = [
 	{ slug: 'washing-powder', q: 'auto washing powder', name: 'automatic washing powder', af: { slug: 'waspoeier', name: 'outomatiese waspoeier' } },
 	{ slug: 'hand-washing-powder', q: 'hand washing powder', name: 'hand washing powder', af: { slug: 'handwaspoeier', name: 'handwaspoeier' } },
 	{ slug: 'washing-liquid', q: 'washing liquid', name: 'laundry liquid and capsules', af: { slug: 'wasvloeistof', name: 'wasvloeistof en -kapsules' } },
-	{ slug: 'fabric-softener', q: 'fabric softener', name: 'fabric softener', af: { slug: 'wasversagter', name: 'wasversagter' } },
+	{ slug: 'fabric-softener', q: 'fabric softener', name: 'fabric softener', af: { slug: 'wasversagter', name: 'materiaalversagter' } },
 	{ slug: 'dishwashing-liquid', q: 'dishwashing liquid', name: 'dishwashing liquid', af: { slug: 'skottelgoedseep', name: 'skottelgoedseep' } },
 	{ slug: 'dishwasher-tablets', q: 'dishwasher tablets', name: 'dishwasher tablets', af: { slug: 'skottelgoedwasser-tablette', name: 'skottelgoedwasser-tablette' } },
 	{ slug: 'bleach', q: 'bleach', name: 'bleach', af: { slug: 'bleikmiddel', name: 'bleikmiddel' } },

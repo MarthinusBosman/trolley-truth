@@ -74,7 +74,7 @@ test('plan a week: fits the money, can be changed, is kept, and can be shared', 
 	await expect(meals).toHaveCount(0); // plus, minus and the filters only set things; they don't plan
 	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(meals).toHaveCount(3);
-	await expect(page.getByText(/under your money/)).toBeVisible();
+	await expect(page.getByText(/less than you have/)).toBeVisible();
 	expect(cents(await till(page).innerText())).toBeLessThanOrEqual(90000);
 	const names = () => meals.getByRole('link').allInnerTexts();
 	const before = await names(), out = before[1]!;
