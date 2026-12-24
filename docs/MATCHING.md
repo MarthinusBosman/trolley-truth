@@ -35,7 +35,9 @@ Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for ab
 - **Sizes are checked against each other** (`pipeline/match/sizes.ts`). One barcode with two sizes at about one price: the title that stands alone is wrong. The same words and size at three times the price: that is a tray, and its size is left open. "6 x 100g" for the price of one 100 g box is one box.
 - Product ids stay the same from day to day (`keepIds`).
 - **One product, one kind** (`pipeline/facts/borders.ts`): when shops file the same thing under two kinds (Umatie as baby food and as a ready meal), a short list says which one it is.
-- **Impossible prices per unit** (`pipeline/export/sanity.ts`): a size is dropped when the price per unit is 8 times off the middle of its kind. A kind can hold things that don't cost the same (boxes of exam gloves and a pair of household gloves), so a price that is normal for its own part of the kind keeps its size, up to 9 times off. `check-data.ts` stops the build at 10 times off the whole kind, which is why there is an upper limit.
+- **Impossible prices per unit** (`pipeline/export/sanity.ts`): a size is dropped when the price per unit is 8 times off the middle of its kind. A kind can hold things that don't cost the same (boxes of exam gloves and a pair of household gloves), so a price that is normal for its own part of the kind (less than 6 times under its middle, 7 times above) keeps its size. `check-data.ts` stops the build by the same parts, with slightly wider limits. `bun pipeline/gold/mistakes.ts` plants 30 typical misreadings in a copy and says which are caught.
+- **The right unit** (`shared/taxonomy/compare.ts`): a bottle, a bucket or a lipstick is compared per item, whatever it holds; the size stays in its name. `pipeline/gold/units.txt` says what a shopper compares for every kind, `bun pipeline/gold/units.ts` lists where the site differs.
+- **Moved to another kind** (`shared/taxonomy/moved.ts`): when a rule moves something people look for by name, add it there too, so that saved lists keep finding it.
 
 ## How good is it?
 

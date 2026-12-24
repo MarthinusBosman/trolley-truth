@@ -20,6 +20,10 @@ test("counts in a title", () => {
   ];
   for (const [name, type, want] of cases) expect([name, size(name, type)]).toEqual([name, want]);
 });
+test("worm tablets and flea drops are told apart", () => {
+  const against = (name: string) => read(name, "tick-flea").attrs.against;
+  expect(["Umfula Dog Dewormer 2 Tablets", "Umfula Tick & Flea Spot-On 1ml", "Umfula Wormpro Medium Dogs 3tabs", "Umfula Flea Powder 100g"].map(against)).toEqual(["worms", "fleas-ticks", "worms", "fleas-ticks"]);
+});
 test("what stood on two shelves stands on one", () => {
   const cases: [string, string, string][] = [
     ["Umfula Garlic Sauce 375ml", "condiment", "braai-sauce"], ["Umfula Peanuts & Raisins 150g", "snack-mix", "nuts"], ["Umfula Raisins and Peanuts 150g", "dried-fruit", "nuts"], ["Bhoola's Crackles 500g", "snack-mix", "veg-crisps"], ["Streaky Crackles 30 g", "veg-crisps", "corn-snacks"],
