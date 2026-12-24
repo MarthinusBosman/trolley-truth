@@ -4,9 +4,8 @@ import { rand } from '@tt/shared/format';
 
 const [dir, ...texts] = process.argv.slice(2);
 const [index, types, meta] = await Promise.all(['index', 'types', 'meta'].map((f) => Bun.file(`${dir}/${f}.json`).json()));
-let t = performance.now();
 for (const f of index.more ?? []) index.products.push(...(await Bun.file(`${dir}/${f}`).json()).products);
-t = performance.now();
+const t = performance.now();
 const engine = new Engine(index, types, meta);
 console.log(`${engine.items.length} products ready in ${Math.round(performance.now() - t)} ms`);
 const who = { stores: [], cards: [] };

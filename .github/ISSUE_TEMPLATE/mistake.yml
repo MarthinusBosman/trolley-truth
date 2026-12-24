@@ -1,0 +1,35 @@
+name: A wrong price, size or match
+description: Something on the site is not right
+title: "Mistake: "
+body:
+  - type: markdown
+    attributes:
+      value: The "Report a mistake" link on a product page fills in most of this for you. Issues are public, so leave out anything private.
+  - type: input
+    id: product
+    attributes:
+      label: Which product?
+      description: The address of the product page, or its name
+    validations:
+      required: true
+  - type: dropdown
+    id: what
+    attributes:
+      label: What is wrong?
+      options:
+        - The price
+        - The size or the price per litre or kilogram
+        - Two different products are shown as one
+        - The same product is shown twice
+        - The kind of product
+        - What it says about a special
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What should it be, and where did you see that?
+      description: For a price, say which store, and if it was in the shop or on the website
+    validations:
+      required: true

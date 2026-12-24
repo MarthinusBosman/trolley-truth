@@ -4,7 +4,7 @@ Shops write titles in their own way. Before prices can be compared, each title i
 
 ## The steps
 
-1. **Kinds** (`shared/taxonomy.ts`, `shared/taxonomy/`): 478 kinds of grocery, each with an aisle, a unit (ml, g or each), the names people use (English, Afrikaans, brand names that became words) and attributes such as fat, ply or nappy size. `kindKey` gives the "same kind" key: the kind plus its key attributes. Mixed families (`loose`) are never offered as each other's cheaper swap.
+1. **Kinds** (`shared/taxonomy.ts`, `shared/taxonomy/`): about 480 kinds of grocery, each with an aisle, a unit (ml, g or each), the names people use (English, Afrikaans, brand names that became words) and attributes such as fat, ply or nappy size. `kindKey` gives the "same kind" key: the kind plus its key attributes. Mixed families (`loose`) are never offered as each other's cheaper swap.
 2. **Size** (`shared/size.ts`): reads `6 x 200ml`, `2 x 1L + 500ml free`, `18s`, `2 Ply 9 Pack`, `per kg`. `pipeline/facts/sizetext.ts` first puts shorthand and typing errors right (`Condoms 12`, `Cough Syrup 200m`, `1. 75kg`) and takes out numbers that are no size (the weight of a baby or a dog, a 360 cup). The title decides. Haiku may only choose between sizes the title allows. An unclear size, or one that can't be (a 194 ml lip balm), stays empty.
 3. **Facts** (`pipeline/facts/`, `bun pipeline/classify.ts`): rules read every title; Claude Haiku reads each new title once. If they disagree, Haiku looks again at a short list of choices with explanations. Answers outside the taxonomy are refused. Haiku may not fill in fat, ply, stage and similar facts that the title does not state.
 4. **Same product** (`pipeline/match/`, `bun pipeline/match.ts`): see below.

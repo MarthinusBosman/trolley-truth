@@ -1,6 +1,6 @@
 # How we judge a special
 
-We only use prices we saw ourselves, once a day, on each store's own website. A store's "was" price is a claim, not evidence.
+We only use prices we saw ourselves, on each store's own website. Each store is read about once every three days. A store's "was" price is a claim, not evidence.
 
 ## The words we use
 
@@ -34,7 +34,10 @@ Fake comes first, then beaten, then genuine or weak. A special can be real and s
 
 ## What we do about holes in our data
 
-- A day on which we could not read a store is **unknown**. It is not counted as a day of history, and it is not taken as "the price stayed the same".
+- **The days between two visits count.** When a visit is three days after the last one, we take the earlier price to have held until then, and
+  those days are in "21 days" and in "31 of the 40 days before". So 21 days of history are about seven visits. A price that went up and down again
+  between two visits is missed, and a special can have started up to two days before we saw it.
+- When a visit is missed, the days until the next good one are **unknown**. They are not counted as days of history, and not taken as "the price stayed the same".
   A run that found less than half of the store's normal number of products counts as a failed day.
 - If we missed a week or more in a row, or more than 15% of the days, we never say a price was "never" charged.
 - A product we first saw while it was already on special stays on "watching" until it has been at that price for six weeks.
@@ -43,7 +46,7 @@ Fake comes first, then beaten, then genuine or weak. A special can be real and s
 ## What we can't see
 
 - Prices in a store near you can differ from the store's website.
-- We see one price a day. A special of a few hours can be missed.
+- We see one price every three days or so. A special of a day or two can be missed.
 - Personal offers and vouchers are not included.
 - Specials that depend on other products ("Combo for R64.99") get no verdict, because there is no price for the one product.
 

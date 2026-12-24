@@ -44,15 +44,16 @@ function read(key: string): unknown {
 		return null;
 	}
 }
-let full = $state(false);
+/** What could not be saved. Per key: a small thing that still fits says nothing about the list. */
+let unsaved = $state.raw<readonly string[]>([]);
 /** True when the browser refused to save (private window or full storage). */
-export const storageFailed = () => full;
+export const storageFailed = () => unsaved.length > 0;
 function write(key: string, value: unknown) {
 	try {
 		localStorage.setItem(key, JSON.stringify(value));
-		full = false;
+		if (unsaved.includes(key)) unsaved = unsaved.filter((k) => k !== key);
 	} catch {
-		full = true;
+		if (!unsaved.includes(key)) unsaved = [...unsaved, key];
 	}
 }
 
@@ -148,14 +149,19 @@ class Mine {
 	constructor() {
 		if (!browser) return;
 		// Another tab changed something: follow it.
-		window.addEventListener('storage', (e) => {
-			if (e.key === 'tt.prefs') { this.prefs = cleanPrefs(read('tt.prefs')); this.#paint(); }
-			if (e.key === 'tt.list') this.items = unique(list(read('tt.list'), cleanItem));
-			if (e.key === 'tt.alerts') this.alerts = alertsOf(read('tt.alerts'));
-			if (e.key === 'tt.regulars') this.regulars = regularsOf(read('tt.regulars'));
-			if (e.key === 'tt.at') this.at = str(read('tt.at'), 60);
-			if (e.key === 'tt.before') this.before = cleanBefore(read('tt.before'));
-		});
+		window.addEventListener('storage', (e) => this.#reread(e.key));
+		// Back to a page the browser had put to sleep: it heard nothing of what was saved on the pages after it, and would write its old list over that.
+		window.addEventListener('pageshow', (e) => { if (e.persisted) this.#reread(null); });
+	}
+	/** Null = everything. What could not be saved is only here, so that stays. */
+	#reread(key: string | null) {
+		const now = (k: string) => (key === null || key === k) && !unsaved.includes(k);
+		if (now('tt.prefs')) { this.prefs = cleanPrefs(read('tt.prefs')); this.#paint(); }
+		if (now('tt.list')) this.items = unique(list(read('tt.list'), cleanItem));
+		if (now('tt.alerts')) this.alerts = alertsOf(read('tt.alerts'));
+		if (now('tt.regulars')) this.regulars = regularsOf(read('tt.regulars'));
+		if (now('tt.at')) this.at = str(read('tt.at'), 60);
+		if (now('tt.before')) this.before = cleanBefore(read('tt.before'));
 	}
 
 	/** New prices came in, with the products that got another number: nothing a shopper saved may fall off. */
@@ -331,6 +337,9 @@ class Mine {
 		this.items = unique(list(v.list, cleanItem));
 		this.alerts = alertsOf(v.alerts);
 		this.regulars = regularsOf(v.regulars);
+		// "Undo" belongs to the list that was here: it would put the old habits over the ones from the file.
+		this.forgetBefore();
+		this.setAt(null);
 		this.#saveList();
 		write('tt.alerts', this.alerts);
 		write('tt.regulars', this.regulars);
@@ -344,6 +353,7 @@ class Mine {
 		this.at = null;
 		this.before = null;
 		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs', 'tt.meals', 'tt.at', 'tt.before']) try { localStorage.removeItem(k); } catch { /* storage is blocked: then nothing was kept either */ }
+		unsaved = [];
 	}
 }
 export const mine = new Mine();
