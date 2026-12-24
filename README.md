@@ -13,6 +13,8 @@ price per litre first, across Pick n Pay, Checkers, Shoprite, Woolworths, Clicks
 - Price history, and a check on whether a special is real (needs about three weeks of history before it judges)
 - Loyalty cards and multi-buys counted properly, cheaper swaps, price alerts, shrinking packs, a staple basket per store
 - Share a list by link, and an in-store mode that works offline
+- Meals: weekday recipes with the price per serving and at the till, and a week of suppers for your money
+- In the shop: scan a barcode or type the shelf price and see if it is good, also without signal
 
 Your list, stores and cards stay in your browser.
 

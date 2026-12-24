@@ -16,7 +16,7 @@ const LIST = [
 	{ productId: 4, count: 1, label: 'A product' }, { want: want('Birthday candles', ''), count: 1, label: 'Birthday candles' }
 ];
 export const PATHS = [
-	'/', '/?q=full+cream+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/nope',
+	'/', '/?q=full+cream+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/shrink', '/about', '/settings', '/nope',
 	'/prices', '/prices/full-cream-milk', '/compare', '/compare/checkers-vs-pick-n-pay', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk/checkers-teenoor-pick-n-pay'
 ];
 type Found = { id: string; impact: string; help: string; nodes: { target: string[]; failureSummary: string }[] };
