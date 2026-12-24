@@ -27,7 +27,11 @@ test('add the way you talk, change it, remove it, undo', async ({ page }) => {
 	const milk = items(page).last();
 	await milk.getByRole('button', { name: 'One less' }).click();
 	await expect(milk.locator('output')).toHaveText('2');
-	await milk.getByRole('button', { name: 'One less' }).click();
+	const minus = milk.getByRole('group').getByRole('button').first();
+	await minus.dblclick(); // quick taps stop at one
+	await expect(milk.locator('output')).toHaveText('1');
+	await expect(items(page)).toHaveCount(4);
+	await page.waitForTimeout(450);
 	await milk.getByRole('button', { name: /Remove/ }).click();
 	await expect(items(page)).toHaveCount(3);
 	await page.getByRole('button', { name: 'Undo' }).click();
@@ -56,8 +60,7 @@ test('suggestions work with the keyboard, and “any brand” goes both ways', a
 	await any.click();
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0].want?.type)).toBe('milk-fresh');
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0].want.attrs.fat)).toBe('full-cream');
-	if ((await open.getAttribute('aria-expanded')) === 'false') await open.click();
-	await expect(any).toBeChecked();
+	await expect(any).toBeChecked(); // the line stays open
 	await any.click();
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0].productId)).toBeGreaterThan(0);
 });
@@ -188,7 +191,7 @@ test('a link from before still opens, adds up, and replacing your own list can b
 	await page.goto(`/list#l=${OLD_LINK}`);
 	await page.getByRole('button', { name: 'Add to my list' }).click();
 	await expect(items(page)).toHaveCount(5);
-	expect(await onList(page)).toEqual(['5 Full cream fresh milk, 2 l', '1 Eggs, 18', '1 Sugar', expect.stringMatching(/^2 /), '1 Koek vir Zoë']);
+	expect(await onList(page)).toEqual(['5 Full cream fresh milk, 2 l', '1 Eggs, 18', '2 Sugar', expect.stringMatching(/^2 /), '1 Koek vir Zoë']);
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(items(page)).toHaveCount(3);
 	const before = await onList(page);

@@ -231,12 +231,13 @@ class Mine {
 		this.#saveList();
 	}
 	/** Swap an item for another way of asking for it (exact product <-> any brand). Keeps its place and count. */
-	replace(key: string, item: Omit<SavedItem, 'key'>) {
+	replace(key: string, item: Omit<SavedItem, 'key'>): string | null {
 		const clean = cleanItem(item);
 		const at = this.items.findIndex((i) => i.key === key);
-		if (!clean || at < 0) return;
+		if (!clean || at < 0) return null;
 		this.items = unique(this.items.with(at, clean));
 		this.#saveList();
+		return clean.key;
 	}
 	remove(key: string): { item: SavedItem; at: number } | null {
 		const at = this.items.findIndex((i) => i.key === key);

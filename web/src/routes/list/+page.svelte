@@ -20,6 +20,7 @@
 	let mounted = $state(false);
 	let shared = $state.raw<SavedItem[] | null>(null);
 	let head = $state<HTMLHeadingElement>();
+	let opened = $state<string | null>(null);
 	const plan = listPlan();
 	/** A wide screen has room for the list and the stores next to each other. */
 	const wide = new MediaQuery('min-width: 768px');
@@ -140,7 +141,8 @@
 			{/if}
 			<div class="mb-3"><QuickAdd /></div>
 			{#if mine.items.length}
-				<ul class="sheet mb-3 divide-y divide-line">{#each rows as it (it.key)}<ListRow item={it} {plan} onremove={() => remove(it)} />{/each}</ul>
+				<ul class="sheet mb-3 divide-y divide-line"><!-- By place: "any brand" changes the key of a line, and it must stay open and keep the focus. -->
+					{#each rows as it, i (rows.length - i)}<ListRow item={it} {plan} open={opened === it.key} onopen={(k) => (opened = k)} onremove={() => remove(it)} />{/each}</ul>
 				{#if !wide.current}<ListDock {plan} oncompare={() => show('where')} onshop={shopAt} />{/if}
 				<div class="mt-3 flex flex-wrap gap-2">
 					<button class="btn" onclick={whatsapp}>{tr().list.whatsapp}</button>

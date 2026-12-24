@@ -12,8 +12,7 @@
 	 * One thing on the list: its name, what it costs at the cheapest store for the whole list, and how many.
 	 * So the lines add up to the total below them. The rest (which product, a lower price elsewhere, any brand) opens on a tap.
 	 */
-	let { item, plan, onremove }: { item: SavedItem; plan: ListPlan; onremove: () => void } = $props();
-	let open = $state(false);
+	let { item, plan, open, onopen, onremove }: { item: SavedItem; plan: ListPlan; open: boolean; /** Which line is open now, if any. */ onopen: (key: string | null) => void; onremove: () => void } = $props();
 	const line = $derived(plan.line.get(item.key));
 	const here = $derived(plan.atBest.get(item.key));
 	const pick = $derived(here ?? line?.pick);
@@ -21,8 +20,8 @@
 	const canSwap = $derived(!!line && (!!line.any || (!!item.want?.type && !!pick)));
 	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(item.label.replace(',', ''))}`);
 	function anyBrand() {
-		if (item.productId !== undefined && line?.any) mine.replace(item.key, { want: line.any, count: item.count, label: line.any.text });
-		else if (pick) mine.replace(item.key, { productId: pick.productId, count: item.count, label: pick.name });
+		if (item.productId !== undefined && line?.any) onopen(mine.replace(item.key, { want: line.any, count: item.count, label: line.any.text }));
+		else if (pick) onopen(mine.replace(item.key, { productId: pick.productId, count: item.count, label: pick.name }));
 	}
 </script>
 
@@ -41,7 +40,7 @@
 <li class="item">
 	{#if note}<div class="min-w-0 py-2 pl-9">{@render summary()}</div>
 	{:else}
-		<button class="open" aria-expanded={open} onclick={() => (open = !open)}>
+		<button class="open" aria-expanded={open} onclick={() => onopen(open ? null : item.key)}>
 			<Icon name={item.done ? 'tick' : 'down'} size={18} class={open && !item.done ? 'rotate-180 text-muted' : 'text-muted'} />
 			<span class="min-w-0">{@render summary()}</span>
 		</button>
