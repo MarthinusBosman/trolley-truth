@@ -68,6 +68,17 @@ describe("no answer before everything it depends on is here", () => {
     const e = phone(), ask = () => e.search("bergview", {}, all), file = `b/${brandFileOf("Bergview")}`; e.take(file, { v: 1, built: "x", products: [], brands: [] }); expect(needs(ask)).toBeNull();
     const { cuts: _, ...before } = start; expect(needs(() => new Engine(null, types, meta, before).search("bergview", {}, all))).toBeNull();
   });
+  test("kinds put together stand in index order, and two words also find them written as one", () => {
+    const kind = (slug: string) => ({ slug, name: slug, aisle: "Food", synonyms: [slug], unit: "g", attrs: {}, keyAttrs: [] }) as TaxonomyType, two = ["soap", "rice"].map(kind);
+    const x = (id: number, name: string, type: number, stores: number): IndexRow => [id, name, "", type, "", "", 0, 0, 1, Array.from({ length: stores }, (_, i) => [i, 1000, 0, 0, 0, 0] as [number, number, number, number, number, number])];
+    // Sold at two stores comes first, whatever its number.
+    const parts = [[x(5, "Zebra One", 0, 2), x(6, "Zebra Two", 1, 2)], [x(1, "Zebra Three", 0, 1), x(2, "Snowbells Four", 1, 1), x(3, "Zebra Five", 1, 1), x(4, "Zebra Six", 0, 1)]];
+    const all_ = parts.flat(), t = { v: 1 as const, types: two }, s = startFile(parts, two, "x"), k = kindFiles(parts, two, "x"), w = wordFiles(parts, "x");
+    const small = (q: string) => { const e = new Engine(null, t, meta, s); for (;;) try { return e.search(q, {}, all); } catch (n) { if (!(n instanceof Needs) || !n.files) throw n; for (const f of n.files) e.take(f, f[0] === "k" ? k.get(f.slice(2))! : w.get(Number(f.slice(2)))!); } };
+    const big = new Engine({ v: 1, products: all_ }, t, meta);
+    expect(small("zebra").rows.map((r) => r.id)).toEqual([5, 1, 4, 6, 3]);
+    for (const q of ["zebra", "snow bells"]) { expect(big.search(q, {}, all).total).toBeGreaterThan(0); expect(plain(small(q))).toBe(plain(big.search(q, {}, all))); }
+  });
   test("three of a size of no kind, or a product by number, needs the whole index", () => {
     expect(needs(() => phone().search("3 x 2l bergview", {}, all))).toBeNull(); expect(needs(() => phone().swaps(1, all))).toBeNull(); expect(needs(() => phone().items)).toBeNull();
   });
@@ -92,9 +103,10 @@ describe("the files", () => {
   });
   const row = (id: number, name: string, brand: string, kind = 0): IndexRow => [id, name, brand, kind, "", "", 0, 0, 1, []];
   test("other spellings, longer names and brands that only stand in the title", () => {
-    const list = [row(1, "Weetbix 900g", "Weetbix"), row(2, "Weet-Bix Mini", "Weet-Bix"), row(3, "Knorrox Stock", "Knorrox"), row(4, "Knorr Soup", "Knorr"), row(5, "Knorr Stock Pot", ""), row(6, "O Water", "O"), row(7, "Oh Soap", "Oh So Heavenly"), row(8, "Oh So Heavenly Bar", "")];
+    const list = [row(1, "Weetbix 900g", "Weetbix"), row(2, "Weet-Bix Mini", "Weet-Bix"), row(3, "Knorrox Stock", "Knorrox"), row(4, "Knorr Soup", "Knorr"), row(5, "Knorr Stock Pot", ""), row(6, "O Water", "O"), row(7, "Oh Soap", "Oh So Heavenly"), row(8, "Oh So Heavenly Bar", ""), row(9, "O Juice", "")];
     const got = new Map([...brandFiles([list], "x").values()].flatMap((f) => f.brands.map(([b, at]) => [b, at.map((i) => f.products[i]![0])] as [string, number[]])));
-    expect(Object.fromEntries(got)).toEqual({ Weetbix: [1, 2], "Weet-Bix": [1, 2], Knorrox: [3], Knorr: [4, 5], O: [6], "Oh So Heavenly": [7, 8] });
+    expect(Object.fromEntries(got)).toEqual({ Weetbix: [1, 2], "Weet-Bix": [1, 2], Knorrox: [3], Knorr: [4, 5], O: [6, 9], "Oh So Heavenly": [7, 8] });
+    expect(brandFileOf("Weet-Bix")).toBe(brandFileOf("Weetbix")); expect(brandFileOf("!!")).toBeNull();
   });
   test("every word of a product, two written as one, and other words for the same thing lead to its kind", () => {
     const all = wordFiles([[row(1, "Fish Cakes", "Sea", 0), row(2, "Prawn Rings", "", 1), row(3, "Mystery Fish", "", -1)]], "x"), at = (w: string) => readKinds(all.get(wordFileOf(w))!).get(w);
