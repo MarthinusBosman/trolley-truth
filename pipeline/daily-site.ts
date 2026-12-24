@@ -124,9 +124,9 @@ export function unpackVersion(v: Version, dir: string, build: string): void {
 export async function rollback(o: { root: string; dir: string; url: string; name?: string; deploy: string; minutes?: number; every?: number; log?: (s: string) => void }): Promise<Version> {
   const build = join(o.root, "web/build"), all = versions(o.dir), log = o.log ?? (() => {});
   if (!o.deploy.trim()) throw new Error("TT_DEPLOY_CMD is not set: it is the command that puts web/build online");
-  // Not the version that is online now, nor the one that was just built: those are what we want to get away from.
+  // Not the version that is online now, nor the one that was just built: those are what we want to get away from. An older one in web/build is there because going back was tried before and broke off.
   const now = await get(`${o.url}/data/meta.json?check=${Date.now()}`).then((r) => r.json() as Promise<Meta>).then((m) => m.builtAt).catch(() => null), built = readMeta(join(build, "data"))?.builtAt;
-  const list = o.name ? all.filter((v) => v.name === o.name || v.day === o.name) : all.filter((v) => v.builtAt !== now && v.builtAt !== built);
+  const list = o.name ? all.filter((v) => v.name === o.name || v.day === o.name) : all.filter((v) => v.builtAt !== now && !(v.builtAt === built && !(now && built < now)));
   if (!list.length) throw new Error(o.name ? `there is no version ${o.name}` : "there is no earlier version to go back to");
   let last = "";
   for (const v of list) {

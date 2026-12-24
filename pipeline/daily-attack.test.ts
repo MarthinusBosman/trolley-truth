@@ -201,6 +201,13 @@ full("rollback by hand holds the site there until it is released", async () => {
   await s.run(["pipeline/daily-site.ts", "--release"]); expect((await s.at(dayAfter(4)).day()).code).toBe(0); expect(allTrue().day).toBe(dayAfter(4));
 });
 
+test("going back that broke off at the upload can simply be done again", async () => {
+  fresh().at(D, "10:00").put("deploy-fault", "fail");
+  const first = await s.run(["pipeline/daily-site.ts", "--rollback"], { FAKE_FAST: "1" }); expect(first.code).toBe(1); expect(first.out).toContain("the command ended with code 1"); expect(allTrue().day).toBe(dayAfter(2));
+  s.del("deploy-fault");
+  const again = await s.run(["pipeline/daily-site.ts", "--rollback"]); expect([again.code, again.out.includes("no earlier version")]).toEqual([0, false]); expect(site().meta.day).toBe(dayAfter(1));
+});
+
 full("data that differs too much from yesterday's is not published, unless a person says so", async () => {
   fresh().at(D);
   const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM item_product"); db.exec("UPDATE items SET active = 0 WHERE store = 'checkers'"); db.close();
