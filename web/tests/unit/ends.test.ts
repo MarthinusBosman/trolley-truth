@@ -73,15 +73,16 @@ describe('search, list, swaps', () => {
 
 	const meta = { v: 1, day: DEMO_DAY, builtAt: 'x', historyFrom: DEMO_DAY, counts: {}, stores: [{ id: 'a', name: 'A', lastDay: DEMO_DAY, cards: [{ id: 'card', name: 'Card' }] }, { id: 'b', name: 'B', lastDay: DEMO_DAY, cards: [] }] } as never;
 	const types = { v: 1, types: [{ slug: 'rice', name: 'Rice', aisle: 'Food cupboard', synonyms: ['rice'], unit: 'g', attrs: {}, keyAttrs: [] }] } as never;
-	// 1: R20 instead of R30 for everyone. 2: R40, R22 with the card. 3: at R35, no special.
-	const small = () => new Engine({ v: 1, products: [[1, 'Umfula Rice 1kg', 'Umfula', 0, '', '', 1000, 1, 1, [[0, 2000, 0, 0, 0, 1, 0]]], [2, 'Bergview Rice 1kg', 'Bergview', 0, '', '', 1000, 1, 1, [[0, 4000, 2200, 0, 0, 1 | 32, 0]]], [3, 'Karoo Rice 1kg', 'Karoo', 0, '', '', 1000, 1, 1, [[1, 3500, 0, 0, 0, 0]]]] } as never, types, meta);
+	// 1: R20 instead of R30 for everyone. 2: R40, R22 with the card. 3: at R35, no special. 4: R31 instead of R50 for everyone, R29 with the card.
+	const small = () => new Engine({ v: 1, products: [[1, 'Umfula Rice 1kg', 'Umfula', 0, '', '', 1000, 1, 1, [[0, 2000, 0, 0, 0, 1, 0]]], [2, 'Bergview Rice 1kg', 'Bergview', 0, '', '', 1000, 1, 1, [[0, 4000, 2200, 0, 0, 1 | 32, 0]]], [3, 'Karoo Rice 1kg', 'Karoo', 0, '', '', 1000, 1, 1, [[1, 3500, 0, 0, 0, 0]]], [4, 'Sunny Rice 1kg', 'Sunny', 0, '', '', 1000, 1, 1, [[0, 3100, 2900, 0, 0, 1, 0]]]] } as never, types, meta);
 	const me = (n: number): Shopper => ({ stores: [], cards: ['card'], today: addDays(DEMO_DAY, n) }), offer = (rows: Row[], id: number) => rows.find((r) => r.id === id)!.offers[0]!;
 	test('an ended special does not win, does not vanish, and shows the normal price only when we saw it', () => {
 		const e = small(), before = e.search('rice', {}, me(0)), after = e.search('rice', {}, me(1));
-		expect([before.winner!.id, after.winner!.id, before.total, after.total]).toEqual([1, 3, 3, 3]);
+		expect([before.winner!.id, after.winner!.id, before.total, after.total]).toEqual([1, 3, 4, 4]);
 		expect(offer(before.rows, 1).ended).toBeUndefined();
 		expect(offer(after.rows, 1)).toMatchObject({ ended: DEMO_DAY, stale: true, special: false, onSpecial: false }); expect(offer(after.rows, 1).normal).toBeUndefined();
 		expect(offer(after.rows, 2)).toMatchObject({ ended: DEMO_DAY, normal: true, each: 4000, needs: { card: null, buy: null } });
+		expect(offer(after.rows, 4).each).toBe(2900); expect(offer(after.rows, 4).normal).toBeUndefined(); // R31 was no normal price
 		expect(after.stores.map((s) => s.offer.store)).toEqual(['b']);
 	});
 	test('the list says which special ended, instead of that no store has it', () => {
