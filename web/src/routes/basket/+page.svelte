@@ -5,6 +5,7 @@
 	import { basket, data, storeName } from '#lib/data.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
+	import BasketWeeks from '#lib/history/BasketWeeks.svelte';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -82,6 +83,7 @@
 			</div>
 		</section>{/if}
 	</div>
+	<BasketWeeks file={b} />
 	{#if latest}
 		<div class="mt-9">
 			<h2 id="inside" class="mb-2">{tr().basket.inside}</h2>

@@ -3,9 +3,10 @@
 	import { afterNavigate } from '$app/navigation';
 	import { buyOrWait, historyPoints } from '@tt/shared/cycle';
 	import { rand as plainRand } from '@tt/shared/format';
-	import { rand, shortDay, sizeText, unitName, unitShow } from '#lib/i18n/format.ts';
+	import { dayYear, rand, shortDay, sizeText, unitName, unitShow } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
+	import { cheapestYet } from '@tt/shared/trend';
 	import { oldPrice, type Old } from '@tt/shared/fresh';
 	import { lowestEach, unitPrice } from '@tt/shared/price';
 	import type { Offer, ProductDetail } from '@tt/shared/types';
@@ -84,9 +85,14 @@
 		return cheaper === 0 ? s.best(of, what, unitLabel) : part <= 0.15 ? s.good(cheaper, of, what, unitLabel) : part <= 0.5 ? s.mid(cheaper, of, what, unitLabel) : s.poor(cheaper, of, what, unitLabel);
 	});
 	const checks = $derived(lines.filter((l) => l.o.truth));
-	const cycle = $derived(top && !top.old ? buyOrWait({ points: historyPoints(top.o.history), seen: top.o.seen }) : null);
+	const hasCard = (o: Offer) => !o.card || shopper().cards.includes(o.card);
+	/** The history as this shopper would have paid it: a card price only with the card. */
+	const paid = (o: Offer): Offer['history'] => (hasCard(o) ? o.history : o.history.map(([day, price]) => [day, price, price]));
+	const lowest = $derived(cheapestYet(lines.map((l) => ({ store: l.o.store, history: l.o.history, seen: l.o.seen, card: hasCard(l.o), sure: !l.old && l.o.inStock !== false }))));
+	const withUsual = $derived(checks.find((l) => l.o.truth?.usual));
+	const cycle = $derived(top && !top.old ? buyOrWait({ points: historyPoints(paid(top.o)), seen: top.o.seen }) : null);
 	const series = $derived(lines.filter((l) => l.o.history.length).slice(0, 6).map((l) => ({
-		id: l.o.store, name: storeName(l.o.store), colour: data.stores.find((s) => s.id === l.o.store)?.colour ?? '#777', until: l.o.seen, points: l.o.history.map((h): [string, number] => [h[0], h[2]])
+		id: l.o.store, name: storeName(l.o.store), colour: data.stores.find((s) => s.id === l.o.store)?.colour ?? '#777', until: l.o.seen, points: paid(l.o).map((h): [string, number] => [h[0], h[2]])
 	})));
 	/** One day of prices is not a history: it would only repeat the prices above. */
 	const firstDay = $derived(series.every((s) => s.points.length === 1 && s.points[0]![0] === s.until));
@@ -199,7 +205,8 @@
 			{#if series.length && !firstDay}
 				<section aria-labelledby="history">
 					<h2 id="history" class="mb-2">{tr().product.history}</h2>
-					<div class="sheet p-4"><StepChart {series} usual={checks[0]?.o.truth?.usual ?? null} label={tr().product.historyLabel(chartWords)} />
+					<div class="sheet p-4"><StepChart {series} usual={withUsual?.o.truth?.usual ?? null} usualAt={withUsual && series.length > 1 ? storeName(withUsual.o.store) : ''} label={tr().product.historyLabel(chartWords)} />
+						{#if lowest}<p class="mt-3 border-t border-line pt-3">{tr().product[lowest.again ? 'lowestAgain' : 'lowest'](rand(lowest.price), storeName(lowest.store), dayYear(lowest.since), lowest.days)}</p>{/if}
 						{#if cycle}<p class="mt-3 border-t border-line pt-3"><b>{tr().product[cycle.advice]}</b> {tr().evidence(cycle.why)}</p>{/if}
 					</div>
 				</section>

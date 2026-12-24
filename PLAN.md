@@ -65,7 +65,8 @@ cooldrink, rusks, biltong, boerewors, washing powder, amasi/maas, Afrikaans name
 Verdict per special, with the evidence sentence shown:
 - `genuine`: price at least 5% under the median of the last 60 days before the promo (needs 21+ days of history).
 - `fake`: the price was put up within 30 days before the special, or the special is no lower than the usual price, or it
-  never ends, or the "was" price was never charged and the real saving is under 5% (needs 21+ days). A special that really is
+  never ends (more than 60 days, not for card prices and multi-buys), or we never saw the "was" price and the real saving is under 5% (needs 21+ days,
+  and two days out of three that say so; prices that point both ways give `watching`). A special that really is
   5% or more under the usual price is `genuine` even when its "was" price is wrong; the sentence then says that it is wrong.
 - `weak`: real but under 5%.
 - `beaten`: another store's normal price per unit is lower right now (needs no history).
@@ -83,6 +84,7 @@ Fewer than 15 000 files, each under 5 MB, compact keys documented in `shared/typ
 - `p/<nn>.json` product detail shards: items per store, url, price, was, card, deal, truth verdict, seen date, history points
 - `specials.json` ranked specials with verdicts; `movers.json` biggest changes; `types.json` taxonomy for the client;
   `basket.json` staple basket cost per store per day; `shrink.json` pack-size changes
+- `usual.json` what each kind normally costs per size, only once prices have been watched for 21 days (`usual` in `meta.json` says it is there)
 
 ## Pages
 1. **Search** `/`: one box; answers "whole milk" with **Best price per litre** first (winner card, then ranked table with

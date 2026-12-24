@@ -3,6 +3,8 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { aisleName, dayYear, rand, shortDay, unitName } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { daysBetween } from '@tt/shared/format';
+	import { ALWAYS_ON_DAYS } from '@tt/shared/truth';
 	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
 	import { cardName, data, search, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
 	import type { Row } from '#lib/model.ts';
@@ -60,6 +62,8 @@
 		return () => clearTimeout(wait);
 	});
 	const who = $derived(shopper());
+	/** Past the first three weeks, but specials from before we started can't be judged yet. */
+	const early = $derived(!!data.since && !data.young && daysBetween(data.since, data.day) <= ALWAYS_ON_DAYS);
 	const aisleOf = (s: SpecialRow) => aisles[s.type ?? ''] ?? 'Other';
 	const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 	const words = $derived(fold(q).split(/\s+/).filter(Boolean));
@@ -98,7 +102,7 @@
 <Head title={tr().specials.title} description={tr().specials.description} path="/specials" og="specials" />
 <DataNote loud />
 <h1>{tr().specials.h1}</h1>
-<p class="mt-2 mb-4 max-w-prose text-muted">{tr().specials.lead}{#if data.young}{' '}{tr().specials.young(dayYear(data.since))}{/if}</p>
+<p class="mt-2 mb-4 max-w-prose text-muted">{tr().specials.lead}{#if data.young}{' '}{tr().specials.young(dayYear(data.since))}{:else if early}{' '}{tr().specials.early(dayYear(data.since))}{/if}</p>
 
 {#if data.status === 'failed' || failed}<Failed what="specials" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 {:else if !all}<div aria-hidden="true" class="grid gap-2">{#each { length: 7 } as _, i (i)}<div class="skeleton h-20"></div>{/each}</div>

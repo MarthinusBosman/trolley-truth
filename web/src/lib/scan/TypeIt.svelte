@@ -6,8 +6,10 @@
 	import { untrack } from 'svelte';
 	import { judgeKind } from '@tt/shared/shelf/judge';
 	import { readPackSize, readShelfPrice } from '@tt/shared/shelf/read';
-	import { data, shopper, suggest } from '../data.svelte.ts';
-	import { rand, shortDay, sizeText } from '../i18n/format.ts';
+	import { usualKind } from '@tt/shared/trend';
+	import type { UsualFile } from '@tt/shared/types';
+	import { data, shopper, suggest, usualPrices } from '../data.svelte.ts';
+	import { dayYear, rand, shortDay, sizeText } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
 	import type { Suggestion } from '../model.ts';
@@ -60,6 +62,10 @@
 	const mismatch = $derived(pack.ok && known?.unit && pack.unit !== known.unit ? known.unit : null);
 	const sizeHelp = $derived(mismatch ? tr().scan.measured[mismatch] : !pack.ok && pack.why === 'unit' ? tr().scan.addUnit : !pack.ok && pack.why === 'unclear' ? tr().scan.likeThis : '');
 	const answer = $derived(kind && known && !known.mixed && shelf && pack.ok && !mismatch ? judgeKind({ each: shelf.total / count, qty: pack.qty, unit: pack.unit, offers: known.offers, type: kind.type, today: data.today }, tr().scan.judge) : null);
+	/** What this kind normally costs; there is no such file until prices have been watched for 21 days. */
+	let usuals = $state.raw<UsualFile | null>(null);
+	$effect(() => { void data.build; usualPrices().then((u) => (usuals = u), () => {}); });
+	const usual = $derived(kind && answer && pack.ok ? usualKind(usuals, { type: kind.type, attrs: kind.attrs, qty: pack.qty, unit: pack.unit }) : null);
 	const per = (c: number) => (answer ? `${rand(c * answer.show.factor)} ${answer.show.label}` : '');
 	/** What the same amount costs at another price per unit. */
 	const same = (u: number) => (pack.ok ? rand((u * pack.qty) / (pack.unit === 'each' ? 1 : 1000)) : '');
@@ -98,8 +104,9 @@
 		<div class="line"><dt>{tr().scan.thisShelf}</dt><dd><b class="fig text-2xl">{per(answer.unitPrice)}</b><span>{count > 1 ? `${tr().home.forCount(rand(shelf!.total), count)}, ` : ''}{rand(shelf!.total / count)} {forSize(amount)}</span></dd></div>
 		{#if answer.best}<div class="line"><dt>{tr().scan.lowest}<a class="link block font-semibold" href="/product?id={answer.best.id}">{answer.best.name}</a><span>{answer.best.store}{answer.best.seen ? `, ${tr().row.seen(shortDay(answer.best.seen, data.today))}` : ''}</span></dt><dd><b class="fig text-2xl text-good">{per(answer.best.unitPrice)}</b><span>{same(answer.best.unitPrice)} {forSize(amount)}</span></dd></div>{/if}
 		{#if answer.middle}<div class="line"><dt>{tr().scan.middle}<span>{tr().scan.half(answer.count, answer.anySize)}</span></dt><dd><b class="fig text-2xl">{per(answer.middle)}</b><span>{same(answer.middle)} {forSize(amount)}</span></dd></div>{/if}
+		{#if usual}<div class="line"><dt>{tr().scan.usual}<span>{tr().scan.usualOf(usual.count, dayYear(usual.from))}</span></dt><dd><b class="fig text-2xl">{per(usual.usual)}</b><span>{same(usual.usual)} {forSize(amount)}</span></dd></div>{/if}
 	</dl>
-	{#if data.young && answer.middle}<p class="mt-2 text-[0.9375rem] text-muted">{tr().scan.young}</p>{/if}
+	{#if data.young && answer.middle && !usual}<p class="mt-2 text-[0.9375rem] text-muted">{tr().scan.young}</p>{/if}
 	<div class="mt-4 flex flex-wrap gap-2">
 		<a class="btn" href="/?q={encodeURIComponent(kind.text)}">{tr().scan.seeAll}</a>
 		<button class="btn" onclick={() => oncompare({ kind: what, price, size })}>{tr().scan.nextTo}</button>

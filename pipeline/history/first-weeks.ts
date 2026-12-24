@@ -6,6 +6,7 @@
  */
 import { Database } from "bun:sqlite";
 import { addDays, daysBetween } from "@tt/shared/format";
+import { basketWeeks } from "@tt/shared/trend";
 import { checkSpecial, type Point } from "@tt/shared/truth";
 import type { SpecialRow, Truth } from "@tt/shared/types";
 import { STAPLES } from "../basket.ts";
@@ -102,6 +103,9 @@ if (import.meta.main) {
     const page = b.specials as SpecialRow[];
     console.log(`  specials page: ${page.length} rows; ${tally(page.map((s) => s.truth.verdict))}; fake per store: ${tally(page.filter((s) => s.truth.verdict === "fake").map((s) => s.store))}`);
     console.log(`  still checking, why: ${tally(page.filter((s) => s.truth.verdict === "watching").map((s) => s.truth.why.replace(/R[\d ]*\d\.\d\d/g, "R").replace(/\d+/g, "n")))}`);
-    console.log(`  price changes on the front page: ${b.movers.filter((m) => m.pct < 0).length} down, ${b.movers.filter((m) => m.pct > 0).length} up; memory ${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`);
+    console.log(`  price changes on the front page: ${b.movers.filter((m) => m.pct < 0).length} down, ${b.movers.filter((m) => m.pct > 0).length} up`);
+    const w = basketWeeks(b.basket), text = b.usual ? JSON.stringify(b.usual) : "";
+    console.log(`  usual price per kind: ${b.usual ? `${Object.keys(b.usual.kinds).length} kinds, ${Math.round(text.length / 1024)} KB, ${Math.round(Bun.gzipSync(text).length / 1024)} KB gzipped` : "nothing yet"}; basket: ${w ? `${w.goods} goods, ${w.stores.join(" ")}: ${w.weeks.map((x) => `${x.from} R${(x.cost / 100).toFixed(2)}`).join(", ")}` : "nothing yet"}`);
+    console.log(`  memory ${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`);
   }
 }

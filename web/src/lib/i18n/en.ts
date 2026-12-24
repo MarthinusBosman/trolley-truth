@@ -129,13 +129,13 @@ export const en = {
 		} as Record<string, string>
 	},
 	verdicts: {
-		genuine: { name: 'Real saving', help: 'At least 5% under the usual price of the last 60 days.' }, fake: { name: 'Fake special', help: 'No lower than the usual price, or put up first and then “cut”.' },
+		genuine: { name: 'Real saving', help: 'At least 5% under the usual price of up to 60 days before it.' }, fake: { name: 'Fake special', help: 'No lower than the usual price, or put up first and then “cut”.' },
 		weak: { name: 'Tiny saving', help: 'Lower than usual, but by less than 5%.' }, beaten: { name: 'Cheaper elsewhere', help: 'Another store’s normal price is lower right now.' },
-		watching: { name: 'Still checking', help: 'We need 21 days of prices before we judge a special.' }
+		watching: { name: 'Still checking', help: 'We only judge a special when we have at least 21 days of clear prices from before it.' }
 	},
 	/** The sentences that come with the prices (why a special is real, whether to wait). They are made in English; see evidence.af.ts. */
 	evidence: (sentence: string): string => sentence,
-	chart: { oneDay: (day: string) => `One day of prices so far, ${day}. This becomes a line chart as we keep watching.`, usual: (price: string) => `The dotted line is the usual price, ${price}.` },
+	chart: { oneDay: (day: string) => `One day of prices so far, ${day}. This becomes a line chart as we keep watching.`, usual: (price: string, store: string) => `The dotted line is the usual price${store ? ` at ${store}` : ''}, ${price}.` },
 	stepper: { group: (name: string) => `How many ${name}`, less: 'One less', more: 'One more' },
 	product: {
 		title: 'Product prices', titleFor: (name: string) => `${name}: price per store`, description: 'One product, every store: today’s price, the price history and whether the special is real.',
@@ -144,6 +144,9 @@ export const en = {
 		perStore: 'Price per store', normally: (price: string) => `normally ${price}`, changed: 'may have changed', ends: (day: string) => `special ends ${day}`, ended: (day: string) => `special ended ${day}`, seeAt: (store: string) => `See it at ${store}`,
 		elsewhere: (n: number) => `Also at ${plural(n, 'store')} you did not pick.`, notMine: 'Not at your stores', sells: (stores: string, n: number) => `${stores} ${n === 1 ? 'sells' : 'sell'} it.`, changeMine: 'Change my stores',
 		real: 'Is the special real?', history: 'Price history', historyLabel: (words: string) => `Price history. ${words}.`, historyOf: (store: string, now: string, low: string, high: string) => `${store}: now ${now}, lowest ${low}, highest ${high}`,
+		/** Only once it has been watched for 21 days. */
+		lowest: (price: string, store: string, day: string, n: number) => `${price} at ${store} is the lowest price for one that we have seen at your stores since ${day} (${n} days).`,
+		lowestAgain: (price: string, store: string, day: string, n: number) => `${price} at ${store} is as low as we have seen it at your stores since ${day} (${n} days).`,
 		buy: 'Buy now.', wait: 'Wait if you can.', either: 'No rush either way.', swaps: 'Cheaper swaps', otherVariant: 'Not the same flavour or kind', less: (pct: number) => `${pct}% less`,
 		alert: 'Tell me when it is cheaper', alertSet: 'You will see it on the front page when it is **{price}** or less.', stop: 'Stop watching', price: 'Price, in rand', watch: 'Watch', alertNote: 'We check when you open this app. We can’t send messages, because we don’t know who you are.',
 		typePrice: 'Type a price, for example 25 or 24.99', already: (price: string) => `It is already ${price}. We will keep watching.`, willTell: (price: string) => `We will tell you when it is ${price} or less`, report: 'Report a mistake'
@@ -187,7 +190,7 @@ export const en = {
 	},
 	specials: {
 		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence.', h1: 'Is that special any good?', lead: 'We compare each special with the other stores, and with the price before it started.',
-		young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`, find: 'Find a special', show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
+		young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`, early: (day: string) => `We started on ${day}. A special that was already running then can only be judged after two months, so many still say “Still checking”.`, find: 'Find a special', show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
 		/** `more`: a name was typed and smaller specials with it follow under this list. Never a bare number: this file has the biggest ones only. */
 		count: (n: number, more: boolean) => (more ? `${plural(n, 'big special')}, more below` : `${plural(n, 'special')} on this page, the biggest ones`), ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says “was ${price}”`, need: (card: string) => `You need the ${card}`,
 		more: (n: number) => `Show more (${n} left)`, none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices', showAll: 'Show all specials',
@@ -275,6 +278,7 @@ export const en = {
 		whatIsIt: 'What is it?', whatHint: 'white sugar', kind: 'Kind of product', comparedWith: (what: string) => `Compared with: ${what}, any brand`, dontKnow: 'We don’t know that. Use a plain word, like “rice” or “dishwashing liquid”.', priceOnly: 'Price', priceOnlyHint: '54.99', size: 'Size of one pack', multi: 'For a multi-buy, type “2 for R90”.',
 		measured: { g: 'We compare this by weight. Type grams or kilograms, like 500 g or 2 kg.', ml: 'We compare this by volume. Type millilitres or litres, like 750 ml or 2 l.', each: 'We compare this by number. Type how many are in the pack, like 18.' }, addUnit: 'Add g, kg, ml or l.', likeThis: 'Type it like 2 kg, 750 ml or 6 x 330 ml.', check: 'Check the price',
 		mixed: '“{what}” covers very different things, so comparing their prices would mislead you.', mixedSee: 'See the prices', thisShelf: 'This shelf', middle: 'Middle price', half: (n: number, anySize: boolean) => `Half of the ${n} prices we know are lower, half are higher${anySize ? '. Packs of all sizes, because few have this one' : ''}`,
+		usual: 'Usual price', usualOf: (n: number, day: string) => `The middle of what ${n} of them usually cost. Watched since ${day}`,
 		young: 'The middle price is today’s, without cards and multi-buys. We have not watched prices long enough to say what is usual over time.', seeAll: 'See all prices', nextTo: 'Compare with the pack next to it',
 		// Packs next to each other
 		units: 'These are not measured the same way (weight, volume or number), so they can’t be compared.', take: (n: number) => `Take pack ${n}`, noWinner: 'No clear winner', how: 'Type the price and the size of each pack. For a multi-buy, type “2 for R90”.', pack: (n: number) => `Pack ${n}`, remove: (n: number) => `Remove pack ${n}`, manyHint: '2 for R90',
@@ -288,7 +292,12 @@ export const en = {
 		left: (stores: string) => `Left out because they lack too many of the basics: ${stores}.`, missing: (store: string, n: number) => `${store} (${plural(n, 'thing')} missing)`, time: 'How the basket price changes',
 		chart: (words: string) => `Basket total per store over time. ${words}.`, now: (store: string, price: string) => `${store}: now ${price}`, same: (store: string, day: string) => `${store}: the same as on ${day}`,
 		more: (store: string, price: string, day: string) => `${store}: ${price} more than on ${day}`, less: (store: string, price: string, day: string) => `${store}: ${price} less than on ${day}`, days: (n: number) => `${plural(n, 'day')} of prices so far. Food inflation only shows after a few months, so come back.`,
-		inside: 'What is in the basket', /** By key in basket.json, without the size; English has them in the file. */ names: {} as Record<string, string>, basic: 'Basic', notIn: 'not in the total', noPrice: 'none', yellow: 'The lowest price in each row is marked in yellow.'
+		inside: 'What is in the basket', /** By key in basket.json, without the size; English has them in the file. */ names: {} as Record<string, string>, basic: 'Basic', notIn: 'not in the total', noPrice: 'none', yellow: 'The lowest price in each row is marked in yellow.',
+		weeks: 'The basics, week by week', weekOf: (day: string) => `Week of ${day}`, weekMore: (by: string) => `${by} more than the week before`, weekLess: (by: string) => `${by} less than the week before`, weekSame: 'about the same as the week before', under1: 'less than 1%',
+		weeksMore: (week: string, price: string, by: string, pct: string, first: string) => `In the week of ${week} the basics cost ${price}. That is ${by} (${pct}) more than in the week of ${first}.`,
+		weeksLess: (week: string, price: string, by: string, pct: string, first: string) => `In the week of ${week} the basics cost ${price}. That is ${by} (${pct}) less than in the week of ${first}.`,
+		weeksSame: (week: string, price: string, first: string) => `In the week of ${week} the basics cost ${price}, about the same as in the week of ${first}.`,
+		weeksNote: (goods: number, stores: string, day: string, n: number) => `The same ${goods} basics every week, the cheapest of each on the shelf, without cards. Average of ${stores}. We have watched prices since ${day} (${n} days).`
 	},
 	shrink: {
 		title: 'Shrinking packs: less for the same money', description: 'Packs that got smaller while the price stayed the same or went up, with the old and new size and how much more you really pay per kilogram or litre.', h1: 'Packs that got smaller',

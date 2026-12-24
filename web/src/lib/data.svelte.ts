@@ -1,6 +1,6 @@
 /** The bridge between the screens and the data: the search worker, plus small files fetched when a page needs them. */
 import { browser } from '$app/env';
-import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta } from '@tt/shared/types';
+import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta, type UsualFile } from '@tt/shared/types';
 import type { MealsFile } from '@tt/shared/meals/types';
 import { daysBetween } from '@tt/shared/format';
 import { trouble } from '@tt/shared/fresh';
@@ -184,6 +184,8 @@ export const specials = () => file<SpecialRow[]>('specials.json');
 export const movers = () => file<MoverRow[]>('movers.json');
 export const shrink = () => file<ShrinkRow[]>('shrink.json');
 export const basket = () => file<BasketFile>('basket.json');
+/** What each kind normally costs; null while prices have not been watched for 21 days. */
+export const usualPrices = (): Promise<UsualFile | null> => (data.meta?.usual ? file<UsualFile>('usual.json') : Promise.resolve(null));
 export const meals = () => file<MealsFile>('meals.json');
 export async function product(id: number): Promise<ProductDetail | null> {
 	const shard = await file<Record<string, ProductDetail>>(`p/${id % PRODUCT_SHARDS}.json`);

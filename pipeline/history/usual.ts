@@ -10,6 +10,9 @@ import type { SrcProduct } from "../export/source.ts";
 export interface Watched { product: SrcProduct; store: StoreId; points: readonly Point[]; seen: string; perKg: boolean }
 /** Fewer prices than this have no middle worth naming; the same number as in shelf/judge.ts. */
 const ENOUGH = 5;
+/** One store's prices are not what a thing "usually costs". It also keeps the first day quiet, when only the store read that day has its 21 days. */
+const STORES = 2;
+const enough = (xs: readonly { store: StoreId }[]) => xs.length >= ENOUGH && new Set(xs.map((x) => x.store)).size >= STORES;
 
 /** The usual shelf price of one item and today's, per unit: no cards, no multi-buys. Null under 21 known days. */
 function perUnit(w: Watched, gaps: readonly (readonly [string, string])[]): { usual: number; now: number } | null {
@@ -23,7 +26,7 @@ const choices = (names: readonly string[]): string[][] => names.reduce<string[][
 
 /** `items`: what is on the shelf now. Old and sold-out prices don't belong in it. */
 export function usualPrices(items: readonly Watched[], o: { types: readonly TaxonomyType[]; gaps: Record<StoreId, [string, string][]>; from: string; built: string }): UsualFile | null {
-  type One = { qty: number | null; usual: number; now: number };
+  type One = { store: StoreId; qty: number | null; usual: number; now: number };
   const types = new Map(o.types.map((t) => [t.slug, t])), groups = new Map<string, Map<string, One[]>>();
   for (const w of items) {
     const { type, attrs } = w.product, t = type ? types.get(type) : undefined, unit: Unit | null = w.perKg ? "g" : w.product.unit;
@@ -34,7 +37,7 @@ export function usualPrices(items: readonly Watched[], o: { types: readonly Taxo
     const kind = groups.get(t.slug) ?? groups.set(t.slug, new Map()).get(t.slug)!;
     for (const names of choices(t.keyAttrs.filter((n) => attrs[n] != null).slice(0, 4))) {
       const k = `${UNIT_NO[unit]}${packAttrs(Object.fromEntries(names.map((n) => [n, attrs[n]!])))}`;
-      (kind.get(k) ?? kind.set(k, []).get(k)!).push({ qty: w.perKg ? null : w.product.qty, ...x });
+      (kind.get(k) ?? kind.set(k, []).get(k)!).push({ store: w.store, qty: w.perKg ? null : w.product.qty, ...x });
     }
   }
   const kinds: UsualFile["kinds"] = {}, middle = (xs: One[], f: "usual" | "now") => Math.round(median(xs.map((x) => x[f])));
@@ -44,9 +47,9 @@ export function usualPrices(items: readonly Watched[], o: { types: readonly Taxo
       const loose = list.filter((x) => x.qty == null), bands: UsualFile["kinds"][string][number][2] = [];
       for (const band of [...new Set(list.flatMap((x) => (x.qty ? [sizeBand(x.qty)] : [])))].sort((a, b) => a - b)) {
         const mid = bandSize(band), near = list.filter((x) => x.qty == null || (x.qty <= mid * SIZE_RATIO && x.qty >= mid / SIZE_RATIO));
-        if (near.length >= ENOUGH) bands.push([band, middle(near, "usual"), middle(near, "now"), near.length]);
+        if (enough(near)) bands.push([band, middle(near, "usual"), middle(near, "now"), near.length]);
       }
-      if (loose.length >= ENOUGH) bands.push([null, middle(loose, "usual"), middle(loose, "now"), loose.length]);
+      if (enough(loose)) bands.push([null, middle(loose, "usual"), middle(loose, "now"), loose.length]);
       if (bands.length) rows.push([k.slice(1), +k[0]! as 0 | 1 | 2, bands]);
     }
     if (rows.length) kinds[slug] = rows;
