@@ -28,6 +28,7 @@ const TRAPS: [key: string, type: string, right: string, size: number, unit: Unit
   ["viennas", "viennas", "Bokkie Smoked Red Viennas 500g", 500, "g", ["Viennas & Beans 400g", "Wimpy Frankfurters 325g"]],
   ["onion", "onions", "PnP Onions 1kg", 1000, "g", ["Pickle Onions 1kg", "Red Onions 1kg"]],
   ["tomato-tin", "tomatoes-tinned", "Pot O' Gold Diced Italian Tomatoes In Juice 400g", 400, "g", ["Chopped Tomatoes With Basil 400g", "Tomato & Onion Mix 410g"]],
+  ["tomato-onion", "tomatoes-tinned", "Rhodes Tomato & Onion Mix 410g", 410, "g", ["Chopped Tomatoes In Juice 410g", "Cape Malay Style Tomatoes & Onion In Curry Sauce Can 410g"]],
   ["bangers", "sausages", "PnP Pork Sausage 500g", 500, "g", ["Free Range Chicken Sausage 500 g", "Free Range Venison Sausage 500 g"]],
 ];
 describe("which products stand for an ingredient", () => {

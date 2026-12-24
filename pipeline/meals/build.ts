@@ -33,7 +33,8 @@ export function packSize(i: Ingredient, c: CatalogItem): { size: number; guess?:
 export function candidates(i: Ingredient, byType: ReadonlyMap<string, CatalogItem[]>, seen: (id: number, store: StoreId) => string = () => ""): Candidate[] {
   const out: Candidate[] = [], used = new Set<number>();
   for (const s of i.from) for (const c of byType.get(s.type) ?? []) {
-    if (used.has(c.id) || !fits(c, s) || oddOne(c.type, c.name)) continue;
+    // Asked for by its own name: a tin "with onion" is odd for plain tomatoes, but it is what tomato and onion mix is.
+    if (used.has(c.id) || !fits(c, s) || oddOne(c.type, c.name, i.name)) continue;
     used.add(c.id);
     for (const o of c.offers) {
       if (!o.inStock || o.stale) continue;
