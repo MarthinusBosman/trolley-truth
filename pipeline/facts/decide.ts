@@ -52,7 +52,9 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["chicken-portions", "chicken-offal", OFFAL], ["chicken-whole", "chicken-offal", OFFAL], ["chicken-breast", "chicken-offal", /\b(?:mala|carcass(?:es)?|soup pack)\b/i],
   ["chips", "corn-snacks", /\b(?:doritos|tortilla|corn chips|nacho|nik ?naks|maize|cheese (?:curls|puffs)|ghost pops|fritos|bugles|flings|prawn crackers)\b/i, /potato/i],
   ["chicken-crumbed", "pork-chops", /\bpork\b/i, /chicken/i], ["chicken-crumbed", "fish-crumbed", /\b(?:fish|hake|haddock|calamari|prawns?)\b/i, /chicken/i],
-  ["fish-frozen", "fish-crumbed", /\b(?:crumbed|batter(?:ed)?|fish fingers|fish cakes)\b/i, /uncrumbed/i], ["fish-fresh", "fish-crumbed", /\b(?:crumbed|battered)\b/i, /uncrumbed/i],
+  ["fish-frozen", "fish-crumbed", /\b(?:crumbed|batter(?:ed)?|fish fingers|fish ?cakes?)\b/i, /uncrumbed/i], ["fish-fresh", "fish-crumbed", /\b(?:crumbed|battered)\b/i, /uncrumbed/i],
+  ["muffins", "bagels", /\benglish muffins?\b/i], ...["doughnuts", "cake-ready", "bagels"].map((t): [string, string, RegExp, RegExp] => [t, "tarts-puddings", /\bkoe[ki]?sisters?\b/i, /mix/i]),
+  ["chocolate-slab", "snack-mix", /\bcoated (?:\w+ )*(?:cubes|nuts|almonds|peanuts|raisins|cranberries)\b/i],
   ["fish-fresh", "fish-frozen", /\bfrozen\b/i, /previously/i],
   ["cake-ready", "tarts-puddings", /\b(?:trifle|tiramisu|malva|milk ?tart)\b/i], ["cake-ready", "festive-bakes", /\b(?:panettone|pandoro|stollen|christmas (?:\w+ )*cake|fruit ?cake)\b/i],
   ["cook-in-sauce", "pasta-sauce", /\b(?:pasta sauce|napoletana|napolitana|arrabbiata|bolognese|bolognaise|alfredo|marinara|pesto)\b/i],
@@ -72,6 +74,7 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
 ];
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
+  ["deodorant", "deoForm", "roll-on", /^(?!.*roll).*\b[1-9]\d\d ?ml\b/i, "spray"], // a roll-on holds 50 ml
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
   ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
   ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],

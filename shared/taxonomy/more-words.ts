@@ -5,6 +5,11 @@
  * UNSURE: words in those languages that no dictionary or leaflet we could read confirms; they work, but a speaker should look at them.
  */
 const MORE = `
+chocolate-box: boxed chocolates, boxed chocolate, chocolate box
+spice-single: ginger powder, cinnamon powder, turmeric powder, cumin powder, coriander powder, paprika powder
+soup-tinned: tinned soup
+dog-food-wet: tinned dog food
+cat-food-wet: tinned cat food
 milk-fresh: milks
 milk-uht: milks, box milk, boks melk, langlewe melk, langlewemelk
 milk-powder: melkpoeier, poeiermelk
