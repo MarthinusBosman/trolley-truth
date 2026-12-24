@@ -33,7 +33,7 @@ export const titleKey = (t: Pick<Title, "name" | "brand" | "store">): string =>
 /** "10 pack 500g" of these weighs 500 g in all. */
 const INNER = new Set("viennas russians sausages burgers polony bacon boerewors chicken-crumbed chicken-portions chicken-breast chicken-thigh chicken-drumstick chicken-wings chicken-kebab chicken-whole beef-steak lamb-chops pork-chops pork-rashers pork-ribs sosaties fish-crumbed fish-frozen fish-fresh pies cheese-processed meat-free frozen-potato lollipops toffee hard-sweets jelly-sweets chocolate-box marshmallows gum mints rolls wraps flatbread bread bagels muffins doughnuts cake-ready tarts-puddings festive-bakes garlic-bread hot-cross-buns sandwiches sushi rice-cakes eggs potatoes onions tomatoes apples oranges lemons naartjies pears avocado mangoes sweetcorn-fresh pizza-base pizza-ready ready-meal droewors biltong rusks dog-treats cat-treats candles firelighters charcoal".split(" "));
 /** Without a size these are one item. */
-const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms baby-gear health-devices makeup-lips makeup-eyes makeup-face nail-care pet-accessories kitchen-storage cloths laundry-tools hair-colour lip-balm watermelon pineapple cabbage cauliflower lettuce cucumber melon pawpaw gift-set light-bulbs pest-traps car-freshener avocado".split(" "));
+const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms baby-gear health-devices makeup-lips makeup-eyes makeup-face nail-care pet-accessories kitchen-storage cloths laundry-tools hair-colour lip-balm watermelon pineapple cabbage cauliflower lettuce cucumber melon pawpaw gift-set light-bulbs pest-traps car-freshener avocado baguette garlic-bread".split(" "));
 /** Haiku may not fill these in from memory: the title has to say so. */
 const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone", "lactose", "strength", "nappySize", "formulaStage", "wash", "breadColour", "sugar", "caffeine", "gluten", "noSugar", "spf", "gender", "heat", "mince"]);
 
@@ -71,7 +71,26 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["oats", "sorghum", /supertieng|mabel[ae]|\bting\b/i], ["tea-black", "flu-remedy", /hot toddy/i], ["lamb-chops", "lamb-roast", /\b(?:lamb|mutton) pack\b/i, /chop/i], ["biltong", "seasoning", /biltong (?:powder|dust)/i],
   ["meat-tinned", "cold-meat", /\bavg\b|\bper kg\b/i], ["dishwashing-liquid", null, /handy andy/i],
   ["glycerine", "stomach", /castor oil/i], ["oil", "scented-candles", /lemon ?grass|bergamot|lavender|tea ?tree|eucalyptus|citronella|patchouli|essential oil/i],
+  // Found by reading the cheapest eight of every kind (pipeline/gold/shelves.ts). First those that won wrongly.
+  ["milk-flavoured", "dairy-juice", /fruticool|dairy fruit|fruit.*dairy (?:drink|blend|mix)/i, /milk/i], ["cream-spray", "cream-uht", /\buht process\b/i, /spray|aerosol/i], ["yoghurt-plant", "yoghurt", /ayrshire|double cream|low fat|dairy snack/i, /dairy[- ]?free|plant|vegan|cultured|non[- ]dairy/i],
+  ["peas-fresh", "green-beans", /mange ?tout|sugar ?snap|snow peas/i], ["asparagus", "veg-tinned", /pot o'? ?gold|\bbrine\b|tinned|canned|\b(?:tin|can|jar)\b/i], ["pork-roast", "pork-chops", /\bsteaks?\b/i, /roast/i], ["pork-ribs", "pork-chops", /rib ?eye|\bsteaks?\b/i],
+  ["baguette", "garlic-bread", /garlic/i], ["pies", "flatbread", /\bpatha\b|\bplain (?:puff )?paratha/i, /patha patha/i], ["ready-meal", "wraps", /paratha asian roti/i], ["flatbread", "wraps", /\brotis?\b|paratha/i], ["sandwiches", "bread", /sandwich squares|\bsquare\b.*\bsandwich\b/i],
+  ["beans-dried", "lentils", /\bsoup mix\b/i], ["soup-powder", "lentils", /\bsoup mix\b/i, /flavour|instant|cream of/i], ["pasta-sauce", "tomato-paste", /passata/i], ["tomatoes-tinned", "tomato-paste", /passata/i], ["packet-sauce", "breadcrumbs", /\bcoatings?\b|\bcrumbs?\b/i],
+  ["coconut-milk", "milk-plant", /buttanutt|\bkara coco\b|milk drink/i], ["water-flavoured", "milk-plant", /coconut milk drink/i], ["chocolate-box", "biscuits", /pillow/i], ["gum", "hard-sweets", /\bsmoothies\b/i], ["lollipops", "hard-sweets", /\bsmoothies\b/i], ["nori", "wraps", /rice paper/i],
+  ...["meal-replacement", "porridge", "muesli", "peanut-butter"].map((t): [string, string, RegExp, RegExp] => [t, "cereal", /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i, /granola|crunch|shake|drink|\bbars?\b/i]),
+  ["glycerine", "petroleum-jelly", /petroleum jelly|oil jelly/i], ["glycerine", "body-lotion", /\b(?:crm|cr[eè]me|cream|lotion)\b/i, /body oil|glycerine\b(?!.*(?:cream|crm|lotion))/i], ["puppy-pads", "pet-accessories", /waste|\bpoop?\b|pick[- ]?up/i], ["drink-powder", null, /\bpower cup\b/i],
+  // A title that names no kind at all: "Lifestyle Food Sauce 375g".
+  ["cook-in-sauce", null, /\bfood sauce \d+ ?(?:g|ml)$/i],
+  ["air-freshener", "car-freshener", /\bnu-?car\b|\bcars?\b|vent clip/i, /carpet/i], ["air-freshener-refill", "car-freshener", /\bcars?\b|vent clip/i], ["air-freshener-refill", "mosquito-coils", /mosquito/i],
+  // Then those that stood in the list of another kind.
+  ["cream-fresh", "cream-sour", /cr[eè]me fra[iî]che/i], ["cream-uht", "cream-dessert", /dessert/i], ["dairy-dessert", "caramel-treat", /caramel treat/i], ["celery", "spring-onions", /\bleeks?\b/i], ["fruit-other", "radish", /\bokra\b/i], ...["baby-marrow", "veg-mix-fresh"].map((t): [string, string, RegExp] => [t, "pumpkin", /patty ?pans?/i]),
+  ["chicken-cooked", "chicken-whole", /brine[- ]based blend/i, /cooked|smoked|rotisserie|roast/i], ["wraps", "plasters", /nexcare|\btape\b/i], ["peas-tinned", "veg-tinned", /greens? beans/i], ["sweetcorn-tinned", "sweetcorn-fresh", /^sweetcorn \d+ ?'?s$/i], ["pickles", "veg-tinned", /beetroot/i],
+  ["gravy", "dog-food-wet", /\bbobtail\b/i], ["herbs-dried", "spice-single", /garlic flakes/i], ["toilet-paper", "kitchen-towel", /hand towel/i], ["food-bags", null, /oil filters?/i], ["rubber-gloves", "bath-accessories", /massage|body|bathmate|shower/i], ["rubber-gloves", "body-lotion", /firm glove/i], ["rubber-gloves", "health-devices", /arthritis/i],
+  ["carpet-freshener", "air-freshener", /\bair fresh/i, /carpet/i], ["jelly-sweets", "supplements-other", /collagen/i], ["disinfectant", "drain-cleaner", /septic/i], ["sponges-scourers", "bath-accessories", /body sponge|\bbath\b/i], ["coffee-ready", "cappuccino", /\b\d+(?:\.\d+)? ?g\b/i], ["milkshake-mix", "syrup", /syrup/i],
+  ["mosquito-repellent", "pet-other", /equiline/i], ["mosquito-repellent", "pet-accessories", /\bpetshop\b/i], ...["toffee", "hard-sweets", "chocolate-box", "chocolate-slab", "chocolate-bar"].map((t): [string, string, RegExp, RegExp] => [t, "jelly-sweets", /turkish delights?/i, /nougat|thins/i]),
 ];
+/** Fresh kinds, and where the same thing goes when the title says it is frozen. */
+const FROZEN: Record<string, string> = { ...Object.fromEntries("strawberries blueberries raspberries blackberries cherries mangoes pineapple fruit-other fruit-salad".split(" ").map((t) => [t, "frozen-fruit"])), ...Object.fromEntries("broccoli cauliflower spinach carrots butternut pumpkin baby-marrow onions peppers".split(" ").map((t) => [t, "frozen-veg-single"])), "veg-mix-fresh": "frozen-veg-mixed", "peas-fresh": "frozen-peas", "green-beans": "frozen-green-beans", "sweetcorn-fresh": "frozen-corn", potatoes: "frozen-potato", "sweet-potatoes": "frozen-potato" };
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
   ["deodorant", "deoForm", "roll-on", /^(?!.*roll).*\b[1-9]\d\d ?ml\b/i, "spray"], // a roll-on holds 50 ml
@@ -81,13 +100,14 @@ const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: st
 ];
 /** More than this is a typing error ("Lip Balm 194ml") or not a size ("Aquafresh Advance Toothbrush 12s" at the price of one is for twelve-year-olds). */
 const MOST: Record<string, number> = { "lip-balm|ml": 30, "lip-balm|g": 30, "toothbrush|each": 10 };
-const settle = (type: string | null, name: string): string | null => { const b = type && BORDERS.find(([from, , says, not]) => from === type && says.test(name) && !not?.test(name)); return b ? b[1] : type; };
+const settle = (type: string | null, name: string): string | null => { if (type && FROZEN[type] && /\bfro?ze?n\b/i.test(name) && !/previously|never/i.test(name)) return FROZEN[type]!; const b = type && BORDERS.find(([from, , says, not]) => from === type && says.test(name) && !not?.test(name)); return b ? b[1] : type; };
 
 const KITCHEN = new Set(["Dairy & eggs", "Fruit & vegetables", "Bakery", "Food cupboard", "Oils, sauces & spices", "Cold drinks", "Breakfast & spreads"]);
 const SHELVES: [says: RegExp, type: string | null][] = [[/dishwashing/i, "dishwasher"], [/hair/i, "hair-oil"], [/lip care/i, "lip-balm"], [/bath soaks/i, "bath-additives"], [/body moisturisers/i, "body-lotion"], [/oral care/i, "mouthwash"], [/toiletries|skin|bath and body|personal care|beauty/i, null]];
 /** Coconut oil on the hair shelf is not for cooking, whatever its title says. Without a better kind it is left out of comparisons. */
 function shelf(type: string | null, category: readonly string[]): string | null {
   const path = category.join(" > ");
+  if (type && DEF.get(type)!.aisle === "Fruit & vegetables" && /\bteas\b/i.test(path)) return "tea-herbal"; // "Natural Products Ginger 100g" among the teas is a dried herb
   if (!type || !KITCHEN.has(DEF.get(type)!.aisle) || /food|snack|drink|beverage|baking|grocer/i.test(path)) return type;
   const s = SHELVES.find(([says]) => says.test(path));
   return s ? s[1] : type;
