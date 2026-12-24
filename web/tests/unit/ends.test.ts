@@ -8,27 +8,18 @@ import { needsOf, Till, usualCupboard } from '@tt/shared/meals/price';
 import type { MealsFile } from '@tt/shared/meals/types';
 import { brandFiles, kindFiles, startFile, wordFiles } from '@tt/shared/start';
 import type { BrandFile, KindFile, ListItem, WordFile } from '@tt/shared/types';
-import { DEMO_DAY, demoSource } from '../../../pipeline/demo.ts';
+import { DEMO_DAY } from '../../../pipeline/demo.ts';
 import { build } from '../../../pipeline/export/build.ts';
 import { mealsAhead } from '../../../pipeline/export/meals.ts';
-import type { Source } from '../../../pipeline/export/source.ts';
 import { buildMeals } from '../../../pipeline/meals/build.ts';
 import { Engine, Needs } from '../../src/lib/engine.ts';
 import { mealsOn } from '../../src/lib/later.ts';
 import type { Row, Shopper } from '../../src/lib/model.ts';
+import { engineOf, stores } from './ending.ts';
 import './runes.ts';
 
 const { data, meals, search, setClock, start, toMidnight } = await import('../../src/lib/data.svelte.ts');
 
-/** The demo stores moved to another day, with specials that end on that day and on each of the three after it. */
-function stores(day = DEMO_DAY): Source {
-	const s = demoSource(), by = (Date.parse(day) - Date.parse(DEMO_DAY)) / 86_400_000, at = (d: string) => addDays(d, by);
-	return {
-		...s, day, historyFrom: at(s.historyFrom), gaps: {}, stores: s.stores.map((x) => ({ ...x, lastDay: x.lastDay && at(x.lastDay) })),
-		items: s.items.map((i) => ({ ...i, firstSeen: at(i.firstSeen), lastSeen: at(i.lastSeen), promoEnds: i.promoEnds && addDays(day, i.id % 4), rows: i.rows.map((r) => ({ ...r, day: at(r.day) })) }))
-	};
-}
-const engineOf = (s: Source) => { const b = build(s); return new Engine(b.index, b.types, b.meta); };
 const who: Shopper = { stores: [], cards: [] }, SEARCHES = ['full cream milk', 'bread', 'rice', 'maize meal', 'sugar 2kg', 'cooking oil', 'eggs', 'chicken', 'coffee', 'umfula', 'toothpaste', 'nappies', 'fruit', 'meat'];
 const list = (e: Engine): ListItem[] => [...SEARCHES.slice(0, 8).flatMap((q, i) => { const w = e.readWant(q); return w?.want ? [{ key: `w${i}`, want: w.want, count: 1 + (i % 3) }] : []; }), ...e.items.filter((_, i) => i % 40 === 0).map((c) => ({ key: `p${c.id}`, productId: c.id, count: 1 }))];
 /** Everything the phone can be asked; how long it took is no part of the answer. */

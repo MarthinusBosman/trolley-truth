@@ -52,7 +52,7 @@ export function pairIndex(lang: Lang) {
 export function pairData(slug: string, lang: Lang) {
 	const p = made.pairs.find((x) => pairPath(x.slug, lang).endsWith(`/${slug}`));
 	if (!p) error(404);
-	const parts = ({ groceries, later: _, ...pair }: (typeof made.pairs)[number]) => ({ pair, groceries: groceries.map((g) => ({ ...g, ...link(g.slug, lang) })) });
+	const parts = ({ groceries, ...pair }: (typeof made.pairs)[number]) => ({ pair: { ...pair, later: undefined }, groceries: groceries.map((g) => ({ ...g, ...link(g.slug, lang) })) });
 	return {
 		...both((l) => pairPath(p.slug, l), lang), day: made.day, changed, until: p.later ? addDays(p.later[0]!.from, -1) : '', now: parts(p), later: (p.later ?? []).map((l) => ({ from: l.from, is: l.is && parts(l.is) })), root: rootPath('compare', lang),
 		others: made.pairs.filter((x) => x !== p && (x.a === p.a || x.b === p.a || x.a === p.b || x.b === p.b)).map((x) => ({ a: x.a, b: x.b, href: pairPath(x.slug, lang) }))

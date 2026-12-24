@@ -32,10 +32,19 @@ const { render } = await import('svelte/server');
 const made = await import(path.join(src, 'lib/server/made.ts')), recipes = await import(path.join(src, 'lib/server/recipes.ts')), { loadLang } = await import(path.join(src, 'lib/i18n/index.svelte.ts'));
 await loadLang('af');
 const view = async (f: string) => (await import(path.join(src, 'lib', f))).default;
+/** "Where to shop" for the list and the answer in plan.json. */
+async function shopPlan() {
+	const { items, lines, best, nowhere } = JSON.parse(readFileSync(path.join(folder, 'plan.json'), 'utf8')), { mine } = await import(path.join(src, 'lib/store.svelte.ts'));
+	mine.items = items;
+	const r = render(await view('ui/ShopPlan.svelte'), { props: { onshop: () => {}, plan: { best, line: new Map(lines.map((l: { key: string }) => [l.key, l])), answer: { best, nowhere, notes: [], singles: [best], two: null } } } });
+	return { head: r.head, body: r.body };
+}
 const out: Record<string, { head: string; body: string }> = {};
 for (const at of wanted) {
 	const [, first, second, third] = at.split('/'), lang = first === 'af' ? 'af' : 'en', what = lang === 'af' ? second : first, slug = lang === 'af' ? third : second;
 	page.url = new URL(at, 'http://localhost');
+	if (what === 'sitemap.xml') { out[at] = { head: '', body: await (await import(path.join(src, 'routes/sitemap.xml/+server.ts'))).GET().text() }; continue; }
+	if (what === 'plan') { out[at] = await shopPlan(); continue; }
 	const [file, data] = what === '' ? ['ui/Home.svelte', null]
 		: what === 'prices' || what === 'pryse' ? (slug ? ['pages/GroceryPage.svelte', made.groceryData(slug, lang)] : ['pages/GroceryIndex.svelte', made.groceryIndex(lang)])
 		: what === 'compare' || what === 'vergelyk' ? (slug ? ['pages/PairPage.svelte', made.pairData(slug, lang)] : ['pages/PairIndex.svelte', made.pairIndex(lang)])

@@ -16,7 +16,7 @@
 
 <Head {title} {description} path={data.path} og="meals" alternates={data.alternates} {facts} />
 <h1>{w.h1}</h1>
-<p class="mt-2 max-w-prose text-muted">{w.intro(data.count, day)}{#if data.until}{' '}{w.until(longDay(data.until))}{/if}</p>
+<p class="mt-2 max-w-prose text-muted">{w.intro(data.count, day)}<Turning now={data.until} later={data.later} as="span">{#snippet children(until)}{#if until}{' '}{w.until(longDay(until))}{/if}{/snippet}</Turning></p>
 <p class="mt-3 mb-6 flex flex-wrap gap-2"><a class="btn btn-main" href="/meals">{w.search}</a><a class="btn" href="/meals?view=plan">{m.plan}</a></p>
 {#each data.kinds as k (k.kind)}
 	<section class="mb-7" aria-labelledby={k.kind}>
