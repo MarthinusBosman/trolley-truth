@@ -34,7 +34,7 @@ export const af: Strings = {
 	...afWords,
 	name: 'Afrikaans', html: 'af-ZA', og: 'af_ZA',
 	nav: {
-		skip: 'Gaan direk na die inhoud', main: 'Hoofkieslys', more: 'Meer', close: 'Maak toe', prices: 'Pryse', specials: 'Aanbiedings', list: 'My lysie', meals: 'Etes', scan: 'Skandeer in die winkel', basics: 'Basiese goed', stores: 'Winkels en kaarte', allStores: (n) => `Al ${n} winkels`, myStores: stores,
+		skip: 'Gaan direk na die inhoud', main: 'Hoofkieslys', more: 'Meer', close: 'Maak toe', prices: 'Pryse', specials: 'Aanbiedings', list: 'My\u00a0lysie', meals: 'Etes', scan: 'Skandeer in die winkel', basics: 'Mandjie', stores: 'Winkels en kaarte', allStores: (n) => `Al ${n} winkels`, myStores: stores,
 		find: 'Soek ’n prys', how: 'Hoe dit werk', shrink: 'Pakke wat krimp', privacy: 'Privaatheid', source: 'Bronkode', all: 'Alle bladsye', groceries: 'Goedkoopste kruideniersware', compare: 'Winkels vergelyk', language: 'Taal', demo: 'Demonstrasie met uitgedinkte produkte en pryse.'
 	},
 	pages: {
