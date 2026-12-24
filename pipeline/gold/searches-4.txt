@@ -98,10 +98,10 @@ cat litter | cat-litter
 whiskas | cat-food-dry cat-food-wet | =/whiskas/i
 suiker | sugar
 meel | flour
-hoender | @chicken
+hoender | - | asks
 aartappels | potatoes
 seep | soap-bath soap-laundry
-inyama yenkukhu | @chicken
+inyama yenkukhu | - | asks
 amaqanda | eggs
 ushukela | sugar
 irayisi | rice

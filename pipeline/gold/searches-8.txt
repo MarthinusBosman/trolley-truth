@@ -1,0 +1,222 @@
+# Set 8: 200 searches the way people type on a phone in a hurry: half words, a brand and a thing, two things at once, sizes, Afrikaans, both languages in one line.
+# None of them is in an older set or word list. What a shopper expects was written down before the first run.
+# First run: 73 wrong of 200, every answer read. The checks said 70; five of those were wrong expectations (bballs, koo peas, royco sauce, checkers
+# housebrand milk, enterprise viennas) and eight wrong answers passed the checks (brown sug, van essence, appelkooskonfyt, chicken pastei, meat for potjie,
+# dishwash liq, water 500ml x 24, milk 12 x 1l). Those lines were made stricter or corrected afterwards; the others are as written before the run.
+# New signs at the end of a line: `asks` = no best price, but "which one?"; `parts` = offers the things in it one by one.
+
+# --- half words and phone shorthand
+toothp | toothpaste
+washing pow | washing-powder
+cuc | cucumber
+broc | broccoli
+cauli | cauliflower
+mozz | cheese-mozzarella
+parm | cheese-parmesan
+condens milk | milk-condensed
+dishwash liq | dishwashing-liquid | >20
+veg oil 2l | oil | #2000ml
+choc chip cook | biscuits | ^/choc/i
+mush | mushrooms
+spag | pasta | ^/spag/i
+marshm | marshmallows
+pilch | pilchards
+fab soft | fabric-softener
+loo pap | toilet-paper
+chkn wings | chicken-wings
+frozen chip | frozen-chips
+tom paste | tomato-paste
+fc milk 2l | milk-fresh | ^/full cream/i #2000ml
+sunfl oil | oil | ^/sunflower/i
+bicarb of soda | baking-powder | ^/bicarb/i
+brown sug | sugar | =/brown/i
+self rais flour | flour | ^/self/i
+van essence | baking-extras | =/vanilla/i
+deodor men | deodorant
+choc | chocolate-slab chocolate-bar
+p nut butter | peanut-butter
+pb crunchy | peanut-butter | ^/crunch/i
+wholew bread | bread | ^/whole/i
+gr beans | green-beans
+bballs | - | mixed told
+cot cheese | cheese-cottage
+strawb jam | jam | ^/strawb/i
+bbq spice | spice-braai seasoning spice-single | ^/bbq|barb/i
+
+# --- a brand and a thing
+clover butter | butter | =/clover/i
+parmalat custard | custard-ready | =/parmalat/i
+koo peas | peas-tinned frozen-peas | told
+simba ghost pops | corn-snacks | =/ghost/i
+all gold apricot jam | jam | ^/apricot/i =/all gold/i
+sasko flour | flour | =/sasko/i
+white star 10kg | maize-meal | =/white star/i #10000g
+bokomo oats | oats | =/bokomo/i
+kellogs | - | mixed =/kellogg/i
+rhodes tomato paste | tomato-paste | =/rhodes/i
+nola mayo | mayonnaise | =/nola/i
+crosse blackwell mayo | mayonnaise | =/crosse/i
+royco sauce | packet-sauce cook-in-sauce | =/royco/i
+steers sauce | - | =/steers/i
+spur sauce | - | =/spur/i
+wellingtons sweet chilli | chilli-sauce | =/wellington/i
+bakers biscuits | biscuits | =/bakers/i
+tennis bisc | biscuits | =/tennis/i
+beacon easter egg | - | =/beacon|egg/i
+nestle cremora 1kg | creamer | =/cremora/i
+frisco 250 | coffee-instant | =/frisco/i #250g
+glen tea | tea-black tea-rooibos | =/glen/i
+liqui fruit mango | juice sparkling-juice | =/mango/i
+sir fruit juice | juice | =/sir fruit/i
+tropika 2l | dairy-juice | =/tropika/i #2000ml
+valpre 1.5 | water | =/valpr/i #1500ml
+schweppes lemonade | mixers soft-drink | =/lemonade/i
+stoney ginger 2l | soft-drink mixers | =/stoney/i #2000ml
+handy andy lemon | all-purpose-cleaner | =/handy andy/i
+domestos 750 | bleach toilet-cleaner bathroom-cleaner all-purpose-cleaner | =/domestos/i #750ml
+ariel pods | washing-liquid | =/ariel/i
+sta soft refill | fabric-softener | =/sta-?soft/i
+huggies wipes | baby-wipes | =/huggies/i
+nivea men roll on | deodorant | =/nivea/i
+gillette blades | shaving | =/gillette/i
+always ultra pads 10 | pads | =/always/i
+oral b toothbrush | toothbrush | =/oral/i
+montego dog food 10kg | dog-food-dry | =/montego/i #10000g
+bobtail 8kg | dog-food-dry | =/bobtail/i #8000g
+friskies cat | cat-food-dry cat-food-wet | told
+checkers housebrand milk | milk-fresh milk-uht | =/checkers/i
+eskort bacon | bacon | =/eskort/i
+enterprise viennas 1kg | viennas | #1000g told
+i&j fish fingers | fish-crumbed | =/finger/i
+county fair chicken | - | =/county fair/i
+
+# --- two things at once
+milk bread | - | parts
+milk bread eggs | - | parts
+brood en melk | - | parts
+eggs bacon | - | parts
+sugar, tea, coffee | - | parts
+onions + potatoes | - | parts
+pap en vleis | - | parts
+rice and chicken | - | parts
+toilet paper and soap | - | parts
+melk suiker koffie | - | parts
+nappies & wipes | - | parts
+bread/butter | - | parts
+shampoo and conditioner | - | parts
+tomato onion | - | parts
+wors en rolls | - | parts
+chips and dip | - | parts
+cheese and tomato | - | parts
+tea and biscuits | - | parts
+mac & cheese | pasta-meal ready-meal pasta
+salt pepper vinegar | - | parts
+cookies and cream ice cream | ice-cream ice-cream-novelty | ^/cookie/i
+sweet and sour sauce | packet-sauce cook-in-sauce soy-sauce chilli-sauce condiment pasta-sauce | ^/sweet.*sour/i
+fruit and nut chocolate | chocolate-slab chocolate-bar | ^/fruit.*nut/i
+ham and cheese | - | parts
+
+# --- sizes
+milk 12 x 1l | milk-uht milk-fresh | #1000ml x12
+eggs tray 30 | eggs | #30each
+6 eggs free range | eggs | ^/free range/i #6each
+rice 10 kg | rice | #10000g
+sugar 12.5kg | sugar | #12500g
+oil 750ml | oil oil-olive | #750ml
+500g mince | beef-mince
+2l ice cream | ice-cream | #2000ml
+flour 10kg | flour | #10000g
+coke 1.25 | cola | =/coca|coke/i #1250ml
+coke cans 24 | cola | =/coca|coke/i
+water 500ml x 24 | water | ^/24/
+potatoes 2kg bag | potatoes | #2000g
+onions 10kg bag | onions | #10000g
+tea bags 200 | tea-black tea-rooibos | #200each
+toilet paper 18 rolls | toilet-paper | #18each
+toilet paper 24 | toilet-paper | #24each
+nappies size 5 jumbo | nappies
+nappies newborn 50 | nappies
+salted butter 500 | butter | #500g
+cheese 900g | @cheese | #900g
+plain yoghurt 1kg | yoghurt | ^/plain|natural|greek|double cream/i #1000g
+half loaf brown bread | bread | ^/brown/i
+1kg chicken breast | chicken-breast
+dog pellets 20kg | dog-food-dry | #20000g
+washing powder 5kg | washing-powder | #5000g
+dishwashing liquid 5l | dishwashing-liquid | #5000ml
+samp 5kg | samp | #5000g
+mayo 1.5kg | mayonnaise
+peanut butter 400 | peanut-butter | #400g
+small tin beans | baked-beans beans-tinned
+20 liter water | water
+
+# --- Afrikaans, and both languages in one line
+vetvry melk 1l | milk-fresh milk-uht | ^/fat free|skim/i #1000ml
+volgraan brood | bread | ^/whole/i
+bruinsuiker | sugar | ^/brown/i
+growwe sout | salt | ^/coarse/i
+hoenderborsies 1kg | chicken-breast
+bevrore ertjies | frozen-peas
+skottelgoedwasmiddel | dishwashing-liquid
+kattesand 5kg | cat-litter | #5000g
+olyfolie 1l | oil-olive | #1000ml
+geblikte perskes | fruit-tinned | ^/peach/i
+grondboontjies | nuts | ^/peanut/i
+rosyne | dried-fruit | ^/raisin/i
+melkpoeier 1kg | milk-powder milk-blend creamer | #1000g
+klapper | baking-extras fruit-other dried-fruit nuts | ^/coconut/i
+naeltjies | herbs-dried spice-single | ^/clove/i
+kaneel | spice-single herbs-dried | ^/cinnamon/i
+appelkooskonfyt | jam | =/apricot/i
+ontpitte dadels | dried-fruit | ^/date/i
+lamsboud | lamb-roast | ^/leg/i
+beesstert | beef-offal beef-other beef-stew | ^/oxtail|ox tail/i
+wasgoedpennetjies | laundry-tools | ^/peg/i
+suurlemoen sap | vinegar juice | ^/lemon/i
+skaaptjops 1kg | lamb-chops
+eiers 30 | eggs | #30each
+lemoensap 2l | juice | ^/orange/i
+swartsakke | refuse-bags
+muskiet spray | insect-spray mosquito-repellent
+skoonmaak asyn | vinegar all-purpose-cleaner
+jogurt aarbei | yoghurt | ^/strawb/i
+bruin rys 1kg | rice | ^/brown/i #1000g
+melk 1 liter | milk-fresh milk-uht | #1000ml
+brown brood | bread | ^/brown/i
+chicken pastei | pies | =/pie/i
+fresh vleis | - | asks
+kaas 400g | @cheese | #400g
+beef maalvleis | beef-mince
+goedkoop doeke size 4 | nappies
+hond kos 8kg | dog-food-dry | #8000g
+sop bene | beef-other beef-stew beef-offal | ^/bone/i
+vars brood | bread
+lekker nat koekies | biscuits cake-ready
+wasgoed seep | laundry-bar
+koue vleis | cold-meat polony ham
+
+# --- words too vague for one price
+braai goed | - | asks
+kiddies snacks | - | asks
+drinks for party | - | asks
+goeters vir skoolkos | - | asks
+fresh veggies | - | asks
+healthy snacks | - | asks
+meat for potjie | beef-stew lamb-stew beef-offal beef-other | >5
+sweeties | - | asks
+sauces for pasta | pasta-sauce
+hair products for men | - | asks
+supper ideas | - | none
+
+# --- more of all that
+pizza n coke | - | parts
+nestle kitkat 4 finger | chocolate-bar chocolate-slab | =/kit ?kat/i
+koffie 750g | coffee-instant coffee-ground | #750g
+jungle oats en melk | - | parts
+
+# --- things nobody here sells, or a word no product has
+quince | - | told
+kumquats | - | told
+rambutan | - | told
+starfruit | - | told
+durian | - | told

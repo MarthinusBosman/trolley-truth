@@ -93,6 +93,8 @@ export interface Answer {
 	count: number;
 	/** Words typed that no product has ("inkomazi"); the list then shows the rest of what was asked. */
 	missing: string[];
+	/** Too vague for one best price ("fruit"): the kinds it can be, each with its best price. Empty otherwise; then `winner` can be set. */
+	ask: AskPrice[];
 	/** "milk and bread": the searches in it. Then there are no rows. */
 	parts: string[];
 	/** The best price with a store card this shopper has not ticked, when it beats `winner`. */
@@ -139,6 +141,14 @@ export interface WantRead {
 export interface Choice {
 	label: string;
 	want: NonNullable<ListItem['want']>;
+}
+/** One of those kinds in the search: what to search for next, and the best price that search answers with. */
+export interface AskPrice {
+	label: string;
+	q: string;
+	unitLabel: string;
+	factor: number;
+	offer: RowOffer;
 }
 export interface ListLine {
 	key: string;

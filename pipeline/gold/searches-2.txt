@@ -178,7 +178,7 @@ bevrore groente | frozen-veg-mixed frozen-veg-single frozen-peas frozen-corn
 gemmerbier | soft-drink | =/ginger/i
 rooibos tee 80 | tea-rooibos | #80each
 varkribbetjies | pork-ribs
-skaapvleis | @lamb
+skaapvleis | - | asks
 aartappelskyfies | chips
 hoenderpastei | pies | =/chicken/i
 pannekoekmeel | - | =/pancake|flapjack|crumpet/i
@@ -187,11 +187,11 @@ versiersuiker | sugar | =/icing/i
 handroom | hand-cream
 bleikmiddel | bleach
 vullissakke | refuse-bags
-inhlanzi | fish-frozen fish-fresh fish-crumbed fish-tinned pilchards
+inhlanzi | - | asks
 amasi 2l | maas | #2000ml
 ujusi | juice
 umgubo | flour maize-meal
-hlapi | fish-frozen fish-fresh fish-crumbed fish-tinned pilchards
+hlapi | - | asks
 raese | rice
 2 x 5kg rice | rice | #5000g x2
 12 eggs | eggs | #12each

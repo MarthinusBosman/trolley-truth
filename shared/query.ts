@@ -10,7 +10,7 @@ import { setApart, type Special, WANTS_BULK } from "./everyday.ts";
 import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
-import { INSTEAD, NARROW, PROPER, says, WHOLE_KIND } from "./search-words.ts";
+import { DESCRIBES, INSTEAD, NARROW, OWN, PROPER, says, WHOLE_KIND } from "./search-words.ts";
 import { distance, fold, foldAll, Phrases, plain, words } from "./words.ts";
 
 export interface Query {
@@ -31,6 +31,8 @@ export interface Query {
    * those answer; if none does, the name was a translation ("brood") and says nothing.
    */
   named: string[];
+  /** The name typed is one thing out of a mixed kind ("persimmon"), so its words are in `left`: another fruit is no answer, also when nobody has it. */
+  own?: true;
   /** "3 x 2l": a pack of three, or three of them when nobody sells such a pack (see `settle`). Otherwise 1. */
   packs: number;
   /** The text with typing errors repaired, when there were any. */
@@ -51,7 +53,7 @@ export interface Lexicon {
   seen: Map<string, number>;
 }
 
-const FILLER = new Set(["and", "the", "a", "an", "of", "for", "with", "in", "to", "my", "some", "any", "cheap", "cheapest", "best", "price", "special", "please", "pack", "bottle", "box", "bag", "can", "tin", "tub", "jar", "packet", "carton", "brand", "die", "van", "vir", "goedkoop", "goedkoopste", "size", "each", "buy", "x", "flavour", "flavoured", "original"].map(fold));
+const FILLER = new Set(["and", "the", "a", "an", "of", "for", "with", "in", "to", "my", "some", "any", "cheap", "cheapest", "best", "price", "special", "please", "pack", "bottle", "box", "bag", "can", "tin", "tub", "jar", "packet", "carton", "brand", "die", "van", "vir", "goedkoop", "goedkoopste", "size", "each", "buy", "tray", "x", "flavour", "flavoured", "original"].map(fold));
 
 /**
  * Built once from types.json. `brands` and `names` come from the product index: brands make "koo baked beans" work, names stop
@@ -82,16 +84,22 @@ export function makeLexicon(types: readonly TaxonomyType[], brands: Iterable<str
 
 /** Repairs one unknown word: two words written as one, or a typing error. Known words are never touched. */
 function repair(w: string, lex: Lexicon, before = "", after = ""): string[] {
-  if (lex.vocab.has(w) || w.length < 4 || /\d/.test(w) || FILLER.has(w)) return [w];
+  // Three letters say enough only next to the right word: "bak powder".
+  if (w.length === 3 && !lex.vocab.has(w) && !lex.seen.has(w) && !FILLER.has(w) && !/\d/.test(w)) return [beginning(w, lex, before, after, 100) ?? w];
+  if (lex.vocab.has(w) || w.length < 4 || /\d/.test(w) || FILLER.has(w) || DESCRIBES.has(w)) return [w];
   const often = lex.seen.get(w);
   if (often) { // a few titles are misspelled too ("vinager")
-    const right = w.length >= 6 ? closest(w, lex, 2) : null;
-    return right && (lex.seen.get(right) ?? 0) >= 15 * often ? [right] : [w];
+    for (const right of [w.length >= 6 ? closest(w, lex, 2) : null, beginning(w, lex, before, after)]) if (right && (lex.seen.get(right) ?? 0) >= 15 * often) return [right];
+    return [w];
   }
   // A letter wrong, and the word next to it says which word it must be: "chicken breats".
   if (before || after) for (const v of close(w, lex, 1)) if (lex.exact.has(`${before} ${v}`) || lex.exact.has(`${v} ${after}`)) return [v];
+  // "mozz" is the start of mozzarella, and more people look for that than for the mozzie that is one letter away.
+  const start = beginning(w, lex, before, after);
   // One wrong letter in a longer word comes before two words in one: "vegtable" is no "veg table".
-  const near = w.length >= 6 ? closest(w, lex, 1) : null; if (near) return [near];
+  const near = w.length >= 6 ? closest(w, lex, 1) : null;
+  if (start && (!near || common(start, lex) > common(near, lex))) return [start];
+  if (near) return [near];
   for (let i = w.length - 3; i >= 3; i--) { // "toiletpaper", "peanutbutter"
     const a = fold(w.slice(0, i)), b = fold(w.slice(i));
     if ((lex.vocab.get(a) ?? 0) >= 1 && (lex.vocab.get(b) ?? 0) >= 1) return [a, b];
@@ -102,7 +110,20 @@ function repair(w: string, lex: Lexicon, before = "", after = ""): string[] {
     if (other && lex.exact.has(left ? `${a} ${other}` : `${other} ${b}`)) return left ? [a, other] : [other, b];
   }
   const best = closest(w, lex, w.length >= 7 ? 2 : 1);
-  return best ? [best] : [w];
+  // "biltn": right but for the last letter.
+  return [best ?? (w.length >= 5 ? beginning(w.slice(0, -1), lex, before, after) : null) ?? w];
+}
+/** How many names have a word. */
+const common = (w: string, lex: Lexicon): number => lex.vocab.get(w) ?? 0;
+/** The commonest word that starts like this, or the one that makes a name with the word next to it ("condens milk"). Null when nothing common does. */
+function beginning(w: string, lex: Lexicon, before: string, after: string, most = 1.9): string | null {
+  let best: string | null = null;
+  for (let n = Math.max(5, w.length + 1); n <= 14; n++) for (const v of lex.byLength.get(`${w[0]}${n}`) ?? []) {
+    if (!v.startsWith(w)) continue;
+    const score = common(v, lex) + (lex.exact.has(v) ? 2 : 0) + ((before && lex.exact.has(`${before} ${v}`)) || (after && lex.exact.has(`${v} ${after}`)) || lex.exact.has(`${before} ${v} ${after}`) ? 100 : 0);
+    if (score > most) { most = score; best = v; }
+  }
+  return best;
 }
 function close(w: string, lex: Lexicon, max: number): string[] {
   const out: string[] = [];
@@ -135,14 +156,14 @@ function spoken(s: string): string {
 }
 /** "bully beef" -> "corned meat": what shops call it. */
 function instead(w: string[]): string[] {
-  for (const [from, to] of INSTEAD) for (let i = 0; i + from.length <= w.length; i++) if (from.every((x, k) => w[i + k] === x)) return [...w.slice(0, i), ...to, ...w.slice(i + from.length)];
+  for (const [from, to] of INSTEAD) for (let i = 0; i + from.length <= w.length; i++) if (from.every((x, k) => w[i + k] === x)) { w = [...w.slice(0, i), ...to, ...w.slice(i + from.length)]; break; }
   return w;
 }
 /** Facts that shops put in the title when they are true ("shortbread", "rump", "hake"), unlike fat or egg size: there the word itself counts too. */
 const SAID = new Set("kind cut part meat form fruit fish seafood flavour range nut for use spice herb vitamin mineral grade nappyForm fishPack beans base tomato potato pepper".split(" "));
 /** The words of a name that tell this thing from the rest of its kind; none when the name means the whole kind. */
 function telling(phrase: string[], t: TaxonomyType, lex: Lexicon): string[] {
-  if (WHOLE_KIND.has(phrase.join(" "))) return [];
+  if (WHOLE_KIND.has(phrase.join(" ")) || phrase.join(" ") === foldAll(t.name).join(" ")) return [];
   const own = new Set(/,|&| and /.test(t.name) ? [] : foldAll(t.name)), attr = lex.attrs.get(t.slug)!.find(phrase).filter((h) => !SAID.has(h.value.attr));
   return phrase.filter((w, i) => !own.has(w) && !FILLER.has(w) && !/^\d+$/.test(w) && !attr.some((h) => covers(h, i)));
 }
@@ -164,7 +185,7 @@ export function parseQuery(text: string, lex: Lexicon): Query {
   const read = readSize(s), size = pickSize(read, null);
   if (size && !(read.count && !read.measure && read.count.word === "each")) {
     q.qty = size.qty; q.unit = size.unit;
-    if (size.packs > 1 && q.count === 1 && size.unit !== "each" && /^\s\d{1,2}\s*x\s*\d/.test(s)) q.packs = size.packs;
+    if (size.packs > 1 && q.count === 1 && size.unit !== "each" && /\s\d{1,2}\s*x\s*\d/.test(s)) q.packs = size.packs;
     s = s.replace(/\b(?:\d+\s*x\s*)?\d+(?:\.\d+)?\s*-?(?:kilograms?|kgs?|grams?|gr|g|litres?|liters?|lt|l|mls?)(?:\s*x\s*\d+)?\b/g, " ").replace(/\b(?:\d+\s*x\s*)?\d+\s*-?(?:s|packs?|pk|rolls?|pieces?|tablets?|capsules?|bags|teabags|wipes|nappies)\b/g, (m) => ` ${/roll|bag|wipe|napp|tablet|capsule/.test(m) ? m.replace(/[\dx-]/g, "") : ""} `).replace(/\b(?:\d+(?:\.\d+)?\s*|half\s+)?dozen\b/g, " ");
   }
   if (/\bper\s*kg\b/.test(s)) s = s.replace(/\bper\s*kg\b/g, " ");
@@ -175,7 +196,8 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     const a = typed[i]!, b = typed[i + 1]!, one = fold(a + b);
     if (a.length > 2 && b.length > 2 && lex.vocab.has(one) && !lex.exact.has(`${fold(a)} ${fold(b)}`)) typed.splice(i, 2, a + b);
   }
-  const raw = instead(typed.map(fold)), fixed = raw.flatMap((w, i) => repair(w, lex, raw[i - 1], raw[i + 1]));
+  const raw = instead(typed.map(fold)), // Who it is for is no thing: "flowers for gran" wants no granola.
+    fixed = raw.flatMap((w, i) => (raw[i - 1] === "for" || raw[i - 1] === "vir") && !lex.seen.has(w) && w.length < 6 ? [w] : repair(w, lex, raw[i - 1], raw[i + 1]));
   // Two words that are one: "tooth paste", "butter nut".
   const t: string[] = [];
   for (let i = 0; i < fixed.length; i++) {
@@ -221,7 +243,9 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     // "ricoffy" names instant coffee, but it is also a product of its own: only titles with that word will do.
     // "potato salad" and "split peas" name one thing out of a mixed kind.
     phrase.forEach((w, i) => { if (PROPER.has(w) || (SPECIFIC.has(first) && !/^(?:salad|prepared|fresh|dried|bread|roll|bun|broodrolletjy|rolletjy)$/.test(w))) used.delete(at + i); });
-    q.named = telling(phrase, lex.types.get(first)!, lex);
+    const kinds = OWN.get(phrase.join(" "));
+    if (kinds) { q.own = true; slugs.push(...kinds.filter((x) => !slugs.includes(x) && lex.types.has(x))); for (let i = at; i < at + len; i++) used.delete(i); }
+    q.named = q.own ? [] : telling(phrase, lex.types.get(first)!, lex);
     // Attributes, from all words. One that only some kinds have narrows the choice.
     const found = new Map<string, { attr: string; value: string; h: Hit<unknown> }[]>();
     for (const slug of slugs) {
@@ -236,7 +260,7 @@ export function parseQuery(text: string, lex: Lexicon): Query {
       if (q.attrs[x.attr] && q.attrs[x.attr] !== x.value) continue;
       q.attrs[x.attr] = x.value;
       if (SAID.has(x.attr) && !WHOLE_KIND.has(t.join(" "))) for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!covers({ at, len }, i) && !FILLER.has(t[i]!) && !q.named.includes(t[i]!)) q.named.push(t[i]!);
-      for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!PROPER.has(t[i]!) || x.value.replace(/-/g, "") === t[i]) used.add(i);
+      for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!(kinds && covers({ at, len }, i)) && (!PROPER.has(t[i]!) || x.value.replace(/-/g, "") === t[i])) used.add(i);
     }
     q.types = slugs;
   }
@@ -249,19 +273,19 @@ export function parseQuery(text: string, lex: Lexicon): Query {
   const title = q.types.length ? lex.types.get(q.types[0]!)!.name : "";
   const own = new Set(/,| and /.test(title) ? [] : foldAll(title).filter((w) => !TASTES.has(w) && !PROPER.has(w)));
   t.forEach((w, i) => {
-    if (used.has(i) || FILLER.has(w) || own.has(w) || (q.unit === "each" && (w === String(q.qty) || COUNTED.has(w)))) return;
+    if (used.has(i) || FILLER.has(w) || (own.has(w) && !q.own) || (q.unit === "each" && (w === String(q.qty) || COUNTED.has(w)))) return;
     if (/^\d+$/.test(w) && q.types.length) { // "30 eggs" is a size, "2 milk" is how many
       const n = Number(w), each = lex.types.get(q.types[0]!)!.unit === "each";
       if (!q.qty && each && n > 3) { q.qty = n; q.unit = "each"; return; }
       if (q.count === 1 && n > 0 && n <= 20 && i === 0) { q.count = n; return; }
     }
-    q.left.push(w);
+    q.left.push(...(DESCRIBES.get(w) ?? [w]));
   });
   return q;
 }
-const TASTES = new Set("strawberry banana chocolate vanilla fruit peach mango blueberry raspberry berry cherry lemon lime orange apple grape pineapple granadilla apricot coconut caramel mint peppermint chilli garlic cheese honey ginger ultra".split(" ").map(fold));
+const TASTES = new Set("strawberry banana chocolate vanilla fruit peach mango blueberry raspberry berry cherry lemon lime orange apple grape pineapple granadilla apricot coconut caramel mint peppermint chilli garlic cheese honey ginger ultra buttermilk".split(" ").map(fold));
 /** Kinds whose names are made with a flavour ("chocolate milk", "beef stock"), so the flavour is a wish of its own. */
-const TASTY = new Set(["milk-flavoured", "milkshake-mix", "gravy", "stock", "soup-powder", "soup-tinned", "soup-fresh", "noodles-instant", "yoghurt-drinking", "water-flavoured", "iced-tea", "dessert-mix", "cat-food-wet", "dog-food-wet", "ice-cream", "biscuits", "popcorn"]);
+const TASTY = new Set(["milk-flavoured", "milkshake-mix", "gravy", "stock", "soup-powder", "soup-tinned", "soup-fresh", "noodles-instant", "yoghurt-drinking", "water-flavoured", "iced-tea", "dessert-mix", "cat-food-wet", "dog-food-wet", "ice-cream", "biscuits", "popcorn", "rusks"]);
 const MEATS = new Set(["beef", "chicken", "lamb", "mutton", "vegetable", "onion", "tomato", "mushroom", "tuna", "salmon", "butternut", "minestrone", "butter"].map(fold));
 const COUNTED = new Set(["roll", "bag", "teabag", "tablet", "capsule", "piece", "wipe", "nappy", "sachet", "pod", "pad", "slice"].map(fold));
 /** Brands that are ordinary words: typed alone or with others they mean the thing, not the brand. */
@@ -312,6 +336,10 @@ const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) =>
  */
 export function settle(q: Query, products: readonly Rankable[]): Query {
   const out: Query = { ...q, left: [...q.left] };
+  // "eggs x 18" is a tray of 18.
+  if (out.count >= 6 && !out.qty && out.types.length && products.some((p) => p.unit === "each" && p.qty === out.count)) { out.qty = out.count; out.unit = "each"; out.count = 1; }
+  // "500ml x 24" too is the pack of 24, if somebody sells it.
+  if (out.count >= 6 && out.qty && out.packs === 1 && products.some((p) => p.packs === out.count && p.qty === out.count * out.qty!)) { out.packs = out.count; out.qty *= out.count; out.count = 1; }
   if (out.packs > 1 && out.qty && !products.some((p) => p.packs === out.packs && p.qty === out.qty)) { out.count = out.packs; out.qty /= out.packs; out.packs = 1; }
   if (out.named.length) {
     const mine = q.brand ? products.filter((p) => sameBrand(q.brand!, p)) : products, joined = fold(out.named.join(""));
