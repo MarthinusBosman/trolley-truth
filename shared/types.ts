@@ -101,7 +101,15 @@ export type IndexRow = [
 ];
 /** `more` names further files in the same folder (index-2.json, ...) when one would be too big; each is an IndexFile without `more`. */
 /** `moved`: product ids of before that are now part of another product, [old, new], so saved lists and links keep working. */
-export interface IndexFile { v: 1; products: IndexRow[]; more?: string[]; moved?: [number, number][] }
+/** `built`: `builtAt` of the meta.json it was made with. */
+export interface IndexFile { v: 1; products: IndexRow[]; more?: string[]; moved?: [number, number][]; built?: string }
+/**
+ * data/start.json, for the first search on a new phone: every brand in index order, words that stand in several titles ("word count" per line)
+ * and how many products each kind has (by number in types.json). With it and the kind files asked for, a search gives the answer the whole index gives.
+ */
+export interface StartFile { v: 1; built: string; brands: string[]; words: string; kinds: number[] }
+/** data/k/<slug of the kind>.json: all rows of that kind, in index order. */
+export interface KindFile { v: 1; built: string; products: IndexRow[] }
 /** data/types.json */
 export interface TypesFile { v: 1; types: TaxonomyType[] }
 

@@ -1,5 +1,15 @@
 // Runs before the first paint: a dark page never flashes white, and an Afrikaans one never flashes English.
 (function (html) {
+	// Prices are the slowest thing to come, so their worker starts here, next to the app instead of after it; the app takes it over (data.svelte.ts).
+	// Its address, and which prices the page was made with, are put on the script tag when the site is built (scripts/adapter.js).
+	try {
+		var me = document.currentScript.dataset;
+		if (me.worker) {
+			var w = window.ttWorker = new Worker(me.worker, { type: 'module' });
+			w.onerror = function () { window.ttWorker = null; };
+			w.postMessage({ fn: 'early', built: me.built, q: new URLSearchParams(location.pathname === '/' ? location.search : '').get('q') || '' });
+		}
+	} catch (e) {}
 	function save(l) { try { localStorage.setItem('tt.lang', l); } catch (e) {} }
 	try {
 		var t = JSON.parse(localStorage.getItem('tt.prefs') || '{}').theme;

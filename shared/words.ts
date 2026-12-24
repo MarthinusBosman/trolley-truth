@@ -7,12 +7,22 @@ export function plain(s: string): string {
 }
 /** Words of a text; "2%", "0.0", "4+" stay whole. */
 export function words(s: string): string[] {
+  // Most names are only plain letters, and thousands are read when the app starts: then there is nothing to clean.
+  const low = s.toLowerCase();
+  if (/^[a-z ]*$/.test(low)) return low.split(" ").filter(Boolean);
   return plain(s).match(/\d+(?:\.\d+)?(?:%|\+(?![a-z0-9]))?|\p{L}+\p{N}*|\p{N}+\p{L}+/gu) ?? [];
 }
 
 const KEEP = new Set(["swiss", "brandless", "hummus", "couscous", "asparagus", "citrus", "schweppes", "plus", "gas", "molasses", "always", "series", "species", "cookies", "smarties", "peas", "swiss"]);
 /** Folds simple English plurals (and a few spellings) so "tomatoes" = "tomato". Used on both sides, so only being the same matters. */
 export function fold(w: string): string {
+  let f = cut.get(w);
+  if (f === undefined) { if (cut.size > 50_000) cut.clear(); cut.set(w, (f = foldNew(w))); }
+  return f;
+}
+/** Titles say the same few thousand words again and again. */
+const cut = new Map<string, string>();
+function foldNew(w: string): string {
   const s = SPELL[w];
   if (s) return s;
   if (w.length < 4 || /\d/.test(w)) return w;
@@ -57,8 +67,8 @@ export function distance(a: string, b: string, max = 2): number {
 export class Phrases<T> {
   #first = new Map<string, { words: string[]; value: T }[]>();
   size = 0;
-  add(phrase: string, value: T): void {
-    const w = foldAll(phrase);
+  add(phrase: string | string[] /* folded already */, value: T): void {
+    const w = typeof phrase === "string" ? foldAll(phrase) : phrase;
     if (!w.length) return;
     let list = this.#first.get(w[0]!);
     if (!list) this.#first.set(w[0]!, (list = []));

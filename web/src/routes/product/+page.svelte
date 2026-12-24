@@ -51,11 +51,11 @@
 		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});
 	$effect(() => {
-		const want = id, who = shopper();
-		if (!want || want < 0 || !data.build) return;
-		swaps(want, who).then((s) => { if (id === want) { better = s; } }).catch(() => {});
-		standing(want, who).then((s) => { if (id === want) place = s; }).catch(() => {});
-		rowsById([want], { stores: [], cards: [] }).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
+		const want = id, who = shopper(), type = p?.type;
+		if (!want || want < 0 || !data.build || p?.id !== want) return;
+		swaps(want, who, type).then((s) => { if (id === want) { better = s; } }).catch(() => {});
+		standing(want, who, type).then((s) => { if (id === want) place = s; }).catch(() => {});
+		rowsById([want], { stores: [], cards: [] }, type).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
 	});
 
 	type Line = { o: Offer; best: ReturnType<typeof lowestEach>; unit: number | null; old: boolean };

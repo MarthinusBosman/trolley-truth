@@ -117,6 +117,14 @@
 	/** The winner has its own ticket; saying it twice only pushes the rest down. */
 	const rows = $derived(answer?.rows.filter((r) => filters.sort?.length || r.id !== answer?.winner?.id) ?? []);
 	const small = $derived(answer?.small);
+	/** The best price and the first few rows are drawn first, the rest a moment later: on a cheap phone 40 rows take half a second. */
+	const FIRST = 8;
+	let drawn = $state(FIRST);
+	$effect(() => {
+		if (rows.length <= drawn) return;
+		const t = setTimeout(() => (drawn = Infinity), 60);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <Head
@@ -189,7 +197,7 @@
 			{#if answer.facets.length || filtered}<div class="mb-3"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
 			{#if rows.length}
 				<ol class="sheet">
-					{#each rows as row (row.id)}<PriceRow {row} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} showKind={answer.kinds > 1} />{/each}
+					{#each rows.slice(0, drawn) as row (row.id)}<PriceRow {row} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} showKind={answer.kinds > 1} />{/each}
 				</ol>
 			{/if}
 			{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>{tr().home.more(answer.total - answer.rows.length)}</button>{/if}

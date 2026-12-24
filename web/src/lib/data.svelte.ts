@@ -50,7 +50,9 @@ const open = new Map<number, { ok: (v: unknown) => void; no: (e: Error) => void 
 export function start() {
 	if (!browser || worker) return;
 	data.online = navigator.onLine;
-	worker = new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' });
+	const early = window as { ttWorker?: Worker | null };
+	// static/theme.js has started it already, except while developing.
+	worker = early.ttWorker ?? new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' });
 	worker.onmessage = (e) => {
 		const m = e.data;
 		if (m.event === 'meta') {
@@ -96,7 +98,7 @@ export function start() {
 export function refresh() {
 	data.checking = true;
 	if (data.status === 'failed') data.status = 'loading';
-	worker?.postMessage({ fn: 'refresh' });
+	worker?.postMessage({ fn: 'refresh', built: FRONT?.builtAt });
 }
 function ask<T>(fn: string, ...args: unknown[]): Promise<T> {
 	start();
@@ -109,12 +111,13 @@ function ask<T>(fn: string, ...args: unknown[]): Promise<T> {
 }
 export const search = (q: string, filters: Filters, who: Shopper, limit = 40) => ask<Answer>('search', q, filters, who, limit);
 export const suggest = (q: string, who: Shopper, limit = 7) => ask<Suggestion[]>('suggest', q, who, limit);
-export const rowsById = (ids: number[], who: Shopper) => ask<Row[]>('rowsById', ids, who);
+/** `kind`: what kind of product it is, when known. On a first visit it saves waiting for all prices. */
+export const rowsById = (ids: number[], who: Shopper, kind?: string | null) => ask<Row[]>('rowsById', ids, who, kind);
 export const listLines = (items: ListItem[], who: Shopper) => ask<ListLine[]>('listLines', items, who);
 export const plan = (items: ListItem[], who: Shopper, tripCost: number) => ask<ShopAnswer>('plan', items, who, tripCost);
 export const staples = (who: Shopper) => ask<StapleTag[]>('staples', who);
-export const standing = (id: number, who: Shopper) => ask<Standing | null>('standing', id, who);
-export const swaps = (id: number, who: Shopper) => ask<SwapRow[]>('swaps', id, who);
+export const standing = (id: number, who: Shopper, kind?: string | null) => ask<Standing | null>('standing', id, who, kind);
+export const swaps = (id: number, who: Shopper, kind?: string | null) => ask<SwapRow[]>('swaps', id, who, kind);
 export const readWant = (text: string) => ask<WantRead | null>('readWant', text);
 
 // ---------------------------------------------------------------- files per page
