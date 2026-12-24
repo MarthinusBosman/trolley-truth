@@ -1,98 +1,86 @@
 /**
- * More names for the search box only: slang, Afrikaans, isiZulu, isiXhosa, Sesotho and Setswana. The title reader never sees them, so
- * adding a word here can't change what a product is. One line per kind: slug: name, name, ...
+ * More names for the search box only. The title reader never sees them, so adding a word here can't change what a product is.
+ * One line per kind: slug: name, name, ...
+ * MORE: slang, spelling and Afrikaans. OTHER: isiZulu, isiXhosa, Sesotho and Setswana, each word with a source in more-words.sources.md.
+ * UNSURE: words in those languages that no dictionary or leaflet we could read confirms; they work, but a speaker should look at them.
  */
 const MORE = `
-milk-fresh: ubisi, lebese, lebisi, mashi, milks
-milk-uht: ubisi, lebese, lebisi, mashi, milks, box milk, boks melk, langlewe melk, langlewemelk
+milk-fresh: milks
+milk-uht: milks, box milk, boks melk, langlewe melk, langlewemelk
 milk-powder: melkpoeier, poeiermelk
-maas: mafi, inkomazi, amasi, madila, sour milk, suurmelk
-bread: isinkwa, isonka, bohobe, borotho, uburotho, loaves, white loaf, brown loaf, half loaf
+maas: sour milk, suurmelk
+bread: loaves, white loaf, brown loaf, half loaf
 rolls: broodrolle, hot dog buns, hotdog buns, wors rolle, worsrolle, worsrolletjies
-eggs: amaqanda, iqanda, mahe, lehe, mae, egss, hoendereiers
-butter: ibhotela, ibhotolo, botoro
-margarine: majarini, imajarini, brick margarine, tub margarine
-cheese-cheddar: ushizi, chisi
-cheese-gouda: ushizi, chisi, soetmelkkaas
-sugar: ushukela, iswekile, tswekere, sukiri
-salt: usawoti, ityuwa, letswai, fynsout, growwe sout
-rice: irayisi, iriyisi, ilayisi, raese, reisi, raisi
-maize-meal: impuphu, umgubo wombona, phofo, bupi, mealiemeal, mielie-meel, pap meal, upuphu, mielies meel, maize flour
-flour: umgubo, uflawa, ufulawa, folouro, phofo ya bohobe, bruismeel, bruis meel, broodmeel, witbroodmeel, meelblom, koekblom
-samp: umngqusho, isitambu, setampo, stampmielies, istambu, stamp
-beans-dried: ubhontshisi, iimbotyi, dinawa, butter beans, kidney beans, chickpeas, sugar beans, suikerbone, droe bone, droebone, beans, bone, boontjies
-beans-tinned: ubhontshisi, iimbotyi, dinawa, butter beans, kidney beans, chickpeas, sugar beans, botterbone, koo beans, beans, bone, boontjies, tinned beans, blikkies bone
+eggs: egss, hoendereiers
+margarine: brick margarine, tub margarine
+cheese-gouda: soetmelkkaas
+salt: fynsout, growwe sout
+maize-meal: mealiemeal, mielie-meel, pap meal, mielies meel, maize flour
+flour: bruismeel, bruis meel, broodmeel, witbroodmeel, meelblom, koekblom
+samp: stampmielies, stamp
+beans-dried: butter beans, kidney beans, chickpeas, sugar beans, suikerbone, droe bone, droebone, beans, bone, boontjies
+beans-tinned: butter beans, kidney beans, chickpeas, sugar beans, botterbone, koo beans, beans, bone, boontjies, tinned beans, blikkies bone
 baked-beans: beans in tomato sauce, gebakte bone, beans, boontjies
 green-beans: groenbone, groen bone, groenboontjies
-chicken-whole: inkukhu, inkuku, kgoho, khoho, kgogo, heel hoender, full chicken
-chicken-portions: inkukhu, inkuku, kgoho, khoho, kgogo, hoenderstukke, hoenderporsies, chicken braai pack
-chicken-breast: inkukhu, inkuku, kgoho, khoho, kgogo, chicken fillets, chicken fillet, hoenderborsies
-chicken-thigh: inkukhu, inkuku, kgoho, khoho, kgogo, hoenderdye, hoenderdytjies
-chicken-drumstick: inkukhu, inkuku, kgoho, khoho, kgogo, hoenderboudjies
-chicken-wings: inkukhu, inkuku, kgoho, khoho, kgogo, hoendervlerke
+chicken-whole: heel hoender, full chicken
+chicken-portions: hoenderstukke, hoenderporsies, chicken braai pack
+chicken-breast: chicken fillets, chicken fillet, hoenderborsies
+chicken-thigh: hoenderdye, hoenderdytjies
+chicken-drumstick: hoenderboudjies
+chicken-wings: hoendervlerke
 beef-mince: beesmaalvleis, ground beef, maalvleis
-beef-steak: meat, vleis, inyama, nama, beesvleis, inyama yenkomo, nama ya kgomo, braaivleis, braai meat, biefstuk
-beef-stew: meat, vleis, inyama, nama, beesvleis, inyama yenkomo, nama ya kgomo, bredievleis, stewing meat, stew meat, goulash
-beef-roast: meat, vleis, inyama, nama, beesvleis
-beef-other: meat, vleis, inyama, nama, beesvleis
-lamb-chops: meat, vleis, inyama, nama, lamstjops, skaaptjops, lamskotelette, braai chops, skaapvleis, lamsvleis, braaivleis, braai meat
+beef-steak: meat, vleis, beesvleis, braaivleis, braai meat, biefstuk
+beef-stew: meat, vleis, beesvleis, bredievleis, stewing meat, stew meat, goulash
+beef-roast: meat, vleis, beesvleis
+beef-other: meat, vleis, beesvleis
+lamb-chops: meat, vleis, lamstjops, skaaptjops, lamskotelette, braai chops, skaapvleis, lamsvleis, braaivleis, braai meat
 lamb-roast: skaapvleis, lamsvleis, skaapboud, lamsboud
 lamb-stew: skaapvleis, lamsvleis, skaapnek, stewing meat, bredievleis
-pork-chops: meat, vleis, inyama, nama, varktjops, varkvleis, braai chops, braaivleis, braai meat
+pork-chops: meat, vleis, varktjops, varkvleis, braai chops, braaivleis, braai meat
 pork-roast: varkvleis, varkboud
 pork-ribs: varkvleis, varkribbetjies, ribbetjies, ribs
 pork-rashers: varkvleis
-beef-offal: tripe, sheep head, amathumbu, trotters, varkpootjies
-chicken-offal: amathumbu enkukhu, chicken hearts, izibindi, isibindi, sebete
-bacon: spekvleis, ispek
-boerewors: iwosi, boerie wors, braai wors
-fish-frozen: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, snoek, sole, inhlanzi, intlanzi, tlhapi, hlapi
-fish-fresh: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, sole, inhlanzi, intlanzi, tlhapi, hlapi
+beef-offal: tripe, sheep head, trotters, varkpootjies
+chicken-offal: chicken hearts
+bacon: spekvleis
+boerewors: boerie wors, braai wors
+fish-frozen: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, snoek, sole
+fish-fresh: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, sole
 fish-crumbed: fish sticks, visvingers
-pilchards: tin fish, tinfish, tinned fish, canned fish, blikkiesvis, blikvis, inhlanzi, tlhapi, hlapi
+pilchards: tin fish, tinfish, tinned fish, canned fish, blikkiesvis, blikvis
 fish-tinned: salmon, mackerel, oysters, tin fish, tinfish, tinned fish, canned fish
 tuna-tinned: tinned tuna, tuna fish, tin tuna
-potatoes: amazambane, izambane, iitapile, itapile, ditapole, tapole, litapole, matapola, spuds, ertappels
-sweet-potatoes: ubhatata, imbambayila, patata
-tomatoes: utamatisi, iitumato, itumato, tamati, ditamati
-onions: anyanisi, uanyanisi, amanyanisi, itswele, eie, dieie, onyanese, uiewe
-cabbage: iklabishi, ikhaphetshu, khabeche, ikhabishi
-carrots: ikherothi, izaqathi, umnqathe, dihwete
-spinach: morogo, imifino, isipinatshi, sepinatjhe, marog
-pumpkin: ithanga, mokopu, lephutshe
-bananas: ubhanana, obhanana, dibanana, panana
-apples: ama-apula, amahhabhula, diapole, appeltjies
-oranges: amawolintshi, dinamune
-sweetcorn-fresh: umbila, ummbila, poone, mielies, groenmielies
-oil: amafutha okupheka, ioli, ioyile, oli, oile, kombuisolie
-tea-black: itiye, iti, tiye, ceylon tee
-tea-rooibos: itiye, iti, tiye, bush tea
-coffee-instant: ikhofi, ikofu, kofi, kofe, coffee powder
-water: amanzi, metsi, bottle water
-soap-bath: insipho, isepha, sesepa, seep, bath bar, badseep, toilet soap, washing bar
+potatoes: spuds, ertappels
+onions: uiewe
+spinach: marog
+apples: appeltjies
+sweetcorn-fresh: mielies, groenmielies
+oil: kombuisolie
+tea-black: ceylon tee
+tea-rooibos: bush tea
+coffee-instant: coffee powder
+water: bottle water
+soap-bath: seep, bath bar, badseep, toilet soap, washing bar
 laundry-bar: green bar soap, green bar, greenbar, groen seep, groenseep, blou seep, blue soap, washing soap, laundry soap, wasseep, bar soap laundry
-washing-powder: insipho yokuwasha, sesepa sa ho hlatswa, soap powder, washing soap powder, seeppoeier, wasgoedpoeier
+washing-powder: soap powder, washing soap powder, seeppoeier, wasgoedpoeier
 dishwashing-liquid: dish soap, dishwashing soap, dish washing soap, washing up liquid, dishwasher liquid, skottelgoedwasmiddel, sunlight liquid
 toilet-paper: loo roll, loo rolls, loo paper, bog roll, bog rolls, wc papier, wc paper, toiletrolle, toilet rol, tp
 refuse-bags: rubbish bags, rubbish bag, dirt bags, dirt bag, garbage bag, trash bags, dustbin bags, vullissakke, vullis sakke, swart sakke, asblik sakke, bin bag
-nappies: babadoeke, baba doeke, inaphukeni, nappy, kimbies, newborn nappies, weggooidoeke
+nappies: babadoeke, baba doeke, nappy, kimbies, newborn nappies, weggooidoeke
 baby-wipes: baba doekies, wet wipe
 baby-cereal: babapap, baby pap
 baby-food: babakos, baby jars
-matches: umentshisi, metjhese, vuurhoutjies, match sticks, matchsticks, lighter, lighters, aansteker
-candles: amakhandlela, ikhandlela, dikerese, khandlela, white candles
-juice: ujusi, ijusi, jusi, lemoensap, vrugtesap
-cola: isiphuzo, coldrink, colddrink, cold drink, cooldrinks, cool drinks, gaskoeldrank, dinomaphodi, minerals
-soft-drink: isiphuzo, coldrink, colddrink, cold drink, cooldrinks, cool drinks, gaskoeldrank, dinomaphodi, minerals
-peanut-butter: ibhotela lamantongomane, peanut spread, pindakaas
-jam: ujamu, jeme
-vinegar: uviniga, binika
-jelly-sweets: amaswidi, dimonamone, gummies, suurwurms
-hard-sweets: amaswidi, dimonamone, boiled sweets, suigoed
-toffee: amaswidi, dimonamone
-lollipops: amaswidi, stokkielekker, stokkielekkers
-chocolate-slab: ushokoledi, tjhokolete, slab
-ice-cream: u-ayisikhilimu, icecream, eiskrim
+matches: vuurhoutjies, match sticks, matchsticks, lighter, lighters, aansteker
+candles: white candles
+juice: lemoensap, vrugtesap
+cola: coldrink, colddrink, cold drink, cooldrinks, cool drinks, gaskoeldrank, minerals
+soft-drink: coldrink, colddrink, cold drink, cooldrinks, cool drinks, gaskoeldrank, minerals
+peanut-butter: peanut spread, pindakaas
+jelly-sweets: gummies, suurwurms
+hard-sweets: boiled sweets, suigoed
+lollipops: stokkielekker, stokkielekkers
+chocolate-slab: slab
+ice-cream: icecream, eiskrim
 pasta: noedels, pastas
 noodles-instant: 2min noodles, 2 min noodles, noodles packet, instant noodle, twee minuut noedels
 soya-mince: soya, sojamaalvleis, soja maalvleis, toppers
@@ -105,10 +93,10 @@ baking-mix: cake premix, koekmengsel, pancake, flapjack
 custard-powder: cornflour, maizena, mielieblom, vlapoeier
 sweetener: versoeter, soetmiddel
 bird-food: voelsaad, voelkos, fowl food, chicken feed
-dog-food-dry: ukudla kwenja, hondepille, dog pellets, dog cubes
+dog-food-dry: hondepille, dog pellets, dog cubes
 hand-cream: handroom, handeroom
 face-cream: gesigroom
-body-lotion: lyfroom, amafutha omzimba, amafutha
+body-lotion: lyfroom
 washing-liquid: washing gel, washing pods, washing capsules, wasvloeistof
 bleach: bleikmiddel, ijik, chlorine bleach
 non-alcoholic: beer, bier, wine, wyn, alcohol free beer, alcohol free wine
@@ -131,11 +119,11 @@ curry-powder: curry, kerrie
 cold-meat: soutvleis, salt beef
 burgers: kaasburgers, frikkadelle
 sponges-scourers: pot scourers, potskuurders, staalwol
-mops-brooms: ibhrumu, umshanyelo, lefielo, besem
+mops-brooms: besem
 insect-spray: insekdoder, fly spray, cockroach spray, muskietspray
 cough-syrup: hoesstroop, hoesmedisyne
-pain-tablets: hoofpynpille, amaphilisi ekhanda, headache pills, pynpille, pain killers
-charcoal: amalahle, braai coal, coal, kole, braaihout, hout, firewood, fire wood, wood, braai wood, brikette, briquets, briquette
+pain-tablets: hoofpynpille, headache pills, pynpille, pain killers
+charcoal: braai coal, coal, kole, braaihout, hout, firewood, fire wood, wood, braai wood, brikette, briquets, briquette
 pizza-base: puff pastry, skilferdeeg, blaardeeg, pastry sheets
 fruit-tinned: tinned fruit, canned fruit, blikkiesvrugte, tinned peaches, canned peaches, ingelegde perskes
 frozen-chips: potato wedges, frozen fries, slaptjips, slap tjips, slaptjips bevrore
@@ -144,11 +132,176 @@ eggs-other: egg white
 dessert-mix: jelly, jelly powder
 grains: pearl couscous, kuskus
 tarts-puddings: melktert, milktart
-pads: sanitary pad, amaphedi, sanitere doekies
+pads: sanitary pad, sanitere doekies
 incontinence: adult nappies, adult diapers, volwasse doeke
 chicken-crumbed: crumbed chicken, chicken burgers, hoender nuggets
 chocolate-box: smarties box, easter egg, paaseiers
 chilli-sauce: nandos, peri-peri, chilli sauce, blitsous
+`;
+const OTHER = `
+milk-fresh: ubisi, lebese, mashi
+milk-uht: ubisi, lebese, mashi
+milk-powder: ubisi oluyimpuphu, lebese la phofo
+maas: amasi, mafi, madila
+cream-fresh: ukhilimu, ucwambu, ikhrim, lebejana
+cream-uht: ukhilimu, ucwambu, ikhrim, lebejana
+yoghurt: iyogathi, yokate
+bread: isinkwa, isonka, bohobe, borotho
+eggs: amaqanda, iqanda, mahe, lehe, mae
+butter: ibhotela, ibhotolo, botoro, sereledi
+margarine: imajarini
+cheese-cheddar: ushizi, itshizi, kase, tshisi
+cheese-gouda: ushizi, itshizi, kase, tshisi
+sugar: ushukela, iswekile, tswekere, sukiri
+salt: usawoti, itswayi, ityuwa, letswai
+rice: ilayisi, irayisi, raese, reisi
+maize-meal: impuphu, umgubo wombona, phofo, phofo ya poone, bupi, phaletshe
+sorghum: amabele, mabele, amazimba
+flour: ufulawa, umgubo, iflawa, folouru
+samp: isitambu, umngqusho, setampo
+porridge: umdokwe, iphalishi, isidudu
+oats: ihabile, habore, outsu, outse
+cereal: isiriyeli
+beans-dried: ubhontshisi, iimbotyi, dinawa
+beans-tinned: ubhontshisi, iimbotyi, dinawa
+baked-beans: ubhontshisi, iimbotyi, dinawa
+frozen-peas: uphizi, ierityisi, iierityisi, dierekisi, erekisi
+peas-tinned: uphizi, ierityisi, iierityisi, dierekisi, erekisi
+nuts: amantongomane, amakinati, indongomane, iinqoba, matokomane
+peanut-butter: ibhotela lamantongomane, ibhotela lamakinati, ipinabhatha, ibhotolo yamandongomane
+chicken-whole: inkukhu, inkuku, kgoho, khoho, kgogo
+chicken-portions: inkukhu, inkuku, kgoho, khoho, kgogo
+chicken-breast: inkukhu, inkuku, kgoho, khoho, kgogo
+chicken-thigh: inkukhu, inkuku, kgoho, khoho, kgogo
+chicken-drumstick: inkukhu, inkuku, kgoho, khoho, kgogo
+chicken-wings: inkukhu, inkuku, kgoho, khoho, kgogo
+beef-steak: inyama, nama, inyama yenkomo, nama ya kgomo
+beef-stew: inyama, nama, inyama yenkomo, nama ya kgomo
+beef-roast: inyama, nama
+beef-other: inyama, nama
+lamb-chops: inyama, nama, inyama yegusha, nama ya nku
+pork-chops: inyama, nama, inyama yengulube, inyama yehagu, nama ya kolobe
+lamb-stew: inyama yegusha, nama ya nku
+pork-roast: inyama yengulube, inyama yehagu, nama ya kolobe
+beef-offal: amathumbu
+sausages: isoseyi, soseje
+boerewors: boroso
+polony: palone
+ham: ihem
+turkey: ikalikuni, ikarukwini, ikalkuni, kalakune
+fish-frozen: inhlanzi, ufishi, intlanzi, tlhapi, hlapi
+fish-fresh: inhlanzi, ufishi, intlanzi, tlhapi, hlapi
+pilchards: inhlanzi, ufishi, intlanzi, tlhapi, hlapi
+potatoes: amazambane, izambane, iitapile, itapile, tapole, ditapole, litapole
+sweet-potatoes: ubhatata, patata, dipatata
+tomatoes: utamatisi, iitumato, itumato, tamati, ditamati
+onions: u-anyanisi, anyanisi, itswele, anyanese, eie
+cabbage: iklabishi, ikhabishi, ikhaphetshu, khabetjhe, khabetshe, khabeche
+carrots: izaqathe, ukherothi, umnqathe, iminqathe, dihwete, sehwete, digwete, segwete
+spinach: isipinashi, imifino, isipinatshi, ispinatshi, sepinitjhi, sepinatshe, morogo
+pumpkin: ithanga, mokopu, lephutshe
+butternut: solotsi
+beetroot-fresh: ubhitrudi, ibhitruthi, dibete, bete
+lettuce: uletisi, ilethasi, letise
+cucumber: ikhukhamba, komokomore
+cauliflower: ukholifulawa, ikholiflawa, kholifolawa
+broccoli: ubrokholi, ibrokholi
+mushrooms: ikhowa, letswalo, mabowa
+garlic: konofole
+ginger: ujinja
+chillies: tjhilise
+celery: seleri
+sweetcorn-fresh: ummbila, umbila, umbona, poone, mmidi
+bananas: ubhanana, obhanana, ibhanana, iibhanana, dibanana, panana
+apples: amahhabhula, ama-apula, i-apula, iapile, ama-apile, diapole
+oranges: amawolintshi, i-orenji, iiorenji, dilamunu, lamunu, dinamune, namune
+naartjies: dinarike, narike, narikisi
+lemons: ulamula, ilamuni, ilemoni, sirilamunu
+grapes: igilebhisi, amagilebhisi, idiliya, iidiliya, morara
+pears: ipere, amapere, dipere
+peaches: impentshisi, amapentshisi, ipesika, iipesika, diperekisi, perekisi
+apricots: amabhilikosi, iapelkosi, iaprikosi, apolekose
+plums: diporeima, poreima
+mangoes: mengo, dimengo
+pineapple: uphayinaphu, ipayina, peneapole
+fruit-other: ugwava, igwava, kwaba
+pawpaw: ipopo, phopho
+watermelon: ikhabe, ivatala, lehapu, legapu, magapu
+melon: umxoxozi, sepansepeke
+avocado: ukwatapheya, iavokhado, avokhado
+strawberries: amaqunube, iqunube, monokotshwai
+granadilla: amagranadela
+oil: amafutha okupheka, uwoyela, ioli, ioyile, i-oyile yokupheka, oli
+vinegar: uviniga, iviniga, asene, binika
+jam: ujamu, ijam, jeme
+honey: uju, ubusi, mahe a dinotshi
+soup-powder: isobho, isuphu, sopo
+soup-tinned: isobho, isuphu, sopo
+curry-powder: ukhali, ikheri
+pepper: uphepha, ipepile, ipelepele, pepere
+cocoa: ukhokho, khoukhou
+tea-black: itiye, iti
+tea-rooibos: itiye, iti
+coffee-instant: ikhofi, ikofu, kofi
+water: amanzi, metsi
+ice: iqhwa, umkhenkce, leqhwa
+juice: ujusi, ijusi, incindi, lero la tholwana, lero la lamunu
+cola: isiphuzo, isiselo, senomaphodi, dinomaphodi
+soft-drink: isiphuzo, isiselo, senomaphodi, dinomaphodi
+ice-cream: u-ayisikhilimu, iayisikhrim, aesekerimi
+jelly-sweets: amaswidi, ilekese, dipompong, dimonamone
+hard-sweets: amaswidi, ilekese, dipompong, dimonamone
+toffee: amaswidi, ilekese, dipompong, dimonamone
+lollipops: amaswidi
+chocolate-slab: ushokoledi, itshokholethi, tjhokolete
+chocolate-bar: ushokoledi, itshokholethi, tjhokolete
+biscuits: iibhisikithi, ibhisikithi, dibiskete, basekeite, bisikiti
+cake-ready: ikhekhe, ikeyiki, kuku
+popcorn: ipopkhoni
+chips: iitshipsi
+dessert-mix: ijeli
+pies: ipayi
+salad-prepared: isaladi
+soap-bath: insipho, isepha, sesepa
+washing-powder: insipho eyimpuphu, sesepa sa phofo, sesepa sa phofo sa ho hlatswa
+toothpaste: umuthi wokuxubha, sesepa sa meno
+toothbrush: isixubho, borashe ba meno
+toilet-paper: pampiri ya ntlwana
+nappies: maleire, leleire
+pads: diphete
+perfume: isiqholo, amakha
+shaving: impuco, lehare
+matches: dithutswana, thutswana
+candles: ikhandlela, amakhandlela, dikerese, kerese
+batteries: dibeteri, beteri
+charcoal: amalahle, mashala, magala, malatlha, iinkuni, patsi
+pain-tablets: ipilisi, dipilisi, pilisi
+cough-syrup: moriana wa ho kgohlela
+`;
+const UNSURE = `
+milk-fresh: lebisi
+milk-uht: lebisi
+maas: inkomazi
+bread: uburotho
+margarine: majarini
+cheese-cheddar: chisi
+cheese-gouda: chisi
+rice: iriyisi, raisi
+maize-meal: upuphu
+flour: uflawa
+chicken-offal: amathumbu enkukhu
+bacon: ispek
+boerewors: iwosi
+potatoes: matapola
+sweet-potatoes: imbambayila
+tea-black: tiye
+tea-rooibos: tiye
+nappies: inaphukeni
+matches: umentshisi, metjhese
+body-lotion: amafutha omzimba, amafutha
+dog-food-dry: ukudla kwenja
+pads: amaphedi
+pain-tablets: amaphilisi ekhanda
 `;
 /** Names that lead a shopper wrong: the kind has them for titles, a search is better off with the plain words. */
 const LESS = `
@@ -164,5 +317,14 @@ dog-treats: pedigree
 dog-food-dry: pedigree, husky
 all-purpose-cleaner: domestos
 `;
-const read = (s: string) => new Map(s.trim().split("\n").map((l) => { const i = l.indexOf(":"); return [l.slice(0, i), l.slice(i + 1).split(",").map((x) => x.trim()).filter(Boolean)] as [string, string[]]; }).filter(([, v]) => v.length));
-export const MORE_WORDS = read(MORE), LESS_WORDS = read(LESS);
+const read = (...lists: string[]) => {
+  const all = new Map<string, string[]>();
+  for (const l of lists.join("").trim().split("\n")) {
+    const i = l.indexOf(":"), slug = l.slice(0, i), words = l.slice(i + 1).split(",").map((x) => x.trim()).filter(Boolean);
+    if (slug && words.length) all.set(slug, [...new Set([...(all.get(slug) ?? []), ...words])]);
+  }
+  return all;
+};
+export const MORE_WORDS = read(MORE, OTHER, UNSURE), LESS_WORDS = read(LESS);
+/** For the test that keeps more-words.sources.md complete. */
+export const SOURCED = read(OTHER), UNCONFIRMED = read(UNSURE);
