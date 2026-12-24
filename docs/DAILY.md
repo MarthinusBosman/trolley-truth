@@ -36,7 +36,12 @@ we saw it. The price a store crosses out is never shown as the normal one.
 The phone does this by itself, also when this job fails: the index holds the last day of every special (`IndexPrice` in `shared/types.ts`), `meals.json` holds
 `ends` and what takes the place of an ended pack (`later`, seven days ahead). Today is the day in South Africa, never earlier than the day of the files. When the phone
 names another day than the files, the app looks at the time our own site gives with a small file (`setClock` in `web/src/lib/data.svelte.ts`).
-Pages made in advance (`/prices`, `/compare`, `/recipes`) can't do this: they show the prices of the day they name.
+`basket.json` has `later` too. When a store lists one product twice and the cheaper one is a special, the index also holds the price that takes over (`next`).
+
+Pages made in advance (`/prices`, `/compare`, `/recipes` and the Afrikaans ones) have no app. They say until when a special holds, and what they say after that is in the
+page as well, in a `<template data-from="2026-12-28">`, worked out by the same search engine for two weeks ahead (`web/src/lib/later.ts`, `pages/Turning.svelte`).
+`web/static/theme.js` puts it in place on that day. A price in a title or a link preview has its last day next to it, or is left out. The front page holds the days ahead
+for its everyday prices in the same way.
 
 ## Safe copies of the database
 In `TT_SAFE_DIR`, or else `~/.local/share/trolley-truth/<name of the repository folder>`: the last 14 days and the first of every month for a year. A copy only counts after it was

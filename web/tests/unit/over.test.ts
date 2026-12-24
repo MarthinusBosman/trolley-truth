@@ -33,7 +33,8 @@ test('looking ahead: only the days on which something changes, up to the limit',
 	const made = ahead('2026-12-31', (d) => { seen.push(d); return { ends: ends[d] ?? null, n: d < '2027-01-03' ? 1 : 2 }; }, (m) => m.ends);
 	expect(seen).toEqual(['2026-12-31', '2027-01-01', '2027-01-03', '2027-01-05']);
 	expect(made.later.map((l) => l.from)).toEqual(['2027-01-01', '2027-01-03', '2027-01-05']);
-	expect(ahead('2026-12-31', () => 1, () => '2027-01-20').later).toEqual([]); // the same after it, or too far away
+	expect(ahead('2026-12-31', () => 1, () => '2026-12-31').later).toEqual([]); // something ends, and the page stays the same
+	expect(ahead('2026-12-31', (d) => d, () => '2027-01-20').later).toEqual([]); // too far away
 	expect(onDay('a', [{ from: '2027-01-01', is: null }], '2026-12-31')).toBe('a'); expect(onDay<string | null>('a', [{ from: '2027-01-01', is: null }], '2027-01-02')).toBeNull();
 });
 
