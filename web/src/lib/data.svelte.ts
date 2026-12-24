@@ -163,22 +163,23 @@ export const swaps = (id: number, who: Shopper) => askAbout<SwapRow[]>([id], 'sw
 export const readWant = (text: string) => ask<WantRead | null>('readWant', text);
 
 // ---------------------------------------------------------------- files per page
-const files = new Map<string, Promise<unknown>>();
+const files = new Map<string, Promise<{ value: unknown; /** The day of an older copy. */ old: string | null }>>();
 async function file<T>(name: string): Promise<T> {
 	const url = `/data/${name}?v=${encodeURIComponent(data.build)}`;
-	let p = files.get(url) as Promise<T> | undefined;
+	let p = files.get(url);
 	if (!p) {
-		p = fetch(url).then((r) => {
+		p = fetch(url).then(async (r) => {
 			if (!r.ok) throw new Error(`${name}: ${r.status}`);
 			// Offline, the service worker may only have the file of an earlier day. Then the page must say so.
 			const of = r.headers.get('x-tt-build');
-			data.oldFile = of && of !== data.build ? of.slice(0, 10) : null;
-			return r.json() as Promise<T>;
+			return { value: await r.json(), old: of && of !== data.build ? of.slice(0, 10) : null };
 		});
 		files.set(url, p);
 		p.catch(() => files.delete(url)); // a failed try can be repeated
 	}
-	return p;
+	const f = await p;
+	data.oldFile = f.old; // each time, also when it comes from memory: it is about the page on the screen
+	return f.value as T;
 }
 export const specials = () => file<SpecialRow[]>('specials.json');
 export const movers = () => file<MoverRow[]>('movers.json');
