@@ -25,7 +25,7 @@ Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for ab
   3. **Last look:** pairs where the titles still say different things.
   Two yeses make a match, or one and a yes from the last look. A no from the last look always counts. A short title that fits several products of a shop is left alone.
 - Two titles that each name another flavour, scent or colour are two products, whatever Haiku says.
-- Some words look like filler but name another version, so `compare.ts` lists them: "Gold" baby formula, body lotion and body cream, hair food and oil moisturiser, whitening and original toothpaste, shaving foam and gel, X-Large and Large, a coin cell with another number. A pair goes on that list only when no equal barcode contradicts it. An equal barcode still wins over a word.
+- Some words look like filler but name another version, so `compare.ts` lists them: "Gold" baby formula, body lotion and body cream, hair food and oil moisturiser, whitening and original toothpaste, shaving foam and gel, X-Large and Large, a coin cell with another number. A pair goes on that list only when equal barcodes don't contradict it (Dis-Chem's short titles aside). An equal barcode still wins over a word.
 - All titles of a product are heard. A new title joins when most of them agree and none rules it out. After joining, the bigger groups are looked at again, at most three times.
 - Answers are kept by title, so a day without new titles asks nothing and changes nothing.
 - Items without the same barcode whose prices are more than 2.5 times apart are never joined. They were nearly always one can against a tray with the same title.
