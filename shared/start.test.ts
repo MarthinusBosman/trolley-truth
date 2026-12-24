@@ -7,6 +7,7 @@ import { Engine, Needs } from "../web/src/lib/engine.ts";
 import { makeLexicon } from "./query.ts";
 import { brandFileOf, brandFiles, kindFiles, readKinds, readWords, startFile, weight, wordFileOf, wordFiles } from "./start.ts";
 import { nameWords, sameBrand } from "./query.ts";
+import { PRODUCT_SHARDS } from "./types.ts";
 import type { BrandFile, IndexFile, IndexRow, KindFile, Meta, StartFile, TaxonomyType, TypesFile, WordFile } from "./types.ts";
 
 // Cut in several index files, like the real one.
@@ -90,6 +91,9 @@ describe("no answer before everything it depends on is here", () => {
 });
 
 describe("the files", () => {
+  test("the start script asks for the product file the page will read", async () => {
+    expect(await Bun.file(new URL("../web/static/theme.js", import.meta.url)).text()).toContain(`id[1] % ${PRODUCT_SHARDS})`);
+  });
   test("every product of a known kind is in the file of its kind, in index order, with the build it belongs to", () => {
     const got = new Map([...files.keys()].filter((f) => f.startsWith("k/")).map((f) => [f, read<KindFile>(f)]));
     for (const [f, k] of got) { expect(k.built).toBe(meta.builtAt); expect(k.products).toEqual(rows.filter((r) => `k/${types.types[r[3]]?.slug ?? "unknown"}.json` === f)); }

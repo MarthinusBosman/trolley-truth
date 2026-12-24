@@ -7,8 +7,12 @@
 		if (me.worker) {
 			var w = window.ttWorker = new Worker(me.worker, { type: 'module' });
 			w.onerror = function () { window.ttWorker = null; };
-			// First visit, straight to a search: the two files that read any text come next to the app too. Later visits have them on the phone.
-			if (me.built && /[?&]q=[^&]{2}/.test(location.search) && !(navigator.serviceWorker && navigator.serviceWorker.controller)) ['types', 'start'].forEach(function (f) {
+			// First visit: what this page is about comes next to the app too, and not after it. For a search those are the two files that read any text; later
+			// visits have them on the phone. 512 is PRODUCT_SHARDS in shared/types.ts.
+			var at = location.pathname, id = /[?&]id=(\d{1,9})(&|$)/.exec(location.search), files = /[?&]q=[^&]{2}/.test(location.search) ? ['types', 'start'] : [];
+			if (id && (at === '/product' || at === '/scan')) files.push('p/' + (id[1] % 512));
+			if (/^\/(specials|basket|meals)$/.test(at)) files.push(at.slice(1));
+			if (me.built && !(navigator.serviceWorker && navigator.serviceWorker.controller)) files.forEach(function (f) {
 				var l = document.createElement('link');
 				l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/data/' + f + '.json?v=' + encodeURIComponent(me.built);
 				document.head.appendChild(l);

@@ -133,3 +133,21 @@ test('a product page has its place among others and cheaper ones before all pric
 	await page.goto(href);
 	await expect.poll(() => whole.innerText()).toBe(want);
 });
+
+test('what a page is about is fetched once, and before the app asks for it', async ({ page }) => {
+	await setUp(page);
+	const asked: string[] = [];
+	page.on('request', (r) => { const u = new URL(r.url()); if (/^\/data\/(p\/|specials|basket|meals)/.test(u.pathname)) asked.push(u.pathname); });
+	// The app itself never arrives: what is asked now comes from the page.
+	await page.route('**/_app/immutable/entry/**', () => {});
+	for (const [path, file] of [['/product?id=600', 'p/88.json'], ['/specials', 'specials.json'], ['/basket', 'basket.json'], ['/meals', 'meals.json'], ['/scan?id=1', 'p/1.json']] as const) {
+		asked.length = 0;
+		await page.goto(path, { waitUntil: 'commit' });
+		await expect.poll(() => asked).toEqual([`/data/${file}`]);
+	}
+	await page.unroute('**/_app/immutable/entry/**');
+	asked.length = 0;
+	await page.goto('/product?id=1');
+	await expect(page.locator('.offer').first()).toBeVisible();
+	expect(asked).toEqual(['/data/p/1.json']);
+});
