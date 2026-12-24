@@ -179,12 +179,18 @@ const RANGES: [RegExp, RegExp][] = [
   [/\bcheese (?:&|and) onion/i, /\bcreamy\b/i],
   [/\boriginals\b/i, /\bdeep\b/i],
   [/\bgirls?\b/i, /\bblue\b|\bboys?\b/i],
+  // Found as two products of one shop that the rules would have called one: a single letter apart, or both words belong to the kind.
+  [/\bcoffee\b/i, /\btoffee\b/i],
+  [/\bunsweetened\b/i, /\bsweetened\b/i],
+  [/\bbrie\b/i, /\bcamembert\b/i],
+  [/\bbottle\b/i, /\bsachets?\b/i],
 ];
 /**
  * Only within one kind. A toothpaste that calls itself the original or regular one isn't the whitening one. Body lotion comes in a bottle and body cream
  * in a tub, often both of 400 ml; "Hand & Body Lotion" and gels are left out, because shops use both words for those.
  */
 const KIND_RANGES: Record<string, [RegExp, RegExp]> = {
+  "shaving-cream": [/\bfoam\b/i, /\bgel\b/i],
   toothpaste: [/whiten/i, /\boriginal\b|\bregular\b/i],
   "body-lotion": [/(?<!hand (?:&|and) body )\blotion\b/i, /^(?!.*\bgel\b).*\bcr[eè]me?\b|^(?!.*\bgel\b).*\bcream\b/i],
 };
@@ -211,11 +217,17 @@ const OTHER_VERSION: ((i: Item) => boolean | null)[] = [
   // "Alula Gold" and "Alula" are two formulas. With baby milk a missing word is reason enough to stay apart.
   (i) => (i.facts.type === "baby-formula" || /\binfant formula\b/i.test(i.name) ? /\bgold\b/i.test(i.name) : null),
   (i) => (/\bsoap\b/i.test(i.name) ? i.tokens!.includes("lotion") : null),
+  (i) => (/\bbio-? ?oil/i.test(i.name) ? /\bnatural\b/i.test(i.name) : null),
+  // Large and X-Large: the "x" alone looks like the one in "6 x 100g".
+  (i) => (/\blarge\b|\bx+l\b/i.test(i.name) ? /\bx+-? ?l(?:arge)?\b|\bextra[- ]large/i.test(i.name) : null),
   (i) => (/\bshave balm/i.test(i.name) ? /\bcool(?:ing)?\b/i.test(i.name) : null),
   (i) => (/\bpro-?relief/i.test(i.name) ? /\bgum\b/i.test(i.name) : null),
   (i) => (/\bcast[eo]r oil|\bcast[eo]r\b.*\boil/i.test(i.name) ? /\bblack\b|\bbalck\b/i.test(i.name) : null),
 ];
-const otherVersion = (a: Item, b: Item) => OTHER_VERSION.some((says) => { const x = says(a), y = says(b); return x !== null && y !== null && x !== y; });
+/** "CR2025" and "2032": coin cells of another size don't fit. */
+const cells = (i: Item): string[] => (i.name.match(/\b(?:cr|lr|sr|br)? ?(?:1[26]\d\d|20[12356]\d|24[35]\d|44|41|43|54)\b/gi) ?? []).map((x) => x.replace(/\D/g, ""));
+const otherCell = (a: Item, b: Item): boolean => { if (!a.facts.type?.includes("batter") || a.facts.type !== b.facts.type) return false; const x = cells(a), y = cells(b); return !!x.length && !!y.length && !x.some((c) => y.includes(c)); };
+const otherVersion = (a: Item, b: Item) => otherCell(a, b) || OTHER_VERSION.some((says) => { const x = says(a), y = says(b); return x !== null && y !== null && x !== y; });
 export function compare(a: Item, b: Item): Verdict {
   const no = (why: string, sure = 1): Verdict => ({ v: "different", why, sure });
   const barcodes = a.barcode && b.barcode, equal = !!barcodes && a.barcode === b.barcode;

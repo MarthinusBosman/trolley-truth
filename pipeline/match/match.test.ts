@@ -154,6 +154,21 @@ test("versions whose words look like filler stay apart, in either order", () => 
   ];
   for (const [a, b] of apart) expect([a[1], ...both(a, b)]).toEqual([a[1], "different", "different"]);
 });
+test("two products one shop lists side by side are never the same by the rules", () => {
+  const twins: [string, string, string][] = [
+    ["Bio-Oil Skincare Oil Natural 25ml", "Bio-Oil Skincare Oil 25ml", "Bio-Oil"],
+    ["Sage Large Disposable Adult Pull Ups 10 Pack", "Sage X-Large Disposable Adult Pull Ups 10 Pack", "Sage"],
+    ["Duracell 2025 3 V Lithium Coin Battery 2 pk", "Duracell 2016 3 V Lithium Coin Battery 2 pk", "Duracell"],
+    ["Energizer CR2032 Lithium Coin Battery 2 pk", "Energizer 2025 3 V Lithium Coin Battery 2 pk", "Energizer"],
+    ["Fairview Brie Cheese 125g", "Fairview Camembert Cheese 125g", "Fairview"],
+    ["Lancewood Coffee Flavoured Low Fat Drinking Yoghurt 225g", "Lancewood Toffee Flavoured Low Fat Drinking Yoghurt 225g", "Lancewood"],
+    ["Darling Fresh Full Cream Milk Bottle 1L", "Darling Fresh Full Cream Milk Sachet 1L", "Darling"],
+    ["Nivea Men Sensitive Shaving Gel 200ml", "Nivea Men Sensitive Shaving Foam 200ml", "Nivea"],
+  ];
+  for (const [a, b, brand] of twins) expect([a, ...both(["clicks", a, brand], ["pnp", b, brand])]).toEqual([a, "different", "different"]);
+  expect(both(["clicks", "Energizer CR2032 Lithium Coin Battery 2 pk", "Energizer"], ["pnp", "Energizer 2032 Lithium Coin Battery 2 pk", "Energizer"])).not.toContain("different");
+  expect(both(["clicks", "Tena Flex Plus XL 30's", "Tena"], ["pnp", "Tena Flex Plus X-Large 30's", "Tena"])).not.toContain("different");
+});
 test("those rules leave right joins alone", () => {
   const fine: [Side, Side][] = [
     [["clicks", "Alula Gold Starter Formula Stage 1 200ml", "Alula"], ["pnp", "Alula Gold No.1 Ready To Feed Formula 200ml", "Alula"]],
