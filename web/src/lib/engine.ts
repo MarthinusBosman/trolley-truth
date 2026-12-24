@@ -481,8 +481,11 @@ export class Engine {
 			const want: Want = { text: '', type: slug, attrs };
 			if (read.types.length && read.left.length) {
 				// "strawberry" must be a flavour we know for this kind, otherwise "any brand" would promise the wrong thing.
-				if (!stock.some((c) => read.left.every((w) => nameWords(c).has(w)))) return [];
-				want.words = read.left;
+				// The search takes "mealie" for "maize" and "crisp bread" for "crispbread", so the list does too: without that, the first product with the word was put on it.
+				const one = fold(read.left.join(''));
+				if (stock.some((c) => read.left.every((w) => says(nameWords(c), w)))) want.words = read.left;
+				else if (read.left.length > 1 && stock.some((c) => nameWords(c).has(one))) want.words = [one];
+				else return [];
 			}
 			if (read.brand) want.brand = read.brand;
 			if (read.qty && read.unit) Object.assign(want, { qty: read.qty, unit: read.unit });
@@ -632,7 +635,8 @@ export function describe(t: TaxonomyType, attrs: Record<string, string>, variant
 /** Search words are cut to their stem ("prawn", "wor"); a heading shows them as typed, and leaves out what the brand or the kind says already. */
 function asTyped(text: string, stems: readonly string[], t: TaxonomyType, brand?: string | null): string[] {
 	const said = new Set(foldAll(`${t.name} ${typeName(t)} ${brand ?? ''}`)), typed = text.toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) ?? [];
-	return [...new Set(stems.filter((w) => !said.has(w)).map((w) => typed.find((x) => foldAll(x).includes(w)) ?? w))];
+	// "Mealie maize meal" says the same thing twice too.
+	return [...new Set(stems.filter((w) => !says(said, w)).map((w) => typed.find((x) => foldAll(x).includes(w)) ?? w))];
 }
 /** The value that at least this share of the list has, or null. */
 function mostly<T>(xs: (T | null)[], share: number): T | null {

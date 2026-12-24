@@ -1,0 +1,75 @@
+import { expect, setUp, test } from './help.ts';
+
+/** What a stranger with a cheap phone tripped over. */
+const LIST = [
+	{ want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' },
+	{ want: { text: 'Brown bread', type: 'bread', attrs: { breadColour: 'brown' } }, count: 1, label: 'Brown bread' }
+];
+
+test('losing the signal in the store does not move the lines under your thumb', async ({ page, context }) => {
+	await setUp(page, {}, LIST);
+	await page.goto('/list?view=shop');
+	const line = page.locator('main li label').first(), top = async () => Math.round((await line.boundingBox())!.y);
+	await expect(page.locator('.total')).toContainText(/R\d/);
+	await expect(line).toContainText(/R\d/);
+	const before = await top();
+	await context.setOffline(true);
+	await expect(page.getByText(/You are offline/).first()).toBeVisible();
+	expect(await top()).toBe(before);
+	await context.setOffline(false);
+	await expect(page.getByText(/You are offline/)).toHaveCount(0);
+	expect(await top()).toBe(before);
+});
+
+test('a tap on the money box and a new amount replaces the old amount', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/meals?view=plan');
+	const money = page.getByRole('spinbutton', { name: /Money/ });
+	await money.fill('700');
+	await page.getByRole('heading', { level: 1 }).click();
+	await money.click();
+	await page.keyboard.type('600');
+	await expect(money).toHaveValue('600');
+	await money.fill('700600');
+	await page.getByRole('button', { name: 'Plan my week' }).click();
+	await expect(money).toHaveValue('20000');
+});
+
+test('the cost of a second stop is replaced too', async ({ page }) => {
+	await setUp(page, {}, LIST);
+	await page.goto('/list?view=where');
+	const trip = page.locator('input[inputmode="decimal"]');
+	await trip.click();
+	await page.keyboard.type('45');
+	await expect(trip).toHaveValue('45');
+});
+
+test('specials that were searched for are not called the biggest ones', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/specials');
+	const count = page.getByRole('main').getByRole('status').filter({ hasText: /\d+ specials?/ });
+	await expect(count).toContainText('the biggest ones');
+	const name = (await page.locator('main ol li a').first().innerText()).split(' ')[0]!;
+	await page.getByRole('searchbox').fill(name);
+	await expect(page).toHaveURL(/q=/);
+	await expect(count).toBeVisible();
+	await expect(count).not.toContainText('the biggest ones');
+});
+
+test('a product can be shared where the share sheet fails, and a closed sheet says nothing', async ({ page }) => {
+	await setUp(page);
+	await page.addInitScript(() => {
+		const w = window as unknown as { fail: string; copied: string };
+		w.fail = 'NotAllowedError';
+		Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new DOMException('no', w.fail)) });
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText: (s: string) => { w.copied = s; return Promise.resolve(); } } });
+	});
+	await page.goto('/product?id=1');
+	const button = page.getByRole('main').locator('button.btn-icon').first(), copied = () => page.evaluate(() => (window as unknown as { copied?: string }).copied ?? '');
+	await button.click();
+	await expect.poll(copied).toMatch(/\/product\?id=1$/);
+	await page.evaluate(() => Object.assign(window, { fail: 'AbortError', copied: '' }));
+	await button.click();
+	await page.waitForTimeout(200);
+	expect(await copied()).toBe('');
+});

@@ -118,7 +118,7 @@
 			{#if n || verdict === v}<button class="chip" aria-pressed={verdict === v} onclick={() => { verdict = verdict === v ? '' : (v as V); limit = 50; }}><Icon name={x.icon} size={16} />{x.name} <span class="text-sm opacity-75">{n}</span></button>{/if}
 		{/each}
 	</div></div>
-	<p class="mt-2 mb-2 text-muted" role="status">{rows.length ? tr().specials.count(rows.length) : ''}{rows.length && verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
+	<p class="mt-2 mb-2 text-muted" role="status">{rows.length ? tr().specials.count(rows.length, !!q.trim()) : ''}{rows.length && verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
 	{#if rows.length}
 		<ol class="sheet divide-y divide-line">
 			{#each rows.slice(0, limit) as s (`${s.id} ${s.store}`)}

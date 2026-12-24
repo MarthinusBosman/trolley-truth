@@ -150,8 +150,8 @@ export const en = {
 	},
 	/** Is it a good price today? `what` is a kind: "full cream fresh milk". */
 	standing: {
-		title: 'Is it a good price today?', best: (of: number, what: string) => `Yes. Of ${of} kinds of ${what} at your stores, none costs less.`, good: (n: number, of: number, what: string) => `Yes. Of ${of} kinds of ${what} at your stores, only ${n} cost${n === 1 ? 's' : ''} less.`,
-		mid: (n: number, of: number, what: string) => `Of ${of} kinds of ${what} at your stores, ${n} cost${n === 1 ? 's' : ''} less.`, poor: (n: number, of: number, what: string) => `Not really. Of ${of} kinds of ${what} at your stores, ${n} cost less.`, cheapest: (unit: string) => `Cheapest ${unit}:`,
+		title: 'Is it a good price today?', best: (of: number, what: string, unit: string) => `Yes. Of ${of} packs of ${what} at your stores, none costs less ${unit}.`, good: (n: number, of: number, what: string, unit: string) => `Yes. Of ${of} packs of ${what} at your stores, only ${n} cost${n === 1 ? 's' : ''} less ${unit}.`,
+		mid: (n: number, of: number, what: string, unit: string) => `Of ${of} packs of ${what} at your stores, ${n} cost${n === 1 ? 's' : ''} less ${unit}.`, poor: (n: number, of: number, what: string, unit: string) => `Not really. Of ${of} packs of ${what} at your stores, ${n} cost less ${unit}.`, cheapest: (unit: string) => `Cheapest ${unit}:`,
 		firstDay: (day: string) => `We saw this price for the first time on ${day}. A price chart comes here as we keep watching.`
 	},
 	list: {
@@ -188,7 +188,8 @@ export const en = {
 	specials: {
 		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence.', h1: 'Is that special any good?', lead: 'We compare each special with the other stores, and with the price before it started.',
 		young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`, find: 'Find a special', show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
-		count: (n: number) => `${plural(n, 'special')} on this page, the biggest ones`, ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says “was ${price}”`, need: (card: string) => `You need the ${card}`,
+		/** `some`: a name was typed, so these are not "the biggest" of anything. */
+		count: (n: number, some: boolean) => (some ? plural(n, 'special') : `${plural(n, 'special')} on this page, the biggest ones`), ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says “was ${price}”`, need: (card: string) => `You need the ${card}`,
 		more: (n: number) => `Show more (${n} left)`, none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices', showAll: 'Show all specials',
 		on: 'On special today', alsoOn: 'Also on special', open: 'Open one to see whether it is a good price, with and without a card.'
 	},

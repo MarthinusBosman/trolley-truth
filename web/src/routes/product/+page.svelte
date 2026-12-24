@@ -11,6 +11,7 @@
 	import type { Offer, ProductDetail } from '@tt/shared/types';
 	import { data, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
+	import { share } from '#lib/meals/share.ts';
 	import { oncePerStore } from '#lib/offers.ts';
 	import { mine, nowId } from '#lib/store.svelte.ts';
 	import { say } from '#lib/toast.svelte.ts';
@@ -79,8 +80,8 @@
 	const size = $derived(p?.qty && p.unit ? sizeOf(p) : '');
 	const placeWords = $derived.by(() => {
 		if (!place) return '';
-		const { cheaper, of, what } = place, share = cheaper / of, s = tr().standing;
-		return cheaper === 0 ? s.best(of, what) : share <= 0.15 ? s.good(cheaper, of, what) : share <= 0.5 ? s.mid(cheaper, of, what) : s.poor(cheaper, of, what);
+		const { cheaper, of, what, unitLabel } = place, part = cheaper / of, s = tr().standing;
+		return cheaper === 0 ? s.best(of, what, unitLabel) : part <= 0.15 ? s.good(cheaper, of, what, unitLabel) : part <= 0.5 ? s.mid(cheaper, of, what, unitLabel) : s.poor(cheaper, of, what, unitLabel);
 	});
 	const checks = $derived(lines.filter((l) => l.o.truth));
 	const cycle = $derived(top && !top.old ? buyOrWait({ points: historyPoints(top.o.history), seen: top.o.seen }) : null);
@@ -107,11 +108,7 @@
 			...p.offers.map((o) => `${storeName(o.store)}: ${o.name}, ${plainRand(o.price)}, seen ${o.seen}, ${o.url}`)].join('\n');
 		return `https://github.com/MarthinusBosman/trolley-truth/issues/new?title=${encodeURIComponent(`Mistake: ${p.name}`)}&body=${encodeURIComponent(body)}`;
 	});
-	async function share() {
-		const url = `${location.origin}/product?id=${id}`;
-		if (navigator.share) await navigator.share({ title: p?.name, url }).catch(() => {});
-		else { await navigator.clipboard.writeText(url); say(tr().product.copied); }
-	}
+	const send = () => share(p!.name, '', `/product?id=${id}`);
 	const safe = (u: string) => (u.startsWith('https://') ? u : undefined);
 </script>
 
@@ -134,7 +131,7 @@
 			<p class="mt-1.5 text-muted">{[p.brand, size === tr().size.one ? '' : size || tr().size.unknown, p.vat0 ? tr().product.noVat : ''].filter(Boolean).join(' · ')}</p>
 			{#if kind?.typeName}<a class="link -mb-2 inline-flex min-h-11 items-center font-semibold" href="/?q={encodeURIComponent(kind.find ?? '')}">{tr().product.compareAll(kind.typeName.toLowerCase())}</a>{:else if !kind && p.type}<span class="-mb-2 block min-h-11" aria-hidden="true"></span>{/if}
 		</div>
-		<button class="btn btn-icon" onclick={share} aria-label={tr().product.share}><Icon name="share" /></button>
+		<button class="btn btn-icon" onclick={send} aria-label={tr().product.share}><Icon name="share" /></button>
 	</div>
 
 	{#if top}

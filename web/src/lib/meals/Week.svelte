@@ -65,7 +65,11 @@
 		untrack(() => { if (plan && !busy && now !== madeFor) void make([...plan.meals], [], plan.meals.length, []); });
 	});
 	const swap = (id: string) => { seed++; void make(plan!.meals.filter((m) => m !== id), [id], plan!.meals.length); };
-	const fresh = () => void make(locked, [], undefined, undefined, true);
+	const MOST = 20_000;
+	function fresh() {
+		if (money && money > MOST) money = MOST; // "700600": typed behind what stood there
+		void make(locked, [], undefined, undefined, true);
+	}
 	const another = () => { seed++; void make(locked.filter((id) => plan?.meals.includes(id)), [], undefined, undefined, true); };
 	const lock = (id: string) => (locked = locked.includes(id) ? locked.filter((x) => x !== id) : [...locked, id]);
 	const name = (key: string) => tr().meals.cook?.names[key]?.name ?? kitchen.by.get(key)?.name ?? key;
@@ -81,7 +85,7 @@
 <!-- Not a form: the plus, minus and filter buttons would send it, and each tap would make another plan. -->
 <section class="sheet grid grid-cols-[minmax(0,1fr)] gap-4 p-4" aria-label={tr().meals.week}>
 	<div class="flex flex-wrap items-end gap-x-6 gap-y-3">
-		<label class="grid gap-1 font-bold">{tr().meals.money}<span class="relative"><span class="absolute top-1/2 left-3 -translate-y-1/2 font-normal" aria-hidden="true">R</span><input class="field !w-36 !pl-7" type="number" inputmode="numeric" min="0" max="20000" step="1" bind:value={money} onkeydown={(e) => { if (e.key === 'Enter') fresh(); }} placeholder={tr().meals.noLimit} /></span></label>
+		<label class="grid gap-1 font-bold">{tr().meals.money}<span class="relative"><span class="absolute top-1/2 left-3 -translate-y-1/2 font-normal" aria-hidden="true">R</span><input class="field !w-36 !pl-7" type="number" inputmode="numeric" min="0" max={MOST} step="1" bind:value={money} onclick={(e) => e.currentTarget.select()} onkeydown={(e) => { if (e.key === 'Enter') fresh(); }} placeholder={tr().meals.noLimit} /></span></label>
 		<div class="flex min-h-11 items-center gap-3"><span class="font-bold">{tr().meals.suppers}</span><Stepper value={kitchen.saved.days} name={tr().meals.stepSuppers} onchange={(n) => kitchen.save({ days: Math.max(2, Math.min(7, n)) })} /></div>
 		<People />
 	</div>
