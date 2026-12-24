@@ -8,7 +8,7 @@ import { compare, goodBarcode, type Item, prepare } from "./compare.ts";
 import { checkPair } from "./haiku.ts";
 import { fixSizes } from "./sizes.ts";
 
-const BRANDS = ["Clover", "Koo", "Nivea", "Coca-Cola", "Black Cat", "Always", "Checkers Housebrand", "Ritebrand", "PnP", "Nando's", "Colgate"];
+const BRANDS = ["Clover", "Koo", "Nivea", "Coca-Cola", "Black Cat", "Always", "Checkers Housebrand", "Ritebrand", "PnP", "Nando's", "Colgate", "Lindt", "DryNites", "Huggies"];
 const book = new BrandBook(BRANDS);
 let n = 0;
 const item = (store: string, name: string, brand: string | null, x: Partial<Item> & { id?: number } = {}): Item => {
@@ -20,6 +20,14 @@ const verdict = (a: [string, string, string | null, object?], b: [string, string
 test("the same product in other words", () => {
   expect(verdict(["checkers", "KOO Baked Beans in Tomato Sauce 410g", "Koo"], ["pnp", "Koo Baked Beans in Tomato Sauce 410 g", "Koo"])).toBe("same");
   expect(verdict(["checkers", "Black Cat Smooth Peanut Butter 400g", "Black Cat"], ["woolworths", "Black Cat Smooth Peanut Butter 400 g", "Black Cat"])).toBe("same");
+});
+test("an assorted box is not the one with milk chocolate; elsewhere 'assorted' only says that the colour may vary", () => {
+  expect(verdict(["woolworths", "Lindt Lindor Milk Chocolate 75 g", "Lindt"], ["clicks", "Lindt Lindor Cornet Assorted 75g", "Lindt"])).toBe("different");
+  expect(verdict(["checkers", "Lindt Lindor Assorted Chocolates 75g", "Lindt"], ["woolworths", "Lindt Lindor Assorted Milk Chocolate 75 g", "Lindt"])).not.toBe("different");
+  expect(verdict(["checkers", "Colgate Double Action Toothbrush Blue", "Colgate"], ["pnp", "Colgate Double Action Toothbrush Assorted", "Colgate"])).not.toBe("different");
+});
+test("a brand written as two words is still that brand", () => {
+  expect(verdict(["checkers", "DryNites Girls 8-15 Years Pyjama Pants 9 Pack", "DryNites"], ["pnp", "Huggies Dry Nites Pyjama Pants Girls (8-15yrs) 9 Pack", "Huggies"])).not.toBe("different");
 });
 test("another size, brand, fat, flavour or scent is another product", () => {
   expect(verdict(["checkers", "Clover Full Cream Fresh Milk 2L", "Clover"], ["pnp", "Clover Full Cream Fresh Milk 1L", "Clover"])).toBe("different");

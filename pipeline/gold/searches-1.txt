@@ -251,7 +251,7 @@ amasi | maas
 inkomazi | maas | told
 biltong | biltong
 droewors | droewors
-koeksisters | tarts-puddings doughnuts cake-ready yoghurt rusks baking-mix | =/koe[ks]i?sister/i mixed
+koeksisters | tarts-puddings doughnuts cake-ready yoghurt rusks baking-mix | =/koe[ks]i?sister/i
 melktert | tarts-puddings | =/milk ?tart|melktert/i
 milk tart | tarts-puddings | =/milk ?tart/i
 vetkoek | - | =/vetkoek/i

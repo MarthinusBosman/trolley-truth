@@ -3,7 +3,7 @@ import { BrandBook } from "../facts/brands.ts";
 import { decide } from "../facts/decide.ts";
 import { cluster, markVague } from "./cluster.ts";
 import { brandTie, compare, type Item, learnShops, prepare } from "./compare.ts";
-import { ambiguous, buildPicks, buildShelves, calls, checkCalls, doubtful, lineKey, Memory, questions, readChecks, readPicks, readShelves, shelves, type Unit } from "./shelves.ts";
+import { ambiguous, buildPicks, buildShelves, calls, doubtful, judgeAsks, judgeCalls, lineKey, Memory, questions, readJudged, readPicks, readShelves, shaky, shelves, type Unit } from "./shelves.ts";
 import { fixSizes } from "./sizes.ts";
 
 const book = new BrandBook(["Clere", "Clere", "Nestlé", "Nestlé", "Smarties", "Smarties", "Citro", "Citro-Soda", "Colgate", "Nivea", "PnP", "Krush", "Lipton"]);
@@ -43,14 +43,36 @@ test("a short title that fits two products of a shop is left alone", () => {
   const items = clere(), { near } = shelves(single(items), names, new Memory()), u = items.map((i) => byName(near, i)) as [Unit, Unit, Unit, Unit];
   expect(ambiguous(u[2], u[0], near)).toBe(true); expect(ambiguous(u[0], u[2], near)).toBe(true); expect(ambiguous(u[3], u[0], near)).toBe(false);
 });
-test("only pairs with two votes and other words get a last look", () => {
+test("pairs with other words go to the judge: after a yes, or when only one of them says more and it is no flavour", () => {
   const items = clere(), m = new Memory(), { near } = shelves(single(items), names, m), k = items.map((i) => [lineKey(i)]);
   m.add({ lines: k, groups: [[0, 3]] }); m.add({ line: k[0]!, from: [k[3]!], same: [0] });
-  const l = doubtful(near, m); expect(l.map(([a, b]) => [a.items[0], b.items[0]])).toEqual([]); // the words agree, nothing to look at
+  const about = (l: [Unit, Unit][], x: Item) => l.filter((p) => p.some((u) => u.items[0] === x)); expect(about(doubtful(near, m), items[0]!)).toHaveLength(0); // the words agree, nothing to look at
   const fuller = item("clicks", "Clere Men Ice Glacier Lotion 400ml", "Clere"), all = [...items, fuller], near2 = shelves(single(all), names, new Memory()).near;
   m.add({ line: k[3]!, from: [[lineKey(fuller)]], same: [0] }); m.add({ line: [lineKey(fuller)], from: [k[3]!], same: [0] });
-  const d = doubtful(near2, m); expect(d).toHaveLength(1); expect(checkCalls(d)).toHaveLength(1);
-  expect(readChecks([[1, "open"], [7, "same"], [1]], d)).toEqual([{ a: [lineKey(d[0]![0].items[0]!)], b: [lineKey(d[0]![1].items[0]!)], ok: false }]);
+  const d = about(doubtful(near2, m), fuller).filter((p) => p.some((u) => u.items[0] === items[3])), asks = judgeAsks(d, () => []); expect(d).toHaveLength(1); expect(judgeCalls(asks)).toHaveLength(1);
+  expect(readJudged([[1, "names a version", 20], [7, "x", 90], [1]], asks)).toEqual([{ a: [lineKey(d[0]![0].items[0]!)], b: [lineKey(d[0]![1].items[0]!)], p: 20 }]);
+  m.add({ a: [lineKey(d[0]![0].items[0]!)], b: [lineKey(d[0]![1].items[0]!)], p: 20 }); expect(about(about(doubtful(near2, m), fuller), items[3]!)).toHaveLength(0); // asked once
+  const plain = (extra: string) => doubtful(shelves(single([item("pnp", "Clere Body Lotion 200ml", "Clere"), item("clicks", `Clere ${extra} Body Lotion 200ml`, "Clere")]), names, new Memory()).near, new Memory()).length;
+  expect(plain("Essentials")).toBe(1); expect(plain("Lavender")).toBe(0);
+});
+test("three earlier yeses outweigh a shy judge, but not one that is sure of a no; with one yes it must be nearly certain", () => {
+  const yes = (n: number) => [{ lines: [["a"], ["b"]], groups: [[0, 1]] }, { line: ["a"], from: [["b"]], same: [0] }, { line: ["b"], from: [["a"]], same: [0] }].slice(0, n), said = (n: number, p: number) => new Memory([...yes(n), { a: ["a"], b: ["b"], p }]).said("a", "b");
+  expect(said(3, 30)).toBe("same"); expect(said(3, 20)).toBe("different"); expect(said(2, 60)).toBe("different"); expect(said(2, 75)).toBe("same");
+  expect(said(1, 85)).toBe("different"); expect(said(1, 90)).toBe("same"); expect(said(0, 85)).toBe("different");
+});
+test("the judge's chance and earlier yeses count together; its answer holds for every title of the two products", () => {
+  const m = new Memory([{ a: ["a", "a2"], b: ["b"], p: 75 }]); expect(m.said("a", "b")).toBe("different");
+  m.add({ line: ["a2"], from: [["b"]], same: [0] }); expect(m.said("a2", "b")).toBe("different"); // 75 and one yes
+  m.add({ line: ["b"], from: [["a2"]], same: [0] }); expect(m.said("a", "b")).toBe("same"); expect(m.said("b", "a2")).toBe("same");
+  const n = new Memory([{ line: ["a"], from: [["b"]], same: [0] }, { line: ["b"], from: [["a"]], same: [0] }]); expect(n.said("a", "b")).toBe("same");
+  n.add({ a: ["b"], b: ["a"], p: 15 }); expect(n.said("a", "b")).toBe("different"); expect(n.said("a", "c")).toBeNull();
+});
+test("a joined pair is looked at again when the titles differ, or when the short one fits something else as well", () => {
+  const kind = (name: string) => item("pnp", name, "Clere"), unit = (...items: Item[]): Unit => ({ items, stores: new Set(items.map((i) => i.store)) });
+  const short = item("dischem", "Clere Body Lotion 400ml", "Clere"), chai = kind("Clere Chai Body Lotion 400ml"), other = unit(kind("Clere Moringa Body Lotion 400ml")), whole = unit(short, chai);
+  const look = (w: Unit, parts: Item[], rivals: Unit[]) => shaky([w], new Map([[w, parts.map((i) => unit(i))]]), () => rivals, new Memory()).length;
+  expect(look(whole, [short, chai], [other])).toBe(1); expect(look(whole, [short, chai], [])).toBe(0);
+  const moringa = other.items[0]!; expect(look(unit(moringa, chai), [moringa, chai], [])).toBe(1); // each says something of its own
 });
 
 test("brands: a range inside the maker's title, a short form, a typing error", () => {

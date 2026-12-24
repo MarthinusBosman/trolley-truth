@@ -1,0 +1,208 @@
+# Set 5: 203 searches written before the rule for "what a plain word means" (shared/everyday.ts) was run on them; the rule was made on the names of kinds.
+# First run, every winner read by hand: 17 wrong of 203 (muffins, dark chocolate, simba chips, frozen hake, coke 330ml, ladies roll on, boxed chocolates,
+# strawberry yoghurt, vanilla yoghurt, lunch bags, doughnuts, mints, noodles chicken, basil pesto, ginger powder, icing for cakes, canned pineapple).
+# The lines without a third part only check the kind; the others also check what was wrong. "coke 330ml" stays: no shop has a plain 330 ml today.
+
+full cream milk | @milk
+fresh milk 1l | @milk
+long life milk 1l | milk-uht | !/fat.free/i
+box of milk | @milk | !/fat.free/i
+6 pack long life milk | milk-uht | ^/6 ?x/i
+chocolate milk | milk-flavoured
+maas 2l | maas
+strawberry yoghurt | yoghurt | ^/^(?!.*(?:apricot|granadilla|vanilla)).*strawberr/i
+fresh cream | cream-fresh
+salted butter | butter
+margarine 500g | margarine
+cheddar cheese | cheese-cheddar
+mozzarella cheese | cheese-mozzarella
+white loaf | bread
+brown bread loaf | bread | !/maize/i
+whole wheat bread | bread
+burger rolls | rolls
+muffins | muffins | ^/muffin/i !/english/i
+buttermilk rusks | rusks
+provitas | crackers
+ginger biscuits | biscuits
+marie biscuits | biscuits | =/marie/i !/24 ?x/i
+chocolate slab | chocolate-slab
+kit kat | - | =/kit ?kat/i
+white chocolate | chocolate-slab
+dark chocolate | chocolate-slab chocolate-bar | !/ginger cubes/i
+jelly babies | jelly-sweets
+chewing gum | gum
+simba chips | chips | =/simba/i
+salt and vinegar chips | chips
+popcorn | popcorn
+mixed nuts | nuts
+instant oats | oats
+jungle oats 1kg | oats
+mealie meal 5kg | maize-meal
+super maize meal | maize-meal
+samp and beans | samp
+red kidney beans | beans-tinned beans-dried | =/kidney/i
+white rice 2kg | rice
+cake flour | flour | !/10 ?kg/i
+icing sugar 500g | sugar
+smooth peanut butter | peanut-butter
+tinned sweetcorn | sweetcorn-tinned
+pilchards in tomato sauce | pilchards
+tomato ketchup | tomato-sauce
+barbeque sauce | braai-sauce marinade
+white vinegar | vinegar
+olive oil | oil-olive
+spray and cook | cooking-spray
+table salt | salt
+chicken spice | spice-braai
+braai salt | salt
+beef stock | stock
+gravy powder | gravy
+instant noodles | noodles-instant
+spaghetti 500g | pasta
+chicken pieces | @chicken | ^/^(?!.* 5 ?kg)/i
+frozen chicken | @chicken | ^/^(?!.* 5 ?kg)/i
+beef mince | beef-mince
+stewing beef | beef-stew
+bacon 200g | bacon
+smoked viennas | viennas
+frozen hake | fish-frozen | ^/^(?!.*cake).*hake/i
+fish cakes | fish-crumbed
+mixed vegetables | frozen-veg-mixed
+vanilla ice cream 2l | ice-cream
+potatoes 2kg | potatoes
+ginger root | ginger
+coca cola 2l | cola
+coke 330ml | cola
+cream soda | soft-drink
+ginger ale | mixers
+lemonade | soft-drink
+bottled water | water | ^/^(?!.* x \d)/i
+orange juice | juice
+fruit juice | juice
+energy drink | energy-drink
+rooibos tea | tea-rooibos
+black tea | tea-black
+ceylon tea | tea-black
+instant coffee | coffee-instant
+coffee creamer | creamer
+milk powder | milk-powder
+dish washing liquid | dishwashing-liquid
+sunlight liquid | dishwashing-liquid
+fabric softener | fabric-softener
+auto washing powder | washing-powder
+scourers | sponges-scourers
+dishcloths | cloths
+paper towels | kitchen-towel
+light bulb | light-bulbs
+hand soap | hand-wash
+bar of soap | soap-bath
+body wash | body-wash
+hand cream | hand-cream
+ladies roll on | deodorant | ^/roll.?on/i
+spray deodorant | deodorant
+dental floss | dental-care
+shaving cream | shaving-cream
+ear buds | cotton-wool
+cough syrup | cough-syrup
+throat lozenges | throat-lozenges
+braai charcoal | charcoal
+fire lighters | firelighters
+full fat milk | @milk
+milk 6 x 1l | @milk
+low fat yoghurt | yoghurt
+vanilla yoghurt | yoghurt | ^/^(?!.*strawberr).*vanilla/i
+cheddar 400g | cheese-cheddar
+large eggs | eggs
+seeded bread | bread
+corn chips | corn-snacks
+nachos | corn-snacks
+salted peanuts | nuts
+fizzers | hard-sweets
+after eights | chocolate-box
+boxed chocolates | chocolate-box
+weetbix 900g | cereal
+baked beans in tomato sauce | baked-beans
+spaghetti in tomato sauce | meat-tinned
+tuna in oil | tuna-tinned
+beef sausages | sausages
+frozen veg | frozen-veg-mixed frozen-veg-single
+stir fry veg | veg-mix-fresh
+baby marrows | baby-marrow
+bananas 1kg | bananas
+avocados | avocado
+sprite 2l | soft-drink
+grape juice | juice
+tropical juice | juice
+peppermint tea | tea-herbal
+sugar 5kg | sugar
+surface cleaner | all-purpose-cleaner
+dishwasher salt | dishwasher
+bin liners | refuse-bags
+lunch bags | food-bags kitchen-storage | ^/bag/i
+vaseline petroleum jelly | petroleum-jelly
+antacid | antacid
+nasal spray | nasal-chest
+baby food jars | baby-food
+milk 500ml | @milk
+uht full cream milk 1l | @milk
+cream cheese plain | cheese-cream
+parmesan cheese | cheese-parmesan
+blue cheese | cheese-blue
+brie | cheese-soft-ripened
+baby cheese | cheese-gouda
+half loaf bread | bread
+naan bread | - | =/naan/i ^/^(?!.*garlic)/i
+doughnuts | doughnuts | ^/do(?:ugh)?nut/i
+swiss roll | cake-ready
+digestive biscuits | biscuits
+chocolate biscuits | biscuits
+wafers | biscuits
+gummy bears | jelly-sweets
+liquorice | hard-sweets
+lollipops | lollipops
+mints | mints
+cashew nuts | nuts
+bran flakes | cereal
+porridge | porridge
+chickpea tin | beans-tinned
+lentil soup | soup-tinned soup-fresh soup-powder | =/lentil/i
+noodles chicken | noodles-instant | =/chicken/i
+basil pesto | pasta-sauce | =/pesto/i
+tomato puree | tomatoes-tinned
+avocado oil | oil
+salad dressing | salad-dressing
+tartar sauce | condiment
+mint sauce | condiment
+fine salt | salt
+ginger powder | spice-single | =/ginger/i
+nutmeg | spice-single
+vegetable stock | stock
+cheese sauce powder | packet-sauce
+yeast sachet | baking-powder
+chicken drumsticks | chicken-drumstick
+chicken schnitzel | chicken-crumbed
+chicken burgers | chicken-crumbed
+steak pies | pies
+ox tail | beef-stew
+beef biltong | biltong
+chicken viennas | viennas
+polony 1kg | polony
+tinned salmon | fish-tinned
+frozen peas 1kg | frozen-peas
+frozen corn | frozen-corn
+sweet potatoes | sweet-potatoes
+cauliflower | cauliflower
+spring onions | spring-onions
+baby spinach | spinach
+mangoes | mangoes
+peaches | peaches
+plums | plums
+icing for cakes | baking-extras | =/icing/i
+beef sosaties | beef-other
+lamb mince | lamb-mince
+marinade | marinade
+canned pineapple | fruit-tinned | =/pineapple/i !/3 ?kg/i
+pickled onions | pickles
+baby carrots | carrots
+spray starch | stain-remover
+mosquito repellent | mosquito-repellent

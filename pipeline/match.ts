@@ -15,7 +15,8 @@ import { readType } from "./facts/rules.ts";
 import { candidatePairs, cluster, type Cluster, keepIds, toldPairs } from "./match/cluster.ts";
 import { goodBarcode, type Item, learnKin, prepare, priceGap } from "./match/compare.ts";
 import { fixSizes } from "./match/sizes.ts";
-import { buildChecks, buildPicks, buildShelves, calls, lineKey, Memory, checkCalls, doubtful, type Kept, pickCalls, readChecks, questions, readPicks, readShelves, shelves, type Unit, ambiguous } from "./match/shelves.ts";
+import { buildJudge } from "./match/judge.ts";
+import { ambiguous, buildPicks, buildShelves, calls, doubtful, judgeAsks, judgeCalls, type Kept, lineKey, Memory, pickCalls, questions, readJudged, readPicks, readShelves, shaky, shelves, type Unit } from "./match/shelves.ts";
 
 const ROUND = 24, ROUNDS = 3;
 
@@ -43,17 +44,17 @@ export function namer(book: BrandBook, items: Item[]): (i: Item) => string[] {
 }
 
 export function loadMemory(db: Database): Memory {
-  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
+  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' OR title_key LIKE 'pair:judge:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
   for (const r of db.query("SELECT title_key AS k FROM facts WHERE title_key LIKE 'pair:%' AND title_key LIKE '% <> %' AND json LIKE '%true%' ORDER BY title_key").all() as { k: string }[]) { const [a, b] = r.k.slice(5).split(" <> "); if (a && b) m.addPair(a, b); }
   return m;
 }
 /** Sends the questions in rounds and keeps the answers as they arrive, in the memory and in the database. */
-async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "check", all: Q[][], build: (q: Q[]) => Prompt, read: (rows: unknown[] | null, q: Q[]) => Kept[] | null, memory: Memory, ask: Asker, usage: Usage, log: (s: string) => void): Promise<void> {
+async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "judge", all: Q[][], build: (q: Q[]) => Prompt, read: (rows: unknown[] | null, q: Q[]) => Kept[] | null, memory: Memory, ask: Asker, usage: Usage, log: (s: string) => void): Promise<void> {
   const put = db.query("INSERT OR REPLACE INTO facts(title_key, json, source, version, at) VALUES(?,?,'haiku',?,?)");
   for (let i = 0; i < all.length; i += ROUND) {
     const round = all.slice(i, i + ROUND);
     const u = await ask(round.map(build), (k, text) => db.transaction(() => {
-      for (const a of read(text === null ? null : jsonArray(text), round[k]!) ?? []) { memory.add(a); put.run(`pair:${kind}:${Bun.hash(JSON.stringify("from" in a ? [a.line, a.from] : "ok" in a ? [a.a, a.b] : a.lines)).toString(36)}`, JSON.stringify(a), TAXONOMY_VERSION, new Date().toISOString()); }
+      for (const a of read(text === null ? null : jsonArray(text), round[k]!) ?? []) { memory.add(a); put.run(`pair:${kind}:${Bun.hash(JSON.stringify("from" in a ? [a.line, a.from] : "lines" in a ? a.lines : [a.a, a.b])).toString(36)}`, JSON.stringify(a), TAXONOMY_VERSION, new Date().toISOString()); }
     })());
     usage.calls += u.calls; usage.in += u.in; usage.out += u.out; usage.failed += u.failed;
     log(`Haiku, ${kind}: ${Math.min(all.length, i + ROUND)} of ${all.length} calls, ${usage.in} tokens in, ${usage.out} out`);
@@ -76,14 +77,25 @@ export async function group(db: Database, items: Item[], book: BrandBook, o: { a
     if (o.ask && now.open.length) await askAll(db, "shelf", calls(now.open), buildShelves, readShelves, memory, o.ask, usage, log);
     const picks = questions(now.near, memory);
     if (o.ask && picks.length) await askAll(db, "pick", pickCalls(picks), buildPicks, readPicks, memory, o.ask, usage, log);
-    const checks = doubtful(now.near, memory);
-    if (o.ask && checks.length) await askAll(db, "check", checkCalls(checks), buildChecks, readChecks, memory, o.ask, usage, log);
-    if (o.ask) asked += now.open.length + picks.length + checks.length;
-    const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
-    groups = cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && unclear(a, b) ? "different" : s; }, (a, b) => memory.yes(lineKey(a), lineKey(b)));
+    if (o.ask) asked += now.open.length + picks.length;
+    groups = join();
+    // The judge sees finished groups: what is still apart although it may be one, and what was joined on thin grounds.
+    const seen = shelves(groups, names, memory), checks = [...doubtful(seen.near, memory), ...shaky(seen.units, partsOf(rough, seen.units), seen.mates, memory)];
+    log(`${checks.length} pairs for the judge`);
+    if (o.ask && checks.length) { await askAll(db, "judge", judgeCalls(judgeAsks(checks, seen.mates)), buildJudge, readJudged, memory, o.ask, usage, log); asked += checks.length; groups = join(); }
     if (asked === before) break;
   }
   return { groups, near, pairs: pairs.length, asked };
+  function join(): Cluster[] {
+    const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
+    return cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && !memory.verdict(lineKey(a), lineKey(b)) && unclear(a, b) ? "different" : s; }, (a, b) => memory.yes(lineKey(a), lineKey(b)));
+  }
+}
+/** The lines that barcodes and rules made, by the product they ended up in. */
+export function partsOf(rough: readonly Cluster[], products: readonly Unit[]): Map<Unit, Unit[]> {
+  const of = new Map(products.flatMap((u) => u.items.map((i) => [i.id, u] as const))), out = new Map<Unit, Unit[]>();
+  for (const r of rough) { const u = of.get(r.items[0]!.id); if (u) (out.get(u) ?? out.set(u, []).get(u)!).push({ items: r.items, stores: new Set(r.items.map((i) => i.store)) }); }
+  return out;
 }
 
 /** Shops whose titles read best come first when a product needs one name. */

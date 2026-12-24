@@ -6,6 +6,7 @@
  *   const q = parseQuery("whole milk 2l", lex);      // { types: ["milk-fresh","milk-uht"], attrs: { fat: "full-cream" }, qty: 2000, ... }
  *   const rows = rank(q, products);                  // only the right kinds, exact fits first
  */
+import { setApart, type Special, WANTS_BULK } from "./everyday.ts";
 import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
@@ -127,7 +128,8 @@ const NOT_COUNT = "min|ply|bean|in\\b|cup\\b|rose|star|gun|spice|fruit|step|way"
 const NUMBER: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", twelve: "12", een: "1", twee: "2", drie: "3", vier: "4", vyf: "5", ses: "6" };
 /** "two milk", "half a dozen eggs" and "2 bottles of coke", in figures. */
 function spoken(s: string): string {
-  return s.replace(new RegExp(`^(one|two|three|four|five|six|twelve|een|twee|drie|vier|vyf|ses)\\s+(?!${NOT_COUNT})(?=[a-z])`), (_, w: string) => `${NUMBER[w]} `)
+  return s.replace(/^mints$/, "mint sweets") /* the herb has no plural */
+    .replace(new RegExp(`^(one|two|three|four|five|six|twelve|een|twee|drie|vier|vyf|ses)\\s+(?!${NOT_COUNT})(?=[a-z])`), (_, w: string) => `${NUMBER[w]} `)
     .replace(/\bhalf\s+(?:a\s+)?dozen\b/g, "half dozen").replace(/\ba\s+dozen\b/g, "dozen")
     .replace(/^(\d{1,2})\s+(?:bottles?|box(?:es)?|cans?|tins?|packets?|packs?|bags?|loaves|loaf|tubs?|jars?|trays?|cartons?|heads?|bunch(?:es)?|bars?|bottels?|blikkies|blikke|pakkies|sakke|sakkies|brode)\s+(?:of\s+|van\s+)?(?=[a-z])/, "$1 x ");
 }
@@ -181,6 +183,11 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     if (two.length > 5 && (lex.vocab.get(two) ?? 0) >= 1 && !lex.exact.has(`${fixed[i]} ${fixed[i + 1]}`)) { t.push(two); i++; } else t.push(fixed[i]!);
   }
   if (t.join(" ") !== raw.join(" ")) q.corrected = t.join(" ");
+  // "fruit salad tin" is tinned fruit salad.
+  if (/^(?:tin|can)$/.test(t.at(-1) ?? "") && lex.exact.has([fold("tinned"), ...t.slice(0, -1)].join(" "))) t.unshift(fold("tinned"), ...t.splice(0).slice(0, -1));
+  // "spice for chicken" is chicken spice, "shampoo for dogs" dog shampoo; "icing for cakes" is no cake.
+  const f = t.findIndex((w, i) => i > 0 && i < t.length - 1 && (w === "for" || w === "vir")), turned = f > 0 ? [...t.slice(f + 1), ...t.slice(0, f)] : [];
+  if (turned.length && lex.exact.has(turned.join(" "))) t.splice(0, t.length, ...turned);
 
   // Brand: the longest name in the text. A name that is also a kind ("omo", "coke") counts as both.
   const brandHit = lex.brands.find(t).sort((a, b) => b.len - a.len || a.at - b.at).find((h) => {
@@ -190,16 +197,18 @@ export function parseQuery(text: string, lex: Lexicon): Query {
 
   const named = lex.names.find(t) as Hit<TypeHit>[], used = new Set<number>();
   // "sardines in tomato" are sardines: what comes after "in" or "with" only describes.
-  const joint = t.findIndex((w, i) => i > 0 && (w === "in" || w === "with")), before = joint > 0 ? named.filter((h) => h.at < joint) : [], hits = before.length ? before : named;
+  const joint = t.findIndex((w, i) => i > 0 && (w === "in" || w === "with" || w === "for" || w === "vir")), before = joint > 0 ? named.filter((h) => h.at < joint) : [], hits = before.length ? before : named;
   if (hits.length) {
     // The longest name wins; among equals the last one, because English puts the thing itself last ("coffee creamer").
     const len = Math.max(...hits.map((h) => h.len)), long = hits.filter((h) => h.len === len);
     let at = Math.max(...long.map((h) => h.at));
     // "milk powder nespray": a brand that doubles as a kind doesn't outrank the plain word next to it.
     if (brandHit && covers(brandHit, at) && long.some((h) => !covers(brandHit, h.at))) at = Math.max(...long.filter((h) => !covers(brandHit, h.at)).map((h) => h.at));
+    // "noodles chicken": a taste written last is still a taste.
+    if (len === 1 && (MEATS.has(t[at]!) || TASTES.has(t[at]!))) at = long.filter((h) => h.at < at && TASTY.has(h.value.slug)).at(-1)?.at ?? at;
     let slugs = [...new Set(long.filter((h) => h.at === at).map((h) => h.value.slug))];
     // "full cream milk" names fresh milk only, but without "full cream" it is "milk": every kind of milk that has a fat.
-    const narrow = len === 1 && t.every((w, i) => i === at || !lex.names.find([w]).length) ? NARROW.get(t[at]!) : undefined;
+    const narrow = len === 1 && t.every((w, i) => i === at || (brandHit && covers(brandHit, i)) || !lex.names.find([w]).length) ? NARROW.get(t[at]!) : undefined;
     if (narrow) slugs = narrow.filter((x) => lex.types.has(x));
     const phrase = t.slice(at, at + len), first = slugs[0]!, said = lex.attrs.get(first)!.find(phrase);
     if (said.length && len > 1) {
@@ -217,7 +226,7 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     const found = new Map<string, { attr: string; value: string; h: Hit<unknown> }[]>();
     for (const slug of slugs) {
       const best = new Map<string, Hit<{ attr: string; value: string }>>();
-      for (const h of lex.attrs.get(slug)!.find(t)) { const o = best.get(h.value.attr); if (!o || h.len > o.len) best.set(h.value.attr, h); }
+      for (const h of lex.attrs.get(slug)!.find(t)) { const o = best.get(h.value.attr), own = (x: typeof h) => t.slice(x.at, x.at + x.len).join(" ") === foldAll(x.value.value.replace(/-/g, " ")).join(" "); if (!o || h.len > o.len || (h.len === o.len && own(h) && !own(o))) best.set(h.value.attr, h); }
       found.set(slug, [...best.values()].map((h) => ({ ...h.value, h })));
     }
     const outside = (slug: string) => found.get(slug)!.filter((x) => { for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!used.has(i)) return true; return false; }).length;
@@ -260,7 +269,7 @@ const ORDINARY = new Set(["fresh", "pure", "natural", "organic", "classic", "ori
 
 // ------------------------------------------------------------------ products
 
-export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number }
+export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number; offers?: readonly { price: number; perKg?: boolean }[] }
 export interface Ranked<P extends Rankable> {
   product: P;
   /** Fits everything that was asked, size included. */
@@ -271,6 +280,8 @@ export interface Ranked<P extends Rankable> {
   kind: string | null;
   /** What we could not check, e.g. "fat not stated". */
   unsure: string[];
+  /** Fits the words, but is not what a plain word means: a special version (fat free, for kids) or a bulk pack that nobody asked for. Then `exact` is false. */
+  apart?: "special" | "bulk";
 }
 const folded = new WeakMap<object, Set<string>>();
 /** Every word of the product, folded; also two neighbours written as one. */
@@ -308,6 +319,9 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
     const known = out.named.filter((w) => mine.some((p) => says(nameWords(p), w))), all = [...new Set([...(known.length || !mine.some((p) => nameWords(p).has(joined)) ? known : out.named), ...out.left])];
     if (known.length < out.named.length && mine.some((p) => nameWords(p).has(joined))) out.left = [...new Set([joined, ...out.left])];
     else if (mine.some((p) => saysAll(nameWords(p), all)) || mine.some((p) => saysAll(nameWords(p), known))) out.left = all;
+    else if (known.length > 1) { // no title has them all ("Frzn Spinach"): the rarest one tells most
+      const n = (w: string) => mine.filter((p) => says(nameWords(p), w)).length; out.left = [...new Set([known.map((w) => [w, n(w)] as const).sort((a, b) => a[1] - b[1])[0]![0], ...out.left])];
+    }
     out.named = [];
   }
   return out;
@@ -341,8 +355,28 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
     const fits = !q.qty || six || (p.qty === q.qty && (p.unit === q.unit || (p.unit !== "each" && q.unit !== "each" && LITRE_IS_KILO.has(p.type ?? ""))));
     out.push({ product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind: p.type ? lex?.types.get(p.type)?.name ?? p.type : null, unsure });
   }
+  if (kinds.size && lex) plainFirst(q, mine, out, lex);
   // When some products have every word, those with only a few of them are noise. Without a kind to hold on to they always are.
   return (whole || !kinds.size ? out.filter((r) => r.score >= 60) : out).sort((a, b) => b.score - a.score);
+}
+
+const least = (p: Rankable) => Math.min(...(p.offers ?? []).map((o) => o.price));
+/** Does a big pack ask clearly more money at the till than the normal pack that is cheapest per unit? */
+function dearer(big: Rankable, normal: readonly Rankable[]): boolean {
+  let best: Rankable | null = null, low = Infinity;
+  for (const p of normal) if (p.unit === big.unit && p.qty) { const u = least(p) / p.qty; if (u < low) { low = u; best = p; } }
+  return !!best && least(big) > 1.25 * least(best);
+}
+/** Special versions and bulk packs step back behind the everyday thing in a normal pack, as long as there is one. */
+function plainFirst<P extends Rankable>(q: Query, mine: readonly P[], out: Ranked<P>[], lex: Lexicon): void {
+  const asked = new Set(foldAll(`${q.text} ${q.corrected ?? ""} ${q.left.join(" ")}`)), sized = !!q.qty || /\b\d+ ?(?:x|s|packs?|pk)\b/i.test(q.text) || [...WANTS_BULK].some((w) => asked.has(w));
+  const apart = setApart(mine, lex.types, asked, q.attrs, sized, (p) => nameWords(p as P)); if (!apart.size) return;
+  for (const why of ["special", "bulk"] as Exclude<Special, null>[]) {
+    const back = out.filter((r) => r.exact && apart.get(r.product) === why); if (!back.length || !out.some((r) => r.exact && apart.get(r.product) !== why)) continue;
+    // Twice as many bags for the same money is simply the better buy, not a bulk pack.
+    const plain = why === "bulk" ? out.filter((r) => r.exact && !apart.get(r.product)) : [];
+    for (const r of back) { if (why === "bulk" && !dearer(r.product, plain.map((x) => x.product))) continue; r.exact = false; r.score -= 1; r.apart = why; }
+  }
 }
 
 /** Kinds and brands that start like what is being typed, for suggestions. */

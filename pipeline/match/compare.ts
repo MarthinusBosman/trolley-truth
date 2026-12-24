@@ -34,9 +34,13 @@ const NUMBER = /^\d/;
 /** Numbers that are part of the product's name (SPF 50, 70% cocoa, Stage 2, 3 in 1) stay; the size was read already. */
 function strip(name: string, f: FullFacts): string[] {
   const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/\d+\s*(?:-|–|to)\s*\d+\s*kg\b/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
-    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ");
-  const brand = new Set(foldAll(f.brand ?? ""));
-  return foldAll(s).filter((w) => !brand.has(w) || HARD.has(w));
+    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ")
+    .replace(/\b(\d)\s*-?\s*in\s*-?\s*(?:1|one)\b/gi, " allinone$1 "); // "3 in 1", "3in1", "3-in-1"
+  const brand = foldAll(f.brand ?? ""), own = new Set(brand), whole = brand.join("");
+  // "Tampons Super 10" is a pack of ten; the number says no more than the size does.
+  const count = new Set(f.sizes.filter((z) => z.endsWith("each")).map((z) => z.slice(0, -4)));
+  const w = foldAll(s), said = brand.length > 1 ? w : w.flatMap((x, i) => (whole.length > 4 && x + (w[i + 1] ?? "") === whole ? [] : whole.length > 4 && (w[i - 1] ?? "") + x === whole ? [] : [x])); // "Epi-Max" of the brand Epimax
+  return said.filter((x) => (!own.has(x) || HARD.has(x)) && !(whole.length > 4 && x === whole) && !count.has(x));
 }
 
 export function prepare(i: Item): Item {
@@ -145,7 +149,8 @@ export function learnKin(items: Item[]): Map<string, string> {
  */
 export function brandTie(a: Item, b: Item): "same" | "maybe" | "other" {
   const x = a.brand!, y = b.brand!; if (x === y || kin(x, y)) return "same";
-  const inside = (p: Item, q: Item) => foldAll(p.facts.brand!).every((w) => foldAll(q.name).includes(w)), ab = inside(a, b), ba = inside(b, a);
+  // "DryNites" is also "Dry Nites".
+  const inside = (p: Item, q: Item) => { const n = foldAll(q.name), two = n.map((w, i) => w + (n[i + 1] ?? "")); return foldAll(p.facts.brand!).every((w) => n.includes(w) || (w.length > 5 && two.includes(w))); }, ab = inside(a, b), ba = inside(b, a);
   if (ab && ba) return "same";
   const short = Math.min(x.length, y.length);
   return ab || ba || (short >= 4 && (x.startsWith(y) || y.startsWith(x))) || (short >= 6 && distance(x, y, 1) <= 1) ? "maybe" : "other";
@@ -158,6 +163,10 @@ const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "e
 export const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
   papaya fig vanilla caramel toffee fudge cinnamon ginger honey mint peppermint spearmint menthol eucalyptus aniseed liquorice almond cashew macadamia pistachio hazelnut peanut pecan walnut chicken beef lamb pork tuna salmon ocean turkey duck cheese onion tomato chilli
   bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat tropical nut citrus floral cola bubblegum butterscotch mocha red blue green black white pink purple yellow brown gold silver grey beige navy`));
+/** "Assorted" is a mix; a title that names one taste or colour of chocolate instead is another box. Elsewhere it often only says that the colour may vary. */
+const MIX = new Set(["chocolate-box", "chocolate-slab", "chocolate-bar", "biscuits", "toffee", "yoghurt", "hard-sweets", "jelly-sweets"]), ONE_OF = new Set(["milk", "dark", "white"]);
+const mixed = (i: Item) => i.tokens!.includes("assorted") || i.tokens!.includes("asst");
+const single = (i: Item) => !mixed(i) && i.tokens!.some((w) => VERSION.has(w) || (ONE_OF.has(w) && i.facts.type?.startsWith("chocolate")));
 /** Two ranges of one brand that sound alike. */
 const RANGES: [RegExp, RegExp][] = [[/colou?r ?stay/i, /colou?r ?silk/i]];
 /** Which shops list a barcode. Filled by `learnShops`. */
@@ -216,6 +225,7 @@ export function compare(a: Item, b: Item): Verdict {
   const renewed = barcodes && gap < 1.25 && !sideBySide(a.barcode!, b.barcode!);
   if (barcodes && hard && !renewed) return no("another barcode", 0.95);
   if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
+  if (MIX.has(a.facts.type ?? "") && MIX.has(b.facts.type ?? "") && ((mixed(a) && single(b)) || (mixed(b) && single(a)))) return no("assorted or one kind");
   if ((a.vague && d.b.length) || (b.vague && d.a.length)) return { ...no("the title fits several products"), weak: true };
   if (c) return { v: "ask", why: c, sure: 0.3 };
   if (d.a.length && d.b.length) return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };
