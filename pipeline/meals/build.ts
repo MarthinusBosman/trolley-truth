@@ -28,7 +28,7 @@ export function packSize(i: Ingredient, c: CatalogItem): { size: number; guess?:
   if (!c.qty || !c.unit) return i.bare && !/\d/.test(c.name) ? { size: i.bare, guess: true } : null;
   if (i.unit === "each" && c.unit !== "each") return c.packs > 1 ? { size: c.packs } : null; // stock cubes "12 x 10g"
   if (c.unit === i.unit || (i.mlIsG && c.unit !== "each" && i.unit !== "each")) return { size: c.qty };
-  return c.unit === "each" && i.each ? { size: c.qty * i.each } : null;
+  return c.unit === "each" && i.each ? { size: c.qty * i.each, guess: true } : null; // "4 Pack" of onions: how many, not how heavy
 }
 /** Every product that may stand for the ingredient, with its price at each store. */
 export function candidates(i: Ingredient, byType: ReadonlyMap<string, CatalogItem[]>, seen: (id: number, store: StoreId) => string = () => "", types: ReadonlyMap<string, TaxonomyType> = new Map()): Candidate[] {

@@ -1,6 +1,7 @@
 /**
  * What to say about eating safely, by what goes into a meal. The words are in the language files. Pure.
  * Sources: meat and leftovers, US Department of Agriculture (74 °C for chicken; 71 °C for mince, we say 74 for both; two hours outside the fridge);
+ * lunchboxes, the same (two cold things next to the food; without them two hours, or one above 32 °C);
  * rice, UK Food Standards Agency (in the fridge within an hour, eaten within a day).
  */
 import type { Recipe } from "./types.ts";
