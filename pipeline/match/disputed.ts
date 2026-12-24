@@ -62,5 +62,8 @@ const LIST: [RegExp, RegExp][] = [
   [/\bairy soft long\b/i, /\bcotton soft normal\b/i],
   [/\bcoconut oil\b/i, /\bvitamin e hair oil\b/i],
   [/\bblue\b/i, /\bpink\b/i],
+  [/\blavender\b/i, /\beaucalyptus\b|\beucalyptus\b/i],
+  [/\bplay strawberry\b/i, /\bplay feel\b/i],
+  [/\boat ?milk barista\b/i, /\boat milk 1 ?l\b/i],
 ];
 export const listed = (a: string, b: string): boolean => LIST.some(([x, y]) => { const ax = x.test(a), ay = y.test(a), bx = x.test(b), by = y.test(b); return (ax && !ay && by && !bx) || (ay && !ax && bx && !by); });
