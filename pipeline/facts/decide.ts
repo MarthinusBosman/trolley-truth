@@ -73,7 +73,7 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
-  ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
+  ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
   ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
 /** More than this is a typing error ("Lip Balm 194ml") or not a size ("Aquafresh Advance Toothbrush 12s" at the price of one is for twelve-year-olds). */
@@ -123,7 +123,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
   const read = readSize(sizeText(t.name, type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
-  const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) };
+  const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) && !(type === "avocado" && /\b(?:bag|box|punnet|pack|tray)\b/i.test(t.name)) };
   let size: Size | null = pickSize(read, d?.unit ?? null, o), sizeDoubt = size?.doubt ?? read.doubt;
   if (size?.doubt && told?.qty && told.unit) {
     const may = possibleSizes(read).find((p) => p.unit === told.unit && Math.abs(p.qty - told.qty!) <= 0.02 * p.qty);

@@ -71,7 +71,8 @@ test("titles that made a false winner in the check against the shops' own rows",
   expect(of("Orange Grove Tango Sport Apricot & Peach Juice Blend 500ml", "juice").attrs["flavour"]).not.toBe("orange"); expect(of("Orange Grove 100% Mango & Orange Fruit Juice 500ml", "juice", { flavour: "orange" }).attrs["flavour"]).toBeDefined();
   expect(of("FUTURELIFE Smart Food Zero Chocolate Flavour Instant Cereal Meal 500g", "cereal", { kind: "all-bran" }).attrs["kind"]).toBeUndefined(); expect(of("Kellogg's All-Bran Flakes 500g", "cereal", { kind: "all-bran" }).attrs["kind"]).toBe("all-bran");
   expect(of("Dove Men Antiperspirant Roll On Invisible Fresh 150ml", "deodorant").attrs["deoForm"]).toBe("spray"); expect(of("Mitchum Women Natural Coconut Roll-On 100ml", "deodorant").attrs["deoForm"]).toBe("roll-on");
-  expect(of("PnP Avocado", "avocado")).toMatchObject({ qty: 1, unit: "each" });
+  expect(of("PnP Avocado", "avocado")).toMatchObject({ qty: 1, unit: "each" }); expect(of("PnP Ripen At Home Avocado Bag", "avocado").qty).toBeNull();
+  expect(of("FUTURELIFE Smart Food Strawberry Flavoured Cereal 500g", "cereal", { kind: "corn-flakes" }).attrs["kind"]).toBeUndefined();
 });
 
 test("a fragrance mist for body and hair is not an air freshener", () => {
