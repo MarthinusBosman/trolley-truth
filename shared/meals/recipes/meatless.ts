@@ -55,7 +55,7 @@ export const MEATLESS: Recipe[] = [
     ["Add the coconut milk, jam, vinegar and a teaspoon of salt and simmer for 10 minutes.", "Voeg die klappermelk, konfyt, asyn en ’n teelepel sout by en laat dit 10 minute prut."],
     ["Lay the thawed fish in the sauce, cover and cook gently for 10 minutes until it flakes in the thickest part. Serve on the rice.", "Pak die ontdooide vis in die sous, sit die deksel op en kook dit 10 minute saggies tot die dikste deel maklik uitmekaarval. Skep dit oor die rys."],
   ]),
-  r("tuna-fried-rice", ["Tuna fried rice", "Gebraaide rys met tuna", "gebraaide-rys-met-tuna"], "supper", "fish", 4, 45, "rice 300g, tuna 1, eggs 2, mixed-veg 300g, onion 1, garlic 2, soy-sauce 3tbsp, oil 2tbsp", [
+  r("tuna-fried-rice", ["Tuna fried rice", "Gebraaide rys met tuna", "gebraaide-rys-met-tuna"], "supper", "fish", 4, 45, "rice 300g, tuna 1, eggs 2, mixed-veg 250g, onion 1, garlic 2, soy-sauce 3tbsp, oil 2tbsp", [
     RICE,
     ["Spread the rice out on a tray for 10 minutes so that it dries.", "Sprei die rys 10 minute op ’n bakplaat uit sodat dit kan droog word."],
     ["Scramble the eggs in a little of the oil and take them out.", "Maak roereier in ’n bietjie van die olie en haal dit uit."],
@@ -171,7 +171,7 @@ export const MEATLESS: Recipe[] = [
     ["Press half of the pap into an oiled oven dish while it is hot. Spread half the sauce on it, then half the grated cheese. Repeat with the rest of the pap, sauce and cheese.", "Druk die helfte van die pap in ’n gesmeerde oondbak vas terwyl dit warm is. Smeer die helfte van die sous oor, en dan die helfte van die gerasperde kaas. Herhaal dit met die res van die pap, sous en kaas."],
     ["Pour the cream over and bake for 35 minutes. Let it stand for 5 minutes before you cut it.", "Gooi die room oor en bak dit 35 minute. Laat dit 5 minute staan voor jy dit sny."],
   ]),
-  r("creamy-samp-mushroom", ["Creamy samp with mushrooms", "Romerige stampmielies met sampioene", "romerige-stampmielies-met-sampioene"], "supper", "veg", 5, 120, "samp 450g, mushroom 300g, onion 1, garlic 3, stock-veg 2, cream 200ml, mixed-herbs 1tsp, margarine 30g", [
+  r("creamy-samp-mushroom", ["Creamy samp with mushrooms", "Romerige stampmielies met sampioene", "romerige-stampmielies-met-sampioene"], "supper", "veg", 5, 120, "samp 450g, mushroom 250g, onion 1, garlic 3, stock-veg 2, cream 200ml, mixed-herbs 1tsp, margarine 30g", [
     ["Drain the soaked samp and boil it in plenty of fresh water for about 90 minutes until soft. Drain most of the water.", "Gooi die weekwater af en kook die stampmielies omtrent 90 minute in baie vars water tot dit sag is. Gooi die meeste van die water af."],
     ["Fry the chopped onion, mushrooms and garlic in the margarine until brown.", "Braai die gekapte ui, sampioene en knoffel in die margarien tot dit bruin is."],
     ["Stir them into the samp with the crumbled stock cubes, herbs and cream. Simmer for 10 minutes.", "Roer dit saam met die fyngedrukte aftrekselblokkies, kruie en room by die stampmielies in. Laat dit 10 minute prut."],
@@ -192,13 +192,13 @@ export const MEATLESS: Recipe[] = [
     ["Add the tomatoes, sugar, herbs and salt and simmer for 15 minutes.", "Voeg die tamaties, suiker, kruie en sout by en laat dit 15 minute prut."],
     ["Boil the spaghetti in salted water, toss it in the sauce and top with grated cheese.", "Kook die spaghetti in soutwater, meng dit met die sous en strooi gerasperde kaas oor."],
   ]),
-  r("veg-curry-roti", ["Vegetable curry with roti", "Groentekerrie met roti", "groentekerrie-met-roti"], "supper", "veg", 4, 45, "potato 3, carrot 2, cauliflower 0.5, peas 150g, onion 1, tomato 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 1tsp, roti 6, oil 2tbsp", [
+  r("veg-curry-roti", ["Vegetable curry with roti", "Groentekerrie met roti", "groentekerrie-met-roti"], "supper", "veg", 4, 45, "potato 3, carrot 2, cauliflower 0.5, peas 150g, onion 1, tomato 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 1tsp, roti 5, oil 2tbsp", [
     ["Fry the chopped onion in the oil until golden, then the garlic, ginger and spices.", "Braai die gekapte ui in die olie tot dit goudbruin is, en dan die knoffel, gemmer en speserye."],
     ["Add the potatoes and carrots in small cubes, the grated tomatoes, a teaspoon of salt and 1.5 cups of water. Simmer for 15 minutes.", "Voeg die aartappels en wortels in klein blokkies, die gerasperde tamaties, ’n teelepel sout en 1,5 koppies water by. Laat dit 15 minute prut."],
     ["Add the cauliflower in florets and cook for 12 minutes. Add the peas for the last 3.", "Voeg die blomkool in blommetjies by en kook dit 12 minute. Voeg die ertjies vir die laaste 3 by."],
     ["Serve with warm rotis.", "Sit dit met warm roti’s voor."],
   ]),
-  r("potato-pea-curry", ["Potato and pea curry", "Aartappel-en-ertjiekerrie", "aartappel-en-ertjiekerrie"], "supper", "veg", 4, 40, "potato 6, peas 300g, onion 1, tomato 2, garlic 3, curry-powder 1.5tbsp, turmeric 0.5tsp, rice 250g, oil 2tbsp", [
+  r("potato-pea-curry", ["Potato and pea curry", "Aartappel-en-ertjiekerrie", "aartappel-en-ertjiekerrie"], "supper", "veg", 4, 40, "potato 6, peas 250g, onion 1, tomato 2, garlic 3, curry-powder 1.5tbsp, turmeric 0.5tsp, rice 250g, oil 2tbsp", [
     ["Fry the chopped onion in the oil, then the garlic and spices.", "Braai die gekapte ui in die olie, en dan die knoffel en speserye."],
     ["Add the potatoes in small cubes and stir until they are yellow. Add the grated tomatoes, a teaspoon of salt and 2 cups of water.", "Voeg die aartappels in klein blokkies by en roer tot dit geel is. Voeg die gerasperde tamaties, ’n teelepel sout en 2 koppies water by."],
     ["Simmer for 20 minutes until soft, then add the peas for 5 minutes.", "Laat dit 20 minute prut tot dit sag is, en voeg dan die ertjies vir 5 minute by."],
@@ -228,7 +228,7 @@ export const MEATLESS: Recipe[] = [
     ["Fry the shredded cabbage, carrot sticks and garlic in the rest of the oil on high heat for 4 minutes.", "Braai die gekerfde kool, wortelstokkies en knoffel 4 minute in die res van die olie op hoë hitte."],
     ["Toss with the noodles, sauces and egg until hot.", "Meng dit met die noedels, souse en eier tot alles warm is."],
   ]),
-  r("mushroom-barley", ["Mushroom barley", "Gars met sampioene", "gars-met-sampioene"], "supper", "veg", 4, 60, "barley 300g, mushroom 300g, onion 1, garlic 3, stock-veg 2, spinach 150g, cheddar 60g, mixed-herbs 1tsp, margarine 30g", [
+  r("mushroom-barley", ["Mushroom barley", "Gars met sampioene", "gars-met-sampioene"], "supper", "veg", 4, 60, "barley 300g, mushroom 250g, onion 1, garlic 3, stock-veg 2, spinach 150g, cheddar 60g, mixed-herbs 1tsp, margarine 30g", [
     ["Fry the chopped onion and mushrooms in the margarine until brown. Add the garlic and barley and stir for a minute.", "Braai die gekapte ui en sampioene in die margarien tot dit bruin is. Voeg die knoffel en gars by en roer dit ’n minuut lank."],
     ["Add the stock cubes, herbs and 1.3 litres of boiling water. Simmer for 40 minutes, stirring now and then, until soft and creamy.", "Voeg die aftrekselblokkies, kruie en 1,3 liter kookwater by. Laat dit 40 minute prut tot dit sag en romerig is en roer nou en dan."],
     ["Stir in the chopped spinach until it wilts, then the grated cheese.", "Roer die gekapte spinasie in tot dit verlep is, en dan die gerasperde kaas."],

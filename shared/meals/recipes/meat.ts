@@ -119,7 +119,7 @@ export const MEAT: Recipe[] = [
   ]),
   r("chicken-cabbage-stew", ["Chicken and cabbage pot", "Hoender-en-koolpot", "hoender-en-koolpot"], "supper", "chicken", 5, 60, "chicken-pieces 1000g, cabbage 600g, potato 4, onion 1, stock-chicken 1, curry-powder 2tsp, oil 1tbsp", [
     ["Brown the chicken in the oil. Add the chopped onion and curry powder and fry until soft.", "Braai die hoender bruin in die olie. Voeg die gekapte ui en kerriepoeier by en braai dit tot dit sag is."],
-    ["Add the potato halves, stock cube and 1 cup of water. Cover and simmer for 20 minutes.", "Voeg die halwe aartappels, aftrekselblokkie en 1 koppie water by. Sit die deksel op en laat dit 20 minute prut."],
+    ["Add the halved potatoes, stock cube and 1 cup of water. Cover and simmer for 20 minutes.", "Voeg die gehalveerde aartappels, aftrekselblokkie en 1 koppie water by. Sit die deksel op en laat dit 20 minute prut."],
     ["Pile the shredded cabbage on top, cover again and cook for 20 minutes. It makes its own gravy.", "Pak die gekerfde kool bo-op, sit die deksel weer op en kook dit 20 minute. Dit maak sy eie sous."],
     ["Stir, check that the chicken has no pink at the bone, taste for salt and serve.", "Roer dit deur, kyk dat die hoender nie meer pienk by die been is nie, proe of dit sout nodig het en skep op."],
   ]),
@@ -169,7 +169,7 @@ export const MEAT: Recipe[] = [
     ["Beat the eggs with the milk you kept (top up to 250 ml), pour over and stick in the bay leaves. Bake for 35 minutes until set.", "Klits die eiers met die melk wat jy gehou het (vul aan tot 250 ml), gooi dit oor en druk die lourierblare in. Bak dit 35 minute tot die eier gestol is."],
     ["Boil the rice in salted water with the rest of the turmeric and raisins for about 20 minutes and drain it.", "Kook die rys omtrent 20 minute in soutwater saam met die res van die borrie en rosyne en dreineer dit."],
   ]),
-  r("savoury-mince-rice", ["Savoury mince and rice", "Geurige maalvleis en rys", "geurige-maalvleis-en-rys"], "supper", "beef", 4, 35, "mince 400g, rice 300g, onion 1, mixed-veg 300g, tomato-paste 30g, stock-beef 1, worcester 1tbsp, oil 1tbsp", [
+  r("savoury-mince-rice", ["Savoury mince and rice", "Geurige maalvleis en rys", "geurige-maalvleis-en-rys"], "supper", "beef", 4, 35, "mince 400g, rice 300g, onion 1, mixed-veg 250g, tomato-paste 30g, stock-beef 1, worcester 1tbsp, oil 1tbsp", [
     RICE,
     ["Fry the chopped onion in the oil, add the mince and brown it.", "Braai die gekapte ui in die olie, voeg die maalvleis by en braai dit bruin."],
     ["Add the vegetables, tomato paste, stock cube, Worcester sauce and 1.5 cups of water. Simmer for 15 minutes.", "Voeg die groente, tamatiepasta, aftrekselblokkie, Worcestersous en 1,5 koppies water by. Laat dit 15 minute prut."],
@@ -218,7 +218,7 @@ export const MEAT: Recipe[] = [
     ["Fry them in the oil for 5 minutes a side until no pink is left inside. Fry the rest of the onion in rings next to them.", "Braai dit 5 minute aan elke kant in die olie tot daar binne geen pienk oor is nie. Braai die res van die ui in ringe daarnaas."],
     ["Build the burgers with lettuce, tomato, onion and the sauces.", "Bou die hamburgers met blaarslaai, tamatie, ui en die souse."],
   ]),
-  r("mince-peas-curry", ["Mince and pea curry with roti", "Kerriemaalvleis met ertjies en roti", "kerriemaalvleis-met-ertjies-en-roti"], "supper", "beef", 4, 35, "mince 500g, peas 250g, onion 1, tomato 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 0.5tsp, roti 6, oil 2tbsp", [
+  r("mince-peas-curry", ["Mince and pea curry with roti", "Kerriemaalvleis met ertjies en roti", "kerriemaalvleis-met-ertjies-en-roti"], "supper", "beef", 4, 35, "mince 500g, peas 250g, onion 1, tomato 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 0.5tsp, roti 5, oil 2tbsp", [
     ["Fry the chopped onion in the oil until golden, then the garlic, ginger and spices for a minute.", "Braai die gekapte ui in die olie tot dit goudbruin is, en dan die knoffel, gemmer en speserye ’n minuut lank."],
     ["Add the mince and fry until it is loose and brown.", "Voeg die maalvleis by en braai dit tot dit los en bruin is."],
     ["Add the grated tomatoes, a teaspoon of salt and half a cup of water and simmer for 15 minutes. Stir in the peas for the last 5.", "Voeg die gerasperde tamaties, ’n teelepel sout en ’n halwe koppie water by en laat dit 15 minute prut. Roer die ertjies vir die laaste 5 in."],

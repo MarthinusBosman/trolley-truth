@@ -16,6 +16,19 @@ describe("two languages", () => {
     const numbers = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => n.replace(",", ".")).sort().join(" ");
     for (const x of RECIPES) texts(x).forEach((t, i) => expect(numbers(texts(x.af)[i]!), `${x.id}: ${t}`).toBe(numbers(t)));
   });
+  test("the same measures and heat in words: half a cup, a teaspoon, an hour, boiling water, low heat, lid on", () => {
+    const same: [string, RegExp, RegExp][] = [
+      ["cup", /\bcups?\b/gi, /\bkoppies?\b/gi], ["teaspoon", /\bteaspoons?\b/gi, /\bteelepels?\b/gi], ["tablespoon", /\btablespoons?\b/gi, /\beetlepels?\b/gi],
+      ["litre", /\blitres?\b/gi, /\bliter\b/gi], ["ml", /\d ml\b/g, /\d ml\b/g], ["mm or cm", /\d [cm]m\b/g, /\d [cm]m\b/g], ["degrees", /°C/g, /°C/g],
+      ["minute", /\bminutes?\b/gi, /\bminu(?:te|ut)\b/gi], ["hour", /\bhours?\b/gi, /uur\b/gi], ["half", /\bhalf(?:way)?\b/gi, /\b(?:halwe|helfte|half|halfuur|halfpad|halfgaar|middeldeur)\b/gi],
+      ["pinch", /\bpinch\b/gi, /\bknippie\b/gi], ["boiling water", /\bboiling (?:salted )?water\b/gi, /\bkookwater\b|\bkokende soutwater\b/gi], ["cold water", /\bcold water\b/gi, /\bkoue water\b/gi], ["warm water", /\bwarm water\b/gi, /\blouwarm water\b/gi],
+      ["low heat or coals", /\blow(?:est)? (?:heat|coals)\b|\bon low\b/gi, /\bla(?:e|agste) (?:hitte|kole)\b|\bhou die hitte laag\b/gi], ["medium", /\bmedium (?:heat|coals)\b/gi, /\bmatige (?:hitte|kole)\b/gi], ["high heat", /\bhigh heat\b/gi, /\bhoë hitte\b/gi],
+      ["lid", /\blid\b/gi, /\bdeksel\b/gi], ["fridge", /\bfridge\b/gi, /\byskas\b/gi], ["pink", /\bpink\b/gi, /\bpienk\b/gi],
+    ];
+    const off: string[] = [];
+    for (const x of RECIPES) texts(x).forEach((t, i) => { const a = texts(x.af)[i]!; for (const [what, en, af] of same) { const n = t.match(en)?.length ?? 0, m = a.match(af)?.length ?? 0; if (n !== m && !(what === "lid" && /\bcover/i.test(t))) off.push(`${x.id}: ${what} ${n}/${m}: ${t} = ${a}`); } });
+    expect(off).toEqual([]);
+  });
   test("Afrikaans is Afrikaans, written properly", () => {
     for (const x of RECIPES) for (const t of texts(x.af)) {
       expect(t, x.id).not.toMatch(/\b(the|and|with|until|minutes|water for|chopped|add|boil|fry|serve|cups?|teaspoons?|litres?|onions?|oven to)\b/i);

@@ -66,7 +66,7 @@ export const LIGHT: Recipe[] = [
     ["Make 4 sandwiches with lettuce.", "Maak 4 toebroodjies met blaarslaai."],
   ]),
   r("tuna-pasta-salad", ["Tuna pasta salad", "Pastaslaai met tuna", "pastaslaai-met-tuna"], "lunchbox", "fish", 4, 25, "macaroni 250g, tuna 1, corn-tin 1, green-pepper 0.5, mayonnaise 5tbsp, yoghurt 3tbsp", [
-    ["Boil the pasta in salted water, drain it and rinse it cold.", "Kook die pasta in soutwater, dreineer dit en spoel dit met koue water af."],
+    ["Boil the pasta in salted water, drain it and rinse it with cold water.", "Kook die pasta in soutwater, dreineer dit en spoel dit met koue water af."],
     ["Mix with the drained tuna, drained corn, diced green pepper, mayonnaise and yoghurt.", "Meng dit met die gedreineerde tuna, gedreineerde mielies, fyngesnyde soetrissie, mayonnaise en jogurt."],
     ["Season well. It keeps for two days in the fridge.", "Geur dit goed. Dit hou twee dae in die yskas."],
   ]),
@@ -159,9 +159,9 @@ export const LIGHT: Recipe[] = [
     ["Bake on the grid over low coals for about 15 minutes, turning often. They are done when they sound hollow as you tap them.", "Bak dit omtrent 15 minute op die rooster oor lae kole en draai dit dikwels. Dit is gaar wanneer dit hol klink as jy daarop klop."],
     ["Eat hot with margarine.", "Eet dit warm met margarien."],
   ]),
-  r("braai-mealies", ["Mealies with chilli butter", "Braaimielies met brandrissiesmeer", "braaimielies"], "side", "veg", 4, 25, "mealies 4, margarine 40g, chilli-flakes 0.5tsp, lemon 0.5", [
+  r("braai-mealies", ["Mealies with chilli butter", "Braaimielies met brandrissiesmeer", "braaimielies"], "side", "veg", 4, 25, "mealies 4, margarine 40g, chilli-flakes 0.5tsp", [
     ["Boil the mealies for 10 minutes.", "Kook die mielies 10 minute."],
-    ["Mix the margarine with the chilli, lemon juice and salt.", "Meng die margarien met die brandrissie, suurlemoensap en sout."],
+    ["Mix the margarine with the chilli and salt.", "Meng die margarien met die brandrissie en sout."],
     ["Brown the mealies on the grid for about 10 minutes, turning them often, and brush them with the chilli butter.", "Braai die mielies omtrent 10 minute op die rooster bruin, draai dit dikwels en smeer dit met die brandrissiemengsel."],
   ], { tip: COALS }),
   r("creamed-spinach", ["Creamed spinach", "Romerige spinasie", "romerige-spinasie"], "side", "veg", 4, 25, "spinach 500g, onion 1, margarine 20g, flour 1.5tbsp, milk 200ml, cheddar 40g", [
@@ -169,9 +169,9 @@ export const LIGHT: Recipe[] = [
     ["Sprinkle the flour over, stir, and add the milk slowly until creamy.", "Strooi die meel oor, roer dit, en voeg die melk stadig by tot dit romerig is."],
     ["Stir in the grated cheese and season well.", "Roer die gerasperde kaas in en geur dit goed."],
   ]),
-  r("soetpatats", ["Sticky sweet potatoes", "Stowepatats", "stowepatats"], "side", "veg", 6, 50, "sweet-potato 4, sugar 80g, margarine 40g, cinnamon 1tsp, lemon 0.5", [
+  r("soetpatats", ["Sticky sweet potatoes", "Stowepatats", "stowepatats"], "side", "veg", 6, 50, "sweet-potato 4, sugar 80g, margarine 40g, cinnamon 1tsp", [
     ["Peel the sweet potatoes and cut them into thick slices.", "Skil die patats en sny dit in dik skywe."],
-    ["Put them in a wide pot with the sugar, margarine, cinnamon, lemon juice, a pinch of salt and a cup of water.", "Pak dit in ’n wye pot saam met die suiker, margarien, kaneel, suurlemoensap, ’n knippie sout en ’n koppie water."],
+    ["Put them in a wide pot with the sugar, margarine, cinnamon, a pinch of salt and a cup of water.", "Pak dit in ’n wye pot saam met die suiker, margarien, kaneel, ’n knippie sout en ’n koppie water."],
     ["Cook with the lid on for 20 minutes, then without it for 15 minutes until the sauce is sticky. Watch it: sugar burns fast.", "Kook dit 20 minute met die deksel op, en dan 15 minute daarsonder tot die sous taai is. Hou dit dop: suiker brand gou."],
   ]),
   r("pampoenkoekies", ["Pumpkin fritters", "Pampoenkoekies", "pampoenkoekies"], "side", "veg", 6, 45, "pumpkin 500g, flour 120g, baking-powder 2tsp, eggs 1, sugar 3tbsp, cinnamon 1tsp, oil 80ml", [

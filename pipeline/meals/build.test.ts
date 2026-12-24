@@ -25,6 +25,7 @@ const TRAPS: [key: string, type: string, right: string, size: number, unit: Unit
   ["yeast", "baking-powder", "Superbake Instant Yeast 10g", 10, "g", ["Anchor Brewers Yeast 20g", "Yeast Flakes 200g"], { kind: "yeast" }],
   ["curry-powder", "curry-powder", "Rajah Hot Curry Powder 50g", 50, "g", ["Rajah All-In-One Curry Powder With Garlic 50g"]],
   ["sweet-chilli", "chilli-sauce", "Steers Sweet Chilli Sauce 375ml", 375, "ml", ["Corn and Coriander Salsa 375ml"], { kind: "sweet-chilli" }],
+  ["peri-peri", "chilli-sauce", "Nando's Hot Peri-Peri Sauce 250g", 250, "g", ["Chip 'n Dip Creamy Peri Peri Sauce Bottle 250ml", "Mango Peri Peri Sauce 250 ml"], { kind: "peri-peri" }],
   ["viennas", "viennas", "Bokkie Smoked Red Viennas 500g", 500, "g", ["Viennas & Beans 400g", "Wimpy Frankfurters 325g"]],
   ["onion", "onions", "PnP Onions 1kg", 1000, "g", ["Pickle Onions 1kg", "Red Onions 1kg"]],
   ["tomato-tin", "tomatoes-tinned", "Pot O' Gold Diced Italian Tomatoes In Juice 400g", 400, "g", ["Chopped Tomatoes With Basil 400g", "Tomato & Onion Mix 410g"]],
@@ -50,6 +51,7 @@ describe("which products stand for an ingredient", () => {
 test("pack sizes: pieces, cubes and ml for g", () => {
   const size = (key: string, c: CatalogItem) => packSize(INGREDIENT.get(key)!, c)?.size ?? null;
   expect(size("tomato", item("tomatoes", "Tomatoes 4 Pack", 1, 4, "each"))).toBe(480);
+  expect(packSize(INGREDIENT.get("chicken-fillet")!, item("chicken-breast", "PnP Breast Fillet Frozen Chicken 4 Pack", 1, 4, "each"))).toEqual({ size: 400, guess: true }); // the label says how many, not how heavy
   expect(size("stock-beef", item("stock", "Beef Stock Cubes 12 x 10g", 1, 120, "g", { packs: 12 }))).toBe(12);
   expect(size("stock-beef", item("stock", "Beef Stock 100g", 1, 100, "g"))).toBeNull();
   expect(size("mayonnaise", item("mayonnaise", "Mayonnaise 750ml", 1, 750, "ml"))).toBe(750);
