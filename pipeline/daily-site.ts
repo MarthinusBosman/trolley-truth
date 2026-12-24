@@ -82,7 +82,7 @@ export async function waitLive(url: string, build: string, o: { minutes: number;
 
 // ------------------------------------------------------------------ versions
 
-const tar = (args: string[]) => { const r = Bun.spawnSync(["tar", ...args], { stdout: "ignore", stderr: "pipe" }); if (r.exitCode) throw new Error(`tar: ${r.stderr.toString().trim().slice(0, 200)}`); };
+const tar = (args: string[]) => { const r = Bun.spawnSync(["tar", ...args], { stdout: "ignore", stderr: "pipe" }); if (r.exitCode !== 0) throw new Error(`tar: ${r.stderr.toString().trim().slice(0, 200) || "it was stopped"}`); };
 const nameOf = (m: Meta) => `${m.day}_${m.builtAt.replace(/[^0-9]/g, "").slice(8, 14)}`;
 export interface Version { name: string; day: string; builtAt: string; bytes: number; sha256: string }
 export function versions(dir: string): Version[] {

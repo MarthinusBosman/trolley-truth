@@ -87,7 +87,7 @@ describe("the site", () => {
     const l = versions(dir), b = join(root, "web/build"); expect(l).toHaveLength(VERSIONS_KEPT); expect(l[0]!.builtAt).toBe("2026-12-23T04:00:08.000Z");
     unpackVersion(l[2]!, dir, b); expect(JSON.parse(readFileSync(join(b, "data/meta.json"), "utf8")).builtAt).toBe("2026-12-23T04:00:06.000Z"); expect(readdirSync(join(root, "web"))).toEqual(["build"]);
     writeFileSync(join(dir, `${l[1]!.name}.tar.gz`), "half"); expect(() => unpackVersion(l[1]!, dir, b)).toThrow("damaged"); expect(brokenBuild(b)).toBeNull();
-  });
+  }, 60_000); // packs ten sites: more than bun's five seconds on a busy machine
   test("half a site is not kept", () => { const b = site("2026-12-23T04:00:00.000Z"), d = join(root, "data"); cpSync(join(b, "data"), d, { recursive: true }); expect(brokenBuild(b, d)).toBeNull(); rmSync(join(b, "data/basket.json")); expect(brokenBuild(b, d)).toContain("basket.json"); rmSync(join(b, "index.html")); expect(() => keep(b, dir)).toThrow("front page"); });
   test("its address", () => { expect(siteUrl({})).toBe("https://trolleytruth.pages.dev"); expect(siteUrl({ TT_PAGES_PROJECT: "mine" })).toBe("https://mine.pages.dev"); expect(siteUrl({ TT_SITE_URL: "http://a/" })).toBe("http://a"); });
 });
