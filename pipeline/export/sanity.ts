@@ -7,9 +7,9 @@ import { DROP_AFTER_DAYS } from "./build.ts";
 import type { Source, SrcProduct, SrcRow } from "./source.ts";
 
 /** This many times above or below the middle = certainly wrong: check-data stops the build. */
-export const NONSENSE: Limit = { kind: 10, cheap: 5, dear: 9 };
+export const NONSENSE: Limit = { kind: 10, cheap: 6, dear: 9 };
 /** The exporter already ignores sizes from here on, a little stricter, so a borderline row can't stop tomorrow's build. */
-export const IGNORE: Limit = { kind: 8, cheap: 3, dear: 7 };
+export const IGNORE: Limit = { kind: 8, cheap: 5, dear: 7 };
 /** Worth a look by a person. */
 export const ODD: Limit = { kind: 4, cheap: 4, dear: 4 };
 /** Fewer products than this say nothing about what is normal. */

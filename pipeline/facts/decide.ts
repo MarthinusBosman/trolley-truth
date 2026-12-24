@@ -4,6 +4,7 @@
  */
 import { pickSize, possibleSizes, readSize, type Size } from "../../shared/size.ts";
 import { DEF, TAXONOMY_VERSION } from "../../shared/taxonomy.ts";
+import { compared } from "../../shared/taxonomy/compare.ts";
 import type { Facts, Unit } from "../../shared/types.ts";
 import { foldAll, plain, words } from "../../shared/words.ts";
 import { SAME_THING } from "./borders.ts";
@@ -103,7 +104,7 @@ const FROZEN: Record<string, string> = { ...Object.fromEntries("strawberries blu
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
   ["deodorant", "deoForm", "roll-on", /^(?!.*roll).*\b[1-9]\d\d ?ml\b/i, "spray"], // a roll-on holds 50 ml
-  ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
+  ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"], ["eye-ear", "kind", "eye-drops", /\beye (?:wash|bath)|\bpatch(?:es)?\b/i],
   ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
   ["supplements-other", "medForm", "tablets", /\bpatch(?:es)?\b/i], ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
@@ -164,6 +165,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     if (may) { size = { qty: may.qty, unit: may.unit, packs: may.qty === read.other && read.count && read.measure ? read.count.qty : size.packs, doubt: null }; sizeDoubt = null; }
   }
   if (size?.doubt && size.doubt !== "a range of sizes") size = null; // shown, but never called the cheapest
+  if (type === "tick-flea" && size && size.unit !== "each") { const by = compared({ type, name: t.name, ...size }); if (by.unit === "each") size = { qty: by.qty!, unit: "each", packs: by.qty!, doubt: size.doubt }; } // 0.67 ml on the neck is one treatment
   if (type && size && size.qty > (MOST[`${type}|${size.unit}`] ?? Infinity)) { size = null; sizeDoubt = "more than there can be"; }
   const sizes = t.perKg || read.perKg ? [] : [...(read.measure && !(read.doubt && read.doubt !== "one pack or all of them" && !size) ? [`${read.measure.unit === size?.unit ? size.qty : read.measure.qty}${read.measure.unit}`] : []), ...(read.count && (read.count.word !== "x" || read.count.qty > 9) ? [`${read.count.qty}each`] : [])]; // "30 x 4g" is also "30 sachets"
   const variant = cleanVariant(told?.type === type ? told?.variant ?? null : null, attrs) ?? leftover(t.name, brand, new Set([...rule.used, ...used]), type);
