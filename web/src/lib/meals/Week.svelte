@@ -60,7 +60,7 @@
 	const fresh = () => void make(locked, [], undefined, undefined, true);
 	const another = () => { seed++; void make(locked.filter((id) => plan?.meals.includes(id)), [], undefined, undefined, true); };
 	const lock = (id: string) => (locked = locked.includes(id) ? locked.filter((x) => x !== id) : [...locked, id]);
-	const name = (key: string) => kitchen.by.get(key)?.name ?? key;
+	const name = (key: string) => tr().meals.cook?.names[key]?.name ?? kitchen.by.get(key)?.name ?? key;
 	const bill = $derived(plan ? (plan.others.find((b) => b.store === chosen) ?? plan.bill) : null);
 	const left = $derived(plan?.left.filter((l) => l.soon && l.worth >= 200) ?? []);
 	const kept = $derived(plan?.left.filter((l) => !l.soon) ?? []);

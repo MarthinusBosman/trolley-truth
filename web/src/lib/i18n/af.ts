@@ -2,6 +2,7 @@
 import { minutes } from '@tt/shared/meals/text';
 import type { CoreStrings, Strings } from './en.ts';
 import { evidence } from './evidence.af.ts';
+import { ingredients } from './ingredients.af.ts';
 import { makeJudge } from './judge.af.ts';
 import { plural } from './plural.ts';
 
@@ -171,10 +172,11 @@ export const af: Strings = {
 	meals: {
 		title: 'Wat kan ons kook, en wat sal dit kos?', planTitle: 'Aandetes vir die week', description: 'Weeksdagresepte uit Suid-Afrikaanse kombuise, met die nuutste rakpryse: wat ’n porsie kos, wat jy by die betaalpunt betaal, en ’n week se aandetes vir jou geld.',
 		h1: 'Wat kan ons vanaand kook?', lead: 'Elke ete het twee pryse: wat een porsie gebruik, en wat jy by die betaalpunt betaal, want winkels verkoop heel pakke.', planLead: 'Sê hoeveel geld jy het en vir hoeveel mense. Jy kry die etes, een inkopielysie en die totaal by die betaalpunt.', inEnglish: 'Die resepte self is nog net in Engels.',
+		cook: { decimal: ',', names: ingredients, spoon: (kind, many) => ({ cup: 'koppie', tbsp: 'eetlepel', tsp: 'teelepel' })[kind] + (many ? 's' : '') },
 		gone: 'Ons het nie daardie ete nie, of geen winkel het nou alles daarvoor nie.', meals: 'Etes', plan: 'Beplan my week', all: 'Alle etes', minutes: (m) => minutes(m).replace(' h', ' u'),
 		filters: 'Wys net', filter: { cheap: 'Onder R20 per porsie', quick: '30 minute', veg: 'Geen vleis of vis', nopork: 'Geen varkvleis', few: '6 goed of minder om te koop' },
 		noporkNote: '“Geen varkvleis” laat varkvleis uit, en goed waarin dit dikwels is, soos wors, viennas en polonie. Dit beteken nie dat die kos halaal-gesertifiseer is nie: soek die merk op die pak.', vegNote: 'Hierdie etes het geen vleis, vis of vleisaftreksel in nie. Party het eiers, melk of kaas in.',
-		find: 'Wat het jy? Probeer mince cabbage', findLabel: 'Soek ’n ete volgens naam of bestanddeel, in Engels', kind: 'Soort ete', kinds: { supper: 'Aandetes en sop', lunchbox: 'Kosblik', breakfast: 'Ontbyt', side: 'Bykosse en braai', all: 'Alles' },
+		find: 'Wat het jy? Probeer maalvleis kool', findLabel: 'Soek ’n ete volgens naam of bestanddeel', kind: 'Soort ete', kinds: { supper: 'Aandetes en sop', lunchbox: 'Kosblik', breakfast: 'Ontbyt', side: 'Bykosse en braai', all: 'Alles' },
 		order: 'Volgorde', orders: { serving: 'Goedkoopste', till: 'Minste om nou te betaal', time: 'Vinnigste', protein: 'Meeste proteïen' }, count: (n) => plural(n, 'ete'), soak: 'week dit die vorige aand', toBuy: (n) => (n ? `${n} ${n === 1 ? 'ding' : 'goed'} om te koop` : 'jy het alles'),
 		aServing: 'per porsie', atTill: '**{price}** by die betaalpunt, {store}', proteinFor: (g) => `omtrent ${g} g proteïen vir R10`, noStore: 'Nie een van jou winkels het alles hiervoor nie.', more: (n) => `Wys meer (nog ${n})`,
 		none: 'Geen sulke etes nie', noneText: 'Verwyder ’n filter, of soek net een bestanddeel.', showAll: 'Wys alle etes', people: 'Mense', stepPeople: 'mense', stepSuppers: 'aandetes', suppers: 'Aandetes',

@@ -40,10 +40,10 @@
 			<ul class="sheet divide-y divide-line">
 				{#each recipe.uses as u (u.key)}
 					{const i = $derived(kitchen.by.get(u.key)!)}
-					{const a = $derived(amount(u, i, people / recipe.serves))}
+					{const a = $derived(amount(u, i, people / recipe.serves, tr().meals.cook ?? undefined))}
 					<li><label class="flex min-h-12 items-center gap-3 px-4 py-1.5 leading-tight">
 						<input type="checkbox" class="size-5 shrink-0 accent-[var(--ink)]" checked={kitchen.have.has(u.key)} onchange={(e) => kitchen.setHave(u.key, e.currentTarget.checked)} />
-						<span class="min-w-0 flex-1" lang="en"><b>{a.much}</b> {a.what}</span>
+						<span class="min-w-0 flex-1"><b>{a.much}</b> {a.what}</span>
 						{#if used.has(u.key)}<span class="text-[0.9375rem] text-muted">{rand(used.get(u.key)!)}</span>{/if}
 					</label></li>
 				{/each}

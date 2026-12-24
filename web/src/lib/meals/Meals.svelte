@@ -11,7 +11,7 @@
 	const perRand = (d: Dish) => (d.food && d.serving ? d.food.protein / d.serving : -1);
 	const rows = $derived.by(() => {
 		const on = new Set(kitchen.filters), k = kitchen.kind;
-		const list = kitchen.dishes.filter((d) => (k === 'all' || d.recipe.kind === k || (k === 'supper' && d.recipe.kind === 'soup')) && matches(d.recipe, kitchen.words, kitchen.by) && passes(d.recipe, on, kitchen.by, kitchen.have, d.serving));
+		const list = kitchen.dishes.filter((d) => (k === 'all' || d.recipe.kind === k || (k === 'supper' && d.recipe.kind === 'soup')) && matches(d.recipe, kitchen.words, kitchen.by, (key) => tr().meals.cook?.names[key]?.name ?? '') && passes(d.recipe, on, kitchen.by, kitchen.have, d.serving));
 		const by: Record<string, (d: Dish) => number> = { serving: (d) => d.serving ?? 1e9, till: (d) => d.best?.till ?? 1e9, time: (d) => d.recipe.mins + (d.recipe.ahead ? 1000 : 0), protein: (d) => -perRand(d) };
 		return list.sort((a, b) => Number(!a.best) - Number(!b.best) || by[kitchen.sort]!(a) - by[kitchen.sort]!(b));
 	});

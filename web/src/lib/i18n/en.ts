@@ -3,7 +3,7 @@
  * How to add a string or a language: README.md in this folder.
  * `{name}` in a text is filled in by <Rich values={...}>; `**bold**` and `[link](/address)` work there too.
  */
-import { minutes } from '@tt/shared/meals/text';
+import { minutes, type CookWords } from '@tt/shared/meals/text';
 import { ENGLISH } from '@tt/shared/shelf/say';
 import { plural } from './plural.ts';
 
@@ -181,6 +181,8 @@ export const en = {
 	meals: {
 		title: 'What can we cook, and what will it cost?', planTitle: 'Suppers for the week', description: 'Weekday recipes from South African kitchens, priced from the latest shelf prices: what a serving costs, what you pay at the till, and a week of suppers for your money.',
 		h1: 'What can we cook tonight?', lead: 'Every meal has two prices: what one serving uses, and what you pay at the till, because stores sell whole packs.', planLead: 'Say how much money you have and for how many people. You get the meals, one shopping list and the total at the till.', inEnglish: '',
+		/** Ingredients by key, and spoons; null: as they are in the recipes. */
+		cook: null as CookWords | null,
 		gone: 'We don’t have that meal, or no store has everything for it now.', meals: 'Meals', plan: 'Plan my week', all: 'All meals', minutes,
 		filters: 'Only show', filter: { cheap: 'Under R20 a serving', quick: '30 minutes', veg: 'No meat or fish', nopork: 'No pork', few: '6 things to buy or fewer' },
 		noporkNote: '“No pork” leaves out pork and things that often contain it, such as wors, viennas and polony. It does not mean halaal certified: look for the mark on the pack.', vegNote: 'These meals use no meat, fish or meat stock. Some use eggs, milk or cheese.',

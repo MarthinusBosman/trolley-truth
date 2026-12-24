@@ -15,17 +15,27 @@ const WHOLE = new Set(["egg", "slice", "roll", "wrap", "roti", "mealie", "cube",
 /** Kitchen scales don't do 187 g: to the nearest 5, 10 or 50. */
 const tidy = (q: number) => (q < 20 ? Math.max(1, Math.round(q)) : q < 100 ? Math.round(q / 5) * 5 : q < 1000 ? Math.round(q / 10) * 10 : Math.round(q / 50) * 50);
 
+/** An ingredient in another language: its name, the word for a piece ("tin"/"tins"), and the name of a single one when a piece has no word. */
+export interface OwnName { name: string; one?: string; many?: string; single?: string }
+export interface CookWords { /** "," in "1,5 l" */ decimal: string; names: Readonly<Record<string, OwnName>>; /** "cup", "cups" */ spoon: (kind: "cup" | "tbsp" | "tsp", many: boolean) => string }
 export interface Amount { /** "2", "400 g", "1½ tablespoons" */ much: string; what: string }
-export function amount(u: Use, i: Pick<MealIngredient, "name" | "unit" | "piece">, factor = 1): Amount {
+export function amount(u: Use, i: Pick<MealIngredient, "name" | "unit" | "piece">, factor = 1, words?: CookWords): Amount {
+  const own = words?.names[u.key];
   const exact = u.as.n * factor, n = u.as.in === "piece" && i.piece && WHOLE.has(i.piece.one) ? Math.max(1, Math.round(exact)) : exact;
-  if (u.as.in === "g" || u.as.in === "ml") return { much: sizeText(tidy(n), i.unit), what: i.name };
+  if (u.as.in === "g" || u.as.in === "ml") return { much: words ? sizeText(tidy(n), i.unit).replace(".", words.decimal) : sizeText(tidy(n), i.unit), what: own?.name ?? i.name };
   if (u.as.in === "piece") {
     const p = i.piece!, word = n > 1.12 ? p.many : p.one, plain = i.name === p.many || i.name === p.one || i.unit === "each";
+    if (own) {
+      const mine = n > 1.12 ? own.many : own.one;
+      if (plain) return { much: count(n), what: mine ?? (n > 1.12 ? own.name : (own.single ?? own.name)) };
+      return { much: `${count(n)} ${mine}`, what: own.name.replace(/ \([^()]*\)$/, "") };
+    }
     if (plain) return { much: count(n), what: i.unit === "each" && i.name !== p.many && i.name !== p.one ? nameFor(i.name, n) : word };
     return { much: `${count(n)} ${word}`, what: i.name.replace(/^tinned /, "") };
   }
   // A lot of spoons is easier in cups.
-  if (u.as.in === "tsp" && n >= 3) return amount({ ...u, as: { n: u.as.n / 3, in: "tbsp" } }, i, factor);
+  if (u.as.in === "tsp" && n >= 3) return amount({ ...u, as: { n: u.as.n / 3, in: "tbsp" } }, i, factor, words);
+  if (words) return { much: `${count(n)} ${words.spoon(u.as.in, n > 1.12)}`, what: own?.name ?? i.name };
   const word = u.as.in === "cup" ? "cup" : u.as.in === "tbsp" ? "tablespoon" : "teaspoon";
   return { much: `${count(n)} ${word}${n > 1.12 ? "s" : ""}`, what: i.name };
 }

@@ -16,7 +16,7 @@
 	const bill = $derived(bills.find((b) => b.store === chosen) ?? bills[0]!);
 	/** A store that lacks half the things is no choice. */
 	const shown = $derived(bills.filter((b) => b.missing.length <= 3));
-	const name = (key: string) => kitchen.by.get(key)?.name ?? key;
+	const name = (key: string) => tr().meals.cook?.names[key]?.name ?? kitchen.by.get(key)?.name ?? key;
 	const items = $derived(toItems(bill.buys, kitchen.by));
 	const seen = $derived([...new Set(bill.buys.flatMap((b) => b.lines.map((l) => l.pack.seen)))].sort());
 	const guess = $derived(bill.buys.some((b) => b.lines.some((l) => l.pack.guess)));

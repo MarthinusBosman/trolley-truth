@@ -4,11 +4,13 @@
  * names for every kind, attribute and value in the taxonomy, the notes of shared/odd.ts, placeholders in texts, texts left in English,
  * and English typed straight into a page.
  */
+import { INGREDIENTS } from '@tt/shared/meals/ingredients';
 import { TAXONOMY } from '@tt/shared/taxonomy';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { af } from '../src/lib/i18n/af.ts';
 import { en } from '../src/lib/i18n/en.ts';
+import { ingredients } from '../src/lib/i18n/ingredients.af.ts';
 import { kinds } from '../src/lib/i18n/kinds.af.ts';
 
 const problems: string[] = [];
@@ -29,6 +31,12 @@ for (const t of TAXONOMY) {
 		for (const v of a.values) if (!kinds.values[v] && !SAME.has(v) && !numeric(v)) problems.push(`kinds.af.ts, values: no word for "${v}" (${k} of ${t.slug}), or add it to SAME in this script`);
 	}
 }
+for (const i of INGREDIENTS) {
+	const own = ingredients[i.key];
+	if (!own) problems.push(`ingredients.af.ts: no name for "${i.key}" (${i.name})`);
+	else if (i.piece && i.unit !== 'each' && !own.one) problems.push(`ingredients.af.ts: "${i.key}" needs a word for one ${i.piece.one}`);
+}
+for (const k of Object.keys(ingredients)) if (!INGREDIENTS.some((i) => i.key === k)) problems.push(`ingredients.af.ts: "${k}" is no longer an ingredient`);
 const slugs = new Set(TAXONOMY.map((t) => t.slug));
 for (const s of Object.keys(kinds.types)) if (!slugs.has(s)) problems.push(`kinds.af.ts, types: "${s}" is no longer in the taxonomy`);
 const odd = readFileSync(path.resolve(import.meta.dir, '../../shared/odd.ts'), 'utf8');
