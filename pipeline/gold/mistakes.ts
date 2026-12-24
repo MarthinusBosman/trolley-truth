@@ -17,10 +17,10 @@ export const MISTAKES: [string, RegExp, number, string][] = [
   ["flour", /almond/i, 10, "a nought too many"], ["flour", /cake/i, 1 / 1000, "kg read as g"], ["tick-flea", /shampoo|powder|spray/i, 10, "a nought too many"],
   ["face-serum", /toner/i, 10, "a nought too many"], ["face-serum", /serum/i, 10, "a nought too many"], ["toothbrush", /electric|power|rechargeable/i, 100, "a model number read as a pack"], ["toothbrush", /medium|soft/i, 24, "a case read as a pack"],
   // Daily goods, where a false bargain does the most harm.
-  ["milk-fresh", /./, 10, "a nought too many"], ["milk-long-life", /./, 6, "6 packs counted twice"], ["rice", /./, 10, "a nought too many"], ["rice", /./, 1 / 1000, "kg read as g"], ["maize-meal", /./, 1 / 10, "a nought lost"],
-  ["sugar", /./, 10, "a nought too many"], ["oil-cooking", /./, 1000, "ml read as litres"], ["eggs", /./, 30, "trays counted twice"], ["butter", /./, 10, "a nought too many"], ["coffee-instant", /./, 10, "a nought too many"],
+  ["milk-fresh", /./, 10, "a nought too many"], ["milk-uht", /./, 6, "6 packs counted twice"], ["rice", /./, 10, "a nought too many"], ["rice", /./, 1 / 1000, "kg read as g"], ["maize-meal", /./, 1 / 10, "a nought lost"],
+  ["sugar", /./, 10, "a nought too many"], ["oil", /./, 1000, "ml read as litres"], ["eggs", /./, 30, "trays counted twice"], ["butter", /./, 10, "a nought too many"], ["coffee-instant", /./, 10, "a nought too many"],
   ["tea-rooibos", /./, 10, "a nought too many"], ["toilet-paper", /./, 100, "sheets read as rolls"], ["nappies", /./, 10, "a nought too many"], ["washing-powder", /./, 10, "a nought too many"], ["dishwasher", /./, 24, "a case read as a pack"],
-  ["cheese", /./, 10, "a nought too many"], ["beef-mince", /./, 10, "a nought too many"], ["chicken-pieces", /./, 1 / 10, "a nought lost"], ["body-lotion", /./, 10, "a nought too many"], ["spice-single", /./, 1000, "g read as kg"],
+  ["cheese-cheddar", /./, 10, "a nought too many"], ["beef-mince", /./, 10, "a nought too many"], ["chicken-portions", /./, 1 / 10, "a nought lost"], ["body-lotion", /./, 10, "a nought too many"], ["spice-single", /./, 1000, "g read as kg"],
 ];
 
 type Row = { p: SrcProduct; store: string; price: number; perKg: boolean };
