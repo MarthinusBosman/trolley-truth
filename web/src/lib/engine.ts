@@ -96,6 +96,8 @@ export class Engine {
 	#lex: Lexicon;
 	/** The kinds a text on the list can be, when it is too vague to price. */
 	#open = new Map<string, readonly Open[] | null>();
+	/** The buttons of a vague search. Each is a search of its own, so a filter or "show more" should not work them out again. */
+	#priced = new Map<string, AskPrice[]>();
 
 	/**
 	 * With only `start` it can read any text, and `take` gives it the files it asks for (see `Needs`). With an index it has everything at once;
@@ -178,7 +180,7 @@ export class Engine {
 		yield;
 		for (const [k, list] of kinds) this.#sold.set(k, list.length);
 		this.#rows = rows;
-		this.#open.clear();
+		this.#open.clear(); this.#priced.clear();
 		this.#kinds.clear(); this.#ids.clear(); this.#brands.clear(); this.#words.clear();
 		this.#kinds.make = (kind) => kinds.get(kind)?.map((i) => this.#item(i));
 		this.#ids.make = (id) => { const i = ids.get(id); return i === undefined ? undefined : this.#item(i); };
@@ -321,13 +323,15 @@ export class Engine {
 	/** The choices as searches of their own. Each price is the answer of that search, so the button never says something else than what it opens. */
 	#prices(text: string, open: readonly Open[], who: Shopper): AskPrice[] {
 		const { count, qty, unit } = parseQuery(text.slice(0, 200), this.#lex);
-		const all = this.#choices(text, open, who).map(({ label, want }) => {
+		const choices = this.#choices(text, open, who), key = JSON.stringify([text, choices.map((c) => c.label), who]), had = this.#priced.get(key);
+		if (had) return had;
+		const all = choices.map(({ label, want }) => {
 			const t = this.#type.get(want.type)!, size = qty && unit === t.unit ? packSize(sizeText(qty, unit), unit) : '';
 			const full = (x: string) => [count > 1 ? `${count} x` : '', x, size].filter(Boolean).join(' ');
 			return { label, want, own: full(label), spare: new Set(t.synonyms.slice(0, 4).map(full)), texts: [...new Set([label, describe(t, want.attrs), typeName(t), t.name, ...t.synonyms.slice(0, 4)])].map(full).filter((x) => !this.#vague(x) && parseQuery(x, this.#lex).types.includes(want.type)) };
 		});
 		this.#need(all.flatMap((c) => c.texts.flatMap((x) => parseQuery(x, this.#lex).types)));
-		return all.flatMap(({ label, want, own, spare, texts }) => {
+		const priced = all.flatMap(({ label, want, own, spare, texts }) => {
 			const found: (AskPrice & { rate: number })[] = [];
 			for (const q of texts) {
 				// The other names are for when the ones on the screen don't find it.
@@ -340,6 +344,9 @@ export class Engine {
 			const best = found.filter((f) => f.unitLabel === found[0]!.unitLabel).sort((x, y) => x.rate - y.rate)[0];
 			return best ? [{ label, q: best.q, unitLabel: best.unitLabel, factor: best.factor, offer: best.offer }] : [];
 		});
+		if (this.#priced.size > 50) this.#priced.clear();
+		this.#priced.set(key, priced);
+		return priced;
 	}
 
 	/** The best price for someone who has every store's card, when that beats what this shopper can get. */
