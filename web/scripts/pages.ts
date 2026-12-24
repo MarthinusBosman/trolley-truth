@@ -12,7 +12,7 @@ import { Engine } from '../src/lib/engine.ts';
 import type { FrontData } from '../src/lib/front.ts';
 import { frontStaples } from '../src/lib/front-made.ts';
 import { GROCERIES } from '../src/lib/pages/groceries.ts';
-import { recipesMade, type RecipeMade } from '../src/lib/meals/made.ts';
+import { recipesAhead, type RecipeMade } from '../src/lib/meals/made.ts';
 import { groceryMade, pairsMade } from '../src/lib/pages/make.ts';
 import type { Made } from '../src/lib/pages/types.ts';
 import { pickTraps } from '../src/lib/traps.ts';
@@ -23,7 +23,7 @@ const write = (name: string, v: Made | FrontData | RecipeMade[] | null) => write
 if (!existsSync(path.join(data, 'meta.json'))) {
 	write('pages.json', { day: '', historyFrom: '', groceries: [], pairs: [] });
 	write('front.json', null);
-	write('recipes.json', recipesMade(RECIPES, null, []));
+	write('recipes.json', recipesAhead(RECIPES, null, []));
 	console.warn(`No prices in ${path.relative(web, data)}: no grocery pages this time.`);
 	process.exit(0);
 }
@@ -41,7 +41,7 @@ write('pages.json', { day: seen, built: meta.day, historyFrom: meta.historyFrom,
 // The same engine as the search, so the front page can never say something else than a search does.
 const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: frontStaples(engine), traps: pickTraps(specials, engine.aisles()) };
 write('front.json', front);
-const recipes = recipesMade(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id));
+const recipes = recipesAhead(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id));
 write('recipes.json', recipes);
 const bare = recipes.filter((r) => !r.price).map((r) => r.id);
 const missing = GROCERIES.filter((g) => !groceries.some((p) => p.slug === g.slug)).map((g) => g.slug);

@@ -40,4 +40,26 @@
 		var a = e.target && e.target.closest && e.target.closest('a[data-lang]');
 		if (a) save(a.getAttribute('data-lang'));
 	});
+	// Those pages also hold what they say once a special on them has ended, in a <template> with the day (lib/pages/Turning.svelte). Before anything is
+	// changed our own site is asked what day it is, for a phone whose clock runs ahead; without signal its clock has to do.
+	function day(at) { return new Date(at + 7200000).toISOString().slice(0, 10); } // South Africa has no summer time
+	function due(at) {
+		return [].filter.call(document.querySelectorAll('template[data-from]'), function (t) { return t.getAttribute('data-from') <= day(at); });
+	}
+	function turn(at) {
+		due(at).forEach(function (t) {
+			while (t.previousSibling) t.previousSibling.remove();
+			t.replaceWith(t.content);
+		});
+	}
+	function look() {
+		if (!html.hasAttribute('data-static') || !due(Date.now()).length) return;
+		fetch('/theme.js', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+			var at = Date.parse(r.headers.get('date') || '') + 1000 * (Number(r.headers.get('age')) || 0);
+			turn(r.ok && at > 0 ? at : Date.now());
+		}, function () { turn(Date.now()); });
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', look); else look();
+	addEventListener('pageshow', function (e) { if (e.persisted) look(); });
+	document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') look(); });
 })(document.documentElement);

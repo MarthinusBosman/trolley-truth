@@ -710,18 +710,17 @@ export class Engine {
 			const pick = bestBuy(o.at.values());
 			const c = it.productId !== undefined ? this.look.byId.get(it.productId) : undefined;
 			const t = this.#type.get(c?.type ?? it.want?.type ?? '');
-			const got = pick && this.look.byId.get(pick.productId), over = c && !pick ? this.#over(c, trip.stores) : null;
+			const got = pick && this.look.byId.get(pick.productId), over = c ? this.#over(c, trip.stores) : [];
 			return {
 				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? say().took(o.assumed === 'any size' ? null : decimals(o.assumed)) : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
-				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : '', ...(over ? { ended: over } : {})
+				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : '', ...(over.length ? { over, ...(pick ? {} : { ended: over[0]! }) } : {})
 			};
 		});
 	}
-	/** Sold at one of these stores, only without a price we know: a special that has ended. The newest one. */
-	#over(c: CatalogItem, stores: readonly string[]): NonNullable<ListLine['ended']> | null {
+	/** The stores that sell it without a price we know, because the special has ended. The newest one first. */
+	#over(c: CatalogItem, stores: readonly string[]): NonNullable<ListLine['over']> {
 		const all = c.offers.flatMap((o) => { const e = o.stale && o.inStock && stores.includes(o.store) ? this.#ends.get(o) : undefined; return e ? [{ store: o.store, last: e.last }] : []; });
-		const top = all.sort((a, b) => b.last - a.last)[0];
-		return top ? { store: top.store, day: addDays(this.meta.day, top.last) } : null;
+		return all.sort((a, b) => b.last - a.last).map((o) => ({ store: o.store, day: addDays(this.meta.day, o.last) }));
 	}
 	#anyBrand(c: CatalogItem, t: TaxonomyType): Want {
 		const attrs = Object.fromEntries(t.keyAttrs.flatMap((k) => (c.attrs[k] ? [[k, c.attrs[k]!]] : [])));

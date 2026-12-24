@@ -7,6 +7,7 @@ import type { Engine } from '../engine.ts';
 import { AHEAD, ahead, basketOn, firstEnd, onDay, type Later } from '../later.ts';
 import type { Row, RowOffer } from '../model.ts';
 import type { Grocery } from './groceries.ts';
+import { basicsLead, pairLead } from './lead.ts';
 import type { GroceryMade, GroceryPage, Line, PairMade, PairPage } from './types.ts';
 
 /** Fewer stores or products than this and "cheapest in South Africa" would be an empty claim. */
@@ -67,9 +68,6 @@ function firstOf<T, K>(xs: T[], key: (x: T) => K): T[] {
 const FEW = 0.01;
 /** What the page of a pair answers: who is cheaper, for the same products and for the basics, and the everyday prices. */
 const answer = (p: PairPage) => JSON.stringify([pairLead(p), basicsLead(p), p.groceries]);
-/** Which store is cheaper more often; null when it is too close to call. */
-export const pairLead = (p: Pick<PairPage, 'shared' | 'aCheaper' | 'bCheaper'>): 'a' | 'b' | null => (Math.abs(p.aCheaper - p.bCheaper) < p.shared * 0.05 ? null : p.aCheaper > p.bCheaper ? 'a' : 'b');
-export const basicsLead = ({ basket: b }: Pick<PairPage, 'basket'>): 'a' | 'b' | null => (b && Math.abs(b.a - b.b) > Math.min(b.a, b.b) * 0.02 ? (b.a < b.b ? 'a' : 'b') : null);
 /** The pages of today, and what each says once specials have ended that change its answer or its count. */
 export function pairsMade(engine: Engine, groceries: GroceryMade[], basket: BasketFile | null): PairMade[] {
 	const first = engine.meta.day, on = (day: string) => { engine.at(day); return pairPages(engine, groceries.flatMap((g) => onDay<GroceryPage | null>(g, g.later, day) ?? []), basket && basketOn(basket, day)); };
@@ -94,28 +92,34 @@ export function pairPages(engine: Engine, pages: GroceryPage[], basket: BasketFi
 	const rank = basket && rankBasket(basket), out: PairPage[] = [];
 	const aisleOf = new Map(engine.types.map((t) => [t.slug, t.aisle]));
 	for (const [i, a] of stores.entries()) for (const b of stores.slice(i + 1)) {
-		const p = pair(engine, a, b, aisleOf);
+		const { sold, ...p } = pair(engine, a, b, aisleOf);
 		const groceries = pages.flatMap((g) => {
 			const x = g.stores.find((l) => l.store === a.id), y = g.stores.find((l) => l.store === b.id);
 			return x && y ? [{ slug: g.slug, unitLabel: g.unitLabel, a: x.unitPrice, b: y.unitPrice }] : [];
 		});
-		if (p.shared < MIN_SHARED || groceries.length < MIN_COMMON) continue;
+		if (sold < MIN_SHARED || groceries.length < MIN_COMMON) continue;
 		const ta = rank?.stores.find((s) => s.store === a.id)?.total ?? null, tb = rank?.stores.find((s) => s.store === b.id)?.total ?? null;
 		out.push({ slug: `${storeSlug(a.name)}-vs-${storeSlug(b.name)}`, a: a.id, b: b.id, ...p, groceries, basket: ta && tb ? { a: ta, b: tb, things: rank!.compared.length } : null });
 	}
 	return out;
 }
-/** The same product (brand, kind, flavour and size) in both stores: what anyone pays for one. */
+/**
+ * The same product (brand, kind, flavour and size) in both stores: what anyone pays for one. `sold` also counts those whose special has ended: we don't
+ * know their price now, but both stores do sell them, and a page should not come and go with the promotions.
+ */
 function pair(engine: Engine, a: StoreMeta, b: StoreMeta, aisleOf: Map<string, string>) {
 	const by = new Map<string, { aisle: string; shared: number; aCheaper: number; bCheaper: number; same: number }>(), gaps: number[] = [];
+	let sold = 0;
 	const all = { aisle: '', shared: 0, aCheaper: 0, bCheaper: 0, same: 0 };
 	for (const c of engine.items) {
 		const x = c.offers.find((o) => o.store === a.id), y = c.offers.find((o) => o.store === b.id);
-		if (!x || !y || x.stale || y.stale || !x.inStock || !y.inStock || x.perKg !== y.perKg) continue;
+		if (!x || !y || !x.inStock || !y.inStock || x.perKg !== y.perKg) continue;
+		if ((!x.stale || engine.endOf(x)) && (!y.stale || engine.endOf(y))) sold++;
+		if (x.stale || y.stale) continue;
 		const aisle = aisleOf.get(c.type ?? '') ?? 'Other', n = by.get(aisle) ?? { aisle, shared: 0, aCheaper: 0, bCheaper: 0, same: 0 };
 		by.set(aisle, n);
 		for (const t of [all, n]) { t.shared++; if (x.price < y.price) t.aCheaper++; else if (y.price < x.price) t.bCheaper++; else t.same++; }
 		if (x.price !== y.price) gaps.push(1 - Math.min(x.price, y.price) / Math.max(x.price, y.price));
 	}
-	return { shared: all.shared, aCheaper: all.aCheaper, bCheaper: all.bCheaper, same: all.same, gap: gaps.length ? median(gaps) : 0, aisles: [...by.values()].filter((n) => n.shared >= 20).sort((x, y) => y.shared - x.shared) };
+	return { sold, shared: all.shared, aCheaper: all.aCheaper, bCheaper: all.bCheaper, same: all.same, gap: gaps.length ? median(gaps) : 0, aisles: [...by.values()].filter((n) => n.shared >= 20).sort((x, y) => y.shared - x.shared) };
 }

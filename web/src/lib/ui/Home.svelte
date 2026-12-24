@@ -6,7 +6,8 @@
 	import Rich from '../i18n/Rich.svelte';
 	import type { MoverRow, SpecialRow } from '@tt/shared/types';
 	import { data, movers, rowsById, shopper, specials, staples } from '../data.svelte.ts';
-	import { FRONT, running, staplesOn, type FrontTag } from '../front.ts';
+	import { FRONT, type FrontTag } from '../front.ts';
+	import { running, staplesOn } from '../later.ts';
 	import type { Row } from '../model.ts';
 	import { mine } from '../store.svelte.ts';
 	import Answer from './Answer.svelte';
@@ -99,7 +100,7 @@
 					{#each tags.filter((x) => x !== hero) as x (x.q)}
 						<li class="border-b border-line last:border-0">
 							<a href="/?q={encodeURIComponent(x.q)}" class="thing">
-								<span class="min-w-0 leading-tight"><b class="block">{nameOf(x)}</b><span class="text-[0.9375rem]"><Store id={x.stores[0]!.offer.store} /> <Needs needs={x.stores[0]!.offer.needs} class="text-sm !font-normal text-muted" /></span></span>
+								<span class="min-w-0 leading-tight"><b class="block">{nameOf(x)}</b><span class="text-[0.9375rem]"><Store id={x.stores[0]!.offer.store} /> <Needs needs={x.stores[0]!.offer.needs} class="text-sm !font-normal text-muted" />{#if x.stores[0]!.offer.onSpecial && x.stores[0]!.offer.until}<span class="text-sm text-muted">{' '}· {tr().product.ends(shortDay(x.stores[0]!.offer.until, day))}</span>{/if}</span></span>
 								<span class="text-right"><Price cents={x.unitPrice} class="text-[1.75rem] leading-none" /><span class="block text-sm leading-tight text-muted">{unitName(x.unitLabel)}</span></span>
 							</a>
 						</li>
@@ -129,7 +130,7 @@
 					{#each traps as s (s.id + s.store)}
 						<li><a href="/product?id={s.id}" class="thing">
 							<span class="min-w-0 leading-snug"><b class="block font-[650]">{s.name}</b><span class="block text-[0.9375rem]">{tr().evidence(s.truth.why)}</span></span>
-							<span class="self-start text-right"><Price cents={s.price} class="text-[1.75rem] leading-none" /><span class="block text-sm"><Store id={s.store} /></span></span>
+							<span class="self-start text-right"><Price cents={s.price} class="text-[1.75rem] leading-none" /><span class="block text-sm"><Store id={s.store} /></span>{#if s.ends}<span class="block text-sm text-muted">{tr().product.ends(shortDay(s.ends, day || s.ends))}</span>{/if}</span>
 						</a></li>
 					{/each}
 				</ul>

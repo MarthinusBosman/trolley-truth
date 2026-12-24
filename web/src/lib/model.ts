@@ -167,6 +167,8 @@ export interface ListLine {
 	size: string;
 	/** No store has a price for this product now, because the special we saw there has ended. */
 	ended?: { store: StoreId; day: string };
+	/** Every store of the shopper where the special on this product has ended and we have not seen the new price. */
+	over?: { store: StoreId; day: string }[];
 	/** Set when the line covers quite different things: which one is it? Until then it has no price and counts nowhere. */
 	ask?: Choice[];
 }

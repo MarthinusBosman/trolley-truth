@@ -53,7 +53,7 @@
 					<a href="/product?id={s.id}" class="other">
 						<span class="min-w-0">
 							<span class="block leading-tight"><Store id={s.offer.store} strong /></span>
-							<span class="detail">{s.name}, {rand(s.offer.each)}{#if s.offer.seen && s.offer.seen !== day}, {tr().row.seen(shortDay(s.offer.seen))}{/if} <Needs needs={s.offer.needs} /></span>
+							<span class="detail">{s.name}, {rand(s.offer.each)}{#if s.offer.seen && s.offer.seen !== day}, {tr().row.seen(shortDay(s.offer.seen))}{/if} <Needs needs={s.offer.needs} />{#if s.offer.onSpecial && s.offer.until}, {tr().product.ends(shortDay(s.offer.until, data.today))}{/if}</span>
 						</span>
 						<span class="text-right"><Price cents={unit(s)} class="text-[1.625rem] leading-none" /><span class="block text-sm leading-tight text-muted">{extra(s) > 0 ? tr().answer.more(rand(extra(s))) : tr().answer.same}</span></span>
 					</a>

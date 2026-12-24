@@ -5,6 +5,7 @@
 import { addDays } from '@tt/shared/format';
 import type { MealsFile, Pack } from '@tt/shared/meals/types';
 import type { BasketFile } from '@tt/shared/types';
+import type { FrontTag } from './front.ts';
 
 /** From this day on it says something else. */
 export interface Later<T> { from: string; is: T }
@@ -41,6 +42,13 @@ export function mealsOn(f: MealsFile, day: string): MealsFile {
 		return { ...i, packs };
 	}) };
 }
+/** The staples as they are on this day: without specials that are over, with what is then the best price there. */
+export const staplesOn = (tags: readonly FrontTag[], day: string): FrontTag[] => tags.flatMap((x) => {
+	const stores = x.stores.filter((s) => !(s.from && s.from > day) && !(s.offer.until && s.offer.until < day)).sort((a, b) => a.offer.unitPrice! - b.offer.unitPrice!);
+	return stores.length ? [{ ...x, stores, unitPrice: stores[0]!.offer.unitPrice! * x.factor }] : [];
+});
+/** Specials that are still on. */
+export const running = <T extends { ends: string | null }>(rows: readonly T[], day: string): T[] => rows.filter((x) => !x.ends || x.ends >= day);
 /** The basket with the last day as it is now. That day keeps its date: it is still about the prices we saw then. */
 export function basketOn(f: BasketFile, day: string): BasketFile {
 	const l = f.later?.filter((x) => x.day <= day).at(-1), last = f.days.at(-1);

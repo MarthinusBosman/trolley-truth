@@ -7,7 +7,7 @@
 	 */
 	let { now, later = [], as = 'div', class: kind = 'contents', children }: {
 		now: T; later?: Later<T>[]; as?: string; class?: string;
-		/** \`ended\`: the last day of the special that ended, for what is shown after it. */ children: Snippet<[is: T, ended: string | null]>;
+		/** `ended`: the last day of the special that ended, for what is shown after it. */ children: Snippet<[is: T, ended: string | null]>;
 	} = $props();
 	const before = (day: string) => new Date(Date.parse(day) - 86_400_000).toISOString().slice(0, 10);
 </script>
