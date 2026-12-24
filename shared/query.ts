@@ -6,6 +6,7 @@
  *   const q = parseQuery("whole milk 2l", lex);      // { types: ["milk-fresh","milk-uht"], attrs: { fat: "full-cream" }, qty: 2000, ... }
  *   const rows = rank(q, products);                  // only the right kinds, exact fits first
  */
+import { setApart, type Special, WANTS_BULK } from "./everyday.ts";
 import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
@@ -260,7 +261,7 @@ const ORDINARY = new Set(["fresh", "pure", "natural", "organic", "classic", "ori
 
 // ------------------------------------------------------------------ products
 
-export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number }
+export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number; offers?: readonly { price: number; perKg?: boolean }[] }
 export interface Ranked<P extends Rankable> {
   product: P;
   /** Fits everything that was asked, size included. */
@@ -271,6 +272,8 @@ export interface Ranked<P extends Rankable> {
   kind: string | null;
   /** What we could not check, e.g. "fat not stated". */
   unsure: string[];
+  /** Fits the words, but is not what a plain word means: a special version (fat free, for kids) or a bulk pack that nobody asked for. Then `exact` is false. */
+  apart?: "special" | "bulk";
 }
 const folded = new WeakMap<object, Set<string>>();
 /** Every word of the product, folded; also two neighbours written as one. */
@@ -341,8 +344,19 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
     const fits = !q.qty || six || (p.qty === q.qty && (p.unit === q.unit || (p.unit !== "each" && q.unit !== "each" && LITRE_IS_KILO.has(p.type ?? ""))));
     out.push({ product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind: p.type ? lex?.types.get(p.type)?.name ?? p.type : null, unsure });
   }
+  if (kinds.size && lex) plainFirst(q, mine, out, lex);
   // When some products have every word, those with only a few of them are noise. Without a kind to hold on to they always are.
   return (whole || !kinds.size ? out.filter((r) => r.score >= 60) : out).sort((a, b) => b.score - a.score);
+}
+
+/** Special versions and bulk packs step back behind the everyday thing in a normal pack, as long as there is one. */
+function plainFirst<P extends Rankable>(q: Query, mine: readonly P[], out: Ranked<P>[], lex: Lexicon): void {
+  const asked = new Set(foldAll(`${q.text} ${q.corrected ?? ""} ${q.left.join(" ")}`)), sized = !!q.qty || [...WANTS_BULK].some((w) => asked.has(w));
+  const apart = setApart(mine, lex.types, asked, q.attrs, sized, (p) => nameWords(p as P)); if (!apart.size) return;
+  for (const why of ["special", "bulk"] as Exclude<Special, null>[]) {
+    const back = out.filter((r) => r.exact && apart.get(r.product) === why); if (!back.length || !out.some((r) => r.exact && apart.get(r.product) !== why)) continue;
+    for (const r of back) { r.exact = false; r.score -= 1; r.apart = why; }
+  }
 }
 
 /** Kinds and brands that start like what is being typed, for suggestions. */
