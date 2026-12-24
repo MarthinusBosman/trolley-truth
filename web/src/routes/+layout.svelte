@@ -7,6 +7,7 @@
 	import { start, data } from '#lib/data.svelte.ts';
 	import { mine } from '#lib/store.svelte.ts';
 	import { toast, hush } from '#lib/toast.svelte.ts';
+	import { FRONT } from '#lib/front.ts';
 	import { menu, noScript, ON_BAR } from '#lib/nav.ts';
 	import { lang, tr, useSaved } from '#lib/i18n/index.svelte.ts';
 	import LanguageSwitch from '#lib/i18n/LanguageSwitch.svelte';
@@ -42,6 +43,7 @@
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) { open = false; moreButton?.focus(); } }} />
+<svelte:head>{#if FRONT}<meta name="prices-of" content={FRONT.builtAt} />{/if}</svelte:head>
 <a href="#main" class="skip">{tr().nav.skip}</a>
 <div class="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
 	<header class="bg-bar text-bar-ink">

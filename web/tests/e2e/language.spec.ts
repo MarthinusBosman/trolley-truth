@@ -37,7 +37,9 @@ test('no English is left on any page in Afrikaans', async ({ page }) => {
 			const texts: string[] = location.search.startsWith('?m=') ? [] : [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 			while (walk.nextNode()) { const e = walk.currentNode.parentElement!; if (!e.closest('script, style, a[href^="/product?"], h1, .leader, [lang="en"], .item, option, label:has(.big-tick), .name')) texts.push(walk.currentNode.nodeValue!.trim()); }
 			for (const e of document.querySelectorAll('[aria-label], [placeholder]')) texts.push(e.getAttribute('aria-label') ?? '', e.getAttribute('placeholder') ?? '');
-			return texts.filter(Boolean);
+			// The names of recipes are English, and the page says so.
+			const recipes = [...document.querySelectorAll('a[lang="en"]')].map((e) => e.textContent!.trim());
+			return texts.map((t) => recipes.reduce((x, r) => x.replace(r, ''), t)).filter(Boolean);
 		});
 		expect(left.filter((t) => ENGLISH.test(t.replace(/Trolley Truth|open source|Open Font License|DEMO data.*|by GitHub/gi, ''))), url).toEqual([]);
 	}

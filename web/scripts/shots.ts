@@ -28,7 +28,7 @@ const SHOTS: Record<string, Shot> = {
 const browser = await chromium.launch({ executablePath: installedChromium() });
 const settle = async (p: Page) => {
 	await p.waitForFunction(() => !document.querySelector('main .skeleton'), null, { timeout: 15_000 }).catch(() => {});
-	await p.waitForTimeout(400);
+	await p.waitForTimeout(Number(process.env.SHOT_WAIT ?? 400));
 };
 /** Types the list once and hands back what the app saved. */
 async function makeList(): Promise<string> {

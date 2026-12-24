@@ -9,6 +9,8 @@ import type { StapleTag } from './model.ts';
 export type FrontTag = Omit<StapleTag, 'row'>;
 export interface FrontData {
 	day: string;
+	/** When the price files were made; scripts/deploy.sh checks that the pages and the files belong together. */
+	builtAt: string;
 	historyFrom: string;
 	stores: StoreMeta[];
 	/** What the first visit downloads, in megabytes: 1.4. */

@@ -68,7 +68,7 @@
 			bind:this={box} bind:value={text} oninput={typed} onkeydown={keys} onfocus={() => (open = options.length > 0)} type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none"
 			class="field h-13 text-lg font-semibold" placeholder={tr().quick.placeholder} aria-label={tr().quick.label} role="combobox" aria-expanded={open} aria-controls="add-options" aria-autocomplete="list" aria-activedescendant={active >= 0 ? `add-${active}` : undefined}
 		/>
-		<button class="btn btn-main h-13"><Icon name="plus" size={20} />{tr().quick.add}</button>
+		<button class="btn btn-main h-13 whitespace-nowrap"><Icon name="plus" size={20} />{tr().quick.add}</button>
 	</div>
 	<ul id="add-options" role="listbox" aria-label={tr().quick.suggestions} hidden={!open} class="absolute inset-x-0 top-full z-20 mt-1 max-h-[60dvh] overflow-y-auto rounded border-[1.5px] border-ink bg-paper shadow-xl">
 		{#each options as s, i (s.kind === 'want' ? `w${i}` : s.id)}

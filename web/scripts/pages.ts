@@ -31,7 +31,7 @@ const groceries = GROCERIES.flatMap((g) => groceryPage(g, engine) ?? []);
 const pairs = pairPages(engine, groceries, basket);
 write('pages.json', { day: meta.day, historyFrom: meta.historyFrom, groceries, pairs });
 // The same engine as the search, so the front page can never say something else than a search does.
-const front: FrontData = { day: meta.day, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: engine.staples(NOBODY).map(({ row: _, ...x }) => x), traps: pickTraps(specials, engine.aisles()) };
+const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: engine.staples(NOBODY).map(({ row: _, ...x }) => x), traps: pickTraps(specials, engine.aisles()) };
 write('front.json', front);
 const missing = GROCERIES.filter((g) => !groceries.some((p) => p.slug === g.slug)).map((g) => g.slug);
 console.log(`Front page: ${front.staples.length} everyday things, ${front.traps.length} specials that are not the best price, ${front.mb.toFixed(1)} MB on a first visit.`);
