@@ -82,7 +82,7 @@ test('a store with few of your things never looks cheap', async ({ page }) => {
 	await page.goto('/list?view=where');
 	await expect(total(page)).toContainText(/R[1-9]/);
 	const stores = page.locator('summary.store');
-	const more = (await stores.locator('b').allInnerTexts()).map((x) => (/R/.test(x) ? cents(/R[\d\s\u00a0.]+/.exec(x)![0]) : 0));
+	const more = (await stores.locator('b').allTextContents()).map((x) => (/R/.test(x) ? cents(/R[\d\s\u00a0.]+/.exec(x)![0]) : 0)); // also of the ones that are folded away
 	expect(more.length).toBeGreaterThan(3);
 	expect(more).toEqual([...more].sort((a, b) => a - b));
 	// The pharmacies have only the toilet paper: their small total stays behind a tap, and says for how much of the list it is.

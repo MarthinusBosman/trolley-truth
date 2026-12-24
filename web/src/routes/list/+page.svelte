@@ -6,7 +6,7 @@
 	import { data, readWant } from '#lib/data.svelte.ts';
 	import { listPlan } from '#lib/listplan.svelte.ts';
 	import { mine, packList, storageFailed, unpackList, type SavedItem } from '#lib/store.svelte.ts';
-	import { say } from '#lib/toast.svelte.ts';
+	import { brief, say } from '#lib/toast.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -43,6 +43,7 @@
 	const inside = () => (page.state as { inside?: true }).inside;
 	async function show(v: 'where' | 'shop') {
 		const at = page.state;
+		opened = null;
 		// From the comparison to the store is one step, so that Back always means "my list".
 		await goto(`/list?view=${v}`, { replace: view !== 'list', shallow: true, state: view === 'list' ? { inside: true } : { ...at } });
 		await arrive();
@@ -78,7 +79,7 @@
 
 	function remove(it: SavedItem) {
 		const gone = mine.remove(it.key);
-		if (gone) say(tr().list.removed(it.label), { label: tr().list.undo, run: () => mine.putBack(gone.item, gone.at) });
+		if (gone) say(tr().list.removed(brief(it.label)), { label: tr().list.undo, run: () => mine.putBack(gone.item, gone.at) });
 	}
 	function take(how: 'add' | 'replace') {
 		const items = shared!, old = $state.snapshot(mine.items) as SavedItem[];

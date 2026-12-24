@@ -153,7 +153,7 @@ export const en = {
 		cheapestFor: (have: number, all: number) => (all === 1 && have === 1 ? 'Cheapest store for this' : have === all ? `Cheapest for all ${plural(all, 'thing')}` : `Cheapest for ${have} of ${plural(all, 'thing')}`), shop: 'Shop', goOn: 'Go on',
 		getting: 'Getting today’s prices…', working: 'Adding up your list at every store…',
 		/** After a step that can be taken back. */
-		was: { shop: (n: number) => `Shopping done. ${plural(n, 'thing')} left your list.`, replace: (_: number) => 'Your old list was replaced.', clear: (_: number) => 'Your list was cleared.' },
+		was: { shop: (n: number) => `Shopping done. ${plural(n, 'thing')} left your list.`, replace: () => 'Your old list was replaced.', clear: () => 'Your list was cleared.' } as Record<'shop' | 'replace' | 'clear', (n: number) => string>,
 		how: 'Write it the way you say it', howText: '“milk 2l x3” finds any brand of milk. “brown bread, eggs, sugar” adds all three. For one exact product, pick it from the suggestions. Your list stays on this phone.', basics: 'Start with the basics', bring: 'Bring back a saved list',
 		again: 'Buy again', needPrices: 'We need prices for this, and they could not be loaded. Your list is safe.', count: (n: number) => `${plural(n, 'item')} on your list`
 	},

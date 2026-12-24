@@ -3,7 +3,7 @@
 	import { tr } from '../i18n/index.svelte.ts';
 	import type { Suggestion } from '../model.ts';
 	import { mine } from '../store.svelte.ts';
-	import { say } from '../toast.svelte.ts';
+	import { brief, say } from '../toast.svelte.ts';
 	import Icon from './Icon.svelte';
 	/** Type, press Enter, type the next one. Suggestions follow the ARIA combobox pattern. */
 	let text = $state('');
@@ -31,7 +31,7 @@
 	/** Something that was on the list already gets a higher count, maybe far down: then say how many it is now. */
 	function added(key: string | null, count: number, name: string) {
 		const it = mine.items.find((i) => i.key === key);
-		if (it) say(it.count > count ? tr().add.many(it.label, it.count) : tr().quick.added(name));
+		if (it) say(it.count > count ? tr().add.many(brief(it.label), it.count) : tr().quick.added(brief(name)));
 	}
 	function take(s: Suggestion) {
 		added(mine.add(s.kind === 'product' ? { productId: s.id, count: s.count, label: s.text } : { want: s.want, count: s.count, label: s.text }), s.count, label(s));
@@ -51,7 +51,7 @@
 			const key = mine.add(w ?? { want: { text: part, type: '', attrs: {} }, count: 1, label: part });
 			if (parts.length > 1) say(tr().quick.addedMany(parts.length));
 			else if (w) added(key, w.count, `${w.count > 1 ? `${w.count} x ` : ''}${w.label}`);
-			else say(tr().quick.asNote(part));
+			else say(tr().quick.asNote(brief(part)));
 		}
 	}
 	function keys(e: KeyboardEvent) {

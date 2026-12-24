@@ -47,7 +47,7 @@ for (const [name, how] of [
 		await page.goto(link([['bread', 1, 'bread', {}], ['birthday candles', 1, '', {}]]));
 		await page.getByRole('button', { name: 'Use this list' }).click();
 		await expect(page.getByRole('alert')).toContainText('will not save this list');
-		await page.getByRole('button', { name: 'In the store', exact: true }).click();
+		await page.getByRole('button', { name: /^Shop this list at/ }).first().click();
 		await page.locator('main select').selectOption({ index: 1 });
 		await page.locator('.big-tick').first().click();
 		await expect(page.locator('main input[type=checkbox]').first()).toBeChecked();

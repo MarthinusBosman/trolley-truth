@@ -162,7 +162,7 @@ export const af: Strings = {
 		ranked: 'As ’n winkel iets nie het nie, tel ons die hoogste prys van elders daarvoor by. So lyk ’n winkel nie goedkoop net omdat dit minder het nie.'
 	},
 	shop: {
-		hide: 'Versteek gemerktes', allIn: 'Alles op jou lysie is gemerk.', at: 'Ek is by', notePrice: 'Nota, geen prys', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
+		hide: 'Versteek wat gemerk is', allIn: 'Alles op jou lysie is gemerk.', at: 'Ek is by', notePrice: 'Nota, geen prys', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
 		toGo: (price) => `Nog ${price} oor.`, done: 'Klaar'
 	},
 	specials: {

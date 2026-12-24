@@ -26,11 +26,11 @@
 </script>
 
 {#snippet summary()}
-	<span class={['name', { short: !open, 'text-muted': item.done }]}>{item.label}</span>
+	<span class={['name', { short: !open && !note, 'text-muted': item.done }]}>{item.label}</span>
 	<span class={['block text-[0.9375rem] leading-snug', { truncate: here && !open }]}>
 		{#if note}<span class="text-muted">{tr().list.aNote}</span>
 		{:else if item.done}<span class="text-muted">{tr().list.inTrolley}</span>
-		{:else if here}<b>{rand(here.cost)}</b>{#if here.name !== item.label && !open}<span class="ml-2 text-muted">{here.name}</span>{/if}
+		{:else if here}<b>{rand(here.cost)}</b>{#if here.name !== item.label && !open}<span class="ml-2 text-muted">{here.packs > 1 && here.packs !== item.count ? `${here.packs} x ` : ''}{here.name}</span>{/if}
 		{:else if line?.pick && plan.best}<Rich text={tr().list.notAt} values={{ here: storeName(plan.best.stores[0]!), price: rand(line.pick.cost) }} stores={{ store: line.pick.store }} />
 		{:else if line}<span class="text-bad">{tr().list.nowhere}</span>
 		{:else if plan.busy && !plan.failed}<span class="coming" aria-hidden="true"></span>{/if}
