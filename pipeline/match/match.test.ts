@@ -170,6 +170,10 @@ test("two products one shop lists side by side are never the same by the rules",
   expect(both(["clicks", "Energizer CR2032 Lithium Coin Battery 2 pk", "Energizer"], ["pnp", "Energizer 2032 Lithium Coin Battery 2 pk", "Energizer"])).not.toContain("different");
   expect(both(["clicks", "Tena Flex Plus XL 30's", "Tena"], ["pnp", "Tena Flex Plus X-Large 30's", "Tena"])).not.toContain("different");
 });
+test("a lotion that one shop calls cream under the same barcode still finds its partners", () => {
+  const b = { barcode: "6001051005178", price: 16000 }, l = [item("checkers", "Nivea Q10 Firming Body Lotion 400ml", "Nivea", b), item("dischem", "Nivea Body Cream Q10 Firming 400ml", "Nivea", b), item("clicks", "Nivea Q10 Firming Body Lotion 400ml", "Nivea", { price: 16000 })];
+  expect(cluster(l, candidatePairs(l), () => null)).toHaveLength(1);
+});
 test("those rules leave right joins alone", () => {
   const fine: [Side, Side][] = [
     [["clicks", "Alula Gold Starter Formula Stage 1 200ml", "Alula"], ["pnp", "Alula Gold No.1 Ready To Feed Formula 200ml", "Alula"]],
@@ -187,5 +191,8 @@ test("well-known products that shops word differently", () => {
   expect(both(["woolworths", "Five Roses Smooth Ceylon Blend Tagged Tea Bags 100 pk", "Five Roses"], ["pnp", "Five Roses Tagged Tea Bags 100 Pack", "Five Roses"])).toEqual(["same", "same"]);
   expect(both(["clicks", "Vaseline Blue Seal Hypoallergenic Pure Petroleum Jelly Original 250ml", "Vaseline"], ["shoprite", "Vaseline Blue Seal Original Pure Petroleum Jelly 250ml", "Vaseline"])).toEqual(["same", "same"]);
   expect(both(["pnp", "Five Roses Tagless Tea Bags 100 Pack", "Five Roses"], ["woolworths", "Five Roses Smooth Ceylon Blend Tagged Tea Bags 100 pk", "Five Roses"])).not.toContain("same");
+  expect(both(["checkers", "Coca-Cola Original Taste Less Sugar Soft Drink 2L", "Coca-Cola"], ["pnp", "Coca-Cola Plastic 2L", "Coca-Cola"])).toEqual(["same", "same"]);
+  expect(both(["woolworths", "Coca-Cola Original Soft Drink Can 300 ml", "Coca-Cola"], ["pnp", "Coca-Cola Plastic 300ml", "Coca-Cola"])).not.toContain("same"); // can or bottle?
+  expect(both(["pnp", "Coca-Cola Plastic 2L", "Coca-Cola"], ["woolworths", "Coca-Cola Light Soft Drink 2 L", "Coca-Cola"])).not.toContain("same");
   expect(both(["checkers", "Coca-Cola Original Taste Less Sugar Soft Drink 2L", "Coca-Cola"], ["pnp", "Coca-Cola Zero Sugar Soft Drink 2L", "Coca-Cola"])).not.toContain("same");
 });
