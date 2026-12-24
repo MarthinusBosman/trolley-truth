@@ -9,6 +9,9 @@ const NAMED = new Set(["shaving", "dental-care", "toothbrush", "batteries", "lig
 /** The number after these says something else than how many. */
 const NOT_COUNT = /(?:\b(?:size|sz|no|nr|number|stage|spf|step|level|regulation|drops?|age|type|formula|phase|part|gen|generation|vitamin|omega|factor|day|days|hour|hours|q|b|c|d|k|ph|plus)|[+\-/.#%])\s*$/i;
 
+/** "Natural Products Senna Leaves 100" is 100 g of leaves, not a hundred bags. */
+const LOOSE_TEA = /\b(?:leaves|roots?|flowers?|blossoms?|herbs?|powder|loose)\s+\d+\s*$/i;
+
 export function sizeText(name: string, type: string | null, unit: Unit | null): string {
   let s = name.replace(/\bmulti[\s-]?vitamins?\b/gi, "multivit").replace(/\blozengers\b/gi, "lozenges").replace(/(\d)\s*lL\b/g, "$1L")
     .replace(/(\d+)\s+(?:chew(?:y|able)?|vag(?:inal)?|film[\s-]coated|dispersible|sublingual|slow[\s-]release)\s+(tab\w*|caps?\w*|suppositor\w*)/gi, "$1 $2");
@@ -20,12 +23,14 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
   if (type === "plasters" || type === "bath-accessories" || type === "cloths") s = s.replace(/\b\d{1,3}\s*x\s*\d{1,3}(?:\s*c?m?)?\s*$/i, " "); // "Anchor 38x72", "Mat 69x39c"
   if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
   if (type === "foil" || type === "cling-wrap") s = s.replace(/\b(\d{1,3}\s*m\s*x\s*[2-4]\d0)\s*m\b/i, "$1mm"); // "5m x 300m": as wide as a drawer, not 300 metres long
+  if (type === "milk-evaporated") s = s.replace(/(\d) ?ml\b/gi, "$1g"); // one tin, printed as 380 g and as 380 ml
+  if (type === "laundry-tools") s = s.replace(/\bpegs\s+(\d{2,3})\s*$/i, "pegs $1 pack"); // "Wooden Pegs 24"
   if (type === "nappies") s = s.replace(/\(?\s*\d+(?:\s*-\s*\d+)?\s*\+?\s*kg(?:\s*(?:and up|\+))?\s*\)?/gi, " ");
   if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x|pads?|(?:panty)?liners?|tampons?|nappies|pants|diapers|tab(?:let)?s?|caps(?:ules)?|condoms?|wipes|razors?|blades?|cartridges?|sticks?|strips|plasters|rolls?|bags|pieces?|units?|ea)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
   if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");
   if (/\d\s*(?:mg|mcg)\b/i.test(s) ? !/\d\s*(?:g|ml|l|s|'s)\b/i.test(s.replace(/\d+\s*(?:mg|mcg)/gi, "")) : !/\d\s*(?:kg|g|ml|l|lt|'?s|pk|pc?s?|packs?|ea)\b|\d\s*x\s*\d/i.test(s)) {
     s = s.replace(/(?<!\d\s*)\bx\s*(\d{1,3})\s*$/i, "$1 pack");
-    if (unit === "each" && type && !NAMED.has(type)) s = s.replace(/^(.*[a-z)].*?\s)(\d{1,3})\s*$/i, (all, before: string, n: string) => (Number(n) >= 4 && Number(n) <= 400 && !NOT_COUNT.test(before) ? `${before}${n} pack` : all));
+      if (unit === "each" && type && !NAMED.has(type) && !(LOOSE_TEA.test(name) && type.startsWith("tea-"))) s = s.replace(/^(.*[a-z)].*?\s)(\d{1,3})\s*$/i, (all, before: string, n: string) => (Number(n) >= 4 && Number(n) <= 400 && !NOT_COUNT.test(before) ? `${before}${n} pack` : all));
     // "Pampers Pants Size 4 24 Carry Pack", "Dry Comfort Jumbo Pack Size 2 74", "Mega S4 120"
     // "Size 5 Diapers 44 Pack (15kg)": the baby's weight
     if (type === "nappies") s = s.replace(/(\b(?:size|s|no)\s*\d\+?)\s+(\d{2,3})(?=\s*$|\s+(?:carry|value|jumbo|mega|giga)?\s*pack\b)/i, "$1, $2 pack,");

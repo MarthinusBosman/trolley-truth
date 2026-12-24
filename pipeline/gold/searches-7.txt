@@ -1,0 +1,46 @@
+# Searches whose cheapest answer was another thing on the same shelf, found by reading the cheapest eight of all 479 kinds.
+# Written before the first run on data with the new rules.
+croissants | bagels | ^/croissants?\b/i !/twist|cheese|chocolate/i
+apple pie | tarts-puddings | !/crumble/i
+apple crumble | tarts-puddings | ^/crumble/i
+turkey mince | - | told
+chicken kiev | - | told
+chicken mince | chicken-mince | !/ostrich/i
+car air freshener | car-freshener air-freshener | ^/car/i
+breadcrumbs | breadcrumbs | !/crouton|onion|stuffing/i
+croutons | breadcrumbs | ^/crouton/i
+plasters | plasters | !/gauze|bandage|swab|tape/i
+bandage | plasters | ^/bandage/i
+rubber gloves | rubber-gloves | !/exam|nitrile/i
+furniture polish | furniture-polish | !/floor|stoep/i
+floor polish | furniture-polish floor-cleaner | ^/floor/i
+ham | ham | !/chopped|tongue|ham roll/i
+doughnuts | doughnuts | !/bites|pops|cronut/i
+asparagus | asparagus | !/pot o/i
+puppy pads | puppy-pads | !/waste|poop/i
+gravy powder | gravy | !/bobtail/i
+turkish delight | jelly-sweets | ^/turkish/i
+soup mix | lentils soup-powder | ^/soup mix/i
+rice paper | wraps | ^/rice paper/i
+tinned beans | beans-tinned | !/lentil|chick/i
+chickpeas | beans-tinned beans-dried | ^/chick ?pea/i
+green beans | green-beans | !/mange|snap/i
+bird seed | bird-food | !/fowl|poultry/i
+paper cups | cups-disposable | !/^(?!.*cup).*lid/i
+lentils | lentils | !/pea|soup/i
+split peas | lentils | ^/split.*pea|pea.*split/i
+chakalaka | chakalaka | ^/chakalaka/i
+braai relish | chakalaka | ^/relish/i
+evaporated milk | milk-evaporated
+crushed garlic | garlic-paste | ^/garlic/i
+fresh apricots | apricots
+# Seen when the shelves were read again after the first fixes.
+drain cleaner | drain-cleaner | !/septic/i
+spring onions | spring-onions | ^/spring/i
+leeks | spring-onions | ^/leek/i
+radish | radish | ^/radish/i
+parsnips | radish | ^/parsnip/i
+pumpkin | pumpkin | !/gem|patty/i
+gem squash | pumpkin | ^/gem/i
+nori | nori | ^/nori/i
+sausage rolls | pies | ^/sausage roll/i
