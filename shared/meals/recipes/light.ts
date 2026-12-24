@@ -36,7 +36,7 @@ export const LIGHT: Recipe[] = [
     ["Brown the meat and chopped onions in the oil in a pot of at least 6 litres. Drain the soaked beans and add them with 2.5 litres of fresh water.", "Braai die vleis en gekapte uie bruin in die olie in ’n pot van minstens 6 liter. Gooi die bone se weekwater af en voeg die bone met 2,5 liter vars water by."],
     ["Boil hard for 10 minutes, then simmer for 90 minutes until the beans are soft.", "Kook dit 10 minute vinnig en laat dit dan 90 minute prut tot die bone sag is."],
     ["Add the carrots, potatoes, tomato paste and stock cubes and cook for 40 minutes.", "Voeg die wortels, aartappels, tamatiepasta en aftrekselblokkies by en kook dit 40 minute."],
-    ["Take the meat off the bones, mash some of the beans, add the vinegar and serve with bread.", "Haal die vleis van die bene af, druk van die boontjies fyn, voeg die asyn by en sit dit met brood voor."],
+    ["Take the meat off the bones, mash some of the beans, add the vinegar and serve with bread.", "Haal die vleis van die bene af, druk van die bone fyn, voeg die asyn by en sit dit met brood voor."],
   ], { ahead: SOAK_BEANS }),
   r("potato-soup", ["Potato and onion soup", "Aartappel-en-uiesop", "aartappel-en-uiesop"], "soup", "veg", 4, 40, "potato 6, onion 2, garlic 2, milk 400ml, stock-veg 2, cheddar 60g, margarine 30g, bread 4", [
     ["Fry the sliced onions slowly in the margarine without browning them. Add the garlic.", "Braai die gesnyde uie stadig in die margarien sonder om dit bruin te maak. Voeg die knoffel by."],
@@ -46,7 +46,7 @@ export const LIGHT: Recipe[] = [
   r("cabbage-bean-soup", ["Cabbage and white bean soup", "Kool-en-botterboonsop", "kool-en-botterboonsop"], "soup", "beans", 5, 45, "cabbage 500g, butter-beans 1, carrot 2, onion 1, tomato-tin 1, garlic 3, stock-veg 2, mixed-herbs 1tsp, bread 5, oil 2tbsp", [
     ["Fry the chopped onion, carrots and garlic in the oil.", "Braai die gekapte ui, wortels en knoffel in die olie."],
     ["Add the shredded cabbage, tomatoes, stock cubes, herbs and 1.5 litres of water. Simmer for 25 minutes.", "Voeg die gekerfde kool, tamaties, aftrekselblokkies, kruie en 1,5 liter water by. Laat dit 25 minute prut."],
-    ["Add the drained beans for 5 minutes. Serve with bread.", "Voeg die gedreineerde bone vir 5 minute by. Sit dit met brood voor."],
+    ["Add the drained beans for 5 minutes. Serve with bread.", "Voeg die gedreineerde bone by en kook dit nog 5 minute. Sit dit met brood voor."],
   ]),
 
   // ---- lunchbox
@@ -77,13 +77,13 @@ export const LIGHT: Recipe[] = [
   r("mince-jaffles", ["Mince and bean jaffles", "Jaffels met maalvleis en boontjies", "jaffels-met-maalvleis"], "lunchbox", "beef", 4, 35, "mince 250g, baked-beans 1, onion 1, curry-powder 1tsp, bread 12, margarine 40g, oil 1tbsp", [
     ["Fry the chopped onion in the oil with the curry powder and mince until no pink is left.", "Braai die gekapte ui in die olie saam met die kerriepoeier en maalvleis tot daar geen pienk oor is nie."],
     ["Add the beans and boil until thick. Let it cool a little.", "Voeg die boontjies by en kook dit tot dit dik is. Laat dit ’n bietjie afkoel."],
-    ["Spread the margarine on the outside of the bread, fill and toast in a jaffle iron or a pan. Makes 6.", "Smeer die margarien aan die buitekant van die brood, vul dit en rooster dit in ’n jaffelpan of ’n gewone pan. Maak 6."],
+    ["Spread the margarine on the outside of the bread, fill and toast in a jaffle iron or a pan. Makes 6.", "Smeer die margarien aan die buitekant van die brood, vul dit en rooster dit in ’n jaffelpan of ’n gewone pan. Dit lewer 6."],
   ]),
   r("cheese-muffins", ["Cheese and corn muffins", "Kaas-en-mieliemuffins", "kaas-en-mieliemuffins"], "lunchbox", "cheese", 6, 40, "flour 250g, baking-powder 1tbsp, cheddar 120g, corn-tin 1, eggs 2, milk 200ml, oil 60ml, paprika 0.5tsp", [
     ["Heat the oven to 190 °C and grease a muffin tin.", "Verhit die oond tot 190 °C en smeer ’n muffinpan."],
     ["Mix the flour, baking powder, paprika, a pinch of salt and the grated cheese.", "Meng die meel, bakpoeier, paprika, ’n knippie sout en die gerasperde kaas."],
     ["Beat the eggs, milk and oil, add the drained corn and stir into the flour. Leave it lumpy.", "Klits die eiers, melk en olie, voeg die gedreineerde mielies by en roer dit by die meel in. Los dit klonterig."],
-    ["Bake 12 muffins for 20 to 25 minutes, until a knife comes out clean. Two make a lunch.", "Bak 12 muffins vir 20 tot 25 minute, tot ’n mes skoon uitkom. Twee maak ’n middagete."],
+    ["Bake 12 muffins for 20 to 25 minutes, until a knife comes out clean. Two make a lunch.", "Bak 12 muffins 20 tot 25 minute, tot ’n mes skoon uitkom. Twee is genoeg vir ’n middagete."],
   ]),
   r("chickpea-couscous-salad", ["Couscous and chickpea salad", "Koeskoesslaai met kekerertjies", "koeskoesslaai-met-kekerertjies"], "lunchbox", "beans", 4, 20, "couscous 250g, chickpeas 1, cucumber 0.5, tomato 2, feta 80g, lemon 1, parsley 10g, oil 2tbsp", [
     ["Pour 350 ml of boiling water over the couscous, cover for 5 minutes, fluff with a fork and let it cool.", "Gooi 350 ml kookwater oor die koeskoes, maak dit 5 minute toe, roer dit met ’n vurk los en laat dit afkoel."],
@@ -133,7 +133,7 @@ export const LIGHT: Recipe[] = [
 
   // ---- sides and braai
   r("potato-salad", ["Potato salad", "Aartappelslaai", "aartappelslaai"], "side", "veg", 6, 50, "potato 7, eggs 3, mayonnaise 150g, onion 0.5, mustard 1tsp, gherkins 60g", [
-    ["Boil the potatoes in their skins for 25 to 30 minutes until just soft. Peel them and cut them into cubes while warm.", "Kook die aartappels 25 tot 30 minute in hulle skille tot dit net sag is. Skil dit en sny dit in blokkies terwyl dit warm is."],
+    ["Boil the potatoes in their skins for 25 to 30 minutes until just soft. Peel them and cut them into cubes while warm.", "Kook die aartappels 25 tot 30 minute in die skil tot dit net sag is. Skil dit en sny dit in blokkies terwyl dit warm is."],
     ["Boil the eggs for 9 minutes, cool them in cold water and chop them.", "Kook die eiers 9 minute, koel dit in koue water af en kap dit."],
     ["Mix the mayonnaise, mustard, salt, finely chopped onion and gherkins. Fold in the potatoes and eggs.", "Meng die mayonnaise, mosterd, sout, fyngekapte ui en agurkies. Vou die aartappels en eiers in."],
     ["Keep it in the fridge until you eat. At a braai it should not stand out for more than two hours, or one on a hot day.", "Hou dit in die yskas tot julle eet. By ’n braai moet dit nie langer as twee uur uitstaan nie, of een op ’n warm dag."],
@@ -181,7 +181,7 @@ export const LIGHT: Recipe[] = [
     ["Sprinkle with cinnamon and sugar while hot.", "Strooi kaneel en suiker oor terwyl dit warm is."],
   ]),
   r("beetroot-salad", ["Fresh beetroot salad", "Vars beetslaai", "vars-beetslaai"], "side", "veg", 6, 70, "beetroot 6, onion 1, vinegar 100ml, sugar 4tbsp", [
-    ["Boil the beetroot in their skins for 45 to 60 minutes until a knife slides in. Slip off the skins and slice or grate them.", "Kook die beet 45 tot 60 minute in hulle skille tot ’n mes maklik ingaan. Trek die skille af en sny of rasper dit."],
+    ["Boil the beetroot in their skins for 45 to 60 minutes until a knife slides in. Slip off the skins and slice or grate them.", "Kook die beet 45 tot 60 minute in die skil tot ’n mes maklik ingaan. Trek die skille af en sny of rasper dit."],
     ["Heat the vinegar and sugar with 50 ml of water and a pinch of salt until the sugar melts.", "Verhit die asyn en suiker met 50 ml water en ’n knippie sout tot die suiker smelt."],
     ["Pour it over the beetroot and sliced onion. Serve cold. In a closed jar in the fridge it keeps for five days.", "Gooi dit oor die beet en gesnyde ui. Sit dit koud voor. In ’n toe fles in die yskas hou dit vyf dae."],
   ]),

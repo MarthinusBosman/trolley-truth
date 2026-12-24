@@ -63,7 +63,7 @@ export const MEAT: Recipe[] = [
     ["Brown the chicken in the oil in a wide pot, then fry the chopped onions with it.", "Braai die hoender bruin in die olie in ’n wye pot en braai dan die gekapte uie daarby."],
     ["Add sliced carrots, potato chunks, herbs, the stock cubes and 1 litre of water. Simmer for 35 minutes.", "Voeg die gesnyde wortels, stukke aartappel, kruie, aftrekselblokkies en 1 liter water by. Laat dit 35 minute prut."],
     ["Rub the margarine into the flour, baking powder and a little salt. Mix to a soft, sticky dough with the milk.", "Vryf die margarien in die meel, bakpoeier en ’n bietjie sout in. Meng dit met die melk tot ’n sagte, taai deeg."],
-    ["Drop spoonfuls on the simmering stew, put the lid on and don't lift it for 15 minutes.", "Skep lepels vol deeg op die bredie wat prut, sit die deksel op en moenie dit vir 15 minute lig nie."],
+    ["Drop spoonfuls on the simmering stew, put the lid on and don't lift it for 15 minutes.", "Skep lepels vol deeg op die bredie wat prut, sit die deksel op en moenie dit 15 minute lank lig nie."],
   ]),
   r("chutney-mayo-chicken", ["Chutney and mayonnaise chicken", "Hoender met blatjang en mayonnaise", "hoender-met-blatjang-en-mayonnaise"], "supper", "chicken", 5, 70, "chicken-pieces 1250g, chutney 100g, mayonnaise 100g, onion-soup 2tbsp, rice 375g, mixed-veg 400g", [
     ["Heat the oven to 180 °C. Put the chicken in an oven dish, skin up.", "Verhit die oond tot 180 °C. Pak die hoender in ’n oondbak, met die vel na bo."],
@@ -121,7 +121,7 @@ export const MEAT: Recipe[] = [
     ["Brown the chicken in the oil. Add the chopped onion and curry powder and fry until soft.", "Braai die hoender bruin in die olie. Voeg die gekapte ui en kerriepoeier by en braai dit tot dit sag is."],
     ["Add the halved potatoes, stock cube and 1 cup of water. Cover and simmer for 20 minutes.", "Voeg die gehalveerde aartappels, aftrekselblokkie en 1 koppie water by. Sit die deksel op en laat dit 20 minute prut."],
     ["Pile the shredded cabbage on top, cover again and cook for 20 minutes. It makes its own gravy.", "Pak die gekerfde kool bo-op, sit die deksel weer op en kook dit 20 minute. Dit maak sy eie sous."],
-    ["Stir, check that the chicken has no pink at the bone, taste for salt and serve.", "Roer dit deur, kyk dat die hoender nie meer pienk by die been is nie, proe of dit sout nodig het en skep op."],
+    ["Stir, check that the chicken has no pink at the bone, taste for salt and serve.", "Roer dit deur, maak seker dat die hoender nie meer pienk by die been is nie, proe of dit sout nodig het en skep op."],
   ]),
   r("chicken-potjie", ["Chicken and vegetable potjie", "Hoenderpotjie met groente", "hoenderpotjie"], "supper", "chicken", 6, 120, "chicken-pieces 1500g, onion 2, carrot 4, potato 5, green-beans 250g, mushroom 250g, garlic 4, stock-chicken 2, chutney 3tbsp, mixed-herbs 2tsp, oil 2tbsp", [
     ["Heat the oil in the potjie over medium coals (or in a heavy pot on the stove). Brown the chicken in two batches.", "Verhit die olie in die potjie oor matige kole (of in ’n swaar pot op die stoof). Braai die hoender in twee slae bruin."],
@@ -181,7 +181,7 @@ export const MEAT: Recipe[] = [
     ["Heat the oil in a small, deep pot, no more than a third full, until a cube of bread browns in a minute. Stay with it. Shape 10 flat balls of dough.", "Verhit die olie in ’n klein, diep pot, nie meer as ’n derde vol nie, tot ’n blokkie brood binne ’n minuut bruin word. Bly daarby. Vorm 10 plat balle deeg."],
     ["Fry them a few at a time for about 3 minutes a side until deep golden and cooked in the middle. Drain on paper.", "Bak ’n paar op ’n slag, omtrent 3 minute aan elke kant, tot dit diep goudbruin en in die middel gaar is. Laat dit op papier dreineer."],
     ["Cut open and fill with the mince.", "Sny dit oop en vul dit met die maalvleis."],
-  ], { tip: ["The price counts all the frying oil. Strain it when it is cold and you can use it once or twice more.", "Die prys tel al die braai-olie. Gooi dit deur ’n sif wanneer dit koud is, dan kan jy dit nog een of twee keer gebruik."], noFood: true }),
+  ], { tip: ["The price counts all the frying oil. Strain it when it is cold and you can use it once or twice more.", "Die prys sluit al die braai-olie in. Gooi dit deur ’n sif wanneer dit koud is, dan kan jy dit nog een of twee keer gebruik."], noFood: true }),
   r("frikkadelle-mash", ["Frikkadelle with mash and peas", "Frikkadelle met kapokaartappels en ertjies", "frikkadelle-met-kapokaartappels"], "supper", "beef", 5, 55, "mince 500g, bread 2, eggs 1, onion 2, potato 6, milk 150ml, margarine 30g, peas 250g, onion-soup 3tbsp, mixed-herbs 1tsp, worcester 1tbsp, oil 2tbsp", [
     ["Soak the bread in a little of the milk and mash it. Mix with the mince, egg, one grated onion, herbs and Worcester sauce.", "Week die brood in ’n bietjie van die melk en druk dit fyn. Meng dit met die maalvleis, eier, een gerasperde ui, kruie en Worcestersous."],
     ["Shape 12 balls and fry them in the oil until brown all over. Take them out.", "Vorm 12 balle en braai dit in die olie tot dit rondom bruin is. Haal dit uit."],
@@ -225,7 +225,7 @@ export const MEAT: Recipe[] = [
     ["Serve with warm rotis.", "Sit dit met warm roti’s voor."],
   ]),
   r("mince-butternut", ["Butternut stuffed with mince", "Botterskorsie gevul met maalvleis", "gevulde-botterskorsie"], "supper", "beef", 4, 80, "butternut 2, mince 400g, onion 1, garlic 2, spinach 200g, tomato-paste 30g, feta 80g, cinnamon 0.5tsp, oil 1tbsp", [
-    ["Halve the butternuts, scoop out the seeds and roast them cut side down at 200 °C for 45 to 50 minutes, until a knife slides in.", "Halveer die botterskorsies, skep die pitte uit en rooster dit met die snykant na onder by 200 °C vir 45 tot 50 minute, tot ’n mes maklik ingaan."],
+    ["Halve the butternuts, scoop out the seeds and roast them cut side down at 200 °C for 45 to 50 minutes, until a knife slides in.", "Halveer die botterskorsies, skep die pitte uit en rooster dit 45 tot 50 minute by 200 °C met die snykant na onder, tot ’n mes maklik ingaan."],
     ["Fry the chopped onion, garlic and mince in the oil until brown. Add the cinnamon, tomato paste, salt and half a cup of water and simmer for 10 minutes. Stir in the chopped spinach.", "Braai die gekapte ui, knoffel en maalvleis in die olie tot dit bruin is. Voeg die kaneel, tamatiepasta, sout en ’n halwe koppie water by en laat dit 10 minute prut. Roer die gekapte spinasie in."],
     ["Scoop a hollow in each half, mix the flesh with the mince and pile it back.", "Skep ’n holte in elke helfte uit, meng die pulp met die maalvleis en skep dit terug."],
     ["Crumble the feta over and bake for 10 more minutes.", "Krummel die fetakaas oor en bak dit nog 10 minute."],
