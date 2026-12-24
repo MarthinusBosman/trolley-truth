@@ -6,13 +6,14 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bu
 import { addDays } from '@tt/shared/format';
 import { needsOf, Till, usualCupboard } from '@tt/shared/meals/price';
 import type { MealsFile } from '@tt/shared/meals/types';
-import type { ListItem } from '@tt/shared/types';
+import { brandFiles, kindFiles, startFile, wordFiles } from '@tt/shared/start';
+import type { BrandFile, KindFile, ListItem, WordFile } from '@tt/shared/types';
 import { DEMO_DAY, demoSource } from '../../../pipeline/demo.ts';
 import { build } from '../../../pipeline/export/build.ts';
 import { mealsAhead } from '../../../pipeline/export/meals.ts';
 import type { Source } from '../../../pipeline/export/source.ts';
 import { buildMeals } from '../../../pipeline/meals/build.ts';
-import { Engine } from '../../src/lib/engine.ts';
+import { Engine, Needs } from '../../src/lib/engine.ts';
 import type { Row, Shopper } from '../../src/lib/model.ts';
 import './runes.ts';
 
@@ -47,6 +48,16 @@ describe('search, list, swaps', () => {
 		// The clock was a few days ahead and is put right: the specials are back.
 		expect(answers(phone, { ...who, today: DEMO_DAY }) === first).toBe(true);
 	});
+	test('a first visit, with only the small files, gives the same answers after midnight', () => {
+		const b = build(stores()), parts = [b.index.products], start = startFile(parts, b.types.types, 'x'), files = new Map<string, KindFile | BrandFile | WordFile>([...[...kindFiles(parts, b.types.types, 'x')].map(([k, f]) => [`k/${k}`, f] as const), ...[...brandFiles(parts, 'x')].map(([k, f]) => [`b/${k}`, f] as const), ...[...wordFiles(parts, 'x')].map(([k, f]) => [`w/${k}`, f] as const)]);
+		const whole = new Engine(b.index, b.types, b.meta), phone = new Engine(null, b.types, b.meta, start), clean = (x: unknown) => JSON.stringify(x, (k, v) => (k === 'ms' ? 0 : v));
+		// One phone for all days: files that came in before midnight count too.
+		for (const n of [0, 1, 3]) for (const q of SEARCHES) {
+			const me = { ...who, today: addDays(DEMO_DAY, n) };
+			for (;;) try { expect(clean(phone.search(q, {}, me)) === clean(whole.search(q, {}, me))).toBe(true); break; } catch (e) { if (!(e instanceof Needs) || !e.files) throw e; for (const f of e.files) phone.take(f, files.get(f)!); }
+		}
+		expect(phone.whole).toBe(false);
+	});
 	test('over the new year', () => {
 		const day = '2026-12-31', today = '2027-01-01', phone = engineOf(stores(day)), first = answers(phone, { ...who, today: day }), have = answers(phone, { ...who, today });
 		expect(have === answers(engineOf({ ...stores(day), day: today }), who)).toBe(true);
@@ -55,6 +66,9 @@ describe('search, list, swaps', () => {
 	test('a clock that is behind the files changes nothing, and nonsense neither', () => {
 		const phone = engineOf(stores()), first = answers(phone, who);
 		for (const today of ['2020-01-01', addDays(DEMO_DAY, -1), 'nonsense', '']) expect(answers(phone, { ...who, today }) === first).toBe(true);
+		// Files with specials that were over when they were made: an old clock does not bring those back.
+		const later = { ...stores(), day: addDays(DEMO_DAY, 2) }, over = engineOf(later), then = answers(over, who);
+		expect(answers(over, { ...who, today: DEMO_DAY }) === then).toBe(true);
 	});
 
 	const meta = { v: 1, day: DEMO_DAY, builtAt: 'x', historyFrom: DEMO_DAY, counts: {}, stores: [{ id: 'a', name: 'A', lastDay: DEMO_DAY, cards: [{ id: 'card', name: 'Card' }] }, { id: 'b', name: 'B', lastDay: DEMO_DAY, cards: [] }] } as never;
@@ -87,6 +101,8 @@ describe('meals', () => {
 	test('yesterday’s file gives today’s prices, with and without cards', () => {
 		const file = mealsAhead(build(stores())), first = bills(file, []); let moved = 0;
 		expect(first).toBe(bills(buildMeals(build(stores())), []));
+		const ids = (f: MealsFile) => f.ingredients.map((i) => [i.key, Object.entries(i.packs).map(([s, l]) => [s, l.map((p) => p.id)])]);
+		expect(file.ingredients.some((i) => i.later)).toBe(true); expect(ids(mealsOn(file, DEMO_DAY))).toEqual(ids(buildMeals(build(stores()))));
 		for (const n of [1, 2, 3]) {
 			const today = addDays(DEMO_DAY, n), have = mealsOn(file, today), want = buildMeals(build({ ...stores(), day: today }));
 			for (const cards of [[], ['smart-shopper', 'xtra-savings', 'wrewards']]) {

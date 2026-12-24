@@ -16,8 +16,11 @@ Prices are each store's online prices; a branch can differ.
 
 ## As little load as possible
 - People using the website never cause a request to a store. They read our saved files.
-- `pipeline/turns.ts`: each store is read once every three days, two stores a day. Checkers and Shoprite share servers and never
-  come on the same day. A missed turn is made up once, not tried day after day.
+- `pipeline/turns.ts`: a store is read about once every three days and never sooner: at least three days lie between two visits, also after one
+  that broke off. Usually two stores a day, never more than three. They are read side by side, so a day takes as long as its slowest store; Checkers
+  and Shoprite share servers and never come on the same day. A missed turn is made up on the next day that has room.
+- When many specials of a store end, its turn waits a day or two, so that the new prices are read on the morning after. A turn never waits so long
+  that prices get old (over four days). `bun pipeline/turns-sim.ts` lives through 60 days of real and invented end dates and counts the visits.
 - The pause starts when the answer is in and is at least twice the time the store needed for it, so a slow store is asked less.
 - 503 (overloaded), 401, 403 or 429 ends the run at once, and that store is left alone for a week.
 - Every request asks one shelf's list once; product pages and pictures are never fetched.

@@ -39,6 +39,7 @@ describe("specials that end", () => {
     expect(first([shop("clicks", "2026-12-21", { "2026-12-27": 400 })], "clicks")).toBe("2026-12-24"); // and again on the 28th
     expect(plan([shop("clicks", "2026-12-21", { "2026-12-27": 400 })], D).get("clicks")!.slice(0, 2)).toEqual(["2026-12-24", "2026-12-28"]);
   });
+  test("a store that is late already goes at once, also when specials end tonight", () => expect(first([shop("clicks", "2026-12-18", { "2026-12-24": 400 })], "clicks")).toBe("2026-12-24"));
   test("over the new year", () => expect(first([shop("pnp", "2026-12-28", { "2026-12-31": 500 }, "2026-12-31")], "pnp", "2026-12-31")).toBe("2027-01-01"));
   test("Checkers and Shoprite want the same day: the one with most at stake gets it, the other goes next to it", () => {
     const p = plan([shop("checkers", "2026-12-21", { "2026-12-24": 500 }), shop("shoprite", "2026-12-21", { "2026-12-24": 200 })], D);
