@@ -31,7 +31,8 @@
 	let stage = $state<'loading' | 'ready' | 'missing' | 'failed'>('loading');
 	let better = $state.raw<SwapRow[]>([]);
 	let kind = $state.raw<Row | null>(null);
-	let place = $state.raw<Standing | null>(null);
+	/** Not there yet while undefined (its room is kept free), null when we can't say. */
+	let place = $state.raw<Standing | null | undefined>(undefined);
 	let below = $state('');
 	let tries = $state(0);
 
@@ -47,14 +48,14 @@
 		if (want === null || !data.build) return;
 		if (want < 0) { stage = 'missing'; return; }
 		if (nowId(want) !== want) { id = nowId(want); return; } // an old link: this product is part of another one now
-		if (p?.id !== want) { stage = 'loading'; better = []; kind = null; place = null; }
+		if (p?.id !== want) { stage = 'loading'; better = []; kind = null; place = undefined; }
 		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});
 	$effect(() => {
 		const want = id, who = shopper();
 		if (!want || want < 0 || !data.build) return;
 		swaps(want, who).then((s) => { if (id === want) { better = s; } }).catch(() => {});
-		standing(want, who).then((s) => { if (id === want) place = s; }).catch(() => {});
+		standing(want, who).then((s) => { if (id === want) place = s; }).catch(() => { if (id === want) place = null; });
 		rowsById([want], { stores: [], cards: [] }).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
 	});
 
@@ -129,7 +130,7 @@
 		<div class="min-w-0 flex-1">
 			<h1>{p.name}</h1>
 			<p class="mt-1.5 text-muted">{[p.brand, size === tr().size.one ? '' : size || tr().size.unknown, p.vat0 ? tr().product.noVat : ''].filter(Boolean).join(' · ')}</p>
-			{#if kind?.typeName}<a class="link -mb-2 inline-flex min-h-11 items-center font-semibold" href="/?q={encodeURIComponent(kind.find ?? '')}">{tr().product.compareAll(kind.typeName.toLowerCase())}</a>{/if}
+			{#if kind?.typeName}<a class="link -mb-2 inline-flex min-h-11 items-center font-semibold" href="/?q={encodeURIComponent(kind.find ?? '')}">{tr().product.compareAll(kind.typeName.toLowerCase())}</a>{:else if !kind && p.type}<span class="-mb-2 block min-h-11" aria-hidden="true"></span>{/if}
 		</div>
 		<button class="btn btn-icon" onclick={share} aria-label={tr().product.share}><Icon name="share" /></button>
 	</div>
@@ -174,6 +175,8 @@
 					<p class="mt-1">{placeWords}</p>
 					{#if place.cheaper}<p class="mt-1">{tr().standing.cheapest(place.unitLabel)} <a class="link font-semibold" href="/product?id={place.best.id}">{place.best.name}</a>, {rand((place.best.offer.unitPrice ?? 0) * place.factor)} {tr().row.at} <Store id={place.best.offer.store} /> <Needs needs={place.best.offer.needs} /></p>{/if}
 				</section>
+			{:else if place === undefined && p.type}
+				<div class="mt-7 max-w-prose" aria-hidden="true"><div class="skeleton h-7 w-2/3"></div><div class="skeleton mt-2 h-11"></div><div class="skeleton mt-2 h-11"></div></div>
 			{/if}
 		</section>
 	{:else}
