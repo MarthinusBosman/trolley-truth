@@ -251,6 +251,7 @@ export function compare(a: Item, b: Item): Verdict {
   // One title gives no size, or the one counts and the other weighs: only a person or Haiku can say, and the price has to fit.
   if (!sized && (a.perKg || gap > SIZELESS_GAP || a.facts.sizeDoubt || b.facts.sizeDoubt || (barcodes && !equal))) return no("the size is unknown");
   if (ranges(a, b)) return no("two ranges of one brand");
+  if (otherVersion(a, b)) return no("another version");
   const maker = brandTie(a, b);
   if (maker === "other") return { ...no("another brand"), weak: true };
   const smell = scent(a.name) + scent(b.name);
@@ -271,7 +272,6 @@ export function compare(a: Item, b: Item): Verdict {
   const renewed = barcodes && gap < 1.25 && !sideBySide(a.barcode!, b.barcode!);
   if (barcodes && hard && !renewed) return no("another barcode", 0.95);
   if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
-  if (otherVersion(a, b)) return no("another version");
   if (MIX.has(a.facts.type ?? "") && MIX.has(b.facts.type ?? "") && ((mixed(a) && single(b, a)) || (mixed(b) && single(a, b)))) return no("assorted or one kind");
   if ((a.vague && d.b.length) || (b.vague && d.a.length)) return { ...no("the title fits several products"), weak: true };
   if (c) return { v: "ask", why: c, sure: 0.3 };

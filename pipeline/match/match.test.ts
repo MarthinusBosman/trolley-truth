@@ -158,6 +158,7 @@ test("two products one shop lists side by side are never the same by the rules",
   const twins: [string, string, string][] = [
     ["Bio-Oil Skincare Oil Natural 25ml", "Bio-Oil Skincare Oil 25ml", "Bio-Oil"],
     ["Sage Large Disposable Adult Pull Ups 10 Pack", "Sage X-Large Disposable Adult Pull Ups 10 Pack", "Sage"],
+    ["Molicare Premium Elastic 8 Drop Large", "Molicare Premium Elastic 8 Drop X-large", "Molicare"],
     ["Duracell 2025 3 V Lithium Coin Battery 2 pk", "Duracell 2016 3 V Lithium Coin Battery 2 pk", "Duracell"],
     ["Energizer CR2032 Lithium Coin Battery 2 pk", "Energizer 2025 3 V Lithium Coin Battery 2 pk", "Energizer"],
     ["Fairview Brie Cheese 125g", "Fairview Camembert Cheese 125g", "Fairview"],
