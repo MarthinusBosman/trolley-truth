@@ -8,6 +8,7 @@ import { nameWords, stepBack } from "./query.ts";
 import { says } from "./search-words.ts";
 import { sizeText } from "./format.ts";
 import { oddOne } from "./odd.ts";
+import { kindNow } from "./taxonomy/moved.ts";
 import { LONG_LIFE } from "./everyday.ts";
 
 /** A pack may be up to 5% short of what was asked (a 1.9 kg bag for 2 kg)... */
@@ -137,7 +138,7 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
     return { key: item.key, text: c.name, at, standIns };
   }
 
-  const w = item.want;
+  const w = item.want && kindNow(item.want);
   if (!w) return { key: item.key, text: item.key, at, standIns };
   // The text of a line starts with the name of the kind ("Razors and blades"): nobody typed that, so it asks for nothing.
   const name = l.types.get(w.type)?.name, asked = `${name ? w.text.replace(new RegExp(name.replace(/[^\p{L}\p{N} ]/gu, "\\$&"), "i"), "") : w.text} ${w.words?.join(" ") ?? ""} ${w.variant ?? ""} ${Object.values(w.attrs).join(" ")}`;

@@ -12,6 +12,7 @@ import { ALONE, INSTEAD, PROPER, says, SOFT } from '@tt/shared/search-words';
 import { fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
+import { compared } from '@tt/shared/taxonomy/compare';
 import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '@tt/shared/start';
 import { FLAG_NORMAL, type BrandFile, type IndexFile, type IndexPrice, type IndexRow, type KindFile, type ListItem, type Meta, type StartFile, type StoreId, type TaxonomyType, type TypesFile, type Unit, type WordFile } from '@tt/shared/types';
 import type { Answer, AskPrice, Choice, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
@@ -25,9 +26,7 @@ const usable = (o: RowOffer) => o.inStock && !o.stale;
 /** Staples shown on the front page, as people would type them. */
 const FRONT = ['full cream milk', 'eggs', 'brown bread', 'maize meal', 'white rice', 'white sugar', 'sunflower oil', 'chicken breasts', 'potatoes', 'toilet paper'];
 /** Sold by the length: compared per metre. */
-const BY_LENGTH = new Set(['foil', 'cling-wrap', 'baking-paper']);
-/** Things that hold something: a 250 ml baby bottle is one bottle, not 250 ml of anything. */
-const HOLDERS = new Set(['baby-gear', 'kitchen-storage', 'foil-trays', 'cups-disposable', 'pet-accessories', 'bath-accessories']);
+const BY_LENGTH = new Set(['foil', 'cling-wrap', 'baking-paper', 'dental-care']);
 /** "10m x 300mm" -> 10. Null when the title names no length of a roll. */
 export function metres(name: string): number | null {
 	// "5m x 300m" is a page's way of writing 5 m by 300 mm.
@@ -248,8 +247,7 @@ export class Engine {
 	#row(c: CatalogItem, who: Shopper, only: ReadonlySet<string>): Row | null {
 		const offers: RowOffer[] = [];
 		const long = BY_LENGTH.has(c.type ?? '') ? metres(c.name) : null;
-		const holds = c.unit === 'ml' && HOLDERS.has(c.type ?? '');
-		const qty = long ?? (holds ? 1 : c.qty), unit = long || holds ? 'each' : c.unit;
+		const { qty, unit } = long ? { qty: long, unit: 'each' as const } : compared(c);
 		for (const o of c.offers) {
 			if (!only.has(o.store)) continue;
 			const last = this.#ends.get(o), e = o.stale ? last : undefined;
@@ -764,17 +762,17 @@ export class Engine {
 		this.#need(kinds);
 		const c = this.look.byId.get(id), t = this.#type.get(c?.type ?? '');
 		if (!c?.unit || !t || t.loose) return null;
-		const kin = this.look.byType.get(t.slug) ?? [];
+		const kin = this.look.byType.get(t.slug) ?? [], by = compared(c).unit!;
 		// When the title leaves out what other titles do say (the fat of a milk), a place in the row would mean nothing.
 		// What most titles leave out (lactose) is the ordinary kind.
 		if (t.keyAttrs.some((k) => !c.attrs[k] && kin.filter((x) => x.attrs[k]).length * 2 >= kin.length)) return null;
 		const trip = { stores: this.#stores(who), cards: who.cards }, own = bestUnit(c, trip);
 		if (!own) return null;
-		const all = kin.flatMap((x) => { const b = x.unit === c.unit && sameKind(c, x, t) ? bestUnit(x, trip) : null; return b ? [{ x, b }] : []; });
+		const all = kin.flatMap((x) => { const b = compared(x).unit === by && sameKind(c, x, t) ? bestUnit(x, trip) : null; return b ? [{ x, b }] : []; });
 		if (all.length < 5) return null;
 		all.sort((a, b) => a.b.unitPrice - b.b.unitPrice || a.x.id - b.x.id);
 		const top = all[0]!, row = this.#row(top.x, who, new Set([top.b.offer.store]))!;
-		const show = unitShow(c.unit, all.map((a) => a.x.qty ?? 0), t.slug);
+		const show = unitShow(by, all.map((a) => a.x.qty ?? 0), t.slug);
 		const what = describe(t, Object.fromEntries(t.keyAttrs.flatMap((k) => (c.attrs[k] ? [[k, c.attrs[k]!]] : []))));
 		return { cheaper: all.filter((a) => a.b.unitPrice < own.unitPrice - 0.5).length, of: all.length, what: what[0]!.toLowerCase() + what.slice(1), unitLabel: show.label, factor: show.factor, best: { id: row.id, name: row.name, size: row.size, offer: row.offers[0]! } };
 	}

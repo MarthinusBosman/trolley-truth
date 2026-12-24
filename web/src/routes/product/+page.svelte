@@ -9,6 +9,7 @@
 	import { cheapestYet } from '@tt/shared/trend';
 	import { oldPrice, type Old } from '@tt/shared/fresh';
 	import { lowestEach, unitPrice } from '@tt/shared/price';
+	import { compared } from '@tt/shared/taxonomy/compare';
 	import { sawNormal, type Offer, type ProductDetail } from '@tt/shared/types';
 	import { data, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
@@ -73,7 +74,7 @@
 				const s = stores.get(o.store), old = oldPrice(o, day, s?.lastDay) ?? (o.promoEnds && o.promoEnds < data.now && o.seen <= o.promoEnds ? 'ended' : null);
 				// A card price or a multi-buy that is over leaves the normal price, which we saw next to it.
 				const normal = old === 'ended' && sawNormal(o), known = old !== 'ended' || normal, best = lowestEach(normal ? { price: o.price, perKg: o.perKg } : o, who.cards);
-				return { o, best, unit: known ? unitPrice(best.each, d.qty, d.unit, o.perKg) : null, old, known, note: s ? storeNote(s, false) : '' };
+				return { o, best, unit: known ? unitPrice(best.each, compared(d).qty, compared(d).unit, o.perKg) : null, old, known, note: s ? storeNote(s, false) : '' };
 			})
 			.sort((a, b) => Number(!!a.old || a.o.inStock === false) - Number(!!b.old || b.o.inStock === false) || Number(b.known) - Number(a.known) || a.best.each - b.best.each);
 		return oncePerStore(sorted);
@@ -83,7 +84,7 @@
 	const top = $derived(lines[0]);
 	/** The best price that holds today. */
 	const now = $derived(top && !top.old ? top.best.each : null);
-	const show = $derived(p?.unit ? unitShow(p.unit, [p.qty ?? 0], p.type) : { factor: 1, label: '' });
+	const show = $derived(p?.unit ? unitShow(compared(p).unit!, [p.qty ?? 0], p.type) : { factor: 1, label: '' });
 	const sizeOf = (d: ProductDetail) => { const s = sizeText(d.qty, d.unit, d.packs); return packSize(s, d.unit); };
 	const size = $derived(p?.qty && p.unit ? sizeOf(p) : '');
 	const placeWords = $derived.by(() => {

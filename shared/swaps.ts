@@ -1,4 +1,5 @@
 /** Cheaper swaps: the same kind of product for at least 10% less per litre, kilogram or item. */
+import { compared } from "./taxonomy/compare.ts";
 import type { CardId, StoreId, TaxonomyType } from "./types.ts";
 import { oddOne } from "./odd.ts";
 import { lowestEach, unitPrice, type Best, type CatalogItem, type CatalogOffer } from "./price.ts";
@@ -25,10 +26,11 @@ export function sameKind(a: CatalogItem, b: CatalogItem, type: Pick<TaxonomyType
 
 /** The cheapest usable price per unit for an item in the chosen stores. Out-of-stock and stale prices don't count. */
 export function bestUnit(item: CatalogItem, o: SwapOptions): { offer: CatalogOffer; best: Best; unitPrice: number } | null {
+  const by = compared(item);
   let win: { offer: CatalogOffer; best: Best; unitPrice: number } | null = null;
   for (const offer of item.offers) {
     if (!offer.inStock || offer.stale || !o.stores.includes(offer.store)) continue;
-    const best = lowestEach(offer, o.cards), u = unitPrice(best.each, item.qty, item.unit, offer.perKg);
+    const best = lowestEach(offer, o.cards), u = unitPrice(best.each, by.qty, by.unit, offer.perKg);
     if (u != null && (!win || u < win.unitPrice)) win = { offer, best, unitPrice: u };
   }
   return win;
@@ -39,10 +41,10 @@ export function findSwaps(target: CatalogItem, catalog: Iterable<CatalogItem>, t
   const now = from ?? bestUnit(target, o)?.unitPrice;
   // In a mixed family the "same kind" can be a dummy and a bottle warmer.
   if (!now || !type || type.loose || !target.unit) return [];
-  const min = o.min ?? 0.1, out: Swap[] = [];
+  const min = o.min ?? 0.1, out: Swap[] = [], own = compared(target);
   for (const item of catalog) {
-    if (item.id === target.id || item.unit !== target.unit || !sameKind(target, item, type)) continue;
-    const loose = item.offers.some((x) => x.perKg) || target.offers.some((x) => x.perKg), ratio = item.qty! / target.qty!;
+    if (item.id === target.id || compared(item).unit !== own.unit || !sameKind(target, item, type)) continue;
+    const loose = item.offers.some((x) => x.perKg) || target.offers.some((x) => x.perKg), ratio = compared(item).qty! / own.qty!;
     if (!loose && (ratio > MAX_SIZE_RATIO || ratio < 1 / MAX_SIZE_RATIO)) continue;
     const b = bestUnit(item, o);
     if (!b) continue;

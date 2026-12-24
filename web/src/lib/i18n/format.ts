@@ -43,7 +43,7 @@ export const forSize = (size: string): string => (!size ? '' : size.startsWith(f
 const capital = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 /** "full-cream" -> "Full cream" */
 const nice = (slug: string): string => capital(slug.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`).replace(/[_-]+/g, ' ').trim());
-const LABELS: Record<string, string> = { fat: 'Fat', size: 'Kind of size', grain: 'Grain', kind: 'Kind', ply: 'Ply', pack: 'Pack' };
+const LABELS: Record<string, string> = { fat: 'Fat', size: 'Kind of size', grain: 'Grain', kind: 'Kind', thing: 'Kind', ply: 'Ply', pack: 'Pack' };
 
 /** "Fresh milk" */
 export const typeName = (t: Pick<TaxonomyType, 'slug' | 'name'>): string => wordsNow().kinds?.types[t.slug] ?? t.name;

@@ -4,6 +4,7 @@ import { daysBetween, addDays } from "@tt/shared/format";
 import { parsePromo } from "@tt/shared/deals";
 import { isSpecial, lowestEach, packAttrs, packPrice, storeBest, unitPrice } from "@tt/shared/price";
 import { isVat0 } from "@tt/shared/taxonomy";
+import { compared } from "@tt/shared/taxonomy/compare";
 import { packBarcodes, type BarcodeFile } from "@tt/shared/shelf/barcode";
 import { checkSpecial, type Point } from "@tt/shared/truth";
 import {
@@ -163,11 +164,11 @@ const cheapest = (o: Offer) => (o.inStock === false ? 1e9 : 0) + lowestEach(o, o
 /** The saving we can stand behind: against the usual price when we know it, otherwise against the store's own claim. */
 function specialRow(p: SrcProduct, o: Offer): SpecialRow {
   const { single, dealEach } = storeBest(o), now = Math.min(single, dealEach ?? Infinity);
-  const usual = o.truth!.usual ?? o.was ?? o.price;
+  const usual = o.truth!.usual ?? o.was ?? o.price, by = compared(p);
   return {
     id: p.id, store: o.store, name: p.name, type: p.type, price: single, was: o.was, card: o.card ?? o.deal?.card ?? null, deal: o.deal,
     savePct: Math.max(0, Math.round((1 - now / usual) * 1000) / 10), truth: o.truth!, ends: o.promoEnds,
-    unitPrice: round1(unitPrice(now, p.qty, p.unit, o.perKg)), unit: o.perKg ? "g" : p.unit,
+    unitPrice: round1(unitPrice(now, by.qty, by.unit, o.perKg)), unit: o.perKg ? "g" : by.unit,
   };
 }
 const round1 = (n: number | null) => (n == null ? null : Math.round(n * 10) / 10);
