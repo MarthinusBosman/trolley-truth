@@ -65,14 +65,20 @@ test('without enough history there is no usual price, and no request for it', as
 	expect(asked).toEqual([]);
 });
 
-test('after three weeks the specials page says why so many are still being checked; after two months it does not', async ({ page }) => {
+// Two tests, not one with a reload: the phone keeps its saved prices (with their first day) as long as the build has the same name.
+const watchedFor = async (page: Page, days: number) => {
 	await setUp(page);
-	let from = 21;
-	await change(page, 'meta.json', (m: Json) => ({ ...m, historyFrom: day(from) }));
+	await change(page, 'meta.json', (m: Json) => ({ ...m, historyFrom: day(days) }));
 	await page.goto('/specials');
-	await expect(page.getByRole('main')).toContainText('We started on 2 Dec 2026. A special that was already running then can only be judged after two months');
-	from = 61;
-	await page.reload();
 	await expect(page.locator('ol > li').first()).toBeVisible();
+};
+test('after three weeks the specials page says why so many are still being checked', async ({ page }) => {
+	await watchedFor(page, 21);
+	await expect(page.getByRole('main')).toContainText('We started on 2 Dec 2026. A special that was already running then can only be judged after two months');
+});
+test('after two months the specials page no longer says that', async ({ page }) => {
+	const meta = page.waitForResponse('**/data/meta.json*');
+	await watchedFor(page, 61);
+	expect(((await (await meta).json()) as Json).historyFrom).toBe(day(61)); // or this would pass on any other first day
 	await expect(page.getByRole('main')).not.toContainText('can only be judged after two months');
 });
