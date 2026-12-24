@@ -54,7 +54,7 @@ test('a search in the specials says that smaller ones follow, and leads to every
 	await page.goto('/specials');
 	const count = page.getByRole('main').getByRole('status').filter({ hasText: /\d+ (big )?specials?/ });
 	await expect(count).toContainText('on this page, the biggest ones');
-	await page.getByRole('searchbox').fill('milk');
+	await page.getByRole('searchbox', { name: 'Find a special' }).fill('milk');
 	await expect(page.getByRole('heading', { name: 'Also on special' })).toBeVisible();
 	await expect(count).toHaveText('1 big special, more below');
 	await page.getByRole('link', { name: 'Search all prices' }).click();
@@ -79,13 +79,13 @@ test('a product can be shared where the share sheet fails, and a closed sheet sa
 	expect(await copied()).toBe('');
 });
 
-test('meat by weight from a meal goes on the list in the language on the screen', async ({ page }) => {
+test('goods by weight from a meal go on the list in the language on the screen', async ({ page }) => {
 	await setUp(page);
 	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
 	await page.goto('/meals?m=pap-mince-gravy');
 	await page.getByRole('button', { name: /goed by my lysie$/ }).click();
 	const wants = await page.evaluate(() => (JSON.parse(localStorage.getItem('tt.list')!) as { label: string; want?: object }[]).filter((i) => i.want).map((i) => i.label));
 	expect(wants.length).toBeGreaterThan(0);
-	expect(wants.join()).toMatch(/maalvleis/i);
-	expect(wants.join()).not.toMatch(/beef|mince/i);
+	expect(wants.join()).toMatch(/uie/i);
+	expect(wants.join()).not.toMatch(/onion|potato/i);
 });
