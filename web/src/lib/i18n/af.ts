@@ -142,7 +142,7 @@ export const af: Strings = {
 		shared: 'Iemand het ’n lysie met jou gedeel', andMore: (n) => ` en nog ${n}`, addToMine: 'Voeg by my lysie', use: 'Gebruik hierdie lysie', replace: 'Vervang my lysie', no: 'Nee dankie',
 		h1: 'My lysie', notSaved: 'Jou blaaier wil nie hierdie lysie stoor nie (privaat venster of vol geheue). Deel dit met jouself voor jy die bladsy toemaak.', notAt: 'Nie by {here} nie. **{price}** by {store}', lower: 'Dit kos minder by {store}: **{price}**', inTrolley: 'In die trollie', allPrices: 'Alle pryse', takeOff: 'Verwyder', noVat: 'geen BTW', aNote: '’n Nota. Ons het nie ’n prys daarvoor nie.', nowhere: 'Nie een van jou winkels het dit nou nie.',
 		anyBrand: 'Enige handelsmerk', remove: (name) => `Verwyder ${name}`, whatsapp: 'Stuur met WhatsApp', share: 'Deel', clear: 'Maak die lysie leeg',
-		cheapestFor: (have, all) => (all === 1 && have === 1 ? 'Goedkoopste winkel hiervoor' : have === all ? `Goedkoopste vir al ${items(all)}` : `Goedkoopste vir ${have} van ${items(all)}`), shop: 'Koop', goOn: 'Gaan aan',
+		cheapestFor: (have, all) => (all === 1 && have === 1 ? 'Goedkoopste winkel hiervoor' : have === all ? `Goedkoopste vir al ${all}` : `Goedkoopste vir ${have} van ${all}`), shop: 'Koop', goOn: 'Gaan aan',
 		getting: 'Ons haal vandag se pryse…', working: 'Ons tel jou lysie by elke winkel op…',
 		was: { shop: (n) => `Klaar gekoop. ${items(n)} is van jou lysie af.`, replace: () => 'Jou ou lysie is vervang.', clear: () => 'Jou lysie is leeggemaak.' },
 		how: 'Skryf dit soos jy dit sê', howText: '“melk 2l x3” vind enige handelsmerk melk. “bruinbrood, eiers, suiker” voeg al drie by. Vir een spesifieke produk, kies dit uit die voorstelle. Jou lysie bly op hierdie foon.', basics: 'Begin met die basiese goed', bring: 'Bring ’n gestoorde lysie terug',
@@ -162,7 +162,7 @@ export const af: Strings = {
 		ranked: 'As ’n winkel iets nie het nie, tel ons die hoogste prys van elders daarvoor by. So lyk ’n winkel nie goedkoop net omdat dit minder het nie.'
 	},
 	shop: {
-		hide: 'Versteek wat gemerk is', allIn: 'Alles op jou lysie is gemerk.', at: 'Ek is by', notePrice: 'Nota, geen prys', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
+		hide: 'Versteek gemerktes', allIn: 'Alles op jou lysie is gemerk.', at: 'Ek is by', notePrice: 'Nota, geen prys', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
 		toGo: (price) => `Nog ${price} oor.`, done: 'Klaar'
 	},
 	specials: {

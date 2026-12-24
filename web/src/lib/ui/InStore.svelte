@@ -39,7 +39,7 @@
 
 <div class="mb-3 flex flex-wrap items-center gap-2">
 	{#if choices.length}
-		<label class="flex min-w-0 flex-1 items-center gap-2 font-semibold whitespace-nowrap">{tr().shop.at}
+		<label class="flex min-w-0 flex-[1_1_13.5rem] items-center gap-2 font-semibold whitespace-nowrap">{tr().shop.at}
 			<select class="field min-w-0 flex-1 font-bold" value={now} onchange={(e) => mine.setAt(e.currentTarget.value)}>
 				{#each choices as c (c)}<option value={c}>{storeName(c)}</option>{/each}
 			</select>
