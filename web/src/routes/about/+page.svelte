@@ -21,7 +21,7 @@
 	{#if data.stores.length}
 		<ul class="sheet not-prose my-4 divide-y divide-line">
 			{#each data.stores as s (s.id)}
-				<li class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5"><Store id={s.id} /><span class="text-[0.9375rem] text-muted">{tr().about.products(n(s.items))} · {s.lastDay ? tr().row.seen(shortDay(s.lastDay, data.today)) : tr().about.notRead}</span>{#if storeNote(s)}<span class={['w-full text-[0.9375rem]', late(s) ? 'text-warn' : 'text-muted']}>{storeNote(s)}</span>{/if}</li>
+				<li class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5"><Store id={s.id} /><span class="text-[0.9375rem] text-muted max-sm:w-full">{tr().about.products(n(s.items))} · {s.lastDay ? tr().row.seen(shortDay(s.lastDay, data.today)) : tr().about.notRead}</span>{#if storeNote(s)}<span class={['w-full text-[0.9375rem]', late(s) ? 'text-warn' : 'text-muted']}>{storeNote(s)}</span>{/if}</li>
 			{/each}
 		</ul>
 		{#if newest}<p class="mb-4">{tr().fresh.read(shortDay(data.seen, data.today), newest)}{#if !data.stores.some(late)}{' '}{tr().fresh.all}{/if}</p>{/if}
