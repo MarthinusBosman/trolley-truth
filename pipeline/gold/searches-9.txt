@@ -53,7 +53,7 @@ coke and chips | - | parts
 bread n milk | - | parts
 kaas en ham | - | parts
 rice oil | - | parts
-fish and chips | - | parts
+burgers and chips | - | parts
 bacon and egg pie | pies ready-meal | told
 salt and vinegar crisps | chips | =/vinegar/i
 peanut butter and jam | - | parts
@@ -62,7 +62,7 @@ maize meal 2.5 | maize-meal | #2500g
 rice 5 kg | rice | #5000g
 juice 5l | juice juice-concentrate | #5000ml
 long life milk 1l x 6 | milk-uht | ^/6/
-jik 1.5l | bleach | =/jik/i #1500ml
+jik 750 | bleach | =/jik/i #750ml
 eggs x 18 | eggs | #18each
 tuna 170g x4 | tuna-tinned | #170g x4
 12 rolls toilet paper | toilet-paper | #12each
@@ -71,7 +71,7 @@ mince 1 kg | beef-mince
 wipes 80s | baby-wipes | #80each
 bread 700g x2 | bread | #700g x2
 dog food 8 kg | dog-food-dry | #8000g
-coffee 200g | coffee-instant coffee-ground | #200g
+coffee 100g | coffee-instant coffee-ground | #100g
 bleach 5 litre | bleach | #5000ml
 # --- Afrikaans and mixed
 suikervrye koeldrank | cola soft-drink | =/zero|sugar.?free|light|no sugar|diet/i
