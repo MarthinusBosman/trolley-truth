@@ -133,7 +133,7 @@ export async function rollback(o: { root: string; dir: string; url: string; name
     try { unpackVersion(v, o.dir, build); } catch (e) { last = (e as Error).message; log(last); continue; }
     log(`putting ${v.name} online`);
     const p = Bun.spawn(["sh", "-c", o.deploy], { cwd: o.root, stdin: "ignore", stdout: "inherit", stderr: "inherit" });
-    const code = await p.exited, l = await waitLive(o.url, build, { minutes: o.minutes ?? 10, every: o.every, log });
+    const code = await p.exited, l = await waitLive(o.url, build, { minutes: code ? Math.min(1, o.minutes ?? 10) : o.minutes ?? 10, every: o.every, log });
     if (l.state !== "good") throw new Error(`the version of ${v.day} could not be put online (${code ? `the command ended with code ${code}` : l.why})`);
     return v;
   }
