@@ -15,7 +15,7 @@ test("days 7 to 21: no special is called real, tiny or fake", () => { for (const
 test("day 22: the first real ones, and still nobody accused", () => { const x = judged(22); expect(x.some((y) => y.v === "genuine")).toBe(true); expect(x.filter((y) => y.v === "fake")).toEqual([]); });
 test("day 45: a shop that cheats is found, an honest one hardly ever accused, and then only for a price that did go up", () => {
   const x = judged(45), fake = x.filter((y) => y.v === "fake"), honest = fake.filter((y) => y.habit === "honest");
-  expect(x.filter((y) => y.habit === "honest").length).toBeGreaterThan(80);
+  expect(x.filter((y) => y.habit === "honest").length).toBeGreaterThan(80); expect(fake.length).toBeGreaterThan(honest.length); expect(x.filter((y) => y.habit !== "honest" && y.v === "genuine")).toEqual([]);
   expect(honest.length).toBeLessThan(x.length * 0.02); for (const y of honest) expect(y.why).toStartWith("The price went up");
 });
 test("the parts with their own switch: off on day 20, on by day 45, and every export passes the check", () => {

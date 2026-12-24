@@ -40,7 +40,7 @@ sentence that we never saw it. You do save money, only less than the sign says.
 Fake comes first, then beaten, then genuine or weak. A special can be real and still be beaten: the sentence then says both.
 
 **When in doubt we don't accuse.** If the price was this low on a third to two thirds of the days before, we say that and give no verdict.
-`shared/history-cases.ts` has 44 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+`shared/history-cases.ts` has 46 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
 invented shops whose habits we know over a copy of the real data and counts how often an honest one is called fake.
 
 ## What we do about holes in our data

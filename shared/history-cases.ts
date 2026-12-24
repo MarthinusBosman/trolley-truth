@@ -58,6 +58,8 @@ export const CASES: Case[] = [
   { name: "a card price for as long as we know: with the card you do pay less", seen: 65, points: [s(1, 3000, { best: 2400 })], want: "watching", never: /no saving|normal price/ },
   { name: "a card price that has lasted ten weeks", seen: 100, points: [p(1, 3000), s(30, 3000, { best: 2400 })], want: "watching", never: /no saving|normal price/ },
   { name: "first with a card, now for everybody", seen: 41, points: [s(1, 3000, { best: 2400 }), s(40, 2400)], x: { was: 3000 }, want: "watching" },
+  { name: "first with a card, for a month now for everybody: without a card it was dearer before", seen: 65, points: [s(1, 3000, { best: 2400 }), s(40, 2400)], x: { was: 3000 }, want: "watching", never: /normal price\.|usual price/ },
+  { name: "the label was missing for one visit in the middle of a real special", seen: 52, points: [p(1, 3000), s(25, 2500), p(46, 2500), s(49, 2500)], x: { was: 3000 }, want: "genuine", usual: 3000 },
   { name: "a new multi-buy", seen: 42, points: [p(1, 3000), s(40, 3000, { dealEach: 2500 })], x: { dealN: 2 }, want: "genuine", usual: 3000, says: /if you buy 2/ },
   { name: "a multi-buy for as long as we know: two are cheaper than one", seen: 65, points: [s(1, 3000, { dealEach: 2500 })], x: { dealN: 2 }, want: "watching", never: /no saving|normal price/ },
   // ---- holes, new products, other packs
