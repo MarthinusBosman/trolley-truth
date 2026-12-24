@@ -39,6 +39,11 @@ describe('what people call a thing, on the list', () => {
 		}
 		expect(e.search('mealie meal', {}, all).reading).toBe('Maize meal');
 	});
+	test('the list keeps the words that were typed, without the numbers', () => {
+		expect(e.readWant('white star maize meal 5kg')!.label).toBe('White Star maize meal, 5 kg');
+		for (const text of ['crisp bread', 'crisp bread x3', '3 x crisp bread', '2x crisp bread']) expect(e.readWant(text)!.label).toBe('Crisp bread');
+		expect(e.readWant('crisp bread 250g')!.label).toBe('Crisp bread, 250 g');
+	});
 	test('a name that shops write as one word', () => expect(e.readWant('crisp bread')).toMatchObject({ want: { type: 'crackers', words: ['crispbread'] } }));
 });
 

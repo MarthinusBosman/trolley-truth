@@ -491,7 +491,8 @@ export class Engine {
 			if (read.brand) want.brand = read.brand;
 			const { count, qty, unit } = packsFor(slug, text, read);
 			if (qty && unit) Object.assign(want, { qty, unit });
-			want.text = describe(t, attrs, [want.brand, ...asTyped(text, want.words ?? [], t, want.brand)].filter(Boolean).join(' '), want.qty, want.unit);
+			const more = asTyped(text, want.words ?? [], t, want.brand), said = more.length && !read.corrected && !Object.values(attrs).some((v) => /\d/.test(v)) ? spoken(text) : '';
+			want.text = said ? [nice(said), packSize(sizeText(want.qty, want.unit), want.unit ?? null)].filter(Boolean).join(', ') : describe(t, attrs, [want.brand, ...more].filter(Boolean).join(' '), want.qty, want.unit);
 			return [{ ...want, count: Math.min(99, count) }];
 		});
 	}
@@ -634,6 +635,8 @@ export function describe(t: TaxonomyType, attrs: Record<string, string>, variant
 	const words = [...counted, ...plain.filter(fresh).filter(once).map(valueWord), variant ?? '', typeName(t).toLowerCase()].filter(Boolean).join(' ');
 	return [words && words[0]!.toUpperCase() + words.slice(1), ...numbers, packSize(sizeText(qty, unit), unit ?? null)].filter(Boolean).join(', ');
 }
+/** What somebody typed for the list, without the numbers: "fish fingers" stays that, and does not become "Fingers crumbed fish". */
+const spoken = (text: string): string => text.replace(/(^|[\s,])[x*]?\s*\d+([.,]\d+)?\s*(ml|l|lt|lit(er|re)s?|kg|g|gr|grams?|gram|packs?|pk|pak|'?s|x|\*)?(?=$|[\s,])/giu, '$1').replace(/(^|\s)[x*](?=\s|$)/gi, '$1').replace(/[\s,]+/g, ' ').trim();
 /** Search words are cut to their stem ("prawn", "wor"); a heading shows them as typed, and leaves out what the brand or the kind says already. */
 function asTyped(text: string, stems: readonly string[], t: TaxonomyType, brand?: string | null): string[] {
 	const said = new Set(foldAll(`${t.name} ${typeName(t)} ${brand ?? ''}`)), typed = text.toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) ?? [];
