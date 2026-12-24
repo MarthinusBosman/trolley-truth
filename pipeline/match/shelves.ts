@@ -33,8 +33,12 @@ export interface Check { a: string[]; b: string[]; ok: boolean }
 /** The third round: how likely two lines are one product, in percent (judge.ts). */
 export interface Judged { a: string[]; b: string[]; p: number }
 export type Kept = Answer | Pick | Check | Judged;
-/** Two lines are one product when the judge's chance and the earlier yeses (0 to 4, each worth a few percent) add up to this. */
-const SURE = 86, PER_YES = 8;
+/**
+ * Two lines are one product when the judge's chance is at least this, by how many earlier looks said yes (0 to 4). Three yeses outweigh a shy
+ * judge: of 70 pairs read by hand that it had taken apart against two or more yeses, most were one product, and nearly all of the others had a
+ * chance under 25. With one yes the judge must be nearly certain: of its joins around 85 two in seven were wrong.
+ */
+const NEED = [88, 88, 70, 25, 25] as const;
 
 /** What is kept from earlier days, by title. The first answer to a question stands. */
 export class Memory {
@@ -49,7 +53,7 @@ export class Memory {
   constructor(rows: Iterable<Kept> = []) { for (const r of rows) this.add(r); }
   add(r: Kept): void {
     this.#verdicts.clear();
-    if ("p" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#judged.has(k)) this.#judged.set(k, r); if (r.p + 4 * PER_YES >= SURE) this.together.push([r.a, r.b]); return; }
+    if ("p" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#judged.has(k)) this.#judged.set(k, r); if (r.p >= NEED[4]) this.together.push([r.a, r.b]); return; }
     if ("ok" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#checked.has(k)) this.#checked.set(k, r.ok); return; }
     if ("from" in r) {
       r.from.forEach((keys, k) => { const yes = r.same.includes(k); if (yes) this.together.push([r.line, keys]); for (const a of r.line) for (const b of keys) if (!this.#picked.has(`${a}>${b}`)) this.#picked.set(`${a}>${b}`, yes); });
@@ -75,7 +79,7 @@ export class Memory {
   verdict(a: string, b: string): boolean | null {
     const r = this.#judged.get(`${a}>${b}`); if (!r) return null;
     let v = this.#verdicts.get(r);
-    if (v === undefined) this.#verdicts.set(r, (v = r.p + PER_YES * Math.max(...r.a.flatMap((x) => r.b.map((y) => this.yes(x, y)))) >= SURE));
+    if (v === undefined) this.#verdicts.set(r, (v = r.p >= NEED[Math.max(...r.a.flatMap((x) => r.b.map((y) => this.yes(x, y))))]!));
     return v;
   }
   /** The chance the judge gave; null when it was not asked. */

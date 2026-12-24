@@ -317,6 +317,9 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
     const known = out.named.filter((w) => mine.some((p) => says(nameWords(p), w))), all = [...new Set([...(known.length || !mine.some((p) => nameWords(p).has(joined)) ? known : out.named), ...out.left])];
     if (known.length < out.named.length && mine.some((p) => nameWords(p).has(joined))) out.left = [...new Set([joined, ...out.left])];
     else if (mine.some((p) => saysAll(nameWords(p), all)) || mine.some((p) => saysAll(nameWords(p), known))) out.left = all;
+    else if (known.length > 1) { // no title has them all ("Frzn Spinach"): the rarest one tells most
+      const n = (w: string) => mine.filter((p) => says(nameWords(p), w)).length; out.left = [...new Set([known.map((w) => [w, n(w)] as const).sort((a, b) => a[1] - b[1])[0]![0], ...out.left])];
+    }
     out.named = [];
   }
   return out;

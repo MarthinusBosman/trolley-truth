@@ -55,7 +55,12 @@ test("pairs with other words go to the judge: after a yes, or when only one of t
   const plain = (extra: string) => doubtful(shelves(single([item("pnp", "Clere Body Lotion 200ml", "Clere"), item("clicks", `Clere ${extra} Body Lotion 200ml`, "Clere")]), names, new Memory()).near, new Memory()).length;
   expect(plain("Essentials")).toBe(1); expect(plain("Lavender")).toBe(0);
 });
-test("the judge's chance and earlier yeses add up; its answer holds for every title of the two products", () => {
+test("three earlier yeses outweigh a shy judge, but not one that is sure of a no; with one yes it must be nearly certain", () => {
+  const yes = (n: number) => [{ lines: [["a"], ["b"]], groups: [[0, 1]] }, { line: ["a"], from: [["b"]], same: [0] }, { line: ["b"], from: [["a"]], same: [0] }].slice(0, n), said = (n: number, p: number) => new Memory([...yes(n), { a: ["a"], b: ["b"], p }]).said("a", "b");
+  expect(said(3, 30)).toBe("same"); expect(said(3, 20)).toBe("different"); expect(said(2, 60)).toBe("different"); expect(said(2, 75)).toBe("same");
+  expect(said(1, 85)).toBe("different"); expect(said(1, 90)).toBe("same"); expect(said(0, 85)).toBe("different");
+});
+test("the judge's chance and earlier yeses count together; its answer holds for every title of the two products", () => {
   const m = new Memory([{ a: ["a", "a2"], b: ["b"], p: 75 }]); expect(m.said("a", "b")).toBe("different");
   m.add({ line: ["a2"], from: [["b"]], same: [0] }); expect(m.said("a2", "b")).toBe("different"); // 75 and one yes
   m.add({ line: ["b"], from: [["a2"]], same: [0] }); expect(m.said("a", "b")).toBe("same"); expect(m.said("b", "a2")).toBe("same");
