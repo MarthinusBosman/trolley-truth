@@ -3,6 +3,7 @@
  *   bun pipeline/gold/shelves.ts [--from 0] [--to 479] [--only slug,slug] [--cheap 8] [--random 5] [--seed 1]
  * A wrong kind or a wrong size nearly always sits among the cheapest. "*" is the one a plain search would call cheapest, "~" one that is shown
  * but never wins (shared/odd.ts), "s" a special version and "b" a bulk pack that step back (shared/everyday.ts).
+ * With --fresh the kinds and sizes come from today's rules instead of the last classify and match, so a new rule can be judged before those run.
  *   bun pipeline/gold/shelves.ts --facts FILE   writes how every title is read by today's rules, one per line, to compare before and after a change
  *   bun pipeline/gold/shelves.ts --diff OLD NEW prints the titles that are read differently
  */
@@ -41,9 +42,12 @@ if (process.argv.includes("--facts")) {
 } else {
   const { source } = clean(loadSource(openDb(), { day: arg("day") ?? todaySast(), builtAt: "", types: TAXONOMY, only: exportStores() }));
   interface Row extends Rankable { store: string; u: number | null; price: number }
-  const products = new Map(source.products.map((p) => [p.id, p])), best = new Map<number, Row>();
+  const products = new Map(source.products.map((p) => [p.id, p])), best = new Map<number, Row>(), fresh = new Map<string, ReturnType<typeof decide>>();
+  if (process.argv.includes("--fresh")) { const { work, book } = loadWork(openDb()); for (const w of work) { const d = decide(w.title, book, w.stored?.told, w.stored?.tie, w.rule); fresh.set(`${w.title.store}\t${w.title.name}`, d); if (!fresh.has(w.title.name)) fresh.set(w.title.name, d); } } // a title two shops share is read once
   for (const i of source.items) {
-    const p = i.productId == null ? undefined : products.get(i.productId), r = i.rows.at(-1); if (!p?.type || !r) continue;
+    const known = i.productId == null ? undefined : products.get(i.productId), read = fresh.get(`${i.store}\t${i.name}`) ?? fresh.get(i.name), r = i.rows.at(-1);
+    // A size that the last look at the data threw out (export/sanity.ts) stays out.
+    const p = known && read ? { ...known, type: read.grocery ? read.type : null, attrs: read.attrs, ...(known.qty ? { qty: read.qty, unit: read.unit, packs: read.packs } : {}) } : known; if (!p?.type || !r) continue;
     const old = best.get(p.id), price = r.cardPrice ?? r.price; if (old && old.price <= price) continue;
     best.set(p.id, { ...p, name: i.name, store: i.store, price, u: i.perKg ? price / 1000 : p.qty ? price / p.qty : null, offers: [{ price, perKg: i.perKg }], ...(i.perKg ? { unit: "g" as const, qty: null } : {}) });
   }

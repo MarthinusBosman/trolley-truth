@@ -98,6 +98,7 @@ test("what stood on the wrong shelf among the cheapest of its kind", () => {
   // The same words where they mean what they say.
   const stay: [string, string][] = [["Woolworths Asparagus Spears 150 g", "asparagus"], ["Broccoli Florets 300g", "broccoli"], ["Almond Dairy Free Coconut Yoghurt 500g", "yoghurt-plant"], ["PnP Pork Belly Roast", "pork-roast"], ["Clere Pure Glycerine 100ml", "glycerine"], ["Sally Williams Nougat with Turkish Delight 150g", "toffee"], ["Braai Charcoal 4kg", "charcoal"]];
   for (const [name, type] of stay) expect([name, at(name, type)]).toEqual([name, type]);
+  expect(at("Oh So Heavenly Happy Hands Hand Serum 50ml", "face-serum")).toBe("hand-cream"); expect(read("Real Home Wooden Pegs 24", told("laundry-tools"))).toMatchObject({ qty: 24, unit: "each" });
   expect(at("Padkos Royal Apricots 100g", "apricots", "Dried Fruit, Nuts & Snacks", "Nuts")).toBe("dried-fruit"); expect(at("Apricots 600 g", "apricots", "Fresh Fruit", "Peaches & Apricots")).toBe("apricots");
   expect(at("Feinschmecker Beef Silverside Per KG", "beef-roast", "Deli & Chilled Meats", "Deli Meat & Charcuterie")).toBe("cold-meat"); expect(at("Maynards Soft Eating Gums 60g", "gum")).toBe("jelly-sweets"); expect(at("Orbit Chewing Gum 10s", "gum")).toBe("gum");
   for (const size of ["380ml", "380 g"]) expect(read(`Ideal Evaporated Milk ${size}`, told("milk-evaporated"))).toMatchObject({ qty: 380, unit: "g" }); // one tin, two ways to print it

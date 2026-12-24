@@ -26,6 +26,9 @@ test("goods that share a shelf and won it wrongly", () => {
     ["plasters", "Medirite Conform Bandage 4.5m", "plasters", "bandage"], ["cups-disposable", "Densons Sip Lids 250ml 50 Pack", "paper cups", "cup lids"], ["ham", "Eskort Chopped Ham Roll 1kg", "ham", "ham roll"],
     ["furniture-polish", "Sunbeam Red Floor Polish 350ml", "furniture polish", "floor polish"], ["bird-food", "Kingco Fowl Food 10kg", "bird seed", "fowl food"], ["breadcrumbs", "Garlic & Herb Croutons 60 g", "breadcrumbs", "croutons"],
     ["lentils", "Beanfields Split Green Peas 500g", "lentils", "split peas"], ["chakalaka", "Miami Braai Relish 410g", "chakalaka", "braai relish"], ["garlic-paste", "Ginger Squeeze 100g", "crushed garlic", "ginger paste"],
+    ["disinfectant", "Hyper Value Septic Tank Cleaner 5L", "disinfectant", "septic tank cleaner"], ["plasters", "Medirite Health Bandage Clips 5 Pack", "bandage", "bandage clips"], ["spring-onions", "PnP Leeks 300g", "spring onions", "leeks"], ["radish", "Parsnips 450 g", "radish", "parsnips"],
+    ["pumpkin", "PnP Gem Squash 2kg", "pumpkin", "gem squash"], ["nori", "Ofood Cheese Seaweed Chips 35g", "nori", "seaweed chips"], ["pies", "Ritebrand Frozen Sausage Rolls 1.5kg", "pies", "sausage rolls"],
+    ["tea-herbal", "BST Senna Green Teabags 20 Pack", "herbal tea", "senna tea"], ["sweetcorn-fresh", "Baby Corn 250 g", "fresh mealies", "baby corn"], ["dental-care", "Smile Dental Floss Harps 50 Pack", "dental floss", "floss harps"],
     ["green-beans", "Mange Tout 80 g", "green beans", "mange tout"], ["baby-food", "Krush 100% Mango & Passion Fruit Flavoured Fruit Snack 110ml", "baby food", "krush fruit snack"],
   ];
   for (const [type, title, plain, meant] of cases) { expect([title, oddOne(type, title, plain) !== null]).toEqual([title, true]); expect([title, oddOne(type, title, meant)]).toEqual([title, null]); }

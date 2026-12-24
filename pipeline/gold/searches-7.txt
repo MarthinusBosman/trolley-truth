@@ -34,3 +34,13 @@ braai relish | chakalaka | ^/relish/i
 evaporated milk | milk-evaporated
 crushed garlic | garlic-paste | ^/garlic/i
 fresh apricots | apricots
+# Seen when the shelves were read again after the first fixes.
+drain cleaner | drain-cleaner | !/septic/i
+spring onions | spring-onions | ^/spring/i
+leeks | spring-onions | ^/leek/i
+radish | radish | ^/radish/i
+parsnips | radish | ^/parsnip/i
+pumpkin | pumpkin | !/gem|patty/i
+gem squash | pumpkin | ^/gem/i
+nori | nori | ^/nori/i
+sausage rolls | pies | ^/sausage roll/i
