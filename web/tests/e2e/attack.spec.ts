@@ -6,7 +6,7 @@ const sideways = (page: import('@playwright/test').Page) => page.evaluate(() => 
 
 test('one endless word in a shared list does not push the page sideways', async ({ page }) => {
 	await setUp(page);
-	await page.goto(link([['W'.repeat(400), 1, '', {}], ['<img src=x onerror=alert(1)>', 1, '', {}]]));
+	await page.goto(link([['W'.repeat(400), 1, '', {}], ['<img src=x onerror=alert(1)>', 1, '', {}], ['W'.repeat(80), 3, 'bread', {}]]));
 	expect(await sideways(page)).toBe(0);
 	await page.getByRole('button', { name: 'Use this list' }).click();
 	for (const view of ['List', 'Where to shop', 'In the store']) {
@@ -52,6 +52,20 @@ for (const [name, how] of [
 		await page.getByRole('button', { name: 'Yes, delete it all' }).click();
 		await expect(page.locator('.toast')).toContainText('Everything is deleted');
 	});
+
+test('saved alerts and regulars that are there twice do not break My stores', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.addInitScript(() => {
+		localStorage.setItem('tt.alerts', JSON.stringify([{ id: 3, below: 100, name: 'first' }, { id: 3, below: 200, name: 'second' }]));
+		localStorage.setItem('tt.regulars', JSON.stringify([{ item: { productId: 3 }, times: 3 }, { item: { productId: 3 }, times: 2 }]));
+	});
+	await page.goto('/settings');
+	await expect(page.locator('main a[href="/product?id=3"]')).toHaveCount(1);
+	await expect(page.locator('main a[href="/product?id=3"]')).toHaveText('second');
+	expect(errors).toEqual([]);
+});
 
 test('dark in one tab is dark in the other', async ({ page, context }) => {
 	await page.goto('/settings');

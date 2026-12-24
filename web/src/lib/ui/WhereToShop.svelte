@@ -39,7 +39,7 @@
 </script>
 
 {#snippet slip(p: Plan, big: boolean)}
-	<ul class="grid gap-1.5">
+	<ul class="grid grid-cols-1 gap-1.5">
 		{#each p.picks as k (k.key)}
 			<li>
 				<div class="flex text-[0.9375rem] leading-snug"><span class="min-w-0">{k.grams ? `${k.grams / 1000} kg` : `${k.packs} x`} {k.name}</span><span class="leader" aria-hidden="true"></span><b class="self-end">{rand(k.cost)}</b></div>

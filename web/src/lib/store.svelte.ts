@@ -100,6 +100,9 @@ const cleanRegular = (v: unknown): Regular | null => {
 	const item = cleanItem(v.item), times = int(v.times, 1, 10_000);
 	return item && times ? { item, times, label: str(v.label) ?? item.label, last: str(v.last, 10) ?? '' } : null;
 };
+/** One alert per product and one line per regular: a page can't show the same one twice. */
+const alertsOf = (v: unknown): Alert[] => [...new Map(list(v, cleanAlert).map((a) => [a.id, a])).values()];
+const regularsOf = (v: unknown): Regular[] => [...new Map(list(v, cleanRegular).map((r) => [r.item.key, r])).values()];
 const unique = (items: SavedItem[]) => [...new Map(items.map((i) => [i.key, i])).values()];
 
 // ---------------------------------------------------------------- products that became part of another one
@@ -118,8 +121,8 @@ function together(items: SavedItem[]): SavedItem[] {
 class Mine {
 	prefs = $state<FullPrefs>(cleanPrefs(read('tt.prefs')));
 	items = $state<SavedItem[]>(unique(list(read('tt.list'), cleanItem)));
-	alerts = $state<Alert[]>(list(read('tt.alerts'), cleanAlert));
-	regulars = $state<Regular[]>(list(read('tt.regulars'), cleanRegular));
+	alerts = $state<Alert[]>(alertsOf(read('tt.alerts')));
+	regulars = $state<Regular[]>(regularsOf(read('tt.regulars')));
 
 	constructor() {
 		if (!browser) return;
@@ -127,8 +130,8 @@ class Mine {
 		window.addEventListener('storage', (e) => {
 			if (e.key === 'tt.prefs') { this.prefs = cleanPrefs(read('tt.prefs')); this.#paint(); }
 			if (e.key === 'tt.list') this.items = unique(list(read('tt.list'), cleanItem));
-			if (e.key === 'tt.alerts') this.alerts = list(read('tt.alerts'), cleanAlert);
-			if (e.key === 'tt.regulars') this.regulars = list(read('tt.regulars'), cleanRegular);
+			if (e.key === 'tt.alerts') this.alerts = alertsOf(read('tt.alerts'));
+			if (e.key === 'tt.regulars') this.regulars = regularsOf(read('tt.regulars'));
 		});
 	}
 
@@ -269,8 +272,8 @@ class Mine {
 		if (!isObj(v) || v.app !== 'trolley-truth') return null;
 		this.setPrefs({ ...cleanPrefs(v.prefs), welcomed: true });
 		this.items = unique(list(v.list, cleanItem));
-		this.alerts = list(v.alerts, cleanAlert);
-		this.regulars = list(v.regulars, cleanRegular);
+		this.alerts = alertsOf(v.alerts);
+		this.regulars = regularsOf(v.regulars);
 		this.#saveList();
 		write('tt.alerts', this.alerts);
 		write('tt.regulars', this.regulars);
