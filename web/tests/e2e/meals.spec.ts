@@ -112,7 +112,7 @@ test('too little money is said plainly, and so is a week we cannot fill', async 
 	await page.goto('/meals?view=plan');
 	await page.getByRole('spinbutton', { name: /Money/ }).fill('20');
 	await page.getByRole('button', { name: 'Plan my week' }).click();
-	await expect(page.getByText(/still R\d+\.\d\d over your money/)).toBeVisible();
+	await expect(page.getByText(/still costs R\d+\.\d\d more than you have/)).toBeVisible();
 	await page.getByRole('button', { name: '30 minutes' }).click();
 	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(page.getByRole('heading', { name: 'We can’t fill that many days' })).toBeVisible();

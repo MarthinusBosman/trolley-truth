@@ -90,3 +90,15 @@ test('recipes are in English, and the Afrikaans page says so', async ({ page }) 
 	await expect(page.getByText('nog net in Engels')).toBeVisible();
 	await expect(page.locator('ol.steps')).toHaveAttribute('lang', 'en');
 });
+
+test('ingredients of a meal are in Afrikaans, and so is the search for a meal', async ({ page }) => {
+	await setUp(page);
+	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
+	await page.goto('/meals');
+	await page.getByRole('searchbox', { name: /Soek ’n ete/ }).fill('maalvleis aartappels');
+	await expect(page.locator('main li')).toHaveCount(1);
+	await page.goto('/meals?m=pap-mince-gravy');
+	await expect(page.getByText('400 g beesmaalvleis')).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /kookolie/ })).toBeVisible();
+	await expect(page.locator('main')).not.toContainText('beef mince');
+});
