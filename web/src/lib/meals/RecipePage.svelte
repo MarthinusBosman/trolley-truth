@@ -39,6 +39,7 @@
 			<Turning now={data.price} later={data.later}>{#snippet children(p: Paid, ended)}{#if p}
 				<div class="flex flex-wrap items-end gap-x-3"><span class="text-6xl leading-[0.85]"><Price cents={p.serving} raised /></span><span class="font-bold">{m.aServing}</span></div>
 				<p class="mt-2">{m.partUsed} {m.whole(storeName(p.store), rand(p.till))}</p>
+				{#if p.usual}<p class="mt-1 text-[0.9375rem]">{m.usualLine(p.usual.serving, p.serving, dayYear(p.usual.from), rand)}</p>{/if}
 				<p class="mt-1 text-[0.9375rem]">{seen(p)}{#if ended}{' '}{w.ended(longDay(ended))}{:else if data.until}{' '}{w.until(longDay(data.until))}{/if}</p>
 			{:else}<p class="font-bold">{ended ? w.noneLeft(longDay(ended)) : w.noPrice}</p>{/if}{/snippet}</Turning>
 		</section>

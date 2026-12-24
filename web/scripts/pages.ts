@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { RECIPES } from '@tt/shared/meals/recipes/index';
 import type { MealsFile } from '@tt/shared/meals/types';
-import type { BasketFile, IndexFile, Meta, SpecialRow, TypesFile } from '@tt/shared/types';
+import type { BasketFile, IndexFile, Meta, SpecialRow, TypesFile, UsualFile } from '@tt/shared/types';
 import { Engine } from '../src/lib/engine.ts';
 import type { FrontData } from '../src/lib/front.ts';
 import { frontStaples } from '../src/lib/front-made.ts';
@@ -41,7 +41,7 @@ write('pages.json', { day: seen, built: meta.day, historyFrom: meta.historyFrom,
 // The same engine as the search, so the front page can never say something else than a search does.
 const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: frontStaples(engine), traps: pickTraps(specials, engine.aisles()) };
 write('front.json', front);
-const recipes = recipesAhead(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id));
+const recipes = recipesAhead(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id), existsSync(path.join(data, 'usual.json')) ? await read<UsualFile>('usual.json') : null);
 write('recipes.json', recipes);
 const bare = recipes.filter((r) => !r.price).map((r) => r.id);
 const missing = GROCERIES.filter((g) => !groceries.some((p) => p.slug === g.slug)).map((g) => g.slug);

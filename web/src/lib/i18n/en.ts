@@ -4,6 +4,7 @@
  * `{name}` in a text is filled in by <Rich values={...}>; `**bold**` and `[link](/address)` work there too.
  */
 import type { Care } from '@tt/shared/meals/care';
+import type { Bigger } from '@tt/shared/meals/more';
 import { minutes, type CookWords } from '@tt/shared/meals/text';
 import type { Recipe, RecipeText } from '@tt/shared/meals/types';
 import { ENGLISH } from '@tt/shared/shelf/say';
@@ -233,12 +234,26 @@ export const en = {
 		ahead: 'start the night before', veg: 'no meat or fish', shareText: (name: string) => `${name}: the recipe, and what it costs`, partUsed: 'That is for the part you use.', whole: (store: string, price: string) => `At ${store} you pay ${price} for whole packs.`, haveAll: 'You have everything already.',
 		noPrice: 'None of your stores has everything for this, so we can’t give one price.', goesIn: 'What goes in', tick: 'Tick what you have. We already ticked what most kitchens have; salt, pepper and water are not counted.', steps: 'What to do', dayBefore: 'The day before:', safe: 'Eat it safely',
 		care: {
-			done: 'Chicken, mince, wors and pork are done when no pink is left, also at the bone. With a meat thermometer you know for sure: 74 °C in the thickest part.',
+			done: 'Chicken, mince, wors and pork are done when no pink is left, also at the bone. With a meat thermometer you know for sure: 74 °C in the thickest part. Wash your hands, knife and board after raw meat.',
+			beans: 'Dried beans that are half cooked make you ill. Boil them hard on the stove for 10 minutes first, also when they go into a slow cooker or a hot box after that.',
+			cured: 'Ham, polony and viennas can carry listeria. Pregnant women, people over 65 and anyone with weak immunity should eat them only when steaming hot (70 °C).',
+			honey: 'Don’t give honey to a baby younger than one year.',
 			cold: 'Keep it in the fridge until you leave. Pack two frozen things around it, such as small bottles of water, and eat it the same day. With nothing cold next to it, eat it within two hours, or one on a hot day.',
 			leftovers: 'Put leftovers in the fridge within two hours and eat them within two days. Heat what was hot until it steams right through.',
-			rice: 'Rice goes off sooner: into the fridge within an hour, eaten by the next day, and heated only once.'
+			rice: 'Rice goes off sooner: into the fridge within an hour, eaten by the next day, and heated only once.',
+			tin: 'You don’t use the whole tin. Put the rest in the fridge in a closed bowl and eat it within two days, or freeze it.',
+			cut: 'Wrap the piece of vegetable or avocado that is left, keep it in the fridge and use it first.'
 		} as Record<Care, string>,
-		scaled: (n: number) => `The steps are written for ${n} people. Change the water in the steps in the same way as the rest, and use a pot that fits. We round to whole or half pieces; the price counts the exact amount.`, food: 'In one serving, roughly', foodText: (g: number, kj: number) => `${g} g protein and ${kj} kJ.`, foodRand: (g: number) => `That is about ${g} g protein for every R10.`,
+		scaled: (n: number) => `The steps are written for ${n} people. Use a pot that fits. We round to whole or half pieces; the price counts the exact amount.`,
+		inSteps: (n: number, list: { was: string; now: string }[]) => `In the steps, for ${n}: ${list.map((c) => `${c.now} instead of ${c.was}`).join(', ')}.`,
+		bigger: {
+			boil: 'A bigger pot takes longer to boil. Count the minutes from when it bubbles, and allow more time than we say.',
+			batches: 'Fry and brown in more batches: food in a full pan stews. Every batch needs the minutes in the steps.',
+			oven: 'Use two dishes or trays, not one deep one, and swap them halfway. A full oven can take 10 to 15 minutes longer, so check the middle.',
+			pap: 'A big pot of pap needs about 10 minutes longer. Taste it: it must not be grainy.',
+			small: 'A little food dries out sooner. Use a small pot, and add a splash of water when it needs it. The minutes stay the same.'
+		} as Record<Bigger, string>,
+		usualLine: (usual: number, now: number, day: string, rand: (cents: number) => string) => `${Math.abs(usual / now - 1) < 0.02 ? 'That is about the usual price' : `Usually about ${rand(Math.round(usual))} a serving`}, by what these kinds of food have cost since ${day}.`, food: 'In one serving, roughly', foodText: (g: number, kj: number) => `${g} g protein and ${kj} kJ.`, foodRand: (g: number) => `That is about ${g} g protein for every R10.`,
 		foodNote: 'Worked out from raw weights with the food tables of the US Department of Agriculture ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Our food differs a little, so this is a guide, not diet advice.', share: 'Share this meal', buyFor: (n: number) => `What to buy for ${n}`,
 		// The till slip
 		packsAt: 'Whole packs at {store}', loose: (size: string, price: string) => `${size} at ${price} per kg, `, forThe: (what: string) => `for the ${what}`, noSize: ', size not on the label', till: 'At the till', haveThis: 'You have everything for this.', lacks: (store: string, things: string) => `${store} has no ${things} that we can price.`,

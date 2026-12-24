@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { INGREDIENT, INGREDIENTS } from "@tt/shared/meals/ingredients";
+import { needsOf, Till, usualCupboard } from "@tt/shared/meals/price";
+import { usualBill } from "@tt/shared/meals/usual";
 import type { CatalogItem } from "@tt/shared/price";
 import { TAXONOMY } from "@tt/shared/taxonomy";
 import type { Unit } from "@tt/shared/types";
@@ -58,6 +60,25 @@ test("pack sizes: pieces, cubes and ml for g", () => {
   expect(size("rice", item("rice", "Rice 750ml", 1, 750, "ml"))).toBeNull();
 });
 test("the least you can take of goods by weight", () => { expect([leastLoose("Beef Potjiekos (600g - 800g)", 500), leastLoose("Fresh 12-Piece Chicken Fillets", 300), leastLoose("Bulk Ground Beef", 300), leastLoose("Beef Mince Per Kg", 300)]).toEqual([600, 1800, 1500, 300]); });
+
+test("the usual price of a meal shows as soon as the shops have been watched for three weeks, and near today's", () => {
+  const b = build(demoSource()), m = buildMeals(b), by = new Map(m.ingredients.map((i) => [i.key, i]));
+  const t = new Till(m.ingredients, { stores: b.meta.stores.map((s) => s.id), cards: [], have: usualCupboard(m.ingredients) });
+  const all = m.recipes.map((r) => ({ id: r.id, bill: t.bills(needsOf(r))[0]! })), got = all.flatMap(({ id, bill }) => { const u = usualBill(bill, by, b.usual); return u ? [{ id, times: u.usual / bill.used }] : []; });
+  expect(got.length).toBeGreaterThan(0);
+  for (const g of got) expect(g.times > 0.6 && g.times < 1.6, `${g.id}: ${g.times}`).toBe(true);
+  for (const { id, bill } of all) expect(usualBill(bill, by, undefined), id).toBeNull();
+});
+
+test("the price follows the number of people: more food never costs less at the till, and eight need eight times as much as one", () => {
+  const b = build(demoSource()), m = buildMeals(b), t = new Till(m.ingredients, { stores: b.meta.stores.map((s) => s.id), cards: [], have: usualCupboard(m.ingredients) });
+  for (const r of m.recipes) {
+    const till = Array.from({ length: 12 }, (_, i) => t.bill(needsOf(r, i + 1), r.base!.store));
+    // Not `used`: the cheapest pack for seven can be a bigger one, and then the part you use may cost less than it did for six.
+    for (let i = 1; i < 12; i++) expect(till[i]!.till, `${r.id} for ${i + 1}`).toBeGreaterThanOrEqual(till[i - 1]!.till);
+    const one = needsOf(r, 1); for (const [k, need] of needsOf(r, 8)) expect(need, `${r.id}: ${k}`).toBeCloseTo(r.uses.find((u) => u.key === k)!.fixed ? one.get(k)! : one.get(k)! * 8, 6);
+  }
+});
 
 test("the made-up data gives meals that hold together", () => {
   const b = build(demoSource()), m = buildMeals(b), ids = new Set(b.index.products.map((p) => p[0]));

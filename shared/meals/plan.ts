@@ -4,7 +4,7 @@
  * of the very best plan, but the test compares it with trying everything on a small case.
  */
 import type { CardId, StoreId } from "../types.ts";
-import { needsOf, Till, type Bill } from "./price.ts";
+import { needsOf, qtyFor, Till, type Bill } from "./price.ts";
 import { passes, type Filter } from "./sort.ts";
 import type { MealIngredient, Recipe } from "./types.ts";
 
@@ -71,8 +71,8 @@ class Search {
   /** Changes in money and waste when `out` leaves and `into` comes in. */
   change(out: Recipe | null, into: Recipe | null, commit = false): { till: number; waste: number } {
     const d = new Map<string, number>(), p = this.ask.people;
-    if (out) for (const u of out.uses) d.set(u.key, (d.get(u.key) ?? 0) - (u.qty * p) / out.serves);
-    if (into) for (const u of into.uses) d.set(u.key, (d.get(u.key) ?? 0) + (u.qty * p) / into.serves);
+    if (out) for (const u of out.uses) d.set(u.key, (d.get(u.key) ?? 0) - qtyFor(u, p, out.serves));
+    if (into) for (const u of into.uses) d.set(u.key, (d.get(u.key) ?? 0) + qtyFor(u, p, into.serves));
     let till = 0, waste = 0;
     for (const [k, x] of d) {
       const was = this.need.get(k) ?? 0, a = this.cost(k, was), b = this.cost(k, was + x);

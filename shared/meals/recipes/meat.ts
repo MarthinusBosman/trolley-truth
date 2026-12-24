@@ -63,7 +63,7 @@ export const MEAT: Recipe[] = [
     ["Brown the chicken in the oil in a wide pot, then fry the chopped onions with it.", "Braai die hoender bruin in die olie in ’n wye pot en braai dan die gekapte uie daarby."],
     ["Add sliced carrots, potato chunks, herbs, the stock cubes and 1 litre of water. Simmer for 35 minutes.", "Voeg die gesnyde wortels, stukke aartappel, kruie, aftrekselblokkies en 1 liter water by. Laat dit 35 minute prut."],
     ["Rub the margarine into the flour, baking powder and a little salt. Mix to a soft, sticky dough with the milk.", "Vryf die margarien in die meel, bakpoeier en ’n bietjie sout in. Meng dit met die melk tot ’n sagte, taai deeg."],
-    ["Drop spoonfuls on the simmering stew, put the lid on and don't lift it for 15 minutes.", "Skep lepels vol deeg op die bredie wat prut, sit die deksel op en moenie dit 15 minute lank lig nie."],
+    ["Drop spoonfuls on the simmering stew, put the lid on and don't lift it for 15 minutes. The chicken must have no pink at the bone.", "Skep lepels vol deeg op die bredie wat prut, sit die deksel op en moenie dit 15 minute lank lig nie. Die hoender mag nie meer pienk by die been wees nie."],
   ]),
   r("chutney-mayo-chicken", ["Chutney and mayonnaise chicken", "Hoender met blatjang en mayonnaise", "hoender-met-blatjang-en-mayonnaise"], "supper", "chicken", 5, 70, "chicken-pieces 1250g, chutney 100g, mayonnaise 100g, onion-soup 2tbsp, rice 375g, mixed-veg 400g", [
     ["Heat the oven to 180 °C. Put the chicken in an oven dish, skin up.", "Verhit die oond tot 180 °C. Pak die hoender in ’n oondbak, met die vel na bo."],
@@ -96,7 +96,7 @@ export const MEAT: Recipe[] = [
     ["Mix the chicken cubes with the yoghurt, half the curry powder and a teaspoon of salt and leave it in the fridge while you chop the rest.", "Meng die hoenderblokkies met die jogurt, die helfte van die kerriepoeier en ’n teelepel sout en los dit in die yskas terwyl jy die res kap."],
     RICE,
     ["Fry the chopped onion in the margarine until soft. Add garlic, ginger, paprika and the rest of the curry powder.", "Braai die gekapte ui in die margarien tot dit sag is. Voeg die knoffel, gemmer, paprika en die res van die kerriepoeier by."],
-    ["Add the chicken and cook for 8 minutes. Stir in the tomato paste and a cup of water and simmer for 10 minutes.", "Voeg die hoender by en braai dit 8 minute. Roer die tamatiepasta en ’n koppie water in en laat dit 10 minute prut."],
+    ["Add the chicken and cook for 8 minutes. Stir in the tomato paste and a cup of water and simmer for 10 minutes until the chicken is white right through.", "Voeg die hoender by en braai dit 8 minute. Roer die tamatiepasta en ’n koppie water in en laat dit 10 minute prut tot die hoender dwarsdeur wit is."],
     ["Add the cream, heat through and serve on the rice.", "Voeg die room by, maak dit deurwarm en skep dit oor die rys."],
   ]),
   r("chicken-breyani", ["Weekday chicken breyani", "Hoenderbreyani vir ’n weeksdag", "hoenderbreyani"], "supper", "chicken", 6, 90, "chicken-pieces 1000g, rice 400g, lentils 150g, potato 3, onion 3, yoghurt 200g, curry-powder 3tbsp, turmeric 1tsp, cinnamon 0.5tsp, garlic 4, eggs 4, oil 4tbsp", [
@@ -181,7 +181,7 @@ export const MEAT: Recipe[] = [
     ["Heat the oil in a small, deep pot, no more than a third full, until a cube of bread browns in a minute. Stay with it. Shape 10 flat balls of dough.", "Verhit die olie in ’n klein, diep pot, nie meer as ’n derde vol nie, tot ’n blokkie brood binne ’n minuut bruin word. Bly daarby. Vorm 10 plat balle deeg."],
     ["Fry them a few at a time for about 3 minutes a side until deep golden and cooked in the middle. Drain on paper.", "Bak ’n paar op ’n slag, omtrent 3 minute aan elke kant, tot dit diep goudbruin en in die middel gaar is. Laat dit op papier dreineer."],
     ["Cut open and fill with the mince.", "Sny dit oop en vul dit met die maalvleis."],
-  ], { tip: ["The price counts all the frying oil. Strain it when it is cold and you can use it once or twice more.", "Die prys sluit al die braai-olie in. Gooi dit deur ’n sif wanneer dit koud is, dan kan jy dit nog een of twee keer gebruik."], noFood: true }),
+  ], { tip: ["The price counts all the frying oil. Strain it when it is cold and you can use it once or twice more. If hot oil catches fire: heat off, lid on, and never any water.", "Die prys sluit al die braai-olie in. Gooi dit deur ’n sif wanneer dit koud is, dan kan jy dit nog een of twee keer gebruik. As warm olie aan die brand slaan: hitte af, deksel op, en nooit water nie."], noFood: true, fixed: ["oil"] }),
   r("frikkadelle-mash", ["Frikkadelle with mash and peas", "Frikkadelle met kapokaartappels en ertjies", "frikkadelle-met-kapokaartappels"], "supper", "beef", 5, 55, "mince 500g, bread 2, eggs 1, onion 2, potato 6, milk 150ml, margarine 30g, peas 250g, onion-soup 3tbsp, mixed-herbs 1tsp, worcester 1tbsp, oil 2tbsp", [
     ["Soak the bread in a little of the milk and mash it. Mix with the mince, egg, one grated onion, herbs and Worcester sauce.", "Week die brood in ’n bietjie van die melk en druk dit fyn. Meng dit met die maalvleis, eier, een gerasperde ui, kruie en Worcestersous."],
     ["Shape 12 balls and fry them in the oil until brown all over. Take them out.", "Vorm 12 balle en braai dit in die olie tot dit rondom bruin is. Haal dit uit."],

@@ -25,7 +25,7 @@ type Name = readonly [en: string, af: string, slugAf: string];
  * Every text has both languages, so a step without its translation does not pass `bun run check`. The id is the address in English and
  * `slugAf` the one in Afrikaans; people share those, so a better name later must not change them.
  */
-export function r(id: string, [name, nameAf, slug]: Name, kind: Kind, main: Main, serves: number, mins: number, uses: string, steps: readonly Both[], { ahead, tip, noFood }: { ahead?: Both; tip?: Both; noFood?: true } = {}): Recipe {
+export function r(id: string, [name, nameAf, slug]: Name, kind: Kind, main: Main, serves: number, mins: number, uses: string, steps: readonly Both[], { ahead, tip, noFood, fixed = [] }: { ahead?: Both; tip?: Both; noFood?: true; /** Keys of what stays the same for any number of people: the oil you deep fry in. */ fixed?: string[] } = {}): Recipe {
   const say = (l: 0 | 1) => ({ ...(ahead ? { ahead: ahead[l] } : {}), steps: steps.map((s) => s[l]), ...(tip ? { tip: tip[l] } : {}) });
-  return { id, name, kind, main, serves, mins, ...say(0), ...(noFood ? { noFood } : {}), uses: uses.split(",").map((u) => parseUse(u, id)), af: { name: nameAf, slug, ...say(1) } };
+  return { id, name, kind, main, serves, mins, ...say(0), ...(noFood ? { noFood } : {}), uses: uses.split(",").map((t) => { const u = parseUse(t, id); return fixed.includes(u.key) ? { ...u, fixed: true as const } : u; }), af: { name: nameAf, slug, ...say(1) } };
 }

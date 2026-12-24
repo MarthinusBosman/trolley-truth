@@ -13,7 +13,7 @@ const step = (n: number, s: number) => Math.max(s, Math.round(n / s) * s);
 /** Nobody uses a third of an egg or two thirds of a clove: these are shown to the nearest whole one. The price still counts the exact part. */
 const WHOLE = new Set(["egg", "slice", "roll", "wrap", "roti", "mealie", "clove", "chilli", "spring onion", "bay leaf", "vienna", "packet"]);
 /** Big enough to use a quarter of. Of everything else the least is a half. */
-const QUARTER = new Set(["cucumber", "cabbage", "butternut", "head", "loaf", "tin", "sachet"]);
+const QUARTER = new Set(["cucumber", "cabbage", "butternut", "head", "loaf", "tin", "sachet", /* half a cube in food for one is too salty */ "cube"]);
 /** Bought one at a time: who has to buy two tins must not read "1 tin". */
 const SINGLY = new Set(["tin", "loaf", "packet", "butternut", "head", "cucumber", "avocado", "green pepper"]);
 /** A pack may be 5% short of what a recipe asks, the same as in price.ts. */
@@ -21,6 +21,8 @@ const SHORT = 0.95;
 /** Whole or half pieces for things you count. */
 export function pieces(n: number, one: string): number {
   if (QUARTER.has(one) && n < 0.375) return 0.25;
+  // Two thirds of a tin: half is too little, and three quarters is easy to pour. From 0.8 the whole tin goes in.
+  if (one === "tin" && n > 0.625 && n < 1) return n < 0.8 ? 0.75 : 1;
   const by = WHOLE.has(one) || n >= 5 ? 1 : 0.5, near = step(n, by);
   return SINGLY.has(one) && Math.ceil(n * SHORT - 1e-9) > Math.ceil(near) ? near + by : near;
 }
@@ -28,13 +30,15 @@ export function pieces(n: number, one: string): number {
 export type Spoon = "cup" | "tbsp" | "tsp";
 /** The spoon or cup that fits: "2 teaspoons", not "⅔ tablespoon"; half a cup, not 8 tablespoons. */
 export function spoons(n: number, from: Spoon): { n: number; in: Spoon } {
-  if (from === "cup") return { n: step(n, 0.25), in: "cup" };
+  if (from === "cup") return n < 0.22 ? spoons((n * 50) / 3, "tbsp") : { n: step(n, 0.25), in: "cup" };
   const tsp = from === "tbsp" ? n * 3 : n, tbsp = tsp / 3, cup = tsp / 50, near = step(cup, 0.25);
   if (tsp < 2.75) return { n: step(tsp, tsp < 0.875 ? 0.25 : 0.5), in: "tsp" };
   // Only where a cup says nearly the same: 10 tablespoons is no half cup.
-  if (tbsp >= 7.75 && Math.abs(near / cup - 1) < 0.06) return { n: near, in: "cup" };
+  if (tbsp >= 7.75 && Math.abs(near / cup - 1) < 0.07) return { n: near, in: "cup" };
   return { n: step(tbsp, tbsp >= 5 ? 1 : 0.5), in: "tbsp" };
 }
+/** Up to this many g or ml are given in spoons, when we know what a spoon weighs and it takes four at most. */
+const LEAST = 30;
 /** Kitchen scales don't do 187 g: to the nearest 5, 10 or 50. */
 const tidy = (q: number) => (q < 20 ? Math.max(1, Math.round(q)) : q < 100 ? Math.round(q / 5) * 5 : q < 1000 ? Math.round(q / 10) * 10 : Math.round(q / 50) * 50);
 
@@ -43,8 +47,10 @@ export interface OwnName { name: string; one?: string; many?: string; single?: s
 export interface CookWords { /** "," in "1,5 l" */ decimal: string; names: Readonly<Record<string, OwnName>>; /** "cup", "cups" */ spoon: (kind: Spoon, many: boolean) => string }
 export interface Amount { /** "2", "400 g", "1½ tablespoons" */ much: string; what: string }
 const SPOON: Record<Spoon, string> = { cup: "cup", tbsp: "tablespoon", tsp: "teaspoon" };
-export function amount(u: Use, i: Pick<MealIngredient, "name" | "unit" | "piece">, factor = 1, words?: CookWords): Amount {
-  const own = words?.names[u.key], exact = u.as.n * factor;
+export function amount(u: Use, i: Pick<MealIngredient, "name" | "unit" | "piece" | "spoon">, factor = 1, words?: CookWords): Amount {
+  const own = words?.names[u.key], exact = u.as.n * (u.fixed ? 1 : factor), one = u.as.in === "ml" ? 15 : u.as.in === "g" ? i.spoon : undefined;
+  // Kitchen scales don't weigh 6 g of margarine, but a teaspoon does.
+  if (one && exact <= LEAST && exact / one <= 4) return amount({ key: u.key, qty: u.qty, as: { n: exact / one, in: "tbsp" } }, i, 1, words);
   if (u.as.in === "g" || u.as.in === "ml") return { much: words ? sizeText(tidy(exact), i.unit).replace(".", words.decimal) : sizeText(tidy(exact), i.unit), what: own?.name ?? i.name };
   if (u.as.in === "piece") {
     const p = i.piece!, n = pieces(exact, p.one), word = n > 1 ? p.many : p.one, plain = i.name === p.many || i.name === p.one || i.unit === "each";
