@@ -5,7 +5,7 @@
 	import { storeName } from '../data.svelte.ts';
 	/** Prices hold until they change, so this is a step line. Each store has its own dash pattern and its name at the end, not only a colour. */
 	export interface Series { id: string; name: string; colour: string; /** [day, cents], oldest first */ points: [string, number][]; until: string }
-	let { series, usual = null, label }: { series: Series[]; usual?: number | null; label: string } = $props();
+	let { series, usual = null, usualAt = '', label }: { series: Series[]; usual?: number | null; /** The store whose usual price it is. */ usualAt?: string; label: string } = $props();
 	let width = $state(640);
 	const H = 220, TOP = 14, BOTTOM = 28, LEFT = 54;
 	const DASH = ['', '7 4', '2 4', '10 3 2 3', '4 3', '12 5', '1 3'];
@@ -103,7 +103,7 @@
 		{#if at !== null && read.length}
 			<b>{shortDay(numDay(at))}:</b>
 			{#each read as r, i (r.s.id)}{i ? ', ' : ' '}<span class="whitespace-nowrap">{storeName(r.s.id)} {rand(r.c!)}</span>{/each}
-		{:else if usual}<span class="text-muted">{tr().chart.usual(rand(usual))}</span>{/if}
+		{:else if usual}<span class="text-muted">{tr().chart.usual(rand(usual), usualAt)}</span>{/if}
 	</figcaption>
 </figure>
 {/if}

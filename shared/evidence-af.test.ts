@@ -28,7 +28,8 @@ function sentences(): Map<string, string> {
     }
     const deal = r() < 0.2;
     if (deal) points.at(-1)!.dealEach = Math.round(points.at(-1)!.price * 0.85);
-    keep(checkSpecial({ points, seen: END, was: pick([null, base, Math.round(base * 1.5)]), dealN: deal ? 2 : null, others: r() < 0.1 ? [{ store: "Pick n Pay", price: Math.round(base * 0.6) }] : [] }).why);
+    else if (r() < 0.2) points.at(-1)!.best = Math.round(points.at(-1)!.price * 0.85);
+    keep(checkSpecial({ points, seen: END, was: pick([null, base, Math.round(base * 1.5)]), dealN: deal ? 2 : null, dealCard: r() < 0.5, packSince: r() < 0.05 ? addDays(END, -Math.floor(r() * 40)) : null, others: r() < 0.1 ? [{ store: "Pick n Pay", price: Math.round(base * 0.6) }] : [] }).why);
     const c = buyOrWait({ points, seen: END });
     if (c) keep(c.why);
   }

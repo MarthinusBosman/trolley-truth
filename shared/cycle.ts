@@ -2,7 +2,7 @@
  * Buy now or wait? Looks at how often something has been on special before. Says nothing with less than 60 days of prices.
  */
 import type { Point } from "./truth.ts";
-import { timeline } from "./truth.ts";
+import { timeline, usualOf } from "./truth.ts";
 import { median, numDay, rand, shortDay } from "./format.ts";
 
 export const CYCLE_MIN_DAYS = 60;
@@ -36,7 +36,7 @@ const every = (d: number) => (d < 11 ? `${Math.round(d)} days` : `${Math.round(d
 export function buyOrWait(input: CycleInput): Cycle | null {
   const t = timeline(input.points, input.seen, input.gaps);
   if (t.watched < CYCLE_MIN_DAYS) return null;
-  const known = t.eff.filter((e): e is number => e != null), usual = Math.round(median(known)), now = t.eff.at(-1)!;
+  const known = t.eff.filter((e): e is number => e != null), usual = Math.round(usualOf(known)), now = t.eff.at(-1)!;
   const runs: { from: number; to: number; min: number }[] = [];
   let open = false;
   t.eff.forEach((e, i) => {
@@ -53,9 +53,11 @@ export function buyOrWait(input: CycleInput): Cycle | null {
   const base = { usual, low, specials: real.length };
   const none = { every: null, next: null };
 
+  // It was cheaper than now for a long time: neither a special nor "never much cheaper", so say nothing.
+  if (!real.length && runs.some((r) => r.min < now * LOW)) return null;
   if (!real.length || low == null) {
-    if (now > usual * 1.05) return { advice: "either", why: `It is dearer than usual now (usually ${rand(usual)}), and we have not seen it on special in ${t.watched} days.`, ...base, ...none };
-    return { advice: "buy", why: `We have not seen it on special in ${t.watched} days, so waiting is unlikely to help.`, ...base, ...none };
+    if (now > usual * 1.05) return { advice: "either", why: `It is dearer than usual now (usually ${rand(usual)}), and we have not seen it much cheaper than that in ${t.watched} days.`, ...base, ...none };
+    return { advice: "buy", why: `We have not seen it much cheaper in ${t.watched} days, so waiting is unlikely to help.`, ...base, ...none };
   }
   const starts = real.filter((r) => r.from > 0).map((r) => r.from), gaps = starts.slice(1).map((s, i) => s - starts[i]!);
   const mid = gaps.length >= 2 ? median(gaps) : null;

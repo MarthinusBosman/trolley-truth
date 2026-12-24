@@ -8,10 +8,12 @@ import { packBarcodes, type BarcodeFile } from "@tt/shared/shelf/barcode";
 import { checkSpecial, type Point } from "@tt/shared/truth";
 import {
   PRODUCT_SHARDS, type BasketFile, type Deal, type IndexFile, type IndexPrice, type IndexRow, type Meta, type MoverRow, type Offer, type ProductDetail,
-  type ShrinkRow, type SpecialRow, type TypesFile,
+  type ShrinkRow, type SpecialRow, type TypesFile, type UsualFile,
 } from "@tt/shared/types";
 import { buildBasket } from "../basket.ts";
 import { goodBarcode } from "../match/compare.ts";
+import { onlyThisPack, packDays } from "../history/packs.ts";
+import { usualPrices } from "../history/usual.ts";
 import { findShrink } from "../shrink.ts";
 import type { Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 
@@ -29,6 +31,8 @@ export interface Built {
   specials: SpecialRow[]; movers: MoverRow[]; shrink: ShrinkRow[]; basket: BasketFile;
   /** Which product a barcode on a pack belongs to; missing in folders written before there was one. */
   barcodes?: BarcodeFile;
+  /** Left out until prices have been watched for 21 days. */
+  usual?: UsualFile;
 }
 
 /** The card, the deal and the single price a history row really means. */
@@ -40,7 +44,7 @@ export function readRow(r: SrcRow, itemCard: string | null): { cardPrice: number
   return { cardPrice, card, deal: p.deal };
 }
 
-function toPoints(item: SrcItem): Point[] {
+export function toPoints(item: SrcItem): Point[] {
   return item.rows.map((r) => {
     const x = readRow(r, item.card), o = { price: r.price, was: r.was, cardPrice: x.cardPrice, card: x.card, deal: x.deal };
     const b = storeBest(o);
@@ -60,7 +64,8 @@ function toHistory(points: Point[]): [string, number, number][] {
   return out;
 }
 
-export function build(src: Source): Built {
+export function build(all: Source): Built {
+  const src = onlyThisPack(all), packs = packDays(all);
   const storeNo = new Map(src.stores.map((s, i) => [s.id, i]));
   const typeNo = new Map(src.types.map((t, i) => [t.slug, i]));
   const products = new Map(src.products.map((p) => [p.id, p]));
@@ -98,7 +103,7 @@ export function build(src: Source): Built {
     lives.sort((a, b) => cheapest(a.offer) - cheapest(b.offer) || storeNo.get(a.item.store)! - storeNo.get(b.item.store)!);
     for (const l of lives) if (isSpecial(l.offer)) {
       l.offer.truth = checkSpecial({
-        points: l.points, seen: l.item.lastSeen, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null,
+        points: l.points, seen: l.item.lastSeen, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null, dealCard: !!l.offer.deal?.card, packSince: packs.get(l.item.id) ?? null,
         others: lives.filter((o) => o.item.store !== l.item.store && !o.stale && o.offer.inStock !== false && !isSpecial(o.offer) && o.offer.perKg === l.offer.perKg)
           .map((o) => ({ store: names.get(o.item.store)!, price: o.offer.price })),
       });
@@ -127,16 +132,20 @@ export function build(src: Source): Built {
   const shown = new Set(index.map((r) => r[0])), moved = (src.moved ?? []).filter(([a, b]) => !shown.has(a) && shown.has(b));
   const half = MAX_MOVERS / 2, listed = new Map<string, number>();
 
+  const usual = usualPrices([...byProduct].flatMap(([id, l]) => l.filter((x) => !x.stale && x.offer.inStock !== false).map((x) => ({ product: products.get(id)!, store: x.item.store, points: x.points, seen: x.item.lastSeen, perKg: x.item.perKg }))),
+    { types: src.types, gaps: src.gaps, from: src.historyFrom, built: src.builtAt });
+
   return {
+    ...(usual ? { usual } : {}),
     meta: {
       builtAt: src.builtAt, day: src.day, historyFrom: src.historyFrom,
       stores: src.stores.map((s) => ({ ...s, ok: s.ok && !staleStore.get(s.id), items: counts.get(s.id) ?? 0 })),
-      counts: { items: itemCount, products: index.length, specials: specials.length },
+      counts: { items: itemCount, products: index.length, specials: specials.length }, ...(usual ? { usual: true as const } : {}),
     },
     index: { v: 1, products: index, ...(moved.length ? { moved } : {}) }, types: { v: 1, types: src.types }, shards,
     specials: specials.filter((s) => { const k = `${s.store} ${s.truth.verdict}`, n = (listed.get(k) ?? 0) + 1; listed.set(k, n); return n <= MAX_SPECIALS[s.truth.verdict]; }),
     movers: [...movers.filter((m) => m.pct > 0).slice(0, half), ...movers.filter((m) => m.pct < 0).slice(0, half)],
-    shrink: findShrink(src), basket: buildBasket(src), barcodes: packBarcodes(barcodes),
+    shrink: findShrink(all), basket: buildBasket(src), barcodes: packBarcodes(barcodes),
   };
 }
 

@@ -120,9 +120,10 @@ function ownNames(products: SrcProduct[], items: readonly SrcItem[], order: read
 function logSizes(db: Database, items: readonly SrcItem[], products: Map<number, SrcProduct>, day: string): SizeChange[] {
   db.run("CREATE TABLE IF NOT EXISTS pack_sizes(item_id INTEGER, day TEXT, name TEXT, qty REAL, unit TEXT, PRIMARY KEY(item_id, day)) WITHOUT ROWID");
   const last = new Map<number, { name: string; qty: number; unit: string }>(), changes: SizeChange[] = [];
+  // Bigger packs too: their older prices were for another amount (pipeline/history/packs.ts). The page about shrinking packs takes only the smaller ones.
   const shrunk = (r: { item_id: number; day: string; name: string; qty: number; unit: string }) => {
     const was = last.get(r.item_id);
-    if (was && was.name !== r.name && was.unit === r.unit && r.qty < was.qty) changes.push({ itemId: r.item_id, day: r.day, fromQty: was.qty, toQty: r.qty });
+    if (was && was.name !== r.name && was.unit === r.unit && r.qty !== was.qty) changes.push({ itemId: r.item_id, day: r.day, fromQty: was.qty, toQty: r.qty });
     last.set(r.item_id, r);
   };
   for (const r of db.query("SELECT item_id, day, name, qty, unit FROM pack_sizes WHERE day < ? ORDER BY item_id, day").all(day) as Parameters<typeof shrunk>[0][]) shrunk(r);

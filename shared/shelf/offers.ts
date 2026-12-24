@@ -1,7 +1,6 @@
 /** From the prices we have for one product to the questions in judge.ts. Pure. */
-import { median } from "../format.ts";
 import { isSpecial, priceForCount } from "../price.ts";
-import { MIN_DAYS, timeline, USUAL_WINDOW } from "../truth.ts";
+import { MIN_DAYS, timeline, USUAL_WINDOW, usualOf } from "../truth.ts";
 import type { CardId, Offer, StoreId, Verdict } from "../types.ts";
 import type { Level } from "./judge.ts";
 
@@ -21,14 +20,17 @@ export function pricesFor(quick: readonly QuickOffer[], offers: readonly Offer[]
   }).sort((a, b) => Number(b.sure) - Number(a.sure) || a.each - b.each);
 }
 
-/** What it normally costs at this shop, in cents each; null until we have watched it for 21 days. */
+/** "Usually" means at least two days in three, give or take 5%. */
+const MOST = 2 / 3, ABOUT = 0.05;
+/** What it normally costs at this shop, in cents each; null until we have watched it for 21 days, and when the price went up and down too much to say. */
 export function usualPrice(o: Offer): number | null {
   if (o.truth?.usual) return o.truth.usual;
   // A special we can't judge yet has no usual price either.
   if (isSpecial(o)) return null;
   const t = timeline(o.history.map(([day, price, best]) => ({ day, price, best })), o.seen);
   const days = t.eff.slice(-USUAL_WINDOW).filter((x): x is number => x != null);
-  return days.length >= MIN_DAYS ? Math.round(median(days)) : null;
+  const usual = usualOf(days);
+  return days.length >= MIN_DAYS && days.filter((x) => Math.abs(x - usual) <= usual * ABOUT).length >= days.length * MOST ? Math.round(usual) : null;
 }
 
 export type SpecialSays = "real" | "realNotLowest" | "fake" | "weak" | "lower" | "low" | "unsure";

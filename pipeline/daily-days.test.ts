@@ -82,8 +82,8 @@ test("every visit's prices are in the history: nothing is lost, nothing is made 
 test("specials: after two months the real ones are called real and the invented ones fake", () => {
   const count: Record<string, Record<string, number>> = {};
   for (const shard of last.shards.values()) for (const p of Object.values(shard)) for (const o of p.offers) if (o.truth) { const s = productOf(o.url).story; (count[s] ??= {})[o.truth.verdict] = (count[s]![o.truth.verdict] ?? 0) + 1; }
-  // "always" stays on "watching" at stores we missed twice: with holes in more than 15% of the days we never say "never" (docs/TRUTH.md).
-  expect(count.genuine!.genuine).toBeGreaterThan(5); expect(count.raised!.fake).toBeGreaterThan(20); expect(count.always!.fake).toBeGreaterThan(5); expect(count.weak!.weak ?? 0).toBeGreaterThan(5);
+  // "always" was on special from the first day we looked. On day 60 nobody may be accused of that yet: it takes more than 60 days (docs/TRUTH.md, shared/history-cases.ts).
+  expect(count.genuine!.genuine).toBeGreaterThan(5); expect(count.raised!.fake).toBeGreaterThan(20); expect(count.always!.watching).toBeGreaterThan(5); expect(count.always!.fake ?? 0).toBe(0); expect(count.weak!.weak ?? 0).toBeGreaterThan(5);
 });
 
 test("the staple basket is the true price of the cheapest fitting product on the day we last looked", () => {

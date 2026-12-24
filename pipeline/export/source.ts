@@ -12,7 +12,7 @@ export interface SrcItem {
   rows: SrcRow[];
 }
 export interface SrcProduct extends Pick<Facts, "type" | "brand" | "variant" | "attrs" | "qty" | "unit" | "packs"> { id: number; slug: string; name: string }
-/** A pack that got smaller under the same store code: written down by the exporter each day (see shrink.ts). */
+/** A pack that got another size under the same store code: written down by the exporter each day (see shrink.ts). */
 export interface SizeChange { itemId: number; day: string; fromQty: number; toQty: number }
 export interface Source {
   day: string; builtAt: string; historyFrom: string;

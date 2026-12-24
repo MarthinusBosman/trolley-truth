@@ -1,6 +1,7 @@
 # How we judge a special
 
-We only use prices we saw ourselves, once a day, on each store's own website. A store's "was" price is a claim, not evidence.
+We only use prices we saw ourselves, on each store's own website. Each store is read about every third day, so between two visits a price is
+taken to have stayed the same, and our sentences say "each time we looked" or "about". A store's "was" price is a claim, not evidence.
 
 ## The words we use
 
@@ -8,42 +9,54 @@ We only use prices we saw ourselves, once a day, on each store's own website. A 
 |---|---|---|
 | **Genuine** | At least 5% under the usual price before the special | 21 days before the special |
 | **Weak** | Really cheaper, but by less than 5% | 21 days before the special |
-| **Fake** | See below | 21 days before the special, or 42 days in all if it was "on special" the whole time |
+| **Fake** | See below | 21 days before the special, or more than 60 days at the same price |
 | **Beaten** | Another store sells exactly the same product for less, without a special | none |
-| **Watching** | We can't tell yet | - |
+| **Watching** | We can't tell yet, or the prices point both ways | - |
 
-**The usual price** is the middle price (median) of the last 60 days before the special started. A few cheap or dear days don't move it.
+**The usual price** is the middle price (median) of the last 60 days before the special started, always one that was really asked. A few cheap
+or dear days don't move it. The days before only count as evidence when at least 21 of them were without a special, or when we have about two
+months of them: a product that was on a Christmas special when we started has no known normal price yet.
 
-**The special price** is the lowest the store offers: the shelf price, the card price, or the price each in a multi-buy. When it needs a
-multi-buy, the sentence says how many you must buy.
+**The special price** is the lowest the store offers: the shelf price, the card price, or the price each in a multi-buy. The sentence says when it
+needs a card or how many you must buy. A special for everybody is compared with what everybody paid before; a card price with what people with a card paid.
+
+**The special starts** when the price got to where it is now, or when the store put its label on, whichever is later. A label that was gone for less than a week was not gone.
 
 ## When we say "fake"
 
 Any one of these:
 
-1. **Put up first.** The price rose by 5% or more in the 30 days before the special, and the special is less than 5% under the old price.
-   The old price must have held for at least 14 days, and earlier specials don't count, so a normal special that comes back every month is not caught by this.
-2. **No lower than usual.** The special price is the usual price, or more.
-3. **The "was" price was never charged** in all the days we watched, and the real saving is under 5%.
-4. **It never ends.** It cost the same on every day we watched for six weeks or more, or the "special" is older than 60 days.
+1. **Put up first.** The price rose by 5% or more in the 30 days before the special, was still up when it began, and the special is less than 5%
+   under the old price. The old price must have held for at least 21 days, and earlier specials don't count, so a normal special that comes back
+   every month is not caught by this.
+2. **No lower than usual.** The special price is the usual price, or more, and on at least two days out of three before it the price was about that low.
+3. **The "was" price was never seen** in all the days we watched, and on at least two days out of three the saving would have been under 5%.
+4. **It never ends.** It has cost the same for more than 60 days. This is not said of card prices and multi-buys: with the card you do pay less
+   than others, however long it lasts. Those are called a standing offer, without a verdict.
 
-If the "was" price was never charged but the special really is 5% or more under the usual price, we call it genuine and say in the
-sentence that the "was" price is wrong. You do save money, only less than the sign says.
+If we never saw the "was" price but the special really is 5% or more under the usual price, we call it genuine and say in the
+sentence that we never saw it. You do save money, only less than the sign says.
 
 Fake comes first, then beaten, then genuine or weak. A special can be real and still be beaten: the sentence then says both.
 
+**When in doubt we don't accuse.** If the price was this low on a third to two thirds of the days before, we say that and give no verdict.
+`shared/history-cases.ts` has 46 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+invented shops whose habits we know over a copy of the real data and counts how often an honest one is called fake.
+
 ## What we do about holes in our data
 
-- A day on which we could not read a store is **unknown**. It is not counted as a day of history, and it is not taken as "the price stayed the same".
+- A day on which we could not read a store when it was its turn is **unknown**. It is not counted as a day of history, and it is not taken as "the price stayed the same".
   A run that found less than half of the store's normal number of products counts as a failed day.
-- If we missed a week or more in a row, or more than 15% of the days, we never say a price was "never" charged.
-- A product we first saw while it was already on special stays on "watching" until it has been at that price for six weeks.
+- If we missed a week or more in a row, or more than 15% of the days, we never say that we "never" saw a price.
+- A product we first saw while it was already on special stays on "watching" until it has been at that price for more than 60 days.
+- When the pack on the same product page gets another size, its history starts again: older prices were for another amount.
 - Prices from a store we have not read for more than four days are marked as old (each store is read every third day), and are not used to call another store's special beaten.
 
 ## What we can't see
 
 - Prices in a store near you can differ from the store's website.
-- We see one price a day. A special of a few hours can be missed.
+- We look about every third day. A special of a day or two can be missed.
+- A product that was gone from the store for a while and came back at the same price looks as if it was there all the time.
 - Personal offers and vouchers are not included.
 - Specials that depend on other products ("Combo for R64.99") get no verdict, because there is no price for the one product.
 
@@ -51,6 +64,16 @@ Fake comes first, then beaten, then genuine or weak. A special can be real and s
 
 We look at how often a product was at least 8% under its usual price. With three or more specials at a steady distance we name the likely
 date of the next one, and say "wait" if that is within two weeks. With fewer than 60 days of prices we say nothing.
+
+## What switches itself on
+
+Nothing below shows before the data allows it, and nobody has to do anything (`shared/trend.ts`, `pipeline/history/usual.ts`). All of it says since when we have watched.
+
+| What | Where | From |
+|---|---|---|
+| The lowest price since we started | product page | 21 days of that product, and a price that was higher before |
+| The basic basket, one line a week | basket page | 21 days with two full weeks (Monday to Sunday); at least two stores and ten goods priced in every week shown |
+| The usual price of a kind, by size | `/scan`, typed prices; `usual.json` for other pages | five products of that kind at two or more stores, each watched for 21 days |
 
 ## Shrinking packs
 
