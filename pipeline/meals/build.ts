@@ -9,8 +9,9 @@ import { buyFrom, needsOf, Till, usualCupboard } from "@tt/shared/meals/price";
 import { RECIPES } from "@tt/shared/meals/recipes/index";
 import type { Ingredient, MealIngredient, MealsFile, Pack, Recipe, Source } from "@tt/shared/meals/types";
 import { oddOne } from "@tt/shared/odd";
+import { stepBack } from "@tt/shared/query";
 import { lowestEach, unpackRow, type CatalogItem, type CatalogOffer } from "@tt/shared/price";
-import { PRODUCT_SHARDS, type CardId, type IndexFile, type Meta, type ProductDetail, type StoreId, type TypesFile } from "@tt/shared/types";
+import { PRODUCT_SHARDS, type CardId, type IndexFile, type Meta, type ProductDetail, type StoreId, type TaxonomyType, type TypesFile } from "@tt/shared/types";
 
 /** Under this part of the middle price per gram it is more likely a wrong product than a bargain (the staple basket uses the same). */
 export const TOO_CHEAP = 0.35;
@@ -30,9 +31,12 @@ export function packSize(i: Ingredient, c: CatalogItem): { size: number; guess?:
   return c.unit === "each" && i.each ? { size: c.qty * i.each } : null;
 }
 /** Every product that may stand for the ingredient, with its price at each store. */
-export function candidates(i: Ingredient, byType: ReadonlyMap<string, CatalogItem[]>, seen: (id: number, store: StoreId) => string = () => ""): Candidate[] {
-  const out: Candidate[] = [], used = new Set<number>();
-  for (const s of i.from) for (const c of byType.get(s.type) ?? []) {
+export function candidates(i: Ingredient, byType: ReadonlyMap<string, CatalogItem[]>, seen: (id: number, store: StoreId) => string = () => "", types: ReadonlyMap<string, TaxonomyType> = new Map()): Candidate[] {
+  // A special kind only stands in at a store that has nothing plain: pumpkin in cubes is still pumpkin.
+  const out: Candidate[] = [], spare: Candidate[] = [], used = new Set<number>();
+  for (const s of i.from) {
+   const shelf = byType.get(s.type) ?? [], special = stepBack(shelf.filter((c) => fits(c, s) && !oddOne(c.type, c.name, i.name)), shelf, types, { text: i.name, attrs: s.attrs ?? {}, sized: true });
+   for (const c of shelf) {
     // Asked for by its own name: a tin "with onion" is odd for plain tomatoes, but it is what tomato and onion mix is.
     if (used.has(c.id) || !fits(c, s) || oddOne(c.type, c.name, i.name)) continue;
     used.add(c.id);
@@ -40,9 +44,11 @@ export function candidates(i: Ingredient, byType: ReadonlyMap<string, CatalogIte
       if (!o.inStock || o.stale) continue;
       const size = o.perKg ? (i.unit === "g" ? { size: 1000 } : null) : packSize(i, c);
       if (!size || (!o.perKg && i.pack && (size.size < i.pack[0] || size.size > i.pack[1]))) continue;
-      out.push({ store: o.store, rate: lowestEach(o, []).each / size.size, pack: { ...packOf(i, c, o, size), seen: seen(c.id, o.store) } });
+      (special.has(c) ? spare : out).push({ store: o.store, rate: lowestEach(o, []).each / size.size, pack: { ...packOf(i, c, o, size), seen: seen(c.id, o.store) } });
     }
+   }
   }
+  const plain = new Set(out.map((x) => x.store)); out.push(...spare.filter((x) => !plain.has(x.store)));
   const mid = median(out.map((x) => x.rate));
   return out.filter((x) => x.rate >= mid * TOO_CHEAP);
 }
@@ -80,7 +86,7 @@ function foodOf(i: Ingredient): MealIngredient["food"] {
 }
 
 export function buildMeals(b: { meta: Meta; index: IndexFile; types: TypesFile; shards: ReadonlyMap<number, Record<string, ProductDetail>> }, recipes: readonly Recipe[] = RECIPES, ingredients: readonly Ingredient[] = INGREDIENTS): MealsFile {
-  const byType = new Map<string, CatalogItem[]>(), wanted = new Set(ingredients.flatMap((i) => i.from.map((s) => s.type)));
+  const byType = new Map<string, CatalogItem[]>(), wanted = new Set(ingredients.flatMap((i) => i.from.map((s) => s.type))), types = new Map(b.types.types.map((t) => [t.slug, t]));
   for (const r of b.index.products) {
     if (!wanted.has(b.types.types[r[3]]?.slug ?? "")) continue;
     const c = unpackRow(r, b.meta.stores, b.types.types);
@@ -89,7 +95,7 @@ export function buildMeals(b: { meta: Meta; index: IndexFile; types: TypesFile; 
   const seen = (id: number, store: StoreId) => b.shards.get(id % PRODUCT_SHARDS)?.[id]?.offers.find((o) => o.store === store)?.seen ?? b.meta.day;
   const list = ingredients.filter((i) => recipes.some((r) => r.uses.some((u) => u.key === i.key))).map((i): MealIngredient => {
     const each = recipes.flatMap((r) => r.uses.filter((u) => u.key === i.key).map((u) => u.qty / r.serves));
-    const all = candidates(i, byType, seen), packs: MealIngredient["packs"] = {};
+    const all = candidates(i, byType, seen, types), packs: MealIngredient["packs"] = {};
     for (const s of b.meta.stores) {
       const here = all.filter((x) => x.store === s.id).map((x) => x.pack);
       if (here.length) packs[s.id] = useful(i.key, s.id, here, Math.min(...each), Math.max(...each) * PEOPLE * MEALS, s.cards.slice(0, 1).map((c) => c.id));

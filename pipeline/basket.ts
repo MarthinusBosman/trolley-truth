@@ -5,8 +5,9 @@
 import { addDays, dayNum, daysBetween } from "@tt/shared/format";
 import { STALE_AFTER_DAYS } from "./turns.ts";
 import { unitPrice } from "@tt/shared/price";
+import { stepBack } from "@tt/shared/query";
 import type { BasketFile, Unit } from "@tt/shared/types";
-import type { Source, SrcItem, SrcRow } from "./export/source.ts";
+import type { Source, SrcItem, SrcProduct, SrcRow } from "./export/source.ts";
 
 export interface Staple { key: string; name: string; type: string; attrs: Record<string, string>; qty: number; unit: Unit; /** Titles often leave this out ("Tastic Rice 2kg"), so an unknown value is fine; a different one is not. */ unsure?: boolean; /** Titles with these words are something else or not a normal pack. */ not?: RegExp }
 export const STAPLES: Staple[] = [
@@ -59,13 +60,16 @@ function sampleDays(from: string, to: string): string[] {
   return out.reverse();
 }
 
+const suits = (p: SrcProduct, s: Staple) => p.type === s.type && Object.entries(s.attrs).every(([k, v]) => p.attrs[k] === v || (!!s.unsure && p.attrs[k] == null));
 export function buildBasket(src: Source, staples: readonly Staple[] = STAPLES): BasketFile {
-  const products = new Map(src.products.map((p) => [p.id, p]));
+  const products = new Map(src.products.map((p) => [p.id, p])), types = new Map(src.types.map((t) => [t.slug, t]));
   const fits = staples.map((s) => {
     const list: { item: SrcItem; per: (cents: number) => number }[] = [];
+    // The same rule as the search and the list. It looks at what a product is, not at its price on a day, so every day of the history is measured alike.
+    const shelf = src.products.filter((p) => p.type === s.type), special = stepBack(shelf.filter((p) => suits(p, s)), shelf, types, { text: s.name, attrs: s.attrs, sized: true });
     for (const item of src.items) {
       const p = item.productId != null ? products.get(item.productId) : undefined;
-      if (!p?.type || p.type !== s.type || Object.entries(s.attrs).some(([k, v]) => p.attrs[k] !== v && !(s.unsure && p.attrs[k] == null))) continue;
+      if (!p || !suits(p, s) || special.has(p)) continue;
       if (s.not?.test(item.name)) continue;
       const unit = item.perKg ? "g" : p.unit, qty = item.perKg ? s.qty : p.qty;
       if (unit !== s.unit || !qty || qty < s.qty * MIN_SIZE || qty > s.qty * MAX_SIZE) continue;

@@ -27,7 +27,8 @@ export function groceryPage(g: Grocery, engine: Engine): GroceryPage | null {
 	const a = engine.search(g.q, {}, NOBODY, 5000);
 	if (!a.winner || a.mixed) return null;
 	const unit = a.winner.unit!;
-	let rows = a.rows.filter((r) => !r.unsure.length && r.unit === unit && r.qty && (!g.need || g.need.test(r.name)) && !g.not?.test(r.name) && r.offers.some((o) => good(o) && o.seen));
+	// The same everyday thing as the search and the list: no maize loaf as the cheapest brown bread.
+	let rows = a.rows.filter((r) => !r.apart && !r.unsure.length && r.unit === unit && r.qty && (!g.need || g.need.test(r.name)) && !g.not?.test(r.name) && r.offers.some((o) => good(o) && o.seen));
 	const best = (r: Row) => Math.min(...r.offers.filter(good).map((o) => o.unitPrice!));
 	rows.sort((x, y) => best(x) - best(y));
 	while (rows.length > 1 && best(rows[0]!) < best(rows[1]!) * ODD) rows = rows.slice(1);

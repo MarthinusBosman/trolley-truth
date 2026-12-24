@@ -1,0 +1,138 @@
+# Set 6: 120 searches that no earlier set or word list has, written after the rule for plain words was shared by search, lists, basket and meals.
+# First run, every winner read by hand: 14 wrong of 120 (rusks buttermilk, smoked salmon, turkey mince, croutons, tzatziki, pesto, almond milk 1l, milk chocolate slab, frozen onion rings, sweet potato chips, apple pie, rooibos honey tea, kettle descaler, chicken kiev).
+# Those lines say what they should give; some still fail. The other lines check the kind.
+milk 2 litre | milk-fresh
+goats cheese | cheese-goat
+double cream | cream-fresh
+fresh cream 250ml | cream-fresh
+greek yoghurt 1kg | yoghurt
+unsalted butter | butter
+extra large eggs | eggs
+sliced white bread | bread
+burger buns | rolls
+cupcakes | cake-ready
+rusks buttermilk | rusks | ^/rusk/i
+sweet corn cobs | - | =/corn/i
+fresh coriander | herbs-fresh
+lamb stew | lamb-stew
+smoked salmon | fish-smoked | ^/salmon/i !/in oil/i
+basmati rice 2kg | rice
+2 minute noodles 5 pack | noodles-instant
+custard powder | custard-powder
+apricot jam 900g | jam
+marmalade | jam
+curry paste | curry-paste
+bay leaves | herbs-dried
+ground coffee | coffee-ground
+rooibos tea bags 80 | tea-rooibos
+sports drink | sports-drink
+biltong sticks | biltong
+dark chocolate slab | chocolate-slab
+size 4 nappies | nappies
+nappy cream | nappy-cream
+2 ply toilet paper 9 pack | toilet-paper
+kitchen towel | kitchen-towel
+sunscreen spf 50 | sunscreen
+turkey mince | - | !/chicken/i
+beef burger patties | burgers
+chicken strips | chicken-crumbed
+crumbed mushrooms | mushrooms | told
+calamari rings | seafood
+sardines in tomato sauce | fish-tinned
+anchovies | fish-tinned
+corned beef tin | meat-tinned
+frozen mixed berries 1kg | frozen-fruit
+frozen pastry | pizza-base
+phyllo pastry | pizza-base
+english muffins | bagels
+croutons | breadcrumbs | ^/^(?!.*(onion|christmas)).*crouton/i
+breadcrumbs | breadcrumbs
+instant oats sachets | oats
+granola bars | cereal-bar
+protein bar | cereal-bar
+corn cakes | rice-cakes
+dried apricots | dried-fruit
+pumpkin seeds | vegetarian-dry
+flaxseed | vegetarian-dry
+tahini | tahini
+guacamole | dips
+tzatziki | dips | ^/^(?!.*beetroot).*tzatziki/i
+olives pitted | olives
+sundried tomatoes | pickles
+capers | pickles
+hot sauce | chilli-sauce
+teriyaki sauce | soy-sauce
+pasta sauce tomato basil | pasta-sauce
+pesto | pasta-sauce | ^/pesto/i !/miso/i
+tartare sauce | condiment
+lemon juice bottle | vinegar
+stevia | sweetener
+almond milk 1l | milk-plant | ^/^(?!.*\boat).*almond/i
+soya milk | milk-plant
+tropical juice 2l | juice
+iced tea peach | iced-tea
+cream soda 2l | soft-drink
+lucozade | energy-drink
+coffee pods | coffee-pods
+fudge | toffee
+milk chocolate slab | chocolate-slab | !/dessert/i
+cheese puffs | corn-snacks
+size 5 nappy pants | nappies
+cotton buds | cotton-wool
+hair dye black | hair-colour
+bath salts | bath-additives
+hair removal cream | shaving-cream
+allergy tablets | allergy
+eye drops | eye-ear
+vitamin d | vitamin-single
+rehydrate sachets | stomach
+fly spray | insect-spray
+ant killer | insect-spray
+air freshener refill | air-freshener-refill
+laundry capsules | washing-liquid
+hand washing powder 1kg | washing-powder
+tin foil | foil
+cat litter 5kg | cat-litter
+greek salad dressing | salad-dressing
+full cream milk 1l | milk-fresh
+smooth cottage cheese | cheese-cottage
+veggie burgers | meat-free
+frozen onion rings | - | =/onion rings/i
+sweet potato chips | - | =/sweet potato/i
+apple pie | tarts-puddings | ^/apple pie/i
+red kidney beans tin | beans-tinned
+four bean mix | beans-tinned
+onion soup | soup-powder soup-tinned
+jelly strawberry | dessert-mix
+chocolate sauce | dessert-topping
+strawberry syrup | syrup
+beef biltong 100g | biltong
+crackers salted | crackers
+energy bar | cereal-bar
+grapetiser | sparkling-juice
+rooibos honey tea | tea-rooibos | =/rooibos/i
+facial tissues | tissues
+roll on men | deodorant
+foot powder | talc
+kettle descaler | metal-polish | ^/descal/i
+chicken kiev | - | =/kiev/i
+frozen stir fry | frozen-veg-mixed
+lamb knuckles | lamb-stew
+savoury biscuits | crackers
+chicken gizzards | chicken-offal
+frozen samoosas | pies
+
+# Winners that were wrong before this round.
+birthday cake | cake-ready | !/dough|loaf/i
+chocolate spread | spread-sweet | ^/chocolate/i !/peanut/i
+salmon fillet | - | ^/salmon/i !/sashimi|smoked/i
+fish and chips | - | none
+feta | cheese-feta | !/biltong|pepper/i
+goat's milk | milk-goat | ^/milk/i !/yog/i
+shoe polish | shoe-polish | ^/polish/i
+car air freshener | car-freshener air-freshener | ^/car/i
+spek | bacon
+pepper | pepper | ^/black/i
+peppers | peppers
+sugar beans | beans-dried beans-tinned | ^/sugar bean/i
+brown bread | bread | !/maize/i

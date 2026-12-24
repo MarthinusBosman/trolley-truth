@@ -50,6 +50,7 @@
 		<div class="inside">
 			{#if pick}
 				<p>{pick.grams ? `${pick.grams / 1000} kg ` : pick.packs > 1 ? `${pick.packs} x ` : ''}{pick.name}{line?.detail ? ` (${line.detail})` : ''}{line?.vat0 ? `, ${tr().list.noVat}` : ''} <Needs needs={pick.needs} class="block" /></p>
+				{#if pick.apart}<p class="text-muted">{tr().list.noPlain}</p>{/if}
 				{#if here && line?.pick && line.pick.cost < here.cost}<p><Rich text={tr().list.lower} values={{ price: rand(line.pick.cost) }} stores={{ store: line.pick.store }} /></p>{/if}
 			{/if}
 			<div class="flex flex-wrap items-center gap-x-5">

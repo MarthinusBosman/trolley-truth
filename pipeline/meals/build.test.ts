@@ -34,6 +34,12 @@ const TRAPS: [key: string, type: string, right: string, size: number, unit: Unit
 describe("which products stand for an ingredient", () => {
   for (const [key, type, right, size, unit, wrong, attrs = {}] of TRAPS) test(key, () => { expect(names(key, [item(type, right, 3000, size, unit, { attrs }), ...wrong.map((n) => item(type, n, 2900, size, unit, { attrs }))])).toEqual([right]); });
   test("a price far under the rest is a wrong product, not a bargain", () => { expect(names("samp", [item("samp", "A Samp 1kg", 2000, 1000, "g"), item("samp", "B Samp 1kg", 2200, 1000, "g"), item("samp", "C Samp 1kg", 500, 1000, "g")])).toEqual(["A Samp 1kg", "B Samp 1kg"]); });
+  test("a special kind only stands in where a store has nothing plain", () => {
+    const at = (store: string, name: string, price: number) => { const c = item("pumpkin", name, price, 1000, "g"); c.offers[0]!.store = store; return c; };
+    const l = [..."ABCDEF".split("").map((x) => at("a", `${x} Pumpkin 1kg`, 2500)), at("a", "Pumpkin Cubes 1kg", 2400), at("b", "Pumpkin Cubes 1kg", 2600)];
+    const got = candidates(INGREDIENT.get("pumpkin")!, new Map([["pumpkin", l]]), undefined, new Map(TAXONOMY.map((t) => [t.slug, t])));
+    expect(got.filter((c) => c.store === "a").map((c) => c.pack.name)).not.toContain("Pumpkin Cubes 1kg"); expect(got.filter((c) => c.store === "b").map((c) => c.pack.name)).toEqual(["Pumpkin Cubes 1kg"]);
+  });
   test("sold out and old prices are left out", () => { expect(names("samp", [item("samp", "A Samp 1kg", 2000, 1000, "g", { inStock: false }), item("samp", "B Samp 1kg", 2000, 1000, "g", { stale: true })])).toEqual([]); });
   test("a pack without a size is not priced, unless we know what one weighs", () => { expect(names("samp", [item("samp", "Samp", 2000, null, null)])).toEqual([]); expect(names("cauliflower", [item("cauliflower", "PnP Cauliflower", 3000, null, null)])).toEqual(["PnP Cauliflower"]); });
   test("every ingredient names kinds and values that exist", () => {

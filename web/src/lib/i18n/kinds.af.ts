@@ -228,6 +228,11 @@ export const kinds: Kinds = {
 	},
 	/** Why a product is not quite the thing (shared/odd.ts). */
 	unsure: {
+		'another kind of vinegar': '’n ander soort asyn', sparkling: 'vonkelwater', 'another kind of cabbage': '’n ander soort kool', 'a mix of two': '’n mengsel van twee', 'yoghurt or cheese, not milk': 'jogurt of kaas, nie melk nie',
+		'in a tin': 'in ’n blikkie', 'for sushi or smoked': 'vir soesji of gerook', 'a vegetable cake or dough, not cake': '’n groentekoekie of deeg, nie koek nie', 'a loaf, slice or small bake, not a whole cake': '’n brood, sny of klein gebak, nie ’n hele koek nie',
+		'a peanut spread or frosting': '’n grondboonsmeer of versiersel', 'smooth purée, not pieces': 'gladde puree, nie stukkies nie', 'purée or passata, thinner than paste': 'puree of passata, dunner as pasta', 'a tin with beans': '’n blikkie met bone',
+		'minced meat, not sausages': 'maalvleis, nie worsies nie', 'a steak, not a chop': '’n steak, nie ’n tjop nie', 'a mix for one dish': '’n mengsel vir een gereg', 'pretzels, not crackers': 'pretzels, nie southappies nie',
+		'roti or rice paper, not wraps': 'roti of ryspapier, nie tortillas nie', 'dry shampoo': 'droë sjampoe', 'loose blades': 'los lemmetjies', 'not for baking': 'nie vir bak nie',
 		bones: 'bene', 'bits or mince, not rashers': 'stukkies of maalvleis, nie repies nie', 'wors, not boerewors': 'wors, nie boerewors nie',
 		'a dairy snack, not yoghurt': '’n suiwelhappie, nie jogurt nie', 'after-sun or tanning, no sunscreen': 'ná-son of bruinbrand, nie sonskerm nie',
 		'loose blades or an eyebrow razor': 'los lemmetjies of ’n wenkbrouskeermes', 'a frozen dessert, not ice cream': '’n bevrore nagereg, nie roomys nie', 'salad cream': 'slaairoom',

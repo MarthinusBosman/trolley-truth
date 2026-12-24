@@ -124,3 +124,14 @@ test("an id that disappears is written down, also when its new product moves aga
   old = now(); for (const i of [4, 5, 6]) link.run(i, 10); noteMoved(db, old); expect(moved()).toEqual([[20, 10], [30, 10]]);
   old = now(); noteMoved(db, old); expect(moved()).toHaveLength(2); // a quiet day changes nothing
 });
+
+test("a cooling strip and black castor oil are other versions; a berry mix is the berry box", () => {
+  expect(verdict(["checkers", "Gillette Blue3 Blue Cool Disposable Razors 6 Pack", "Gillette"], ["pnp", "Gillette Blue3 Disposable Razor 6 Pack", "Gillette"])).toBe("different");
+  expect(verdict(["pnp", "Afri Pure 100% Black Castor Oil 50ml", "Afri Pure"], ["dischem", "Afri Pure Organic Castor 100 Pure Oil 50ml", "Afri Pure"])).toBe("different");
+  expect(verdict(["pnp", "Sofnfree Curl Moisture Black Castor Oil 350ml", "Sofnfree"], ["dischem", "Sofnfree Balck Caster Oil Curl Moisturising Spray 350ml", "Sofnfree"])).not.toBe("different");
+  const b = { barcode: "7702018457281" }; // one barcode still wins over a word
+  expect(verdict(["checkers", "Gillette Blue3 Cool Disposable Razors 6 Pack", "Gillette", b], ["dischem", "Gillette Blue 3 Disposable Razors 6 Pack", "Gillette", b])).toBe("same");
+  const yog = (name: string): [string, string, string] => ["pnp", name, "Clover"];
+  expect(verdict(["checkers", "Clover Assorted Berry Flavoured Smooth Low Fat Yoghurt 6 x 100g", "Clover"], yog("Clover Classic Low Fat Smooth Berry Yoghurt 6 x 100g"))).not.toBe("different");
+  expect(verdict(["checkers", "Clover Assorted Smooth Low Fat Yoghurt 6 x 100g", "Clover"], yog("Clover Low Fat Smooth Strawberry Yoghurt 6 x 100g"))).toBe("different");
+});

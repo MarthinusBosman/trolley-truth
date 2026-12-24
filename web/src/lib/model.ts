@@ -40,6 +40,8 @@ export interface Row {
 	show?: { factor: number; label: string };
 	/** What the title does not say, e.g. "Fat not stated". Such a product is never called the cheapest. */
 	unsure: string[];
+	/** Not what the plain word means: a special version or a bulk pack that nobody asked for (shared/everyday.ts). */
+	apart?: 'special' | 'bulk';
 	/** Sold by the length: `qty` is metres. */
 	long?: true;
 	/** Cheapest first, only the shopper's stores. */
