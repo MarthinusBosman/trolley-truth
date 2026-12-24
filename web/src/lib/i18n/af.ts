@@ -92,6 +92,7 @@ export const af: Strings = {
 		pick: 'Kies my winkels', pickWhy: 'Sê vir ons by watter winkels jy kan uitkom en watter lojaliteitskaarte jy het. Dan is elke prys een wat jy kan betaal.', done: 'Klaar',
 		nothingFor: (q) => `Niks gevind vir “${q}” nie`, narrow: 'Jou filters is dalk te nou.', clearFilters: 'Verwyder filters',
 		spelling: 'Kyk of dit reg gespel is, of gebruik ’n eenvoudiger woord: “melk” eerder as ’n handelsnaam.', onlyIn: (n) => `Jy soek net in ${stores(n)}.`, allStores: 'Soek in alle winkels',
+		which: 'Watter een?', many: 'Dit kan heel verskillende goed wees. Beste prys vir elk:', spokenAsk: (names) => `Watter een? ${names}`,
 		oneThing: 'Een ding op ’n slag, asseblief', whichFirst: 'Watter een eerste?', missing: (words) => `Niks hier pas by “${words}” nie. Dit is die naaste wat ons het.`,
 		forCount: (price, n) => `${price} vir ${n}`, withCard: 'Met die **{card}** is dit goedkoper, {price} by {store}{buy}:', haveCard: 'Het jy die kaart? [Merk dit](/settings).'
 	},

@@ -100,6 +100,12 @@
 		filters = {};
 		limit = PAGE;
 	}
+	/** One of the kinds under "Which one?": its button is gone after this. A phone would show its keyboard over the answer. */
+	function choose(v: string) {
+		typed(v);
+		if (matchMedia('(pointer: fine)').matches) box.focus();
+		else window.scrollTo(0, 0);
+	}
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
 		box.blur(); // puts the phone keyboard away
@@ -108,6 +114,7 @@
 		const w = answer?.winner, o = w?.offers[0];
 		if (!answer) return '';
 		if (answer.parts.length) return tr().home.oneThing;
+		if (answer.ask.length) return tr().home.spokenAsk(answer.ask.map((c) => c.label).join(', '));
 		if (!w || !o) return answer.total ? tr().home.products(answer.total) : tr().home.nothing;
 		return tr().home.spoken(tr().home.products(answer.total), answer.unitLabel, rand((o.unitPrice ?? 0) * answer.factor), storeName(o.store));
 	});
@@ -184,6 +191,17 @@
 	</div>
 {:else}
 	{#if answer.missing.length}<p class="mb-3 font-semibold">{tr().home.missing(answer.missing.join(' '))}</p>{/if}
+	{#if answer.ask.length}
+		<section class="sheet mb-6 p-4" aria-labelledby="which">
+			<h2 id="which">{tr().home.which}</h2>
+			<p class="mt-1 text-muted">{tr().home.many}</p>
+			<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+				{#each answer.ask as c (c.label)}<button type="button" class="kind" onclick={() => choose(c.q)}>
+					<b class="leading-tight">{c.label}</b> <span class="text-[0.9375rem] leading-snug"><span class="whitespace-nowrap">{rand((c.offer.unitPrice ?? 0) * c.factor)} {c.unitLabel}</span> <span class="text-muted">{tr().row.at} {storeName(c.offer.store)}</span></span>
+				</button>{/each}
+			</div>
+		</section>
+	{/if}
 	<div class={['results', answer.winner && 'two']}>
 		{#if answer.winner && answer.stores.length}
 			<div class="best">
@@ -230,6 +248,25 @@
 			position: sticky;
 			top: 1rem;
 		}
+	}
+	.kind {
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		min-height: 3.5rem;
+		min-width: 0;
+		padding: 0.5rem 0.75rem;
+		border: 1.5px solid var(--edge);
+		border-radius: 4px;
+		background: var(--paper);
+		text-align: left;
+		overflow-wrap: anywhere;
+	}
+	.kind:hover {
+		border-color: var(--ink);
+	}
+	.kind:active {
+		translate: 0 1px;
 	}
 	.big-search {
 		width: 100%;

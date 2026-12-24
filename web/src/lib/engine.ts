@@ -324,16 +324,21 @@ export class Engine {
 		const all = this.#choices(text, open, who).map(({ label, want }) => {
 			const t = this.#type.get(want.type)!, size = qty && unit === t.unit ? packSize(sizeText(qty, unit), unit) : '';
 			const full = (x: string) => [count > 1 ? `${count} x` : '', x, size].filter(Boolean).join(' ');
-			return { label, want, own: full(label), texts: [...new Set([label, describe(t, want.attrs), typeName(t), t.name, ...t.synonyms.slice(0, 4)])].map(full).filter((x) => !this.#vague(x) && parseQuery(x, this.#lex).types.includes(want.type)) };
+			return { label, want, own: full(label), spare: new Set(t.synonyms.slice(0, 4).map(full)), texts: [...new Set([label, describe(t, want.attrs), typeName(t), t.name, ...t.synonyms.slice(0, 4)])].map(full).filter((x) => !this.#vague(x) && parseQuery(x, this.#lex).types.includes(want.type)) };
 		});
 		this.#need(all.flatMap((c) => c.texts.flatMap((x) => parseQuery(x, this.#lex).types)));
-		return all.flatMap(({ label, want, own, texts }) => {
+		return all.flatMap(({ label, want, own, spare, texts }) => {
+			const found: (AskPrice & { rate: number })[] = [];
 			for (const q of texts) {
-				const a = this.search(q, {}, who, 1), w = a.winner;
-				// "Sosaties" may be won by a chicken kebab: that is what the search calls sosaties.
-				if (w && (q === own ? a.reading : w.type === want.type) && fits(want, w)) return [{ label, q, unitLabel: a.unitLabel, factor: a.factor, offer: w.offers[0]! }];
+				// The other names are for when the ones on the screen don't find it.
+				if (found.length && spare.has(q)) break;
+				const a = this.search(q, {}, who, 1), w = a.winner, o = w?.offers[0];
+				// "Sosaties" may be won by a chicken kebab: that is what people call sosaties.
+				if (o && fits(want, w) && (w.type === want.type || (q === own && this.#lex.exact.get(foldAll(label).join(' '))?.includes(w.type ?? '')))) found.push({ label, q, unitLabel: a.unitLabel, factor: a.factor, offer: o, rate: (o.unitPrice ?? Infinity) * a.factor });
 			}
-			return [];
+			// Its name in a list of several ("Pork rashers and belly") can find less than a plainer one.
+			const best = found.filter((f) => f.unitLabel === found[0]!.unitLabel).sort((x, y) => x.rate - y.rate)[0];
+			return best ? [{ label, q: best.q, unitLabel: best.unitLabel, factor: best.factor, offer: best.offer }] : [];
 		});
 	}
 

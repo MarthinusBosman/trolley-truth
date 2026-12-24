@@ -1,6 +1,6 @@
 /**
  * Does a first visit, with only start.json and the files it asks for, get the same answers as the whole index? Every saved search, all ways of asking:
- *   bun pipeline/gold/same.ts [--old <folder with another version of web/src/lib and shared>]
+ *   bun pipeline/gold/same.ts [--old <folder with another version of web/src/lib and shared>] [--data <folder>]
  * Also every brand on its own, brands with a size or another word, and words out of names, picked evenly from today's products.
  * Whole answers are compared, not only the winner. Reads web/static/data. `--old` also compares with the engine of an older checkout.
  */
@@ -11,7 +11,7 @@ import { Engine, Needs } from "../../web/src/lib/engine.ts";
 import type { BrandFile, IndexFile, IndexRow, KindFile, Meta, StartFile, TypesFile, WordFile } from "../../shared/types.ts";
 import { wishes } from "./searches.ts";
 
-const DATA = join(import.meta.dir, "../../web/static/data");
+const other = process.argv.indexOf("--data"), DATA = other > 0 ? resolve(process.argv[other + 1]!) : join(import.meta.dir, "../../web/static/data");
 const text = (f: string) => readFileSync(join(DATA, f), "utf8"), read = <T>(f: string) => JSON.parse(text(f)) as T;
 const size = new Map<string, number>(), kb = (f: string) => { if (!size.has(f)) size.set(f, gzipSync(text(f)).length / 1000); return size.get(f)!; };
 const meta = read<Meta>("meta.json"), types = read<TypesFile>("types.json"), start = read<StartFile>("start.json"), first = read<IndexFile>("index.json");
@@ -34,7 +34,7 @@ const plain = (v: unknown) => JSON.stringify(v, (k, x) => (k === "ms" ? 0 : x in
 const whole = new Engine({ v: 1, products: rows }, types, meta), at = process.argv.indexOf("--old");
 const old = at > 0 ? new ((await import(join(resolve(process.argv[at + 1]!), "web/src/lib/engine.ts"))) as { Engine: new (i: IndexFile, t: TypesFile, m: Meta) => Engine }).Engine({ v: 1, products: rows }, types, meta) : null;
 const cards = meta.stores.flatMap((s) => s.cards.map((c) => c.id)), all = { stores: [], cards: [] }, some = { stores: meta.stores.slice(0, 2).map((s) => s.id), cards };
-const list = [...new Set([1, 2, 3, 4].flatMap((s) => wishes(s).map((w) => w.q)))];
+const list = [...new Set([1, 2, 3, 4, 8, 9].flatMap((s) => wishes(s).map((w) => w.q)))];
 /** Half-typed words too: that is what the search sees on the way. */
 const typed = list.flatMap((q) => [q, q.slice(0, Math.max(2, q.length - 2)), q.slice(0, Math.max(2, Math.ceil(q.length / 2)))]);
 /** Every so many, so that about `n` are left; the same ones each time. */

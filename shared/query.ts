@@ -163,7 +163,7 @@ function instead(w: string[]): string[] {
 const SAID = new Set("kind cut part meat form fruit fish seafood flavour range nut for use spice herb vitamin mineral grade nappyForm fishPack beans base tomato potato pepper".split(" "));
 /** The words of a name that tell this thing from the rest of its kind; none when the name means the whole kind. */
 function telling(phrase: string[], t: TaxonomyType, lex: Lexicon): string[] {
-  if (WHOLE_KIND.has(phrase.join(" "))) return [];
+  if (WHOLE_KIND.has(phrase.join(" ")) || phrase.join(" ") === foldAll(t.name).join(" ")) return [];
   const own = new Set(/,|&| and /.test(t.name) ? [] : foldAll(t.name)), attr = lex.attrs.get(t.slug)!.find(phrase).filter((h) => !SAID.has(h.value.attr));
   return phrase.filter((w, i) => !own.has(w) && !FILLER.has(w) && !/^\d+$/.test(w) && !attr.some((h) => covers(h, i)));
 }
@@ -196,7 +196,8 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     const a = typed[i]!, b = typed[i + 1]!, one = fold(a + b);
     if (a.length > 2 && b.length > 2 && lex.vocab.has(one) && !lex.exact.has(`${fold(a)} ${fold(b)}`)) typed.splice(i, 2, a + b);
   }
-  const raw = instead(typed.map(fold)), fixed = raw.flatMap((w, i) => repair(w, lex, raw[i - 1], raw[i + 1]));
+  const raw = instead(typed.map(fold)), // Who it is for is no thing: "flowers for gran" wants no granola.
+    fixed = raw.flatMap((w, i) => (raw[i - 1] === "for" || raw[i - 1] === "vir") && !lex.seen.has(w) && w.length < 6 ? [w] : repair(w, lex, raw[i - 1], raw[i + 1]));
   // Two words that are one: "tooth paste", "butter nut".
   const t: string[] = [];
   for (let i = 0; i < fixed.length; i++) {

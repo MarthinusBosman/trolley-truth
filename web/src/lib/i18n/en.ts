@@ -100,6 +100,8 @@ export const en = {
 		pick: 'Pick my stores', pickWhy: 'Tell us which stores you can get to and which loyalty cards you have. Then every price is one you can pay.', done: 'Done',
 		nothingFor: (q: string) => `Nothing found for “${q}”`, narrow: 'Your filters may be too narrow.', clearFilters: 'Clear filters',
 		spelling: 'Check the spelling, or use a plainer word: “milk” instead of a brand name.', onlyIn: (n: number) => `You are only looking in ${plural(n, 'store')}.`, allStores: 'Look in all stores',
+		/** For a word like "fruit": buttons with a kind and its best price come after this. */
+		which: 'Which one?', many: 'That can be quite different things. Best price for each:', spokenAsk: (names: string) => `Which one? ${names}`,
 		oneThing: 'One thing at a time, please', whichFirst: 'Which one first?', missing: (words: string) => `Nothing here matches “${words}”. This is the closest we have.`,
 		forCount: (price: string, n: number) => `${price} for ${n}`, withCard: 'With the **{card}** it is cheaper, {price} at {store}{buy}:', haveCard: 'Have the card? [Tick it](/settings).'
 	},
