@@ -158,6 +158,8 @@ const FIRM = new Set(["fat", "nappySize", "nappyForm", "formulaStage", "spf", "e
 export const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberry cranberry cherry berry banana mango peach apricot apple pear plum prune grape granadilla guava litchi pineapple orange naartjie lemon lime grapefruit melon watermelon kiwi pomegranate coconut
   papaya fig vanilla caramel toffee fudge cinnamon ginger honey mint peppermint spearmint menthol eucalyptus aniseed liquorice almond cashew macadamia pistachio hazelnut peanut pecan walnut chicken beef lamb pork tuna salmon ocean turkey duck cheese onion tomato chilli
   bbq garlic curry mustard mushroom bacon lavender rose jasmine lily musk sandalwood vetiver charcoal turmeric aloe avocado argan shea marula rooibos chamomile oat tropical nut citrus floral cola bubblegum butterscotch mocha red blue green black white pink purple yellow brown gold silver grey beige navy`));
+/** Two ranges of one brand that sound alike. */
+const RANGES: [RegExp, RegExp][] = [[/colou?r ?stay/i, /colou?r ?silk/i]];
 /** Which shops list a barcode. Filled by `learnShops`. */
 const LISTED = new Map<string, Set<string>>();
 export function learnShops(items: readonly Item[]): void { LISTED.clear(); for (const i of items) if (i.barcode) (LISTED.get(i.barcode) ?? LISTED.set(i.barcode, new Set()).get(i.barcode)!).add(i.store); }
@@ -193,6 +195,7 @@ export function compare(a: Item, b: Item): Verdict {
   if (!a.brand || !b.brand) return no("no brand");
   // One title gives no size, or the one counts and the other weighs: only a person or Haiku can say, and the price has to fit.
   if (!sized && (a.perKg || gap > SIZELESS_GAP || a.facts.sizeDoubt || b.facts.sizeDoubt || (barcodes && !equal))) return no("the size is unknown");
+  if (RANGES.some(([x, y]) => (x.test(a.name) && y.test(b.name)) || (y.test(a.name) && x.test(b.name)))) return no("two ranges of one brand");
   const maker = brandTie(a, b);
   if (maker === "other") return { ...no("another brand"), weak: true };
   const smell = scent(a.name) + scent(b.name);

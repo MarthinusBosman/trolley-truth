@@ -68,7 +68,7 @@
 					<li class="flex items-end py-1.5 {i === 0 ? '-mx-4 -mt-4 mb-2 bg-label px-4 pt-4 pb-3 text-label-ink' : ''}"><span class={i === 0 ? 'text-2xl' : 'text-lg'}><Store id={s.store} strong={i === 0} /></span><span class="leader" aria-hidden="true"></span><span class={i === 0 ? 'text-5xl leading-[0.85]' : 'text-2xl leading-none'}><Price cents={s.total!} raised={i === 0} /></span></li>
 				{/each}
 			</ol>
-			<p class="mt-3 border-t-2 border-dashed border-edge pt-3">{#if dearest && dearest !== top}<Rich text={tr().basket.cheaper} values={{ a: storeName(top.store), b: storeName(dearest.store), price: rand(dearest.total! - top.total!), n: String(rank.compared.length) }} />{/if} {tr().basket.prices(shortDay(rank.day, data.today))}</p>
+			<p class="mt-3 border-t-2 border-dashed border-edge pt-3">{#if dearest && dearest !== top}<Rich text={tr().basket.cheaper} values={{ a: storeName(top.store), b: storeName(dearest.store), price: rand(dearest.total! - top.total!), n: String(rank.compared.length) }} />{/if} {tr().basket.prices(shortDay(data.seen && data.seen < rank.day ? data.seen : rank.day, data.today))}</p>
 			{#if others.length}<p class="mt-2 text-[0.9375rem] text-muted">{tr().basket.left(others.map((o) => tr().basket.missing(storeName(o.store), o.missing.length)).join(', '))}</p>{/if}
 		</section>
 		<!-- One day of prices would only repeat the slip above. -->

@@ -25,6 +25,8 @@ class Data {
 	today = $state(browser ? localDay() : '2000-01-01');
 	/** How many days old the prices on screen are. */
 	age = $derived(this.meta ? Math.max(0, daysBetween(this.meta.day, this.today)) : 0);
+	/** The last day a store was read. The files can be made after midnight, from prices of the day before. */
+	seen = $derived(this.stores.map((s) => s.lastDay ?? '').sort().at(-1) || this.meta?.day || '');
 	/** Set to a day when the page shows a file saved before the rest of the prices. */
 	oldFile = $state<string | null>(null);
 	demo = $derived(this.stores.some((s) => s.note.startsWith('DEMO')));

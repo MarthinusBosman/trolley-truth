@@ -32,6 +32,8 @@ export interface ProductQuestion {
   elsewhere: readonly Elsewhere[];
   /** The lowest price elsewhere that needs more of them than you buy here. */
   bulk?: { store: string; each: number; buy: number } | null;
+  /** A lower price elsewhere that only counts with a loyalty card you did not say you have. */
+  card?: { store: string; each: number; card: string } | null;
   /** What it normally costs in this shop, from our own history. Null while we have too little of it. */
   usual?: number | null;
   /** Used when no other shop has it. */
@@ -42,7 +44,8 @@ export interface ProductQuestion {
 }
 
 export function judgeProduct(q: ProductQuestion, w: JudgeSay = ENGLISH): Answer {
-  const a = judgeOne(q, w), b = q.bulk;
+  const a = judgeOne(q, w), b = q.bulk, c = q.card, low = Math.min(q.each, ...q.elsewhere.map((e) => e.each));
+  if (c && c.each < low * (1 - SAME)) a.why += ` ${w.card(c.card, c.store, w.rand(c.each))}`;
   // "Nobody is cheaper" is only true for as many as you buy here, so name the shop that is cheaper for more.
   return b && a.level !== "better" && b.each < q.each * (1 - SAME) ? { ...a, why: `${a.why} ${w.bulk(b.buy, b.store, w.rand(b.each))}` } : a;
 }
@@ -58,7 +61,7 @@ function judgeOne(q: ProductQuestion, w: JudgeSay): Answer {
   }
   if (low && high) {
     const range = list.length === 1 ? w.asks(low.store, w.rand(low.each), when(low)) : w.others(list.length, w.rand(low.each), low.each === high.each ? null : w.rand(high.each));
-    if (lowest && p <= high.each * (1 - CLEAR)) return { level: "good", why: w.nobody(range, !!q.bulk) };
+    if (lowest && p <= high.each * (1 - CLEAR)) return { level: "good", why: w.nobody(range, !!q.bulk, !!q.card) };
     if (lowest) return { level: "normal", why: w.same(range) };
     return { level: "normal", why: w.only(w.rand(p - low.each), w.rand(low.each), low.store, when(low)) };
   }

@@ -63,9 +63,14 @@ function hide(s: string): string {
 }
 const DIM = new RegExp(`(?:${N})\\s*(?:mm|cm|m)?\\s*x\\s*(?:${N})\\s*(?:mm|cm|m)(?:\\s*x\\s*(?:${N})\\s*(?:mm|cm|m))?(?![a-z0-9])|(?:${N})\\s*(?:mm|cm|metres?|meters?|m)(?![a-z0-9+])`, "g");
 
+/** "½ kg", "1½ l" and "1/2 kg" as decimals. Only before a measure: "1/4 chicken" stays as it is. */
+const PARTS: Record<string, string> = { "½": "1/2", "¼": "1/4", "¾": "3/4" };
+export const fractions = (s: string): string => s.replace(/(\d?)\s?([½¼¾])/g, (_, n: string, f: string) => `${n} ${PARTS[f]}`)
+  .replace(new RegExp(`(?<![\\d/.])(?:(\\d) )?([13])/([24])(?=\\s*(?:${M})(?![a-z]))`, "gi"), (_, n: string | undefined, a: string, b: string) => String(Number(n ?? 0) + Number(a) / Number(b)));
+
 export function readSize(title: string, o: { perKg?: boolean; sizeText?: string | null } = {}): SizeRead {
   const out: SizeRead = { measure: null, count: null, perKg: !!o.perKg, doubt: null, other: null, dims: null };
-  let s = ` ${plain(title).replace(/[–—]/g, "-").replace(/\band\b(?=\s*\d)/g, "+").replace(/\s+/g, " ")} `;
+  let s = ` ${plain(fractions(title)).replace(/[–—]/g, "-").replace(/\band\b(?=\s*\d)/g, "+").replace(/\s+/g, " ")} `;
   if (/(?:\bper\s*|\/\s*|\bp\/)(?:kg|kilo(?:gram)?)\b/.test(s) || /^\s*per\s*kg\s*$/i.test(o.sizeText ?? "")) out.perKg = true;
   s = s.replace(/(?:\bper\s*|\/\s*|\bp\/)(?:kg|kilo(?:gram)?|100\s*g|100\s*ml|l|litre)\b/g, " | ");
   s = s.replace(/(\d+)\s*x\s*[>≥]\s*\d+\s*g\b/g, "$1 pack") // eggs: "30 x >51g", each at least 51 g

@@ -175,7 +175,7 @@
 		{#if answer.winner && answer.stores.length}
 			<div class="best">
 				{#if answer.otherSize}<p class="mb-3 font-semibold">{tr().home.otherSize(answer.otherSize)}</p>{/if}
-				<AnswerTicket count={answer.count} title={tr().home.best(answer.unitLabel)} stores={answer.stores} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} asked={lookedIn} />
+				<AnswerTicket count={answer.count} title={tr().home.best(answer.unitLabel)} stores={answer.stores} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} asked={lookedIn} dear={answer.dear} />
 				{#if card}<p class="mt-3 leading-snug"><Rich text={tr().home.withCard} values={{ card: card.name, price: `${rand((card.offer.unitPrice ?? 0) * answer.factor)} ${answer.unitLabel}`, buy: card.offer.needs.buy && card.offer.needs.buy > 1 ? ` ${tr().needs.buy(card.offer.needs.buy)}` : '' }} stores={{ store: card.offer.store }} /> <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. <Rich text={tr().home.haveCard} /></p>{/if}
 				{#if small}
 					{const o = $derived(small.offers[0]!)}

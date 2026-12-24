@@ -10,7 +10,7 @@ import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, typ
 import { says } from '@tt/shared/search-words';
 import { foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
-import type { IndexFile, ListItem, Meta, TaxonomyType, TypesFile, Unit } from '@tt/shared/types';
+import type { IndexFile, ListItem, Meta, StoreId, TaxonomyType, TypesFile, Unit } from '@tt/shared/types';
 import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
 
@@ -68,7 +68,8 @@ export class Engine {
 			const b = lowestEach(o, who.cards);
 			offers.push({
 				store: o.store, each: b.each, shelf: o.price, needs: b.needs, unitPrice: unitPrice(b.each, qty, unit, o.perKg),
-				special: o.special, stale: o.stale, inStock: o.inStock, perKg: o.perKg, seen: this.#seen.get(o.store) ?? null
+				// The price shown is the special one: "2 for R90" says nothing about the price of one.
+				special: o.special, onSpecial: o.special && (!!b.needs.buy || !!b.needs.card || !(o.cardPrice || o.deal)), stale: o.stale, inStock: o.inStock, perKg: o.perKg, seen: this.#seen.get(o.store) ?? null
 			});
 		}
 		if (!offers.length) return null;
@@ -153,7 +154,7 @@ export class Engine {
 		const cardWinner = winner && !byShelf ? this.#withCards(ranked.filter((r) => comparable(r) && fit.get(r.id)! === fit.get(winner.id)), winner, who, storeSet) : null;
 		return {
 			q, count: Math.min(99, read.count), missing, parts, cardWinner, reading: this.#title(read), otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
-			stores: winner ? perStore(sure.filter((r) => fit.get(r.id) === fit.get(winner.id))) : [],
+			...(winner ? perStore(sure.filter((r) => fit.get(r.id) === fit.get(winner.id))) : { stores: [], dear: [] }),
 			rows: rows.slice(0, limit), total: rows.length, facets: this.#facets(all, main, passes, inStores, filters, mine),
 			tryThese: rows.length ? [] : parts.length ? parts : this.#near(q, who), ms: Math.round((performance.now() - t0) * 10) / 10
 		};
@@ -184,7 +185,8 @@ export class Engine {
 		const sizes = rows.map((r) => r.qty ?? 0).filter((n) => n > 0).sort((a, b) => a - b);
 		if (sized ? !w.needs.buy : bought <= sizes[sizes.length >> 1]!) return null;
 		for (const r of rows) {
-			if (!r.qty || r.qty > bought / 2 || r.packs > 1) continue;
+			// "One small pack" is not 5 litres of ice cream, however big the winner is.
+			if (!r.qty || r.qty > bought / 2 || r.packs > 1 || r.qty > sizes[sizes.length >> 1]!) continue;
 			const single = r.offers.filter((o) => usable(o) && !o.needs.buy);
 			if (!single.length) continue;
 			// Twice the price per kilogram is no small everyday pack but something else (a gluten-free half loaf).
@@ -240,7 +242,9 @@ export class Engine {
 	 * Reads the text and finds what it means. Half a word ("mil") counts as the kind it is the start of. When nothing fits we look, in this
 	 * order, for that brand in other kinds, for two things in one search, and for the same kind without the word nobody has.
 	 */
-	#look(text: string): Look {
+	#look(typed: string): Look {
+		// Nobody types more than this; a pasted page would keep the search busy for a second or more.
+		const text = typed.slice(0, 200);
 		const first = parseQuery(text, this.#lex), among = (types: string[]) => (types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.items);
 		const half = this.#half(text, first);
 		if (half) return half;
@@ -455,8 +459,8 @@ export class Engine {
 
 interface Look { read: Query; found: Ranked<CatalogItem>[]; /** Words typed that no product has. */ missing: string[]; /** The searches in it, when it asks for more than one thing. */ parts: string[] }
 
-/** The cheapest usable offer at every store. Over twice the best price is not the same thing any more (puffed rice, lactose-free milk): such a store is left out. */
-function perStore(rows: Row[]): StoreBest[] {
+/** The cheapest usable offer at every store. Over twice the best price is not the same thing any more (puffed rice, lactose-free milk): such a store is only named, in `dear`. */
+function perStore(rows: Row[]): { stores: StoreBest[]; dear: StoreId[] } {
 	const best = new Map<string, StoreBest>();
 	for (const r of rows) for (const o of r.offers) {
 		if (!usable(o) || o.unitPrice === null) continue;
@@ -464,7 +468,8 @@ function perStore(rows: Row[]): StoreBest[] {
 		if (!b || o.unitPrice < b.offer.unitPrice!) best.set(o.store, { id: r.id, name: r.name, size: r.size, offer: o });
 	}
 	const all = [...best.values()].sort((a, b) => a.offer.unitPrice! - b.offer.unitPrice!);
-	return all.filter((s) => s.offer.unitPrice! <= 2 * all[0]!.offer.unitPrice!);
+	const near = (s: StoreBest) => s.offer.unitPrice! <= 2 * all[0]!.offer.unitPrice!;
+	return { stores: all.filter(near), dear: all.filter((s) => !near(s)).map((s) => s.offer.store) };
 }
 export function describe(t: TaxonomyType, attrs: Record<string, string>, variant?: string | null, qty?: number | null, unit?: Unit | null): string {
 	// "full cream milk", but "nappies, nappy size 4".

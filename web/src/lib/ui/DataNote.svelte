@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { daysBetween } from '@tt/shared/format';
 	import { dayYear, shortDay } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import { data, refresh } from '../data.svelte.ts';
@@ -13,7 +14,7 @@
 {#if mounted && data.meta}
 	{#if !loud}
 		<p>
-			{tr().note.seen(data.age, day)}
+			{tr().note.seen(Math.max(0, daysBetween(data.seen, data.today)), shortDay(data.seen, data.today))}
 			{#if data.checking}{tr().note.looking}{:else if !data.online || data.checkFailed}{tr().note.offline}{/if}
 			{tr().note.since(dayYear(data.meta.historyFrom))}
 		</p>

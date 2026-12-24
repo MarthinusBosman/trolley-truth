@@ -33,7 +33,7 @@ export const STAPLES: Staple[] = [
   { key: "coffee", name: "Instant coffee, 200 g", type: "coffee-instant", attrs: {}, qty: 200, unit: "g", not: /chocolate|\b\d.in.1|cappuccino|latte|sachets?|creamer/i },
   { key: "margarine", name: "Margarine, 500 g", type: "margarine", attrs: {}, qty: 500, unit: "g" },
   { key: "peanut-butter", name: "Peanut butter, 400 g", type: "peanut-butter", attrs: {}, qty: 400, unit: "g" },
-  { key: "maas", name: "Maas (amasi), 2 l", type: "maas", attrs: {}, qty: 2000, unit: "ml" },
+  { key: "maas", name: "Maas (amasi), 2 kg", type: "maas", attrs: {}, qty: 2000, unit: "g" },
   { key: "salt", name: "Salt, 1 kg", type: "salt", attrs: {}, qty: 1000, unit: "g" },
   { key: "washing-powder", name: "Washing powder, 2 kg", type: "washing-powder", attrs: {}, qty: 2000, unit: "g", not: /\bbar\b|stain/i },
 ];

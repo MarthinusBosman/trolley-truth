@@ -8,7 +8,7 @@ import type { Engine } from "../web/src/lib/engine.ts";
 import type { Row, RowOffer } from "../web/src/lib/model.ts";
 
 const milk: Grocery = { slug: "milk", q: "milk", name: "milk", af: { slug: "melk", name: "melk" }, not: /blend/i };
-const offer = (store: string, unitPrice: number, x: Partial<RowOffer> = {}): RowOffer => ({ store, each: unitPrice, shelf: unitPrice, needs: { card: null, buy: null }, unitPrice, special: false, stale: false, inStock: true, perKg: false, seen: "2026-12-23", ...x });
+const offer = (store: string, unitPrice: number, x: Partial<RowOffer> = {}): RowOffer => ({ store, each: unitPrice, shelf: unitPrice, needs: { card: null, buy: null }, unitPrice, special: false, onSpecial: false, stale: false, inStock: true, perKg: false, seen: "2026-12-23", ...x });
 const row = (id: number, offers: RowOffer[], x: Partial<Row> = {}): Row => ({ id, name: `Milk ${id}`, brand: null, type: "milk-fresh", typeName: "Fresh milk", find: "milk", aisle: "Dairy & eggs", vat0: true, attrs: {}, variant: null, qty: 1000, unit: "ml", packs: 1, size: "1 l", unsure: [], offers, ...x });
 const engine = (rows: Row[], x = {}) => ({ search: () => ({ rows, winner: rows[0] ?? null, mixed: false, ...x }) }) as unknown as Engine;
 const usual = () => [row(1, [offer("a", 1500), offer("b", 1600)]), row(2, [offer("b", 1550)]), row(3, [offer("c", 1700)]), row(4, [offer("a", 1800)]), row(5, [offer("c", 1900)])];
@@ -38,6 +38,12 @@ test("pack sizes only when at least three products come in each", () => {
   expect(groceryPage(milk, engine(usual()))!.sizes).toEqual([]);
   expect(groceryPage(milk, engine([...usual(), ...big]))!.sizes.map((l) => [l.qty, l.unitPrice])).toEqual([[1000, 1500], [2000, 1306]]);
   expect(groceryPage(milk, engine([...usual(), ...big.slice(1)]))!.sizes).toEqual([]);
+});
+test("\"the lowest of all sizes\" is the lowest: the best buy counts even when no other product has its size", () => {
+  const big = [6, 7, 8].map((id) => row(id, [offer("a", 1600 + id)], { qty: 2000 })), one = row(9, [offer("b", 1100)], { qty: 5000 });
+  const sizes = groceryPage(milk, engine([one, ...usual(), ...big]))!.sizes;
+  expect(sizes.map((l) => l.qty)).toEqual([1000, 2000, 5000]);
+  expect(sizeAnswer(sizes)).toMatchObject({ kind: "yes", best: { qty: 5000, unitPrice: 1100 } });
 });
 test("a bigger pack only wins when no smaller one is cheaper", () => {
   const of = (...prices: number[]) => { const s = sizeAnswer(prices.map((unitPrice, i) => ({ qty: (i + 1) * 500, unitPrice }) as Line)); return s && [s.kind, s.best.qty, s.other.qty, s.pct]; };

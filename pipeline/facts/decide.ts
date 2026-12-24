@@ -33,7 +33,7 @@ export const titleKey = (t: Pick<Title, "name" | "brand" | "store">): string =>
 /** "10 pack 500g" of these weighs 500 g in all. */
 const INNER = new Set("viennas russians sausages burgers polony bacon boerewors chicken-crumbed chicken-portions chicken-breast chicken-thigh chicken-drumstick chicken-wings chicken-kebab chicken-whole beef-steak lamb-chops pork-chops pork-rashers pork-ribs sosaties fish-crumbed fish-frozen fish-fresh pies cheese-processed meat-free frozen-potato lollipops toffee hard-sweets jelly-sweets chocolate-box marshmallows gum mints rolls wraps flatbread bread bagels muffins doughnuts cake-ready tarts-puddings festive-bakes garlic-bread hot-cross-buns sandwiches sushi rice-cakes eggs potatoes onions tomatoes apples oranges lemons naartjies pears avocado mangoes sweetcorn-fresh pizza-base pizza-ready ready-meal droewors biltong rusks dog-treats cat-treats candles firelighters charcoal".split(" "));
 /** Without a size these are one item. */
-const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms baby-gear health-devices makeup-lips makeup-eyes makeup-face nail-care pet-accessories kitchen-storage cloths laundry-tools hair-colour lip-balm watermelon pineapple cabbage cauliflower lettuce cucumber melon pawpaw gift-set light-bulbs pest-traps car-freshener".split(" "));
+const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms baby-gear health-devices makeup-lips makeup-eyes makeup-face nail-care pet-accessories kitchen-storage cloths laundry-tools hair-colour lip-balm watermelon pineapple cabbage cauliflower lettuce cucumber melon pawpaw gift-set light-bulbs pest-traps car-freshener avocado".split(" "));
 /** Haiku may not fill these in from memory: the title has to say so. */
 const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone", "lactose", "strength", "nappySize", "formulaStage", "wash", "breadColour", "sugar", "caffeine", "gluten", "noSugar", "spf", "gender", "heat", "mince"]);
 
@@ -65,11 +65,15 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ...["supplements-other", "multivitamin", "minerals", "omega-oils", "probiotics", "vitamin-single"].map((t): [string, string, RegExp] => [t, "pet-other", /\bvet ?chem\b|\bbob martin\b|\bfor (?:dogs?|cats?|pets?|horses?)\b|\b(?:large|medium|small) dogs?\b/i]),
   ["kitchen-towel", null, /hemp|\bsleeves\b|rolling papers?/i], ["soy-sauce", "spice-braai", /sauce spice/i], ...["pepper", "curry-powder"].map((t): [string, string, RegExp] => [t, "spice-braai", /sishebo mix/i]),
   ["pet-accessories", "pet-other", /\btablets\b/i], ["tick-flea", "pet-other", /arthri/i],
+  // Found by reading what the pages say next to the shops' own titles.
+  ["oats", "sorghum", /supertieng|mabel[ae]|\bting\b/i], ["tea-black", "flu-remedy", /hot toddy/i], ["lamb-chops", "lamb-roast", /\b(?:lamb|mutton) pack\b/i, /chop/i], ["biltong", "seasoning", /biltong (?:powder|dust)/i],
+  ["meat-tinned", "cold-meat", /\bavg\b|\bper kg\b/i], ["dishwashing-liquid", null, /handy andy/i],
   ["glycerine", "stomach", /castor oil/i], ["oil", "scented-candles", /lemon ?grass|bergamot|lavender|tea ?tree|eucalyptus|citronella|patchouli|essential oil/i],
 ];
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
+  ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
   ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
 /** More than this is a typing error ("Lip Balm 194ml") or not a size ("Aquafresh Advance Toothbrush 12s" at the price of one is for twelve-year-olds). */

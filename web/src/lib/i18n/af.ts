@@ -85,7 +85,7 @@ export const af: Strings = {
 		oneThing: 'Een ding op ’n slag, asseblief', whichFirst: 'Watter een eerste?', missing: (words) => `Niks hier pas by “${words}” nie. Dit is die naaste wat ons het.`,
 		forCount: (price, n) => `${price} vir ${n}`, withCard: 'Met die **{card}** is dit goedkoper, {price} by {store}{buy}:', haveCard: 'Het jy die kaart? [Merk dit](/settings).'
 	},
-	answer: { today: (what) => `${what}, vandag die goedkoopste`, rest: 'By die ander winkels', more: (price) => `${price} meer`, same: 'omtrent dieselfde', none: (names) => `Niks om te vergelyk by ${names} nie.`, small: 'Vir een klein pak:' },
+	answer: { today: (what) => `${what}, vandag die goedkoopste`, rest: 'By die ander winkels', more: (price) => `${price} meer`, same: 'omtrent dieselfde', none: (names) => `Niks om te vergelyk by ${names} nie.`, dear: (names) => `Meer as dubbel hierdie prys by ${names}.`, small: 'Vir een klein pak:' },
 	filters: { group: 'Filters', shelf: 'Laagste rakprys eerste', clear: 'Verwyder filters', find: (what) => `Soek ’n ${what}`, none: (what, text) => `Geen ${what} met “${text}” nie.` },
 	row: { andMore: (n) => `en nog ${n}`, out: 'Uit voorraad', older: 'Ouer prys', at: 'by', each: 'elk', seen: (day) => `gesien ${day}` },
 	add: {
@@ -122,7 +122,7 @@ export const af: Strings = {
 		title: 'Produkpryse', titleFor: (name) => `${name}: prys per winkel`, description: 'Een produk, elke winkel: vandag se prys, die prysgeskiedenis en of die aanbieding eg is.',
 		descriptionFor: (name, price, store) => `${name} vanaf ${price} by ${store}. Prys per winkel, prysgeskiedenis en of die aanbieding eg is.`,
 		missing: 'Ons kry nie hierdie produk nie', missingText: 'Winkels hou soms op om goed te verkoop, en dan haal ons dit ook af. Soek eerder iets soortgelyks.', noVat: 'geen BTW hierop nie', compareAll: (kind) => `Vergelyk alle ${kind}`, share: 'Deel hierdie produk', copied: 'Skakel gekopieer',
-		perStore: 'Prys per winkel', normally: (price) => `gewoonlik ${price}`, changed: 'kan verander het', ends: (day) => `aanbieding eindig ${day}`, seeAt: (store) => `Sien dit by ${store}`,
+		perStore: 'Prys per winkel', normally: (price) => `gewoonlik ${price}`, changed: 'kan verander het', ends: (day) => `aanbieding eindig ${day}`, ended: (day) => `aanbieding het ${day} geëindig`, seeAt: (store) => `Sien dit by ${store}`,
 		elsewhere: (n) => `Ook by ${stores(n)} wat jy nie gekies het nie.`, notMine: 'Nie by jou winkels nie', sells: (names) => `${names} verkoop dit.`, changeMine: 'Verander my winkels',
 		real: 'Is die aanbieding eg?', history: 'Prysgeskiedenis', historyLabel: (words) => `Prysgeskiedenis. ${words}.`, historyOf: (store, now, low, high) => `${store}: nou ${now}, laagste ${low}, hoogste ${high}`,
 		buy: 'Koop nou.', wait: 'Wag as jy kan.', either: 'Geen haas nie.', swaps: 'Goedkoper keuses', otherVariant: 'Nie dieselfde geur of soort nie', less: (pct) => `${pct}% minder`,
@@ -230,7 +230,7 @@ export const af: Strings = {
 	basket: {
 		title: 'Die basiese mandjie: watter winkel is die goedkoopste?', description: 'Dieselfde basiese kruideniersware se prys by elke winkel: mieliemeel, brood, melk, eiers, olie en meer. Sien watter winkel die goedkoopste is en hoe kospryse beweeg.', h1: 'Watter winkel is die goedkoopste vir die basiese goed?',
 		intro: 'Ons kyk by elke winkel na dieselfde basiese kruideniersware, volgens ons laaste besoek. Ons tel net goed op wat elke winkel hier verkoop, so die totale is regverdig.', none: 'Nog geen mandjie nie', noneText: 'Ons het meer van die basiese goed by meer winkels nodig voor ’n regverdige totaal moontlik is.',
-		totals: 'Totale per winkel', cheaper: '{a} is **{price}** goedkoper as {b} vir hierdie {n} goed.', prices: (day) => `Pryse van ${day}, omgereken na dieselfde grootte, sonder lojaliteitskaarte.`,
+		totals: 'Totale per winkel', cheaper: '{a} is **{price}** goedkoper as {b} vir hierdie {n} goed.', prices: (day) => `Pryse gesien tot ${day}, omgereken na dieselfde grootte, sonder lojaliteitskaarte.`,
 		left: (names) => `Uitgelaat omdat te veel van die basiese goed kort: ${names}.`, missing: (store, n) => `${store} (${n} kort)`, time: 'Die mandjie oor tyd',
 		chart: (words) => `Totaal van die mandjie per winkel oor tyd. ${words}.`, now: (store, price) => `${store}: nou ${price}`, same: (store, day) => `${store}: dieselfde as op ${day}`,
 		more: (store, price, day) => `${store}: ${price} meer as op ${day}`, less: (store, price, day) => `${store}: ${price} minder as op ${day}`, days: (n) => `Tot dusver ${plural(n, 'dag', 'dae')} se pryse. Mens sien voedselinflasie eers oor maande, so kom kyk weer.`,
