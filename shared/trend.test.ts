@@ -60,6 +60,7 @@ describe("the basket, week by week", () => {
   });
   test("one store is not \"the shops\"", () => expect(basketWeeks(file(33, () => 0, (_, s) => s !== "a"))).toBeNull());
   test("only the last eight weeks", () => expect(basketWeeks(file(120))!.weeks).toHaveLength(8));
+  test("says the real first day, also when the file has thinned out the old ones", () => expect(basketWeeks(file(33), addDays(DAY1, -3))).toMatchObject({ since: addDays(DAY1, -3), days: 36 }));
   test("an empty file", () => expect(basketWeeks({ v: 1, staples, days: [] })).toBeNull());
 });
 

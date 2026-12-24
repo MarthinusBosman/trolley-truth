@@ -7,7 +7,7 @@
 	import { tr } from '../i18n/index.svelte.ts';
 	/** One line a week on what the basics cost. Nothing at all until there are 21 days of prices with two full weeks in them. */
 	let { file }: { file: BasketFile } = $props();
-	const w = $derived(basketWeeks(file));
+	const w = $derived(basketWeeks(file, data.since));
 	const first = $derived(w?.weeks[0]), last = $derived(w?.weeks.at(-1));
 	const day = (x: Week) => shortDay(x.from, data.today);
 	const head = $derived.by(() => {

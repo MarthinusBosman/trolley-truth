@@ -60,8 +60,9 @@ const MOST = 0.6, MIN_STORES = 2, MIN_GOODS = 10;
 export interface Week { /** Monday. */ from: string; to: string; /** Cents: the middle price of each thing in that week, added up, averaged over the stores. */ cost: number }
 export interface Weeks { /** Oldest first, only weeks that are over. */ weeks: Week[]; stores: StoreId[]; goods: number; since: string; days: number }
 
-/** The same goods at the same stores in every week shown, so a line only moves when prices do. Null under 21 days or without two full weeks. */
-export function basketWeeks(b: BasketFile): Weeks | null {
+/** The same goods at the same stores in every week shown, so a line only moves when prices do. Null under 21 days or without two full weeks.
+ * `from`: the first day of the prices (meta.historyFrom). The file keeps only one day a week from before the last two months, so its own first day can be a little later. */
+export function basketWeeks(b: BasketFile, from?: string): Weeks | null {
   const first = b.days[0]?.day, last = b.days.at(-1)?.day;
   if (!first || !last || daysBetween(first, last) + 1 < MIN_DAYS) return null;
   const monday = (n: number) => n - ((n + 3) % 7), byWeek = new Map<number, BasketFile["days"]>();
@@ -76,7 +77,8 @@ export function basketWeeks(b: BasketFile): Weeks | null {
   const goods = b.staples.flatMap((_, i) => (stores.every((s) => always.get(s)![i]) ? [i] : []));
   if (stores.length < MIN_STORES || goods.length < MIN_GOODS) return null;
   const weeks = full.map(([m], w) => ({ from: numDay(m), to: numDay(m + 6), cost: Math.round(stores.reduce((t, s) => t + goods.reduce((u, i) => u + tables.get(s)![w]![i]!, 0), 0) / stores.length) }));
-  return { weeks, stores, goods: goods.length, since: first, days: daysBetween(first, last) + 1 };
+  const since = from && from < first ? from : first;
+  return { weeks, stores, goods: goods.length, since, days: daysBetween(since, last) + 1 };
 }
 /** Less than half a percent is no change worth a word. */
 export const sameCost = (a: number, b: number): boolean => Math.abs(a - b) < b * 0.005;
