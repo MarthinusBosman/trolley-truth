@@ -35,7 +35,8 @@ describe("a normal pack", () => {
   const tins = Array.from({ length: 12 }, (_, i) => p(`Tuna Chunks ${i} 170g`, "tuna-tinned", 170, 2500 + i, { unit: "g" })), box = p("Tuna Chunks 48 x 170g", "tuna-tinned", 48 * 170, 104999, { unit: "g", packs: 48 });
   test("a case is no headline for a plain word", () => expect(apart("tinned tuna", [...tins, box]).get(box.name)).toBe("bulk"));
   test("asked for by size or as a case, it is", () => { expect(apart("tinned tuna 48 x 170g", [...tins, box]).size).toBe(0); expect(apart("48 pack tinned tuna", [...tins, box]).size).toBe(0); expect(apart("tinned tuna case", [...tins, box]).size).toBe(0); });
-  test("nor is a big pack that costs hardly more than a normal one", () => { expect(apart("tinned tuna", [...tins.map((t) => ({ ...t, offers: [{ price: 8000 }] })), { ...box, offers: [{ price: 9000 }] }]).size).toBe(0); });
+  test("one very big tin is no headline either", () => { const big = p("Tuna Chunks Catering Tin 1.7kg", "tuna-tinned", 1700, 19999, { unit: "g" }); expect(apart("tinned tuna", [...tins, big]).get(big.name)).toBe("bulk"); });
+  test("a big pack that costs hardly more than a normal one is simply the better buy", () => { expect(apart("tinned tuna", [...tins.map((t) => ({ ...t, offers: [{ price: 8000 }] })), { ...box, offers: [{ price: 9000 }] }]).size).toBe(0); });
   test("many small ones for little money are no bulk pack", () => expect(apart("tinned tuna", [...tins, { ...box, offers: [{ price: 4000 }] }]).size).toBe(0));
 });
 
