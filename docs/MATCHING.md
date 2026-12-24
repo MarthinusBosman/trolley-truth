@@ -47,7 +47,19 @@ Measured on 24 December 2026 with six shops. Labels were made by reading titles,
 | Products sold at two or more shops | 11 599 | 12 580 |
 | Links by words alone | 14 198 | 21 370 |
 
-So about one in five identical products is still not linked; it was one in three. The aim of one in twelve was not reached.
+So after the second release about one in five identical products was still not linked; it was one in three.
+
+**Third release, same day.** Haiku also sees what else both shops sell of that brand and size.
+
+| Sample | Second release | Third release |
+|---|---|---|
+| 50 new pairs, not used for tuning: found | 86.0% | **96.0%** |
+| The same: wrong joins | 1 of 44 | 0 of 48 |
+| Three look-up samples together (196): found | 87.8% | 92.9% |
+| The older look-ups alone (97): found | 84.5% | 89.7% |
+| 200 random links by words: right | | 183 of the 184 that can be judged |
+
+The samples are small, so each figure can be several points off. The new sample is the fairest one.
 
 **Older samples**, all used for tuning by now:
 

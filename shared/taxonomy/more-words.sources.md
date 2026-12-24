@@ -400,9 +400,9 @@ The search box knows 360 words in isiZulu, isiXhosa, Sesotho and Setswana. Each 
 | pilisi | Setswana | pain tablets | mat |
 | moriana wa ho kgohlela | Sesotho | cough medicine | buk |
 
-## Right word, wrong product
+## Right word, needs a line of its own
 
-Confirmed, but not in the search: the kind alone would show something else first. Each needs a line in `INSTEAD` in `search-words.ts`.
+The kind alone would show something else first, so each has a line in `INSTEAD` in `search-words.ts` (added and tried on 24 December 2026).
 
 | Word | Language | Should search | Shows without that line | Source |
 |---|---|---|---|---|

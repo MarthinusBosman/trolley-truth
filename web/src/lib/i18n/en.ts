@@ -94,7 +94,7 @@ export const en = {
 		forCount: (price: string, n: number) => `${price} for ${n}`, withCard: 'With the **{card}** it is cheaper, {price} at {store}{buy}:', haveCard: 'Have the card? [Tick it](/settings).'
 	},
 	/** The yellow ticket and the other stores under it. */
-	answer: { today: (what: string) => `${what}, cheapest today`, rest: 'At the other stores', more: (price: string) => `${price} more`, same: 'about the same', none: (stores: string) => `Nothing to compare at ${stores}.`, dear: (stores: string) => `More than twice this price at ${stores}.`, small: 'For one small pack:' },
+	answer: { today: (what: string) => `${what}, cheapest today`, rest: 'At the other stores', more: (price: string) => `${price} more`, same: 'about the same', none: (stores: string) => `Nothing to compare at ${stores}.`, dear: (stores: string) => `More than twice this price at ${stores}.`, small: 'For one small pack:', bulk: 'Cheaper in a big pack:' },
 	filters: { group: 'Filters', shelf: 'Lowest shelf price first', clear: 'Clear filters', find: (what: string) => `Find a ${what}`, none: (what: string, text: string) => `No ${what} with “${text}”.` },
 	row: { andMore: (n: number) => `and ${n} more`, out: 'Out of stock', older: 'Older price', at: 'at', each: 'each', seen: (day: string) => `seen ${day}` },
 	add: {

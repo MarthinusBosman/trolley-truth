@@ -86,7 +86,7 @@ export const af: Strings = {
 		oneThing: 'Een ding op ’n slag, asseblief', whichFirst: 'Watter een eerste?', missing: (words) => `Niks hier pas by “${words}” nie. Dit is die naaste wat ons het.`,
 		forCount: (price, n) => `${price} vir ${n}`, withCard: 'Met die **{card}** is dit goedkoper, {price} by {store}{buy}:', haveCard: 'Het jy die kaart? [Merk dit](/settings).'
 	},
-	answer: { today: (what) => `${what}, vandag die goedkoopste`, rest: 'By die ander winkels', more: (price) => `${price} meer`, same: 'omtrent dieselfde', none: (names) => `Niks om te vergelyk by ${names} nie.`, dear: (names) => `Meer as dubbel hierdie prys by ${names}.`, small: 'Vir een klein pak:' },
+	answer: { today: (what) => `${what}, vandag die goedkoopste`, rest: 'By die ander winkels', more: (price) => `${price} meer`, same: 'omtrent dieselfde', none: (names) => `Niks om te vergelyk by ${names} nie.`, dear: (names) => `Meer as dubbel hierdie prys by ${names}.`, small: 'Vir een klein pak:', bulk: 'Goedkoper in ’n groot pak:' },
 	filters: { group: 'Filters', shelf: 'Laagste rakprys eerste', clear: 'Verwyder filters', find: (what) => `Soek ’n ${what}`, none: (what, text) => `Geen ${what} met “${text}” nie.` },
 	row: { andMore: (n) => `en nog ${n}`, out: 'Uit voorraad', older: 'Ouer prys', at: 'by', each: 'elk', seen: (day) => `gesien ${day}` },
 	add: {

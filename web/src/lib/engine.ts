@@ -27,7 +27,8 @@ const BY_LENGTH = new Set(['foil', 'cling-wrap', 'baking-paper']);
 const HOLDERS = new Set(['baby-gear', 'kitchen-storage', 'foil-trays', 'cups-disposable', 'pet-accessories', 'bath-accessories']);
 /** "10m x 300mm" -> 10. Null when the title names no length of a roll. */
 export function metres(name: string): number | null {
-	const all = [...name.toLowerCase().matchAll(/(\d+(?:\.\d+)?)\s*(mm|cm|m)\b/g)].map((m) => Number(m[1]) / (m[2] === 'mm' ? 1000 : m[2] === 'cm' ? 100 : 1));
+	// "5m x 300m" is a page's way of writing 5 m by 300 mm.
+	const all = [...name.toLowerCase().replace(/\b(\d{1,3}\s*m\s*x\s*[2-4]\d0)\s*m\b/, '$1mm').matchAll(/(\d+(?:\.\d+)?)\s*(mm|cm|m)\b/g)].map((m) => Number(m[1]) / (m[2] === 'mm' ? 1000 : m[2] === 'cm' ? 100 : 1));
 	const longest = Math.max(0, ...all);
 	return longest >= 2 && longest <= 500 ? longest : null;
 }
@@ -232,7 +233,7 @@ export class Engine {
 		const mine = new Set(this.#stores(who));
 		const all: Row[] = [];
 		/** 0 = exactly what was asked, 1 = the right thing in another size, 2 = we are not sure it is the right thing. */
-		const fit = new Map<number, 0 | 1 | 2>();
+		const fit = new Map<number, 0 | 1 | 2>(), cases = new Set<number>();
 		/** Only a brand or a word in the name: all kinds of things, so "cheapest per kg" would mean nothing. */
 		const only = read.types.length ? null : mostly(found.map((f) => f.product.type), 0.7), mixed = !read.types.length && !only;
 		for (const f of found) {
@@ -241,6 +242,7 @@ export class Engine {
 			r.unsure = f.unsure.map(unsureNote);
 			if (r.unit && mixed) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
 			fit.set(r.id, only && r.type !== only ? 2 : f.exact ? 0 : f.unsure.length || f.score < 60 ? 2 : 1);
+			if (f.apart === 'bulk') cases.add(r.id);
 			all.push(r);
 		}
 		const passes = (r: Row, skip?: string) => {
@@ -281,9 +283,11 @@ export class Engine {
 		const sure = mixed ? [] : ranked.filter((r) => good(r) && fit.get(r.id)! < 2);
 		const winner = sure[0] ?? null;
 		const otherSize = winner && read.qty && fit.get(winner.id) === 1 ? packSize(sizeText(read.qty, read.unit), read.unit) : null;
+		// A case or a very big pack is no headline for a plain word, but worth a line when it saves a tenth per unit.
+		const bulk = (winner && sure.find((r) => cases.has(r.id) && r.offers[0]!.unitPrice! <= 0.9 * winner.offers[0]!.unitPrice!)) || null;
 		const cardWinner = winner && !byShelf ? this.#withCards(ranked.filter((r) => comparable(r) && fit.get(r.id)! === fit.get(winner.id)), winner, who, storeSet) : null;
 		return {
-			q, count: Math.min(99, read.count), missing, parts, cardWinner, reading: this.#title(read), otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
+			q, count: Math.min(99, read.count), missing, parts, cardWinner, reading: this.#title(read), otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, bulk, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
 			...(winner ? perStore(sure.filter((r) => fit.get(r.id) === fit.get(winner.id))) : { stores: [], dear: [] }),
 			rows: rows.slice(0, limit), total: rows.length, facets: this.#facets(all, main, passes, inStores, filters, mine),
 			tryThese: rows.length ? [] : parts.length ? parts : this.#near(q, who), ms: Math.round((performance.now() - t0) * 10) / 10
