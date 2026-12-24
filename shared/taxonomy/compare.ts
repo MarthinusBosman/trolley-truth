@@ -13,7 +13,7 @@ const THINGS: Record<string, Things> = {
   "baby-gear": { not: /clean|liquid|detergent|\bwash\b|fluid|solution|tablets/i }, "bath-accessories": { not: /\boils?\b|lotion|\bgel\b|cream/i }, "health-devices": { not: /\bgel\b|solution|liquid/i },
   "pet-accessories": { not: /spray|guard|repel|clean|remover|shampoo|litter|treats?\b/i }, "baking-paper": { only: /liner|\bcases?\b|\bcups?\b/i }, "sponges-scourers": { only: /sponge/i }, candles: ALL,
   // One lipstick is one lipstick, whether it holds 3 g or 5 g.
-  "lip-balm": ALL, "makeup-lips": ALL, "makeup-eyes": ALL, "makeup-face": ALL, "nail-care": { not: /remover|acetone|\boil\b|\bcream\b|mask/i }, "hair-colour": { not: /peroxide|bleach|powder|developer|concealer|retouch|spray|toner|shampoo/i },
+  "lip-balm": ALL, "makeup-lips": ALL, "makeup-eyes": ALL, "makeup-face": ALL, "nail-care": { not: /remover|acetone|\boil\b|\bcream\b|mask/i }, "hair-colour": { not: /touch ?up|peroxide|bleach|powder|developer|concealer|retouch|spray|toner|shampoo/i },
   // Eaten or used one by one.
   "ice-cream-novelty": { most: 250 }, sandwiches: { most: 400 }, "mosquito-coils": { only: /candle|refill|\bref\b|\bunit\b|plug|\belect|primary|automatic/i }, "tick-flea": { only: /spot[- ]?on|\bspot\b|advantix|frontline|tick ?(?:&|and) ?flea pro\b/i, most: 10 },
 };
