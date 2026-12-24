@@ -113,9 +113,9 @@ interface Options { key: string; text: string; at: Map<StoreId, Buy>; standIns: 
 export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
   const at = new Map<StoreId, Buy>(), standIns = new Map<StoreId, Buy>(), allowed = new Set(trip.stores), count = Math.max(1, Math.floor(item.count) || 1);
   const each = (c: CatalogItem, f: (o: CatalogOffer) => void) => { for (const o of c.offers) if (allowed.has(o.store) && usable(o)) f(o); };
-  /** What steps back behind the everyday thing, as in the search (shared/everyday.ts). */
+  /** What steps back behind the everyday thing, as in the search (shared/everyday.ts). Seen over all stores: a shopper at one store hears it too when that one has only the special kind. */
   let back: ReadonlyMap<CatalogItem, unknown> = new Map();
-  const everyday = (fit: readonly CatalogItem[], shelf: readonly CatalogItem[], text: string, attrs: Record<string, string>) => { back = stepBack(fit.filter((c) => c.offers.some((o) => allowed.has(o.store) && usable(o))), shelf, l.types, { text, attrs, sized: true }); };
+  const everyday = (fit: readonly CatalogItem[], shelf: readonly CatalogItem[], text: string, attrs: Record<string, string>) => { back = stepBack(fit.filter((c) => c.offers.some(usable)), shelf, l.types, { text, attrs, sized: true }); };
   const put = (m: Map<StoreId, Buy>, c: CatalogItem, p: Buy) => { if (back.has(c)) p.apart = true; if (better(m.get(p.store), p)) m.set(p.store, p); };
 
   if (item.productId != null) {
@@ -151,10 +151,11 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
   let assumed: string | undefined; const open = !qty || !unit; let over = OVER;
   if (!qty || !unit) {
     // No size asked: use the size most shops sell, so a tiny pack can't win just by being tiny.
-    const sold = fit.filter((c) => !back.has(c)).flatMap((c) => (c.qty && c.unit ? c.offers.filter((o) => allowed.has(o.store) && usable(o)).map((o) => ({ q: o.perKg ? 1000 : c.qty!, u: c.unit! })) : []));
+    const here = (c: CatalogItem) => c.offers.some((o) => allowed.has(o.store) && usable(o)), plain = fit.filter((c) => !back.has(c) && here(c)), counted = plain.length ? plain : fit;
+    const sold = counted.flatMap((c) => (c.qty && c.unit ? c.offers.filter((o) => allowed.has(o.store) && usable(o)).map((o) => ({ q: o.perKg ? 1000 : c.qty!, u: c.unit! })) : []));
     const units = sold.map((s) => s.u), main = [...new Set(units)].sort((a, b) => units.filter((u) => u === b).length - units.filter((u) => u === a).length)[0];
     // Where most titles leave the size out (cling wrap), the few that have one don't speak for the rest.
-    if (!main || sold.length * 3 < fit.filter((c) => !back.has(c)).reduce((n, c) => n + c.offers.filter((o) => allowed.has(o.store) && usable(o)).length, 0)) { // no title says how much is in it (foil): the cheapest one, and we say that we don't know
+    if (!main || sold.length * 3 < counted.reduce((n, c) => n + c.offers.filter((o) => allowed.has(o.store) && usable(o)).length, 0)) { // no title says how much is in it (foil): the cheapest one, and we say that we don't know
       for (const c of all) each(c, (o) => { if (!o.perKg && exact.has(c)) put(at, c, line(item.key, c, o, count, null, trip.cards)); });
       return { key: item.key, text: w.text, at, standIns, assumed: at.size ? "any size" : undefined };
     }

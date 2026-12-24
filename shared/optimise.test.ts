@@ -51,6 +51,7 @@ describe("a plain word on a list means the everyday thing, as in the search", ()
     const o = at([...loaves, maize(["b"])]); expect(o.at.get("b")).toMatchObject({ productId: 20, apart: true }); expect(o.at.get("a")!.apart).toBeUndefined();
     const r = optimise([line], lookup([...loaves, maize(["b"])], types), trip(["a", "b"])); expect(r.best!.stores).toEqual(["a"]); // R9 for another thing does not make a store the cheapest
   });
+  test("also when that is the only store the shopper uses", () => expect(optionsFor(line, lookup([...loaves, maize(["b"])], types), trip(["b"])).at.get("b")).toMatchObject({ productId: 20, apart: true, cost: 900 }));
   test("asked for by name it is no special kind", () => expect(at([...loaves, maize(["a"])], { ...line, want: { ...line.want!, text: "brown maize bread", words: ["maize"] } }).at.get("a")).toMatchObject({ productId: 20, cost: 900 }));
   test("a pack of six is six in the pack, not six millilitres", () => {
     const milk = (id: number, packs: number, price: number) => item(id, "milk-uht", 1000 * packs, [offer("a", price)], { name: `M${id} Long Life Milk ${packs} x 1L`, packs });

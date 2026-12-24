@@ -32,21 +32,23 @@ export function packSize(i: Ingredient, c: CatalogItem): { size: number; guess?:
 }
 /** Every product that may stand for the ingredient, with its price at each store. */
 export function candidates(i: Ingredient, byType: ReadonlyMap<string, CatalogItem[]>, seen: (id: number, store: StoreId) => string = () => "", types: ReadonlyMap<string, TaxonomyType> = new Map()): Candidate[] {
-  const out: Candidate[] = [], used = new Set<number>();
+  // A special kind only stands in at a store that has nothing plain: pumpkin in cubes is still pumpkin.
+  const out: Candidate[] = [], spare: Candidate[] = [], used = new Set<number>();
   for (const s of i.from) {
    const shelf = byType.get(s.type) ?? [], special = stepBack(shelf.filter((c) => fits(c, s) && !oddOne(c.type, c.name, i.name)), shelf, types, { text: i.name, attrs: s.attrs ?? {}, sized: true });
    for (const c of shelf) {
     // Asked for by its own name: a tin "with onion" is odd for plain tomatoes, but it is what tomato and onion mix is.
-    if (used.has(c.id) || !fits(c, s) || oddOne(c.type, c.name, i.name) || special.has(c)) continue;
+    if (used.has(c.id) || !fits(c, s) || oddOne(c.type, c.name, i.name)) continue;
     used.add(c.id);
     for (const o of c.offers) {
       if (!o.inStock || o.stale) continue;
       const size = o.perKg ? (i.unit === "g" ? { size: 1000 } : null) : packSize(i, c);
       if (!size || (!o.perKg && i.pack && (size.size < i.pack[0] || size.size > i.pack[1]))) continue;
-      out.push({ store: o.store, rate: lowestEach(o, []).each / size.size, pack: { ...packOf(i, c, o, size), seen: seen(c.id, o.store) } });
+      (special.has(c) ? spare : out).push({ store: o.store, rate: lowestEach(o, []).each / size.size, pack: { ...packOf(i, c, o, size), seen: seen(c.id, o.store) } });
     }
    }
   }
+  const plain = new Set(out.map((x) => x.store)); out.push(...spare.filter((x) => !plain.has(x.store)));
   const mid = median(out.map((x) => x.rate));
   return out.filter((x) => x.rate >= mid * TOO_CHEAP);
 }
