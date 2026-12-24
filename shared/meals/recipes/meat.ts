@@ -1,7 +1,7 @@
 /** Suppers with meat or chicken. Written for this site. Every text is [English, Afrikaans]; a name also has its address in Afrikaans. */
 import type { Recipe } from "../types.ts";
 import { r } from "./read.ts";
-import { COALS, PAP_400, RICE, RICE_NOW, SOAK_BOTH, SOAK_SAMP } from "./say.ts";
+import { PAP_400, POTJIE, RICE, RICE_NOW, SAMP, SOAK_BOTH, SOAK_SAMP } from "./say.ts";
 
 export const MEAT: Recipe[] = [
   // ---- pap and samp
@@ -26,30 +26,30 @@ export const MEAT: Recipe[] = [
     ["Serve on the pap.", "Skep dit oor die pap."],
   ]),
   r("samp-beans-beef", ["Samp and beans with beef", "Stampmielies en bone met beesvleis", "stampmielies-en-bone-met-beesvleis"], "supper", "beef", 6, 170, "samp 300g, sugar-beans 250g, stew-beef 600g, onion 2, carrot 2, stock-beef 2, tomato 2, oil 2tbsp", [
-    ["Drain the soaked samp and beans and cover them with plenty of fresh water. Boil hard for 10 minutes, then gently for 20 minutes.", "Gooi die weekwater af en bedek die stampmielies en bone met baie vars water. Kook dit 10 minute vinnig en dan 20 minute stadig."],
+    ["Drain the soaked samp and beans and cover them with plenty of fresh water in a pot of at least 6 litres. Boil hard for 10 minutes, then gently for 20 minutes.", "Gooi die weekwater af en bedek die stampmielies en bone met baie vars water in ’n pot van minstens 6 liter. Kook dit 10 minute vinnig en dan 20 minute stadig."],
     ["Meanwhile brown the meat in the oil in another pot, add the chopped onions and fry until soft.", "Braai intussen die vleis bruin in die olie in ’n ander pot, voeg die gekapte uie by en braai tot dit sag is."],
     ["Add the meat and onions to the samp. The water must just cover everything. Simmer for 75 minutes, stirring now and then.", "Voeg die vleis en uie by die stampmielies. Die water moet alles net bedek. Laat dit 75 minute prut en roer nou en dan."],
     ["Add the sliced carrots, chopped tomatoes and stock cubes. Simmer for another 45 minutes until the beans and the meat are soft. Salt it at the end.", "Voeg die gesnyde wortels, gekapte tamaties en aftrekselblokkies by. Laat dit nog 45 minute prut tot die bone en die vleis sag is. Voeg die sout heel laaste by."],
-  ], { ahead: SOAK_BOTH }),
+  ], { ahead: SOAK_BOTH, tip: SAMP }),
   r("samp-chicken", ["One-pot chicken and samp", "Eenpot-hoender met stampmielies", "eenpot-hoender-met-stampmielies"], "supper", "chicken", 6, 120, "samp 400g, chicken-pieces 1200g, onion 2, carrot 3, chicken-spice 1tbsp, stock-chicken 2, garlic 3, oil 1tbsp", [
-    ["Drain the soaked samp, cover it with plenty of fresh water and boil for 1 hour.", "Gooi die weekwater af, bedek die stampmielies met baie vars water en kook dit 1 uur."],
-    ["Rub the chicken with the spice and brown it in the oil. Take it out and fry the onions and garlic in the same pan.", "Vryf die hoender met die speserye in en braai dit bruin in die olie. Haal dit uit en braai die uie en knoffel in dieselfde pan."],
-    ["Stir the onions, sliced carrots and stock cubes into the samp and lay the chicken on top.", "Roer die uie, gesnyde wortels en aftrekselblokkies by die stampmielies in en pak die hoender bo-op."],
-    ["Cover and simmer for 45 minutes until the chicken comes off the bone. Add hot water if it gets dry.", "Sit die deksel op en laat dit 45 minute prut tot die hoender van die been af val. Gooi kookwater by as dit droog word."],
-  ], { ahead: SOAK_SAMP }),
+    ["Drain the soaked samp, cover it with plenty of fresh water and boil for 1 hour until almost soft.", "Gooi die weekwater af, bedek die stampmielies met baie vars water en kook dit 1 uur tot dit amper sag is."],
+    ["Rub the chicken with the spice and brown it in the oil. Take it out and fry the chopped onions and garlic in the same pan.", "Vryf die hoender met die speserye in en braai dit bruin in die olie. Haal dit uit en braai die gekapte uie en knoffel in dieselfde pan."],
+    ["The water must just cover the samp: pour some off or add more. Stir in the onions, sliced carrots and stock cubes and lay the chicken on top.", "Die water moet die stampmielies net bedek: gooi van die water af of gooi nog by. Roer die uie, gesnyde wortels en aftrekselblokkies in en pak die hoender bo-op."],
+    ["Cover and simmer for 45 minutes until the chicken comes off the bone. Add boiling water if it gets dry.", "Sit die deksel op en laat dit 45 minute prut tot die hoender van die been af val. Gooi kookwater by as dit droog word."],
+  ], { ahead: SOAK_SAMP, tip: SAMP }),
 
   // ---- chicken
   r("durban-chicken-curry", ["Chicken and potato curry", "Hoender-en-aartappelkerrie", "hoender-en-aartappelkerrie"], "supper", "chicken", 6, 70, "chicken-pieces 1200g, potato 4, onion 2, tomato 3, garlic 4, ginger 1tbsp, curry-powder 3tbsp, turmeric 1tsp, cinnamon 0.5tsp, oil 3tbsp, rice 450g", [
     ["Fry the sliced onions in the oil until brown. Add garlic, ginger and all the spices and stir for one minute.", "Braai die gesnyde uie in die olie tot dit bruin is. Voeg die knoffel, gemmer en al die speserye by en roer dit een minuut lank."],
     ["Add the chicken and turn it until every piece is coated and lightly browned.", "Voeg die hoender by en draai dit om tot elke stuk bedek en effens bruin is."],
     ["Add the grated tomatoes and a teaspoon of salt and cook for 10 minutes until the oil shows.", "Voeg die gerasperde tamaties en ’n teelepel sout by en kook dit 10 minute tot die olie begin wys."],
-    ["Add the halved potatoes and 2 cups of hot water. Simmer for 35 minutes with the lid half on, until the chicken has no pink at the bone.", "Voeg die gehalveerde aartappels en 2 koppies kookwater by. Laat dit 35 minute prut met die deksel half op, tot die hoender nie meer pienk by die been is nie."],
+    ["Add the halved potatoes and 2 cups of boiling water. Simmer for 35 minutes with the lid half on, until the chicken has no pink at the bone.", "Voeg die gehalveerde aartappels en 2 koppies kookwater by. Laat dit 35 minute prut met die deksel half op, tot die hoender nie meer pienk by die been is nie."],
     RICE_NOW,
   ]),
   r("one-pot-chicken-rice", ["One-pot chicken and yellow rice", "Eenpot-hoender met geelrys", "eenpot-hoender-met-geelrys"], "supper", "chicken", 5, 60, "chicken-pieces 1000g, rice 375g, onion 1, carrot 2, peas 150g, turmeric 1tsp, chicken-spice 2tsp, stock-chicken 1, oil 1tbsp", [
     ["Rub the chicken with the spice and brown it in the oil in a wide pot. Take it out.", "Vryf die hoender met die speserye in en braai dit bruin in die olie in ’n wye pot. Haal dit uit."],
     ["Fry the chopped onion and carrots in the fat that is left. Stir in the rice and turmeric.", "Braai die gekapte ui en wortels in die vet wat oorbly. Roer die rys en borrie in."],
-    ["Dissolve the stock cube in 900 ml of hot water and pour it in. Put the chicken on top.", "Los die aftrekselblokkie in 900 ml kookwater op en gooi dit in. Pak die hoender bo-op."],
+    ["Dissolve the stock cube in 900 ml of boiling water and pour it in. Put the chicken on top.", "Los die aftrekselblokkie in 900 ml kookwater op en gooi dit in. Pak die hoender bo-op."],
     ["Cover and cook on low heat for 30 minutes without lifting the lid.", "Sit die deksel op en kook dit 30 minute op lae hitte sonder om die deksel te lig."],
     ["Scatter the peas over, cover for 5 more minutes, then fork through. The chicken must have no pink at the bone.", "Strooi die ertjies oor, sit die deksel nog 5 minute op en roer dit dan met ’n vurk deur. Die hoender mag nie meer pienk by die been wees nie."],
   ]),
@@ -59,10 +59,10 @@ export const MEAT: Recipe[] = [
     ["Rub the chicken with the rest of the oil, the spice and the herbs and lay it on the vegetables, skin up.", "Vryf die hoender met die res van die olie, die speserye en die kruie in en pak dit op die groente, met die vel na bo."],
     ["Roast for 55 minutes. Turn the vegetables once. The chicken is done when there is no pink at the bone of the thickest piece.", "Rooster dit 55 minute en draai die groente een keer om. Die hoender is gaar wanneer die dikste stuk nie meer pienk by die been is nie."],
   ]),
-  r("chicken-stew-dumplings", ["Chicken stew with dumplings", "Hoenderbredie met kluitjies", "hoenderbredie-met-kluitjies"], "supper", "chicken", 5, 75, "chicken-pieces 1000g, onion 2, carrot 3, potato 3, stock-chicken 2, flour 250g, baking-powder 2tsp, milk 150ml, margarine 30g, mixed-herbs 1tsp, oil 1tbsp", [
+  r("chicken-stew-dumplings", ["Chicken stew with dumplings", "Hoenderbredie met kluitjies", "hoenderbredie-met-kluitjies"], "supper", "chicken", 5, 75, "chicken-pieces 1000g, onion 2, carrot 3, potato 3, stock-chicken 2, flour 250g, baking-powder 1tbsp, milk 200ml, margarine 30g, mixed-herbs 1tsp, oil 1tbsp", [
     ["Brown the chicken in the oil in a wide pot, then fry the chopped onions with it.", "Braai die hoender bruin in die olie in ’n wye pot en braai dan die gekapte uie daarby."],
     ["Add sliced carrots, potato chunks, herbs, the stock cubes and 1 litre of water. Simmer for 35 minutes.", "Voeg die gesnyde wortels, stukke aartappel, kruie, aftrekselblokkies en 1 liter water by. Laat dit 35 minute prut."],
-    ["Rub the margarine into the flour, baking powder and a little salt. Mix to a soft dough with the milk.", "Vryf die margarien in die meel, bakpoeier en ’n bietjie sout in. Meng dit met die melk tot ’n sagte deeg."],
+    ["Rub the margarine into the flour, baking powder and a little salt. Mix to a soft, sticky dough with the milk.", "Vryf die margarien in die meel, bakpoeier en ’n bietjie sout in. Meng dit met die melk tot ’n sagte, taai deeg."],
     ["Drop spoonfuls on the simmering stew, put the lid on and don't lift it for 15 minutes.", "Skep lepels vol deeg op die bredie wat prut, sit die deksel op en moenie dit vir 15 minute lig nie."],
   ]),
   r("chutney-mayo-chicken", ["Chutney and mayonnaise chicken", "Hoender met blatjang en mayonnaise", "hoender-met-blatjang-en-mayonnaise"], "supper", "chicken", 5, 70, "chicken-pieces 1250g, chutney 100g, mayonnaise 100g, onion-soup 2tbsp, rice 375g, mixed-veg 400g", [
@@ -82,7 +82,7 @@ export const MEAT: Recipe[] = [
   r("chicken-noodle-stir-fry", ["Quick chicken and cabbage noodles", "Vinnige noedels met hoender en kool", "noedels-met-hoender-en-kool"], "supper", "chicken", 4, 25, "chicken-fillet 400g, noodles-2min 4, cabbage 300g, carrot 2, garlic 2, soy-sauce 3tbsp, sweet-chilli 2tbsp, oil 2tbsp", [
     ["Cook the noodles without the flavour sachets, drain and rinse with cold water.", "Kook die noedels sonder die geurpakkies, dreineer dit en spoel dit met koue water af."],
     ["Cut the chicken into thin strips and fry in the oil on high heat for 5 to 6 minutes until no pink is left.", "Sny die hoender in dun repies en braai dit 5 tot 6 minute in die olie op hoë hitte tot daar geen pienk oor is nie."],
-    ["Add shredded cabbage, carrot sticks and garlic and fry for 4 minutes. It must stay crisp.", "Voeg die gekerfde kool, wortelstokkies en knoffel by en braai dit 4 minute. Dit moet bros bly."],
+    ["Add shredded cabbage, carrot sticks and garlic and fry for 4 minutes. It must stay crisp.", "Voeg die gekerfde kool, wortelstokkies en knoffel by en braai dit 4 minute. Dit moet knapperig bly."],
     ["Stir in the noodles, soy sauce and sweet chilli sauce until hot.", "Roer die noedels, sojasous en soet brandrissiesous in tot alles warm is."],
   ]),
   r("chicken-macaroni-bake", ["Chicken and corn macaroni bake", "Macaroni met hoender en mielies uit die oond", "macaroni-met-hoender-en-mielies"], "supper", "chicken", 6, 55, "chicken-fillet 500g, macaroni 400g, corn-cream 1, onion 1, milk 400ml, flour 2tbsp, cheddar 120g, paprika 1tsp, oil 1tbsp", [
@@ -102,8 +102,8 @@ export const MEAT: Recipe[] = [
   r("chicken-breyani", ["Weekday chicken breyani", "Hoenderbreyani vir ’n weeksdag", "hoenderbreyani"], "supper", "chicken", 6, 90, "chicken-pieces 1000g, rice 400g, lentils 150g, potato 3, onion 3, yoghurt 200g, curry-powder 3tbsp, turmeric 1tsp, cinnamon 0.5tsp, garlic 4, eggs 4, oil 4tbsp", [
     ["Boil the lentils for 15 minutes. Add the rice, turmeric and a teaspoon of salt and boil for 8 minutes until half done. Drain.", "Kook die lensies 15 minute. Voeg die rys, borrie en ’n teelepel sout by en kook dit 8 minute tot dit halfgaar is. Dreineer dit."],
     ["Fry the sliced onions in the oil until dark brown and crisp. Keep half for the top.", "Braai die gesnyde uie in die olie tot dit donkerbruin en bros is. Hou die helfte vir bo-op."],
-    ["Mix the chicken with the yoghurt, curry powder, cinnamon, garlic and a teaspoon of salt. Cook it with the other half of the onions for 15 minutes.", "Meng die hoender met die jogurt, kerriepoeier, kaneel, knoffel en ’n teelepel sout. Kook dit 15 minute saam met die ander helfte van die uie."],
-    ["Put the potato quarters around the chicken and spread the rice and lentils on top. Sprinkle a cup of hot water over.", "Pak die aartappelkwarte om die hoender en skep die rys en lensies bo-oor. Sprinkel ’n koppie kookwater oor."],
+    ["Mix the chicken with the yoghurt, curry powder, cinnamon, garlic and a teaspoon of salt. Cook it in a wide pot with the potato quarters and the other half of the onions for 15 minutes.", "Meng die hoender met die jogurt, kerriepoeier, kaneel, knoffel en ’n teelepel sout. Kook dit 15 minute in ’n wye pot saam met die aartappelkwarte en die ander helfte van die uie."],
+    ["Spread the rice and lentils over the chicken and potatoes. Sprinkle a cup of boiling water over.", "Skep die rys en lensies oor die hoender en aartappels. Sprinkel ’n koppie kookwater oor."],
     ["Cover tightly and steam on low heat for 40 minutes, until the potatoes are soft and the chicken has no pink at the bone. Boil the eggs for 9 minutes and serve them on top with the crisp onions.", "Maak die pot styf toe en stoom dit 40 minute op lae hitte, tot die aartappels sag is en die hoender nie meer pienk by die been is nie. Kook die eiers 9 minute en sit dit saam met die bros uie bo-op."],
   ]),
   r("chicken-wraps", ["Chicken and slaw wraps", "Tortillas met hoender en koolslaai", "tortillas-met-hoender-en-koolslaai"], "supper", "chicken", 4, 25, "chicken-fillet 400g, wraps 6, cabbage 250g, carrot 2, mayonnaise 3tbsp, sweet-chilli 2tbsp, chicken-spice 2tsp, oil 1tbsp", [
@@ -128,7 +128,7 @@ export const MEAT: Recipe[] = [
     ["Fry the onions and garlic, put the chicken back and add 2 cups of water with the stock cubes, chutney and herbs.", "Braai die uie en knoffel, sit die hoender terug en voeg 2 koppies water by, saam met die aftrekselblokkies, blatjang en kruie."],
     ["Pack the carrots in a layer, then the potatoes, the beans and the mushrooms on top.", "Pak die wortels in ’n laag, dan die aartappels, die groenbone en die sampioene bo-op."],
     ["Put the lid on and let it bubble softly for 75 minutes, until the chicken comes off the bone. Don't stir. Serve from the bottom up.", "Sit die deksel op en laat dit 75 minute saggies prut, tot die hoender van die been af val. Moenie roer nie. Skep van onder af op."],
-  ], { tip: COALS }),
+  ], { tip: POTJIE }),
   r("peri-peri-livers-rolls", ["Peri-peri livers on rolls", "Peri-peri-hoenderlewers op broodjies", "peri-peri-hoenderlewers"], "supper", "chicken", 4, 25, "chicken-livers 500g, onion 1, garlic 3, peri-peri 60ml, tomato-paste 30g, cream 60ml, rolls 4, oil 1tbsp", [
     ["Fry the sliced onion in the oil, then add the garlic.", "Braai die gesnyde ui in die olie en voeg dan die knoffel by."],
     ["Turn up the heat, add the drained livers and brown them for 5 minutes.", "Draai die hitte hoër, voeg die gedreineerde lewers by en braai dit 5 minute bruin."],
@@ -157,7 +157,7 @@ export const MEAT: Recipe[] = [
   ]),
   r("cottage-pie", ["Cottage pie", "Herderspastei met beesmaalvleis", "herderspastei"], "supper", "beef", 5, 70, "mince 500g, potato 6, onion 1, carrot 2, peas 150g, tomato-paste 30g, stock-beef 1, worcester 1tbsp, milk 100ml, margarine 40g, oil 1tbsp", [
     ["Peel the potatoes, cut them in chunks and boil them for 15 to 20 minutes until soft. Drain and mash them with the milk, margarine and salt. Heat the oven to 200 °C.", "Skil die aartappels, sny dit in stukke en kook dit 15 tot 20 minute tot dit sag is. Dreineer dit en druk dit fyn met die melk, margarien en sout. Verhit die oond tot 200 °C."],
-    ["Fry the onion and diced carrots in the oil, add the mince and brown it.", "Braai die ui en wortelblokkies in die olie, voeg die maalvleis by en braai dit bruin."],
+    ["Fry the chopped onion and diced carrots in the oil, add the mince and brown it.", "Braai die gekapte ui en wortelblokkies in die olie, voeg die maalvleis by en braai dit bruin."],
     ["Add the tomato paste, stock cube, Worcester sauce and a cup of water. Simmer for 15 minutes and stir in the peas.", "Voeg die tamatiepasta, aftrekselblokkie, Worcestersous en ’n koppie water by. Laat dit 15 minute prut en roer die ertjies in."],
     ["Put the mince in an oven dish and spread the mash over it. Scratch lines in the top with a fork.", "Skep die maalvleis in ’n oondbak en smeer die kapokaartappels oor. Krap met ’n vurk strepe bo-op."],
     ["Bake for 25 minutes until the top is brown.", "Bak dit 25 minute tot dit bo bruin is."],
@@ -176,16 +176,16 @@ export const MEAT: Recipe[] = [
     ["Serve on the rice.", "Skep dit oor die rys."],
   ]),
   r("vetkoek-mince", ["Vetkoek with curry mince", "Vetkoek met kerriemaalvleis", "vetkoek-met-kerriemaalvleis"], "supper", "beef", 5, 105, "flour 500g, yeast 1, sugar 1tbsp, oil 500ml, mince 400g, onion 1, potato 1, curry-powder 1tbsp, chutney 2tbsp, tomato-paste 30g", [
-    ["Mix the flour, yeast, sugar and 1 teaspoon of salt. Knead to a soft dough with about 320 ml of warm water. Cover it and let it rise for an hour.", "Meng die meel, gis, suiker en 1 teelepel sout. Knie dit met omtrent 320 ml louwarm water tot ’n sagte deeg. Maak dit toe en laat dit ’n uur lank rys."],
-    ["Fry the onion in a spoon of oil with the curry powder, then the mince. Add a finely grated potato, tomato paste, chutney, salt and a cup of water. Simmer for 20 minutes until thick.", "Braai die ui in ’n lepel olie saam met die kerriepoeier, en dan die maalvleis. Voeg ’n fyn gerasperde aartappel, tamatiepasta, blatjang, sout en ’n koppie water by. Laat dit 20 minute prut tot dit dik is."],
-    ["Heat the oil in a deep pot, no more than a third full, until a cube of bread browns in a minute. Stay with it. Shape 10 flat balls of dough.", "Verhit die olie in ’n diep pot, nie meer as ’n derde vol nie, tot ’n blokkie brood binne ’n minuut bruin word. Bly daarby. Vorm 10 plat balle deeg."],
+    ["Mix the flour, yeast, sugar and 1 teaspoon of salt. Add about 320 ml of warm water and knead for 10 minutes to a soft dough. Cover it and let it rise for an hour.", "Meng die meel, gis, suiker en 1 teelepel sout. Voeg omtrent 320 ml louwarm water by en knie dit 10 minute tot ’n sagte deeg. Maak dit toe en laat dit ’n uur lank rys."],
+    ["Fry the chopped onion in a spoon of oil with the curry powder, then the mince. Add a finely grated potato, tomato paste, chutney, salt and a cup of water. Simmer for 20 minutes until thick.", "Braai die gekapte ui in ’n lepel olie saam met die kerriepoeier, en dan die maalvleis. Voeg ’n fyn gerasperde aartappel, tamatiepasta, blatjang, sout en ’n koppie water by. Laat dit 20 minute prut tot dit dik is."],
+    ["Heat the oil in a small, deep pot, no more than a third full, until a cube of bread browns in a minute. Stay with it. Shape 10 flat balls of dough.", "Verhit die olie in ’n klein, diep pot, nie meer as ’n derde vol nie, tot ’n blokkie brood binne ’n minuut bruin word. Bly daarby. Vorm 10 plat balle deeg."],
     ["Fry them a few at a time for about 3 minutes a side until deep golden and cooked in the middle. Drain on paper.", "Bak ’n paar op ’n slag, omtrent 3 minute aan elke kant, tot dit diep goudbruin en in die middel gaar is. Laat dit op papier dreineer."],
     ["Cut open and fill with the mince.", "Sny dit oop en vul dit met die maalvleis."],
   ], { tip: ["The price counts all the frying oil. Strain it when it is cold and you can use it once or twice more.", "Die prys tel al die braai-olie. Gooi dit deur ’n sif wanneer dit koud is, dan kan jy dit nog een of twee keer gebruik."], noFood: true }),
-  r("frikkadelle-mash", ["Frikkadelle with mash and peas", "Frikkadelle met kapokaartappels en ertjies", "frikkadelle-met-kapokaartappels"], "supper", "beef", 5, 55, "mince 500g, bread 2, eggs 1, onion 2, potato 6, milk 150ml, margarine 30g, peas 250g, onion-soup 2tbsp, mixed-herbs 1tsp, worcester 1tbsp, oil 2tbsp", [
+  r("frikkadelle-mash", ["Frikkadelle with mash and peas", "Frikkadelle met kapokaartappels en ertjies", "frikkadelle-met-kapokaartappels"], "supper", "beef", 5, 55, "mince 500g, bread 2, eggs 1, onion 2, potato 6, milk 150ml, margarine 30g, peas 250g, onion-soup 3tbsp, mixed-herbs 1tsp, worcester 1tbsp, oil 2tbsp", [
     ["Soak the bread in a little of the milk and mash it. Mix with the mince, egg, one grated onion, herbs and Worcester sauce.", "Week die brood in ’n bietjie van die melk en druk dit fyn. Meng dit met die maalvleis, eier, een gerasperde ui, kruie en Worcestersous."],
     ["Shape 12 balls and fry them in the oil until brown all over. Take them out.", "Vorm 12 balle en braai dit in die olie tot dit rondom bruin is. Haal dit uit."],
-    ["Fry the other onion in the same pan, add the soup powder and 2 cups of water. Put the frikkadelle back and simmer for 15 minutes until no pink is left inside.", "Braai die ander ui in dieselfde pan en voeg die soppoeier en 2 koppies water by. Sit die frikkadelle terug en laat dit 15 minute prut tot daar binne geen pienk oor is nie."],
+    ["Fry the other onion, sliced, in the same pan. Mix the soup powder with 1.5 cups of water and stir it in. Put the frikkadelle back and simmer for 15 minutes until no pink is left inside.", "Sny die ander ui en braai dit in dieselfde pan. Meng die soppoeier met 1,5 koppies water en roer dit in. Sit die frikkadelle terug en laat dit 15 minute prut tot daar binne geen pienk oor is nie."],
     ["Meanwhile boil the potatoes in chunks for 15 to 20 minutes. Mash them with the margarine and the rest of the milk.", "Kook intussen die aartappels 15 tot 20 minute in stukke. Druk dit fyn met die margarien en die res van die melk."],
     ["Boil the peas for 3 minutes and serve everything together.", "Kook die ertjies 3 minute en sit alles saam voor."],
   ]),
@@ -232,35 +232,35 @@ export const MEAT: Recipe[] = [
   ]),
 
   // ---- stews and bredies
-  r("beef-stew", ["Beef stew with potato and carrot", "Beesbredie met aartappels en wortels", "beesbredie"], "supper", "beef", 6, 155, "stew-beef 1000g, onion 2, carrot 4, potato 5, flour 3tbsp, stock-beef 2, tomato-paste 50g, bay-leaves 2, worcester 2tbsp, rice 400g, oil 2tbsp", [
+  r("beef-stew", ["Beef stew with potato and carrot", "Beesbredie met aartappels en wortels", "beesbredie"], "supper", "beef", 6, 155, "stew-beef 1000g, onion 2, carrot 4, potato 5, flour 4tbsp, stock-beef 2, tomato-paste 50g, bay-leaves 2, worcester 2tbsp, rice 400g, oil 2tbsp", [
     ["Toss the meat in the flour and brown it in the oil in batches.", "Rol die vleis in die meel en braai dit bietjies-bietjies bruin in die olie."],
-    ["Fry the onions, then put the meat back with the tomato paste, stock cubes, bay leaves, Worcester sauce and 1.2 litres of water.", "Braai die uie en sit dan die vleis terug saam met die tamatiepasta, aftrekselblokkies, lourierblare, Worcestersous en 1,2 liter water."],
+    ["Fry the onions, then put the meat back with the tomato paste, stock cubes, bay leaves, Worcester sauce and 1 litre of water.", "Braai die uie en sit dan die vleis terug saam met die tamatiepasta, aftrekselblokkies, lourierblare, Worcestersous en 1 liter water."],
     ["Simmer very gently for 90 minutes with the lid on.", "Laat dit 90 minute baie stadig prut met die deksel op."],
-    ["Add the carrots and potatoes and cook for 40 minutes more, until the meat is soft.", "Voeg die wortels en aartappels by en kook dit nog 40 minute, tot die vleis sag is."],
+    ["Add the carrots and potatoes in chunks and cook for 40 minutes more, until the meat is soft. Take the lid off towards the end if the gravy is thin.", "Voeg die wortels en aartappels in stukke by en kook dit nog 40 minute, tot die vleis sag is. Haal die deksel teen die einde af as die sous dun is."],
     RICE_NOW,
   ]),
   r("beef-potjie", ["Beef and vegetable potjie", "Beespotjie met groente", "beespotjie"], "supper", "beef", 6, 210, "stew-beef 1200g, onion 3, garlic 4, carrot 4, potato 6, butternut 0.5, green-beans 250g, stock-beef 2, tomato-paste 50g, chutney 2tbsp, mixed-herbs 2tsp, oil 2tbsp", [
     ["Heat the oil in the potjie and brown the meat a few pieces at a time.", "Verhit die olie in die potjie en braai die vleis ’n paar stukke op ’n slag bruin."],
     ["Fry the onions and garlic, put the meat back and add 3 cups of water, the stock cubes, tomato paste, chutney and herbs.", "Braai die uie en knoffel, sit die vleis terug en voeg 3 koppies water, die aftrekselblokkies, tamatiepasta, blatjang en kruie by."],
-    ["Let it simmer over low coals for 2 hours. A soft bubble is enough. Add a little hot water if it gets dry.", "Laat dit 2 uur oor lae kole prut. ’n Sagte borrel is genoeg. Gooi ’n bietjie kookwater by as dit droog word."],
+    ["Let it simmer over low coals for 2 hours. A soft bubble is enough. Add a little boiling water if it gets dry.", "Laat dit 2 uur oor lae kole prut. ’n Sagte borrel is genoeg. Gooi ’n bietjie kookwater by as dit droog word."],
     ["Pack the carrots, potatoes, butternut and beans in layers. Cook for another hour without stirring.", "Pak die wortels, aartappels, botterskorsie en groenbone in lae. Kook dit nog ’n uur sonder om te roer."],
-  ], { tip: COALS }),
+  ], { tip: POTJIE }),
   r("tomato-bredie", ["Tomato bredie", "Tamatiebredie", "tamatiebredie"], "supper", "lamb", 6, 150, "stew-lamb 1000g, onion 2, tomato-tin 2, potato 5, sugar 1tbsp, vinegar 1tbsp, garlic 3, stock-beef 1, rice 400g, oil 1tbsp", [
     ["Brown the meat in the oil, then fry the onions and garlic with it.", "Braai die vleis bruin in die olie en braai dan die uie en knoffel daarby."],
     ["Add the tomatoes, sugar, vinegar, stock cube and a cup of water. Simmer on low for 90 minutes.", "Voeg die tamaties, suiker, asyn, aftrekselblokkie en ’n koppie water by. Laat dit 90 minute op lae hitte prut."],
-    ["Add the potatoes and cook for 40 minutes until everything is soft and the sauce is thick.", "Voeg die aartappels by en kook dit 40 minute tot alles sag en die sous dik is."],
+    ["Add the potatoes in chunks and cook for 40 minutes until everything is soft and the sauce is thick.", "Voeg die aartappels in stukke by en kook dit 40 minute tot alles sag en die sous dik is."],
     RICE_NOW,
   ]),
   r("green-bean-bredie", ["Green bean bredie", "Groenboontjiebredie", "groenboontjiebredie"], "supper", "lamb", 5, 130, "stew-lamb 800g, green-beans 600g, potato 4, onion 2, stock-beef 1, margarine 20g, oil 1tbsp, rice 350g", [
     ["Brown the meat and onions in the oil. Add 3 cups of water and the stock cube and simmer for 75 minutes.", "Braai die vleis en uie bruin in die olie. Voeg 3 koppies water en die aftrekselblokkie by en laat dit 75 minute prut."],
-    ["Add the cut beans and the potatoes and cook for 40 minutes until very soft.", "Voeg die gesnyde groenbone en die aartappels by en kook dit 40 minute tot dit baie sag is."],
+    ["Add the cut beans and the potatoes in chunks and cook for 40 minutes until very soft.", "Voeg die gesnyde groenbone en die aartappels in stukke by en kook dit 40 minute tot dit baie sag is."],
     RICE_NOW,
     ["Mash the bredie lightly with the margarine and plenty of pepper and serve it on the rice.", "Druk die bredie liggies fyn met die margarien en baie peper en skep dit oor die rys."],
   ]),
   r("mutton-curry", ["Mutton curry", "Skaapkerrie", "skaapkerrie"], "supper", "lamb", 6, 135, "stew-lamb 1000g, potato 4, onion 2, tomato 4, garlic 5, ginger 2tbsp, curry-powder 4tbsp, turmeric 1tsp, cinnamon 1tsp, coriander 20g, rice 450g, oil 3tbsp", [
     ["Brown the sliced onions in the oil. Add garlic, ginger and the spices and stir until they smell good.", "Braai die gesnyde uie bruin in die olie. Voeg die knoffel, gemmer en speserye by en roer tot dit lekker ruik."],
     ["Add the meat and turn it in the spices for 10 minutes. Add the grated tomatoes and 1.5 teaspoons of salt.", "Voeg die vleis by en draai dit 10 minute in die speserye om. Voeg die gerasperde tamaties en 1,5 teelepels sout by."],
-    ["Add 2 cups of hot water and simmer on low for 75 minutes. Meat from an older sheep can take half an hour longer.", "Gooi 2 koppies kookwater by en laat dit 75 minute op lae hitte prut. Vleis van ’n ouer skaap kan ’n halfuur langer vat."],
+    ["Add 2 cups of boiling water and simmer on low for 75 minutes. Meat from an older sheep can take half an hour longer.", "Gooi 2 koppies kookwater by en laat dit 75 minute op lae hitte prut. Vleis van ’n ouer skaap kan ’n halfuur langer vat."],
     ["Add the halved potatoes and cook for 30 minutes until they and the meat are soft. Scatter the chopped coriander over.", "Voeg die gehalveerde aartappels by en kook dit 30 minute tot dit en die vleis sag is. Strooi die gekapte koljander oor."],
     RICE_NOW,
   ]),
@@ -269,16 +269,16 @@ export const MEAT: Recipe[] = [
   r("pork-chops-apple", ["Pork chops with apple and mash", "Varktjops met appel en kapokaartappels", "varktjops-met-appel"], "supper", "pork", 4, 45, "pork-chops 800g, apple 2, onion 1, potato 6, milk 100ml, margarine 40g, mustard 1tbsp, sugar 1tsp, oil 1tbsp", [
     ["Boil the potatoes in chunks for 15 to 20 minutes and mash them with the milk, salt and half the margarine.", "Kook die aartappels 15 tot 20 minute in stukke en druk dit fyn met die melk, sout en die helfte van die margarien."],
     ["Salt the chops, spread with mustard and fry them in the oil for 5 to 6 minutes a side until cooked through at the bone. Keep warm.", "Sout die tjops, smeer mosterd aan en braai dit 5 tot 6 minute aan elke kant in die olie tot dit by die been gaar is. Hou dit warm."],
-    ["Fry the onion and apple slices in the rest of the margarine with the sugar until soft and golden. Add a splash of water to loosen the pan.", "Braai die ui- en appelskywe in die res van die margarien saam met die suiker tot dit sag en goudbruin is. Gooi ’n skeut water in om die pan los te maak."],
+    ["Fry the onion and apple slices in the rest of the margarine with the sugar until soft and golden. Add a splash of water and stir loose what sticks to the pan.", "Braai die ui- en appelskywe in die res van die margarien saam met die suiker tot dit sag en goudbruin is. Gooi ’n skeut water in en roer los wat aan die pan vassit."],
     ["Serve the chops on the mash with the apple on top.", "Sit die tjops op die kapokaartappels voor, met die appel bo-op."],
   ]),
   r("sticky-pork-rice", ["Sticky pork strips with rice and beans", "Taai varkrepies met rys en groenbone", "taai-varkrepies-met-rys"], "supper", "pork", 4, 35, "pork-chops 700g, soy-sauce 3tbsp, honey 2tbsp, garlic 3, vinegar 1tbsp, green-beans 300g, corn-flour 1tsp, rice 300g, oil 1tbsp", [
     RICE,
-    ["Cut the meat off the bones in strips. Fry the strips and the bones in the oil on high heat for 6 to 8 minutes until brown and cooked through. Take the bones out.", "Sny die vleis in repies van die bene af. Braai die repies en die bene 6 tot 8 minute in die olie op hoë hitte tot dit bruin en gaar is. Haal die bene uit."],
+    ["Cut the meat off the bones in strips. Fry the strips and the bones in two batches in the oil on high heat, 6 to 8 minutes each, until brown and cooked through. Take the bones out.", "Sny die vleis in repies van die bene af. Braai die repies en die bene in twee slae in die olie op hoë hitte, 6 tot 8 minute elk, tot dit bruin en gaar is. Haal die bene uit."],
     ["Mix the soy sauce, honey, garlic, vinegar, corn flour and half a cup of water. Pour it in and boil until sticky.", "Meng die sojasous, heuning, knoffel, asyn, mielieblom en ’n halwe koppie water. Gooi dit in en kook dit tot dit taai is."],
     ["Boil or steam the green beans for 6 minutes and serve everything on the rice.", "Kook of stoom die groenbone 6 minute en sit alles op die rys voor."],
   ]),
-  r("wors-mash-gravy", ["Wors, mash and onion gravy", "Wors, kapokaartappels en uiesous", "wors-en-kapokaartappels"], "supper", "beef", 4, 40, "boerewors 600g, potato 6, milk 100ml, margarine 30g, onion 2, onion-soup 2tbsp, green-beans 300g, oil 1tbsp", [
+  r("wors-mash-gravy", ["Wors, mash and onion gravy", "Wors, kapokaartappels en uiesous", "wors-en-kapokaartappels"], "supper", "beef", 4, 40, "boerewors 600g, potato 6, milk 100ml, margarine 30g, onion 2, onion-soup 3tbsp, green-beans 300g, oil 1tbsp", [
     ["Boil the potatoes in chunks for 15 to 20 minutes and mash them with the milk, margarine and salt.", "Kook die aartappels 15 tot 20 minute in stukke en druk dit fyn met die melk, margarien en sout."],
     ["Fry the wors in the oil for about 12 minutes until no pink is left inside, then take it out.", "Braai die wors omtrent 12 minute in die olie tot daar binne geen pienk oor is nie, en haal dit dan uit."],
     ["Fry the sliced onions in the same pan until brown. Mix the soup powder with 1.5 cups of water, add and stir until thick.", "Braai die gesnyde uie in dieselfde pan tot dit bruin is. Meng die soppoeier met 1,5 koppies water, gooi dit by en roer tot dit dik is."],
@@ -294,11 +294,11 @@ export const MEAT: Recipe[] = [
     ["Fry the sausages slowly in the oil for 15 to 20 minutes, turning them, until brown all over and no pink is left inside.", "Braai die worsies 15 tot 20 minute stadig in die olie en draai dit om tot dit rondom bruin is en daar binne geen pienk oor is nie."],
     ["Fry the sliced onion in the same pan and stir in the beans until hot.", "Braai die gesnyde ui in dieselfde pan en roer die boontjies in tot dit warm is."],
   ]),
-  r("vienna-macaroni", ["Vienna and tomato macaroni", "Macaroni met Weense worsies en tamatie", "macaroni-met-weense-worsies"], "supper", "pork", 5, 25, "viennas 6, macaroni 400g, onion 1, tomato-onion 1, tomato-sauce 2tbsp, cheddar 60g, oil 1tbsp", [
-    ["Boil the macaroni in salted water and drain it.", "Kook die macaroni in soutwater en dreineer dit."],
+  r("vienna-macaroni", ["Vienna and tomato macaroni", "Macaroni met Weense worsies en tamatie", "macaroni-met-weense-worsies"], "supper", "pork", 5, 25, "viennas 6, macaroni 400g, onion 1, tomato-onion 1, tomato-sauce 3tbsp, cheddar 60g, oil 1tbsp", [
+    ["Boil the macaroni in salted water. Keep a cup of the water and drain the rest.", "Kook die macaroni in soutwater. Hou ’n koppie van die water en dreineer die res."],
     ["Fry the chopped onion and sliced viennas in the oil until the edges brown.", "Braai die gekapte ui en gesnyde worsies in die olie tot die rande bruin word."],
-    ["Add the tomato and onion mix and the tomato sauce and simmer for 5 minutes.", "Voeg die tamatie-en-uie-mengsel en die tamatiesous by en laat dit 5 minute prut."],
-    ["Stir in the macaroni and top with grated cheese.", "Roer die macaroni in en strooi gerasperde kaas oor."],
+    ["Add the tomato and onion mix, the tomato sauce and half of the water you kept, and simmer for 5 minutes.", "Voeg die tamatie-en-uie-mengsel, die tamatiesous en die helfte van die water wat jy gehou het by en laat dit 5 minute prut."],
+    ["Stir in the macaroni, with more of the water if it looks dry, and top with grated cheese.", "Roer die macaroni in, met nog van die water as dit droog lyk, en strooi gerasperde kaas oor."],
   ]),
   r("kota", ["Kota (kasi quarter)", "Kota (’n gevulde kwartbrood)", "kota"], "supper", "pork", 4, 40, "bread-unsliced 1, chips 600g, polony 200g, viennas 4, chutney 3tbsp, cheddar 60g, tomato-sauce 2tbsp, oil 1tbsp", [
     ["Bake the chips at 220 °C for about 25 minutes until crisp and salt them.", "Bak die slaptjips omtrent 25 minute by 220 °C tot dit bros is en sout dit."],
@@ -314,7 +314,7 @@ export const MEAT: Recipe[] = [
   ], { tip: ["The egg is only lightly cooked. For small children, pregnant women, and old or sick people, put the pan back on low heat and stir until the egg is set.", "Die eier is net liggies gaar. Vir klein kinders, swanger vroue en ou of siek mense: sit die pan terug op lae hitte en roer tot die eier gestol is."] }),
   r("chicken-bunny", ["Chicken bunny chow", "Bunny chow met hoender", "bunny-chow-met-hoender"], "supper", "chicken", 4, 50, "chicken-fillet 500g, bread-unsliced 1, potato 3, onion 1, tomato 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 0.5tsp, carrot 1, vinegar 1tbsp, oil 2tbsp", [
     ["Brown the sliced onion in the oil, add the garlic, ginger and spices, then the chicken cubes and a teaspoon of salt.", "Braai die gesnyde ui bruin in die olie, voeg die knoffel, gemmer en speserye by, en dan die hoenderblokkies en ’n teelepel sout."],
-    ["Add grated tomatoes, small potato cubes and 1.5 cups of water. Simmer for 25 minutes until the potato starts to thicken the gravy.", "Voeg die gerasperde tamaties, klein aartappelblokkies en 1,5 koppies water by. Laat dit 25 minute prut tot die aartappel die sous begin verdik."],
+    ["Add grated tomatoes, small potato cubes and 1.5 cups of water. Simmer for 25 minutes until the chicken is cooked through and the potato starts to thicken the gravy.", "Voeg die gerasperde tamaties, klein aartappelblokkies en 1,5 koppies water by. Laat dit 25 minute prut tot die hoender gaar is en die aartappel die sous begin verdik."],
     ["Quarter the loaf and hollow it out.", "Sny die brood in kwarte en hol dit uit."],
     ["Fill with curry and put the bread back on top. Serve with grated carrot in vinegar.", "Vul dit met kerrie en sit die brood weer bo-op. Sit dit voor met gerasperde wortel in asyn."],
   ]),

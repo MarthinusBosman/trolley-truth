@@ -211,11 +211,11 @@ export const en = {
 		noPrice: 'None of your stores has everything for this, so we can’t give one price.', goesIn: 'What goes in', tick: 'Tick what you have. We already ticked what most kitchens have; salt, pepper and water are not counted.', steps: 'What to do', dayBefore: 'The day before:', safe: 'Eat it safely',
 		care: {
 			done: 'Chicken, mince, wors and pork are done when no pink is left, also at the bone. With a meat thermometer you know for sure: 74 °C in the thickest part.',
-			cold: 'Keep it in the fridge until you leave. Pack a frozen bottle of water next to it in the lunchbox, and eat it the same day.',
+			cold: 'Keep it in the fridge until you leave. Pack two frozen things around it, such as small bottles of water, and eat it the same day. With nothing cold next to it, eat it within two hours, or one on a hot day.',
 			leftovers: 'Put leftovers in the fridge within two hours and eat them within two days. Heat what was hot until it steams right through.',
 			rice: 'Rice goes off sooner: into the fridge within an hour, eaten by the next day, and heated only once.'
 		} as Record<Care, string>,
-		scaled: (n: number) => `The steps are written for ${n} people. Change the water in the steps in the same way as the rest, and use a pot that fits.`, food: 'In one serving, roughly', foodText: (g: number, kj: number) => `${g} g protein and ${kj} kJ.`, foodRand: (g: number) => `That is about ${g} g protein for every R10.`,
+		scaled: (n: number) => `The steps are written for ${n} people. Change the water in the steps in the same way as the rest, and use a pot that fits. We round to whole or half pieces; the price counts the exact amount.`, food: 'In one serving, roughly', foodText: (g: number, kj: number) => `${g} g protein and ${kj} kJ.`, foodRand: (g: number) => `That is about ${g} g protein for every R10.`,
 		foodNote: 'Worked out from raw weights with the food tables of the US Department of Agriculture ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Our food differs a little, so this is a guide, not diet advice.', share: 'Share this meal', buyFor: (n: number) => `What to buy for ${n}`,
 		// The till slip
 		packsAt: 'Whole packs at {store}', loose: (size: string, price: string) => `${size} at ${price} per kg, `, forThe: (what: string) => `for the ${what}`, noSize: ', size not on the label', till: 'At the till', haveThis: 'You have everything for this.', lacks: (store: string, things: string) => `${store} has no ${things} that we can price.`,

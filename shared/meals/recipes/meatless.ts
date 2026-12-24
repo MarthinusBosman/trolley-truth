@@ -1,7 +1,7 @@
 /** Fish and meat-free suppers. Written for this site. Every text is [English, Afrikaans]; a name also has its address in Afrikaans. */
 import type { Recipe } from "../types.ts";
 import { r } from "./read.ts";
-import { PAP_400, PAP_450, RICE, RICE_NOW, SOAK_BEANS, SOAK_BOTH, SOAK_SAMP } from "./say.ts";
+import { PAP_400, PAP_450, RICE, RICE_NOW, SAMP, SOAK_BEANS, SOAK_BOTH, SOAK_SAMP, SOFT_EGG, THAW } from "./say.ts";
 
 export const MEATLESS: Recipe[] = [
   // ---- fish
@@ -42,14 +42,14 @@ export const MEATLESS: Recipe[] = [
     ["Fry big spoonfuls of the batter in the oil for 3 minutes a side until golden and set in the middle. Serve with the slaw.", "Braai groot lepels vol van die beslag 3 minute aan elke kant in die olie tot dit goudbruin en in die middel gaar is. Sit dit met die koolslaai voor."],
   ]),
   r("hake-chips", ["Oven hake and chips", "Stokvis en skyfies uit die oond", "stokvis-en-skyfies"], "supper", "fish", 4, 60, "hake 600g, potato 6, flour 4tbsp, eggs 1, breadcrumbs 80g, lemon 1, peas 250g, mayonnaise 3tbsp, oil 4tbsp", [
-    ["Put the frozen fish, in a closed bag, in a bowl of cold water to thaw. It takes about 30 minutes. Heat the oven to 220 °C.", "Sit die bevrore vis in ’n toe sak in ’n bak koue water om te ontdooi. Dit vat omtrent 30 minute. Verhit die oond tot 220 °C."],
-    ["Cut the potatoes into chips, toss them with half the oil and salt and bake for 40 minutes. Turn them once.", "Sny die aartappels in skyfies, meng dit met die helfte van die olie en sout en bak dit 40 minute. Draai dit een keer om."],
+    THAW,
+    ["Heat the oven to 220 °C. Cut the potatoes into chips, toss them with half the oil and salt and bake for 40 minutes. Turn them once.", "Verhit die oond tot 220 °C. Sny die aartappels in skyfies, meng dit met die helfte van die olie en sout en bak dit 40 minute. Draai dit een keer om."],
     ["Dry the thawed fish. Dip it in the flour, then the beaten egg, then the crumbs.", "Druk die ontdooide vis droog. Doop dit in die meel, dan in die geklitste eier, en dan in die krummels."],
     ["Put it on an oiled tray, sprinkle with the rest of the oil and bake it with the chips for the last 20 minutes. It is done when it flakes in the thickest part.", "Pak dit op ’n gesmeerde bakplaat, sprinkel die res van die olie oor en bak dit vir die laaste 20 minute saam met die skyfies. Dit is gaar as die dikste deel maklik uitmekaarval."],
     ["Boil the peas for 3 minutes and serve with lemon and mayonnaise.", "Kook die ertjies 3 minute en sit alles met suurlemoen en mayonnaise voor."],
   ]),
   r("cape-fish-curry", ["Cape fish curry", "Kaapse kerrievis", "kaapse-kerrievis"], "supper", "fish", 4, 45, "hake 600g, onion 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 1tsp, apricot-jam 1tbsp, vinegar 1tbsp, coconut-milk 1, rice 300g, oil 2tbsp", [
-    ["Put the frozen fish, in a closed bag, in a bowl of cold water to thaw. It takes about 30 minutes.", "Sit die bevrore vis in ’n toe sak in ’n bak koue water om te ontdooi. Dit vat omtrent 30 minute."],
+    THAW,
     RICE_NOW,
     ["Fry the sliced onions in the oil until soft and golden. Add the garlic, ginger and spices.", "Braai die gesnyde uie in die olie tot dit sag en goudbruin is. Voeg die knoffel, gemmer en speserye by."],
     ["Add the coconut milk, jam, vinegar and a teaspoon of salt and simmer for 10 minutes.", "Voeg die klappermelk, konfyt, asyn en ’n teelepel sout by en laat dit 10 minute prut."],
@@ -65,11 +65,11 @@ export const MEATLESS: Recipe[] = [
 
   // ---- beans and lentils
   r("umngqusho", ["Umngqusho (samp and beans)", "Umngqusho (stampmielies en bone)", "umngqusho"], "supper", "beans", 6, 150, "samp 300g, sugar-beans 300g, onion 2, potato 3, stock-veg 2, margarine 40g, oil 1tbsp", [
-    ["Drain the soaked samp and beans and cover them with plenty of fresh water. Boil hard for 10 minutes, then gently for 90 minutes. Add hot water when it gets low.", "Gooi die weekwater af en bedek die stampmielies en bone met baie vars water. Kook dit 10 minute vinnig en dan 90 minute stadig. Gooi kookwater by as dit min word."],
+    ["Drain the soaked samp and beans and cover them with plenty of fresh water in a pot of at least 5 litres. Boil hard for 10 minutes, then gently for 90 minutes. Add boiling water when it gets low.", "Gooi die weekwater af en bedek die stampmielies en bone met baie vars water in ’n pot van minstens 5 liter. Kook dit 10 minute vinnig en dan 90 minute stadig. Gooi kookwater by as dit min word."],
     ["Fry the chopped onions in the oil until golden and add them with the potato cubes and stock cubes.", "Braai die gekapte uie in die olie tot dit goudbruin is en voeg dit saam met die aartappelblokkies en aftrekselblokkies by."],
     ["Cook for 30 to 40 minutes more until soft and creamy. Stir so that it doesn't catch.", "Kook dit nog 30 tot 40 minute tot dit sag en romerig is. Roer sodat dit nie aanbrand nie."],
     ["Stir in the margarine and salt it at the end.", "Roer die margarien in en voeg die sout heel laaste by."],
-  ], { ahead: SOAK_BOTH }),
+  ], { ahead: SOAK_BOTH, tip: SAMP }),
   r("sugar-bean-stew", ["Sugar bean stew with pap", "Suikerboonbredie met pap", "suikerboonbredie-met-pap"], "supper", "beans", 5, 120, "sugar-beans 400g, maize-meal 450g, onion 2, carrot 2, green-pepper 1, tomato-onion 1, curry-powder 1tbsp, stock-veg 1, oil 2tbsp", [
     ["Drain the soaked beans and cover them with fresh water without salt. Boil hard for 10 minutes, then gently for about 70 minutes until soft.", "Gooi die weekwater af en bedek die bone met vars water sonder sout. Kook dit 10 minute vinnig en dan omtrent 70 minute stadig tot dit sag is."],
     ["Fry the chopped onions, green pepper and grated carrots in the oil with the curry powder.", "Braai die gekapte uie, soetrissie en gerasperde wortels in die olie saam met die kerriepoeier."],
@@ -112,7 +112,7 @@ export const MEATLESS: Recipe[] = [
     ["Fry the chopped onion in the oil. Add the garlic and spices.", "Braai die gekapte ui in die olie. Voeg die knoffel en speserye by."],
     ["Add peeled butternut cubes, tomatoes, stock cube and a cup of water. Simmer for 20 minutes.", "Voeg die geskilde botterskorsieblokkies, tamaties, aftrekselblokkie en ’n koppie water by. Laat dit 20 minute prut."],
     ["Add the drained chickpeas and cook for 10 minutes.", "Voeg die gedreineerde kekerertjies by en kook dit 10 minute."],
-    ["Pour 300 ml of boiling salted water over the couscous, cover for 5 minutes and fluff it with a fork. Serve the stew on top.", "Gooi 300 ml kokende soutwater oor die koeskoes, maak dit 5 minute toe en roer dit met ’n vurk los. Skep die bredie bo-oor."],
+    ["Pour 350 ml of boiling salted water over the couscous, cover for 5 minutes and fluff it with a fork. Serve the stew on top.", "Gooi 350 ml kokende soutwater oor die koeskoes, maak dit 5 minute toe en roer dit met ’n vurk los. Skep die bredie bo-oor."],
   ]),
   r("bean-bunny", ["Bean bunny chow", "Bunny chow met bone", "bunny-chow-met-bone"], "supper", "beans", 4, 45, "sugar-beans-tin 2, bread-unsliced 1, potato 3, onion 1, tomato 2, garlic 3, ginger 1tbsp, curry-powder 2tbsp, turmeric 0.5tsp, carrot 1, vinegar 1tbsp, oil 2tbsp", [
     ["Brown the sliced onion in the oil. Add the garlic, ginger and spices.", "Braai die gesnyde ui bruin in die olie. Voeg die knoffel, gemmer en speserye by."],
@@ -138,7 +138,7 @@ export const MEATLESS: Recipe[] = [
   r("soya-spaghetti", ["Soya bolognese", "Soja-bolognese", "soja-bolognese"], "supper", "beans", 5, 30, "soya-mince 200g, spaghetti 450g, onion 1, carrot 2, garlic 2, tomato-tin 1, mixed-herbs 1tsp, oil 2tbsp", [
     ["Boil the spaghetti in salted water and drain it.", "Kook die spaghetti in soutwater en dreineer dit."],
     ["Fry the chopped onion, grated carrots and garlic in the oil.", "Braai die gekapte ui, gerasperde wortels en knoffel in die olie."],
-    ["Add the tomatoes, herbs, soya mince and 2.5 cups of water. Simmer for 12 minutes until thick, and serve on the spaghetti.", "Voeg die tamaties, kruie, sojamaalvleis en 2,5 koppies water by. Laat dit 12 minute prut tot dit dik is, en skep dit oor die spaghetti."],
+    ["Add the tomatoes, herbs, soya mince and 2.5 cups of water. Simmer for 12 minutes until thick, and serve on the spaghetti. Packets differ: add a little water if it gets dry.", "Voeg die tamaties, kruie, sojamaalvleis en 2,5 koppies water by. Laat dit 12 minute prut tot dit dik is, en skep dit oor die spaghetti. Pakkies verskil: gooi ’n bietjie water by as dit droog word."],
   ]),
   r("sweet-potato-bean-wraps", ["Sweet potato and bean wraps", "Tortillas met patat en bone", "tortillas-met-patat-en-bone"], "supper", "beans", 4, 45, "sweet-potato 2, bean-mix 1, wraps 8, onion 1, cumin 2tsp, paprika 1tsp, yoghurt 150g, lettuce 80g, lemon 1, oil 2tbsp", [
     ["Heat the oven to 210 °C. Cut the sweet potatoes into small cubes and the onion into wedges. Mix them with the oil, spices and salt on a tray and roast for 25 minutes.", "Verhit die oond tot 210 °C. Sny die patats in klein blokkies en die ui in skywe. Meng dit op ’n bakplaat met die olie, speserye en sout en rooster dit 25 minute."],
@@ -158,7 +158,7 @@ export const MEATLESS: Recipe[] = [
     PAP_400,
     ["Fry the chopped onion in the oil, add the chopped tomatoes and chilli and cook until soft.", "Braai die gekapte ui in die olie, voeg die gekapte tamaties en brandrissie by en kook dit tot dit sag is."],
     ["Add the chopped spinach (or real morogo when you can get it) and let it wilt.", "Voeg die gekapte spinasie by (of regte morogo as jy dit kan kry) en kook dit tot dit verlep is."],
-    ["Thin the peanut butter with half a cup of hot water, stir it in with some salt and cook for 5 minutes. Serve on the pap.", "Verdun die grondboontjiebotter met ’n halwe koppie kookwater, roer dit met ’n bietjie sout in en kook dit 5 minute. Skep dit oor die pap."],
+    ["Thin the peanut butter with half a cup of boiling water, stir it in with some salt and cook for 5 minutes. Serve on the pap.", "Verdun die grondboontjiebotter met ’n halwe koppie kookwater, roer dit met ’n bietjie sout in en kook dit 5 minute. Skep dit oor die pap."],
   ]),
   r("phuthu-maas", ["Phuthu and maas", "Krummelpap en maas", "krummelpap-en-maas"], "supper", "veg", 4, 45, "maize-meal 500g, maas 1000ml, margarine 20g", [
     ["Boil 600 ml of water with a teaspoon of salt. Pour in the maize meal in one heap and make a hole in the middle with a spoon handle. Cover for 10 minutes on low heat.", "Kook 600 ml water met ’n teelepel sout. Gooi die mieliemeel op een hoop in en maak met die steel van ’n lepel ’n gat in die middel. Sit die deksel 10 minute op en hou die hitte laag."],
@@ -175,7 +175,7 @@ export const MEATLESS: Recipe[] = [
     ["Drain the soaked samp and boil it in plenty of fresh water for about 90 minutes until soft. Drain most of the water.", "Gooi die weekwater af en kook die stampmielies omtrent 90 minute in baie vars water tot dit sag is. Gooi die meeste van die water af."],
     ["Fry the chopped onion, mushrooms and garlic in the margarine until brown.", "Braai die gekapte ui, sampioene en knoffel in die margarien tot dit bruin is."],
     ["Stir them into the samp with the crumbled stock cubes, herbs and cream. Simmer for 10 minutes.", "Roer dit saam met die fyngedrukte aftrekselblokkies, kruie en room by die stampmielies in. Laat dit 10 minute prut."],
-  ], { ahead: SOAK_SAMP }),
+  ], { ahead: SOAK_SAMP, tip: SAMP }),
   r("macaroni-cheese", ["Macaroni cheese", "Macaroni en kaas", "macaroni-en-kaas"], "supper", "cheese", 5, 50, "macaroni 400g, cheddar 200g, milk 700ml, margarine 50g, flour 5tbsp, mustard 2tsp, tomato 2, bread 2", [
     ["Boil the macaroni in salted water and drain it. Heat the oven to 200 °C.", "Kook die macaroni in soutwater en dreineer dit. Verhit die oond tot 200 °C."],
     ["Melt the margarine, stir in the flour, then add the milk bit by bit and stir until smooth and thick.", "Smelt die margarien, roer die meel in, voeg dan die melk bietjie vir bietjie by en roer tot dit glad en dik is."],
@@ -216,12 +216,12 @@ export const MEATLESS: Recipe[] = [
     ["Add the tomatoes and salt and simmer for 10 minutes until thick.", "Voeg die tamaties en sout by en laat dit 10 minute prut tot dit dik is."],
     ["Make 8 hollows with a spoon and break an egg into each. Cover and cook for 6 to 8 minutes until the whites are set.", "Maak met ’n lepel 8 holtes en breek ’n eier in elkeen. Sit die deksel op en kook dit 6 tot 8 minute tot die eierwit gestol is."],
     ["Serve from the pan with toast.", "Skep dit uit die pan op en sit dit met roosterbrood voor."],
-  ]),
+  ], { tip: SOFT_EGG }),
   r("cheese-omelette", ["Cheese and tomato omelette with toast", "Omelet met kaas en tamatie", "omelet-met-kaas-en-tamatie"], "supper", "eggs", 2, 15, "eggs 5, cheddar 60g, tomato 1, onion 0.5, bread 4, margarine 20g", [
     ["Fry the chopped onion and tomato in half the margarine for 3 minutes and take them out.", "Braai die gekapte ui en tamatie 3 minute in die helfte van die margarien en haal dit uit."],
     ["Beat the eggs with salt and pepper. Cook them in the rest of the margarine, pulling the edges to the middle.", "Klits die eiers met sout en peper. Bak dit in die res van die margarien en trek die rande na die middel toe."],
     ["When the top is almost set, add the grated cheese and vegetables, fold over, cook for one more minute and serve with toast.", "Wanneer dit bo amper gestol is, voeg die gerasperde kaas en groente by, vou dit toe, bak dit nog een minuut en sit dit met roosterbrood voor."],
-  ]),
+  ], { tip: SOFT_EGG }),
   r("cabbage-noodles", ["Cabbage and egg noodles", "Noedels met kool en eier", "noedels-met-kool-en-eier"], "supper", "eggs", 4, 25, "noodles-2min 5, cabbage 400g, carrot 2, eggs 4, garlic 3, soy-sauce 4tbsp, sweet-chilli 2tbsp, oil 2tbsp", [
     ["Cook the noodles without the flavour sachets and drain.", "Kook die noedels sonder die geurpakkies en dreineer dit."],
     ["Beat the eggs, fry them in half the oil as a thin omelette and cut it into strips.", "Klits die eiers, bak dit in die helfte van die olie as ’n dun omelet en sny dit in repies."],
@@ -230,23 +230,23 @@ export const MEATLESS: Recipe[] = [
   ]),
   r("mushroom-barley", ["Mushroom barley", "Gars met sampioene", "gars-met-sampioene"], "supper", "veg", 4, 60, "barley 300g, mushroom 300g, onion 1, garlic 3, stock-veg 2, spinach 150g, cheddar 60g, mixed-herbs 1tsp, margarine 30g", [
     ["Fry the chopped onion and mushrooms in the margarine until brown. Add the garlic and barley and stir for a minute.", "Braai die gekapte ui en sampioene in die margarien tot dit bruin is. Voeg die knoffel en gars by en roer dit ’n minuut lank."],
-    ["Add the stock cubes, herbs and 1.3 litres of hot water. Simmer for 40 minutes, stirring now and then, until soft and creamy.", "Voeg die aftrekselblokkies, kruie en 1,3 liter kookwater by. Laat dit 40 minute prut tot dit sag en romerig is en roer nou en dan."],
+    ["Add the stock cubes, herbs and 1.3 litres of boiling water. Simmer for 40 minutes, stirring now and then, until soft and creamy.", "Voeg die aftrekselblokkies, kruie en 1,3 liter kookwater by. Laat dit 40 minute prut tot dit sag en romerig is en roer nou en dan."],
     ["Stir in the chopped spinach until it wilts, then the grated cheese.", "Roer die gekapte spinasie in tot dit verlep is, en dan die gerasperde kaas."],
   ]),
   r("spinach-pancakes", ["Savoury pancakes with spinach and cheese", "Soutpannekoek met spinasie en kaas", "soutpannekoek-met-spinasie-en-kaas"], "supper", "cheese", 4, 60, "flour 200g, eggs 2, milk 450ml, vinegar 1tbsp, oil 4tbsp, spinach 300g, cottage-cheese 250g, cheddar 100g, onion 1", [
     ["Whisk the flour, eggs, milk, vinegar, 2 tablespoons of the oil and a pinch of salt. Let it rest for 15 minutes.", "Klits die meel, eiers, melk, asyn, 2 eetlepels van die olie en ’n knippie sout. Laat dit 15 minute staan."],
     ["Fry the chopped onion in a tablespoon of the oil, add the chopped spinach and cook until dry. Mix with the cottage cheese and salt.", "Braai die gekapte ui in ’n eetlepel van die olie, voeg die gekapte spinasie by en kook dit tot dit droog is. Meng dit met die maaskaas en sout."],
     ["Fry 10 thin pancakes in a hot pan, wiped with a little of the oil each time.", "Bak 10 dun pannekoeke in ’n warm pan en smeer die pan elke keer met ’n bietjie van die olie."],
-    ["Fill, roll up, put in an oven dish and top with the grated cheese. Grill until it melts.", "Vul dit, rol dit op, pak dit in ’n oondbak en strooi die gerasperde kaas oor. Rooster dit tot die kaas smelt."],
+    ["Fill, roll up, put in an oven dish and top with the grated cheese. Put it under a hot grill until the cheese melts.", "Vul dit, rol dit op, pak dit in ’n oondbak en strooi die gerasperde kaas oor. Sit dit onder ’n warm oondrooster tot die kaas smelt."],
   ]),
   r("potato-egg-bake", ["Potato and egg bake", "Aartappel-en-eiergebak", "aartappel-en-eiergebak"], "supper", "eggs", 4, 60, "potato 7, eggs 5, onion 2, milk 250ml, cheddar 100g, paprika 1tsp, oil 1tbsp", [
-    ["Heat the oven to 190 °C. Boil the potatoes in thin slices for 8 minutes and drain them.", "Verhit die oond tot 190 °C. Kook die aartappels 8 minute in dun skywe en dreineer dit."],
+    ["Heat the oven to 190 °C. Boil the potatoes in slices of about 5 mm for 8 minutes and drain them.", "Verhit die oond tot 190 °C. Kook die aartappels in skywe van omtrent 5 mm vir 8 minute en dreineer dit."],
     ["Fry the sliced onions in the oil until golden. Layer the potatoes and onions in an oven dish.", "Braai die gesnyde uie in die olie tot dit goudbruin is. Pak die aartappels en uie in lae in ’n oondbak."],
     ["Beat the eggs with the milk, salt and paprika and pour over. Top with the grated cheese.", "Klits die eiers met die melk, sout en paprika en gooi dit oor. Strooi die gerasperde kaas bo-oor."],
     ["Bake for 30 to 35 minutes until the egg is set in the middle.", "Bak dit 30 tot 35 minute tot die eier in die middel gestol is."],
   ]),
   r("cauliflower-cheese", ["Cauliflower and potato cheese bake", "Blomkool en aartappel in kaassous", "blomkool-en-aartappel-in-kaassous"], "supper", "cheese", 4, 55, "cauliflower 1, potato 4, milk 500ml, margarine 40g, flour 4tbsp, cheddar 150g, mustard 2tsp, breadcrumbs 30g", [
-    ["Heat the oven to 200 °C. Boil the potato slices for 6 minutes, add the cauliflower in florets and boil for 5 more. Drain well.", "Verhit die oond tot 200 °C. Kook die aartappelskywe 6 minute, voeg die blomkool in blommetjies by en kook dit nog 5. Dreineer dit goed."],
+    ["Heat the oven to 200 °C. Boil the potatoes in slices of about 1 cm for 6 minutes, add the cauliflower in florets and boil for 5 more. Drain well.", "Verhit die oond tot 200 °C. Kook die aartappels in skywe van omtrent 1 cm vir 6 minute, voeg die blomkool in blommetjies by en kook dit nog 5. Dreineer dit goed."],
     ["Melt the margarine, stir in the flour, then add the milk bit by bit and stir until thick. Stir in the mustard, salt and most of the grated cheese.", "Smelt die margarien, roer die meel in, voeg dan die melk bietjie vir bietjie by en roer tot dit dik is. Roer die mosterd, sout en die meeste van die gerasperde kaas in."],
     ["Pour it over the vegetables in an oven dish and top with the rest of the cheese and the crumbs.", "Gooi dit in ’n oondbak oor die groente en strooi die res van die kaas en die krummels bo-oor."],
     ["Bake for 25 minutes until brown.", "Bak dit 25 minute tot dit bruin is."],

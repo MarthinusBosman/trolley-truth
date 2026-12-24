@@ -1,7 +1,7 @@
 /** Soups, lunchbox, breakfast, braai sides. Written for this site. Every text is [English, Afrikaans]; a name also has its address in Afrikaans. */
 import type { Recipe } from "../types.ts";
 import { r } from "./read.ts";
-import { COALS, SOAK_BEANS } from "./say.ts";
+import { COALS, SOAK_BEANS, SOFT_EGG } from "./say.ts";
 
 export const LIGHT: Recipe[] = [
   // ---- soups
@@ -12,7 +12,7 @@ export const LIGHT: Recipe[] = [
     ["Serve with toast.", "Sit dit met roosterbrood voor."],
   ]),
   r("vegetable-soup", ["Thick vegetable and barley soup", "Dik groente-en-garssop", "dik-groente-en-garssop"], "soup", "veg", 6, 105, "soup-mix 250g, carrot 3, potato 3, onion 1, cabbage 300g, tomato-tin 1, stock-veg 2, bread 6, oil 1tbsp", [
-    ["Rinse the soup mix. Fry the chopped onion in the oil in a big pot.", "Spoel die sopmengsel af. Braai die gekapte ui in die olie in ’n groot pot."],
+    ["Rinse the soup mix. Fry the chopped onion in the oil in a pot of at least 6 litres.", "Spoel die sopmengsel af. Braai die gekapte ui in die olie in ’n pot van minstens 6 liter."],
     ["Add the soup mix and 2.5 litres of water. Boil hard for 10 minutes, then simmer for 45 minutes.", "Voeg die sopmengsel en 2,5 liter water by. Kook dit 10 minute vinnig en laat dit dan 45 minute prut."],
     ["Add the stock cubes, grated carrots, potato cubes, shredded cabbage and tomatoes. Cook for 35 minutes until thick.", "Voeg die aftrekselblokkies, gerasperde wortels, aartappelblokkies, gekerfde kool en tamaties by. Kook dit 35 minute tot dit dik is."],
     ["Serve with bread. It is even better the next day: keep it in the fridge and bring it back to the boil.", "Sit dit met brood voor. Dit is die volgende dag selfs lekkerder: hou dit in die yskas en bring dit weer tot kookpunt."],
@@ -33,7 +33,7 @@ export const LIGHT: Recipe[] = [
     ["While it boils gently, pour in the beaten eggs in a thin stream and stir until they set. Top with spring onion.", "Terwyl dit saggies kook, gooi die geklitste eiers in ’n dun straaltjie in en roer tot dit stol. Strooi die sprietuie oor."],
   ]),
   r("beef-bean-soup", ["Bean and beef soup", "Boontjiesop met beesvleis", "boontjiesop-met-beesvleis"], "soup", "beef", 6, 160, "sugar-beans 400g, stew-beef 500g, onion 2, carrot 3, potato 2, tomato-paste 50g, stock-beef 2, vinegar 1tbsp, bread 6, oil 1tbsp", [
-    ["Brown the meat and onions in the oil in a big pot. Drain the soaked beans and add them with 2.5 litres of fresh water.", "Braai die vleis en uie bruin in die olie in ’n groot pot. Gooi die bone se weekwater af en voeg die bone met 2,5 liter vars water by."],
+    ["Brown the meat and chopped onions in the oil in a pot of at least 6 litres. Drain the soaked beans and add them with 2.5 litres of fresh water.", "Braai die vleis en gekapte uie bruin in die olie in ’n pot van minstens 6 liter. Gooi die bone se weekwater af en voeg die bone met 2,5 liter vars water by."],
     ["Boil hard for 10 minutes, then simmer for 90 minutes until the beans are soft.", "Kook dit 10 minute vinnig en laat dit dan 90 minute prut tot die bone sag is."],
     ["Add the carrots, potatoes, tomato paste and stock cubes and cook for 40 minutes.", "Voeg die wortels, aartappels, tamatiepasta en aftrekselblokkies by en kook dit 40 minute."],
     ["Take the meat off the bones, mash some of the beans, add the vinegar and serve with bread.", "Haal die vleis van die bene af, druk van die boontjies fyn, voeg die asyn by en sit dit met brood voor."],
@@ -86,7 +86,7 @@ export const LIGHT: Recipe[] = [
     ["Bake 12 muffins for 20 to 25 minutes, until a knife comes out clean. Two make a lunch.", "Bak 12 muffins vir 20 tot 25 minute, tot ’n mes skoon uitkom. Twee maak ’n middagete."],
   ]),
   r("chickpea-couscous-salad", ["Couscous and chickpea salad", "Koeskoesslaai met kekerertjies", "koeskoesslaai-met-kekerertjies"], "lunchbox", "beans", 4, 20, "couscous 250g, chickpeas 1, cucumber 0.5, tomato 2, feta 80g, lemon 1, parsley 10g, oil 2tbsp", [
-    ["Pour 300 ml of boiling water over the couscous, cover for 5 minutes, fluff with a fork and let it cool.", "Gooi 300 ml kookwater oor die koeskoes, maak dit 5 minute toe, roer dit met ’n vurk los en laat dit afkoel."],
+    ["Pour 350 ml of boiling water over the couscous, cover for 5 minutes, fluff with a fork and let it cool.", "Gooi 350 ml kookwater oor die koeskoes, maak dit 5 minute toe, roer dit met ’n vurk los en laat dit afkoel."],
     ["Add the drained chickpeas, diced cucumber and tomato, crumbled feta and chopped parsley.", "Voeg die gedreineerde kekerertjies, fyngesnyde komkommer en tamatie, gekrummelde fetakaas en gekapte pietersielie by."],
     ["Dress with lemon juice, oil, salt and pepper.", "Meng dit met suurlemoensap, olie, sout en peper."],
   ]),
@@ -96,13 +96,13 @@ export const LIGHT: Recipe[] = [
   ]),
   r("peanut-noodles", ["Cold peanut noodles", "Koue noedels met grondboontjiesous", "koue-noedels-met-grondboontjiesous"], "lunchbox", "veg", 3, 15, "noodles-2min 4, peanut-butter 4tbsp, soy-sauce 2tbsp, vinegar 1tbsp, sugar 1tsp, carrot 2, cucumber 0.5", [
     ["Cook the noodles without the flavour sachets, drain and rinse with cold water.", "Kook die noedels sonder die geurpakkies, dreineer dit en spoel dit met koue water af."],
-    ["Mix the peanut butter, soy sauce, vinegar and sugar with a few spoons of hot water.", "Meng die grondboontjiebotter, sojasous, asyn en suiker met ’n paar lepels kookwater."],
+    ["Mix the peanut butter, soy sauce, vinegar and sugar with a few spoons of boiling water.", "Meng die grondboontjiebotter, sojasous, asyn en suiker met ’n paar lepels kookwater."],
     ["Toss with the noodles, grated carrot and cucumber sticks.", "Meng dit met die noedels, gerasperde wortel en komkommerstokkies."],
   ]),
 
   // ---- breakfast
   r("oats-banana", ["Oats with banana and peanut butter", "Hawermout met piesang en grondboontjiebotter", "hawermout-met-piesang"], "breakfast", "veg", 4, 10, "oats 200g, milk 500ml, banana 2, peanut-butter 2tbsp, cinnamon 0.5tsp, sugar 1tbsp", [
-    ["Boil the oats in 500 ml of water and the milk with a pinch of salt for 5 minutes, stirring.", "Kook die hawermout 5 minute in 500 ml water en die melk met ’n knippie sout en roer dit aanhoudend."],
+    ["Boil the oats in 700 ml of water and the milk with a pinch of salt for 5 minutes, stirring.", "Kook die hawermout 5 minute in 700 ml water en die melk met ’n knippie sout en roer dit aanhoudend."],
     ["Serve with sliced banana, a little peanut butter, cinnamon and sugar.", "Sit dit voor met gesnyde piesang, ’n bietjie grondboontjiebotter, kaneel en suiker."],
   ]),
   r("flapjacks", ["Flapjacks", "Plaatkoekies", "plaatkoekies"], "breakfast", "eggs", 4, 30, "flour 250g, baking-powder 1tbsp, sugar 2tbsp, eggs 2, milk 300ml, oil 2tbsp, honey 2tbsp", [
@@ -119,7 +119,7 @@ export const LIGHT: Recipe[] = [
     ["Heat the beans. Toast the bread.", "Maak die boontjies warm. Rooster die brood."],
     ["Beat the eggs with the milk and salt. Stir them slowly in half the margarine over low heat until just set.", "Klits die eiers met die melk en sout. Roer dit stadig in die helfte van die margarien oor lae hitte tot dit net gestol is."],
     ["Spread the toast with the rest of the margarine and serve with the eggs and beans.", "Smeer die roosterbrood met die res van die margarien en sit dit met die eiers en boontjies voor."],
-  ]),
+  ], { tip: SOFT_EGG }),
   r("mieliepap-breakfast", ["Soft mealie meal porridge", "Slap mieliepap", "slap-mieliepap"], "breakfast", "veg", 4, 30, "maize-meal 150g, milk 400ml, sugar 3tbsp, margarine 20g", [
     ["Mix the maize meal with 2 cups of cold water. Stir it into 2 cups of boiling water with a pinch of salt.", "Meng die mieliemeel met 2 koppies koue water. Roer dit by 2 koppies kookwater met ’n knippie sout in."],
     ["Cook on low heat for 20 minutes, stirring often.", "Kook dit 20 minute op lae hitte en roer dikwels."],
@@ -129,7 +129,7 @@ export const LIGHT: Recipe[] = [
     ["Toast the bread. Mash the avocado with lemon juice and salt.", "Rooster die brood. Druk die avokado fyn met suurlemoensap en sout."],
     ["Fry the eggs in the oil until the whites are set.", "Bak die eiers in die olie tot die eierwit gestol is."],
     ["Spread the avocado, put the eggs on top and sprinkle with chilli.", "Smeer die avokado op, sit die eiers bo-op en strooi brandrissie oor."],
-  ]),
+  ], { tip: SOFT_EGG }),
 
   // ---- sides and braai
   r("potato-salad", ["Potato salad", "Aartappelslaai", "aartappelslaai"], "side", "veg", 6, 50, "potato 7, eggs 3, mayonnaise 150g, onion 0.5, mustard 1tsp, gherkins 60g", [
@@ -151,18 +151,18 @@ export const LIGHT: Recipe[] = [
   r("braaibroodjies", ["Braaibroodjies", "Braaibroodjies met kaas en tamatie", "braaibroodjies"], "side", "cheese", 6, 25, "bread 12, cheddar 200g, tomato 3, onion 1, chutney 4tbsp, margarine 50g", [
     ["Spread the bread with margarine on the outside and chutney on the inside.", "Smeer die brood met margarien aan die buitekant en blatjang aan die binnekant."],
     ["Fill with cheese, tomato and thin onion rings. Season with salt and pepper.", "Vul dit met kaas, tamatie en dun uieringe. Geur dit met sout en peper."],
-    ["Braai in a closed grid over gentle coals, turning often, until golden and melted.", "Braai dit in ’n toeklaprooster oor matige kole en draai dit dikwels, tot dit goudbruin is en die kaas gesmelt het."],
+    ["Braai in a closed grid over low coals for 10 to 15 minutes, turning often, until golden and the cheese has melted.", "Braai dit 10 tot 15 minute in ’n toeklaprooster oor lae kole en draai dit dikwels, tot dit goudbruin is en die kaas gesmelt het."],
   ], { tip: COALS }),
   r("roosterkoek", ["Roosterkoek", "Roosterkoek met margarien", "roosterkoek"], "side", "veg", 6, 100, "flour 500g, yeast 1, sugar 1tbsp, margarine 30g", [
     ["Mix the flour, yeast, sugar and a teaspoon of salt. Add 300 ml of warm water and knead for 10 minutes until smooth.", "Meng die meel, gis, suiker en ’n teelepel sout. Voeg 300 ml louwarm water by en knie dit 10 minute tot dit glad is."],
     ["Cover it and let it rise for 45 minutes. Shape 12 flat cakes, flour them and let them rise for 20 minutes.", "Maak dit toe en laat dit 45 minute rys. Vorm 12 plat koeke, strooi meel oor en laat dit 20 minute rys."],
-    ["Bake on the grid over mild coals for about 15 minutes, turning often. They are done when they sound hollow.", "Bak dit omtrent 15 minute op die rooster oor lae kole en draai dit dikwels. Dit is gaar wanneer dit hol klink as jy daarop klop."],
+    ["Bake on the grid over low coals for about 15 minutes, turning often. They are done when they sound hollow as you tap them.", "Bak dit omtrent 15 minute op die rooster oor lae kole en draai dit dikwels. Dit is gaar wanneer dit hol klink as jy daarop klop."],
     ["Eat hot with margarine.", "Eet dit warm met margarien."],
   ]),
   r("braai-mealies", ["Mealies with chilli butter", "Braaimielies met brandrissiesmeer", "braaimielies"], "side", "veg", 4, 25, "mealies 4, margarine 40g, chilli-flakes 0.5tsp, lemon 0.5", [
     ["Boil the mealies for 10 minutes.", "Kook die mielies 10 minute."],
     ["Mix the margarine with the chilli, lemon juice and salt.", "Meng die margarien met die brandrissie, suurlemoensap en sout."],
-    ["Brown the mealies on the grid and brush them with the chilli butter.", "Braai die mielies bruin op die rooster en smeer dit met die brandrissiemengsel."],
+    ["Brown the mealies on the grid for about 10 minutes, turning them often, and brush them with the chilli butter.", "Braai die mielies omtrent 10 minute op die rooster bruin, draai dit dikwels en smeer dit met die brandrissiemengsel."],
   ], { tip: COALS }),
   r("creamed-spinach", ["Creamed spinach", "Romerige spinasie", "romerige-spinasie"], "side", "veg", 4, 25, "spinach 500g, onion 1, margarine 20g, flour 1.5tbsp, milk 200ml, cheddar 40g", [
     ["Fry the chopped onion in the margarine. Add the chopped spinach and cook until most of the water is gone.", "Braai die gekapte ui in die margarien. Voeg die gekapte spinasie by en kook dit tot die meeste van die water weg is."],
@@ -186,8 +186,8 @@ export const LIGHT: Recipe[] = [
     ["Pour it over the beetroot and sliced onion. Serve cold. In a closed jar in the fridge it keeps for five days.", "Gooi dit oor die beet en gesnyde ui. Sit dit koud voor. In ’n toe fles in die yskas hou dit vyf dae."],
   ]),
   r("yellow-rice", ["Yellow rice with raisins", "Geelrys met rosyne", "geelrys-met-rosyne"], "side", "veg", 6, 30, "rice 400g, turmeric 1tsp, cinnamon 0.5tsp, raisins 60g, sugar 1tbsp, margarine 20g", [
-    ["Boil the rice in plenty of salted water with the turmeric, cinnamon, sugar and raisins for about 20 minutes until soft.", "Kook die rys omtrent 20 minute in baie soutwater saam met die borrie, kaneel, suiker en rosyne tot dit sag is."],
-    ["Drain it and fork in the margarine.", "Dreineer dit en roer die margarien met ’n vurk in."],
+    ["Bring the rice to the boil with the turmeric, cinnamon, sugar, raisins, a teaspoon of salt and 1 litre of water. Cover and cook on low heat for 20 minutes until the water is gone.", "Bring die rys tot kookpunt saam met die borrie, kaneel, suiker, rosyne, ’n teelepel sout en 1 liter water. Sit die deksel op en kook dit 20 minute op lae hitte tot die water weg is."],
+    ["Leave it for 5 minutes with the lid on and fork in the margarine.", "Laat dit 5 minute met die deksel op staan en roer die margarien met ’n vurk in."],
   ]),
   r("tomato-onion-sous", ["Sheba (tomato and onion sous)", "Sheba (tamatie-en-uiesous)", "sheba"], "side", "veg", 6, 30, "tomato 6, onion 2, chilli 1, garlic 2, sugar 2tsp, vinegar 1tsp, oil 2tbsp", [
     ["Fry the chopped onions slowly in the oil until soft. Add the garlic and chopped chilli.", "Braai die gekapte uie stadig in die olie tot dit sag is. Voeg die knoffel en gekapte brandrissie by."],

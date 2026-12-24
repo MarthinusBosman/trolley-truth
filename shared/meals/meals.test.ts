@@ -115,7 +115,7 @@ describe("filters", () => {
 });
 
 describe("words", () => {
-  test("fractions", () => { expect([0.25, 0.5, 1, 1.5, 1.9, 2.67, 0.05, 11.6].map(count)).toEqual(["¼", "½", "1", "1½", "2", "2⅔", "¼", "12"]); });
+  test("fractions", () => { expect([0.25, 0.5, 1, 1.5, 1.9, 2.67, 0.05, 11.6].map(count)).toEqual(["¼", "½", "1", "1½", "2", "2¾", "¼", "11½"]); });
   test("as a cook reads them", () => {
     const a = (t: string, f = 1) => { const u = parseUse(t), x = amount(u, INGREDIENT.get(u.key)!, f); return `${x.much} ${x.what}`; };
     expect(a("onion 1")).toBe("1 onion");
@@ -130,7 +130,7 @@ describe("words", () => {
     expect(a("eggs 6", 0.5)).toBe("3 eggs");
     expect(a("eggs 2", 4 / 6)).toBe("1 egg");
     expect(a("bread 2", 1.25)).toBe("3 slices bread");
-    expect(a("onion 2", 4 / 6)).toBe("1⅓ onions");
+    expect(a("onion 2", 4 / 6)).toBe("1½ onions");
     expect(a("bay-leaves 4")).toBe("4 bay leaves");
     expect(a("milk 500ml", 2)).toBe("1 l milk");
   });
