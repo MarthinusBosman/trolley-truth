@@ -22,6 +22,8 @@ test("usual price: from the verdict, from 21 quiet days, or not at all", () => {
   expect(usualPrice(offer())).toBe(3000);
   expect(usualPrice(offer({ price: 3600, history: [["2026-10-01", 3000, 3000], ["2026-12-15", 3600, 3600]] }))).toBe(3000);
   expect(usualPrice(offer({ history: [["2026-12-15", 3000, 3000]] }))).toBeNull();
+  // Two weeks at a Christmas price, ten days at the normal one: neither is "usual" yet.
+  expect(usualPrice(offer({ history: [["2026-11-29", 2000, 2000], ["2026-12-13", 3000, 3000]] }))).toBeNull();
   expect(usualPrice(offer({ was: 4000, truth: { verdict: "watching", why: "", daysWatched: 60, usual: null } }))).toBeNull();
   expect(usualPrice(offer({ was: 4000, truth: { verdict: "genuine", why: "", daysWatched: 60, usual: 3900 } }))).toBe(3900);
 });

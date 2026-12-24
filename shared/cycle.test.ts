@@ -26,4 +26,6 @@ test("irregular specials give no date", () => {
 });
 test("two specials are not a pattern", () => expect(buyOrWait({ points: [at(80, 3000), at(60, 2000), at(53, 3000), at(32, 2000), at(25, 3000)], seen: TODAY })!.next).toBeNull());
 test("a permanent price cut is not a special", () => expect(buyOrWait({ points: [at(100, 3000), at(45, 2000)], seen: TODAY })!.specials).toBe(0));
+test("a long time at a lower price is not \"never cheaper\": nothing to say", () => expect(buyOrWait({ points: [at(100, 2000), at(55, 3000)], seen: TODAY })).toBeNull());
+test("the usual price is one that was asked, not the middle of two", () => expect(buyOrWait({ points: [at(59, 3000), at(29, 2900)], seen: TODAY })!.usual).toBe(2900));
 test("reads the history kept in the product files", () => expect(historyPoints([["2026-01-01", 100, 90]])).toEqual([{ day: "2026-01-01", price: 100, best: 90 }]));

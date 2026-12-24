@@ -1,9 +1,11 @@
 /**
- * Is this special real? Works only from prices we saw ourselves. The rules are explained in docs/TRUTH.md.
+ * Is this special real? Works only from prices we saw ourselves. The rules are explained in docs/TRUTH.md; shared/history-cases.ts has examples worked out by hand.
  * Below MIN_DAYS of history it can only say "watching" or "beaten", never "genuine", "weak" or "fake".
+ * When the evidence points both ways it says "watching" too: calling a store dishonest needs a clear case.
+ * Stores are read about every third day, so no sentence may claim to know the price of every single day.
  */
 import type { Truth } from "./types.ts";
-import { dayNum, median, numDay, pct, rand, shortDay } from "./format.ts";
+import { dayNum, numDay, pct, rand, shortDay } from "./format.ts";
 
 /** Days of prices we need from BEFORE the special. */
 export const MIN_DAYS = 21;
@@ -11,9 +13,13 @@ export const MIN_DAYS = 21;
 export const USUAL_WINDOW = 60;
 /** A price rise this many days before the special counts against it. */
 export const RAISE_WINDOW = 30;
-/** A "special" that never ended in all this time is simply the price. */
-export const ALWAYS_ON_DAYS = 42;
+/** A "special" that lasts longer than this is simply the price. */
+export const ALWAYS_ON_DAYS = 60;
 const REAL = 0.05;
+/** "No saving" needs this share of the days before to have been just as cheap. */
+const MOST = 2 / 3;
+/** A store's label that is gone for less than this was not really gone: one visit without it. */
+const LABEL_GAP = 7;
 
 /** One change in price; holds until the next one. */
 export interface Point {
@@ -40,13 +46,19 @@ export interface TruthInput {
   others?: readonly { store: string; price: number }[];
   /** How many you must buy for the current multi-buy price, if there is one. */
   dealN?: number | null;
+  /** That multi-buy is only for people with the store's card. */
+  dealCard?: boolean;
+  /** The day we first saw the pack in its present size, when that changed. Older prices were for another pack. */
+  packSince?: string | null;
 }
 
 export interface Timeline {
   first: number; last: number;
   /** Best effective price per day from `first`; null on days we did not see. */
   eff: (number | null)[]; shelf: (number | null)[]; special: boolean[];
-  /** Days with a real observation. */
+  /** Price for one, card included. */
+  card: (number | null)[];
+  /** Days with a price: seen that day, or between two visits that belong together. */
   watched: number;
 }
 
@@ -54,85 +66,105 @@ export interface Timeline {
 export function timeline(points: readonly Point[], seen: string, gaps: readonly (readonly [string, string])[] = [], maxDays = 400): Timeline {
   const last = dayNum(seen);
   const pts = points.map((p) => ({ ...p, n: dayNum(p.day) })).filter((p) => p.n <= last).sort((a, b) => a.n - b.n);
-  if (!pts.length) return { first: last, last: last - 1, eff: [], shelf: [], special: [], watched: 0 };
+  if (!pts.length) return { first: last, last: last - 1, eff: [], shelf: [], card: [], special: [], watched: 0 };
   const first = Math.max(pts[0]!.n, last - maxDays + 1);
-  const eff: (number | null)[] = [], shelf: (number | null)[] = [], special: boolean[] = [];
+  const eff: (number | null)[] = [], shelf: (number | null)[] = [], card: (number | null)[] = [], special: boolean[] = [];
   const holes = gaps.map(([a, b]) => [dayNum(a), dayNum(b)] as const);
   let i = 0, watched = 0;
   for (let d = first; d <= last; d++) {
     while (i + 1 < pts.length && pts[i + 1]!.n <= d) i++;
     const p = pts[i]!;
     // The day of a change and the last day are always real observations.
-    if (p.n !== d && d !== last && holes.some(([a, b]) => d >= a && d <= b)) { eff.push(null); shelf.push(null); special.push(false); continue; }
-    eff.push(Math.min(p.price, p.best || Infinity, p.dealEach || Infinity)); shelf.push(p.price); special.push(!!p.special);
+    if (p.n !== d && d !== last && holes.some(([a, b]) => d >= a && d <= b)) { eff.push(null); shelf.push(null); card.push(null); special.push(false); continue; }
+    const one = Math.min(p.price, p.best || Infinity);
+    eff.push(Math.min(one, p.dealEach || Infinity)); shelf.push(p.price); card.push(one); special.push(!!p.special);
     watched++;
   }
-  return { first, last, eff, shelf, special, watched };
+  return { first, last, eff, shelf, card, special, watched };
+}
+
+/** The middle price, and always one that was really asked: with two in the middle the lower one, so that we never overstate a saving. */
+export function usualOf(prices: readonly number[]): number {
+  return [...prices].sort((a, b) => a - b)[(prices.length - 1) >> 1] ?? NaN;
+}
+/** Only what was asked for the pack as it is now; `day` is when we first saw that size. */
+export function sincePack<T extends { day: string }>(points: readonly T[], day: string | null | undefined): T[] {
+  if (!day || !points.length || points[0]!.day >= day) return [...points];
+  const after = points.filter((p) => p.day >= day), held = points.filter((p) => p.day < day).at(-1)!;
+  return after[0]?.day === day ? after : [{ ...held, day }, ...after];
 }
 
 const known = (xs: (number | null)[]) => xs.filter((x): x is number => x != null);
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
-const share = (n: number, of: number) => (n >= of ? `all ${of} days before` : `${n} of the ${of} days before`);
 
 /** The verdict for an item that is on special now. */
 export function checkSpecial(input: TruthInput): Truth {
-  const t = timeline(input.points, input.seen, input.gaps);
+  const points = sincePack(input.points, input.packSince), t = timeline(points, input.seen, input.gaps);
   const n = t.eff.length;
   if (!n) return { verdict: "watching", why: "We have no prices for this yet.", daysWatched: 0, usual: null };
-  const now = t.eff[n - 1]!;
   const say = (verdict: Truth["verdict"], why: string, usual: number | null): Truth => ({ verdict, why, daysWatched: t.watched, usual: usual == null ? null : Math.round(usual) });
 
-  const latest = input.points.at(-1)!;
-  const multi = !!input.dealN && input.dealN > 1 && !!latest.dealEach && latest.dealEach < (latest.best || latest.price);
-  /** The special price in words: "R24.99" or "R28.00 each (if you buy 2)". */
-  const nowText = multi ? `${rand(now)} each (if you buy ${input.dealN})` : rand(now);
+  const latest = points.at(-1)!, single = Math.min(latest.price, latest.best || Infinity);
+  const multi = !!input.dealN && input.dealN > 1 && !!latest.dealEach && latest.dealEach < single, card = !multi && single < latest.price;
+  /** What somebody pays who does what this special asks (a card, a number to buy). A special for everybody is measured against prices for everybody. */
+  const own = multi ? t.eff : card ? t.card : t.shelf, now = own[n - 1]!;
+  /** The special price in words: "R24.99", "R24.99 with the card" or "R28.00 each (if you buy 2)". */
+  const nowText = multi ? `${rand(now)} each (if you buy ${input.dealN}${input.dealCard ? " with the card" : ""})` : card ? `${rand(now)} with the card` : rand(now);
 
   // Where the special started: walk back while the price was the same (1% play). Unknown days don't end it.
   let start = n - 1;
-  for (let i = n - 1; i >= 0; i--) { const e = t.eff[i]!; if (e == null) continue; if (Math.abs(e - now) <= now * 0.01) start = i; else break; }
+  for (let i = n - 1; i >= 0; i--) { const e = own[i]!; if (e == null) continue; if (Math.abs(e - now) <= now * 0.01) start = i; else break; }
+  // The same price without the store's label, for a week or more, was not the special yet.
+  if (latest.special) for (let i = n - 1, plain = 0, to = -1; i >= start; i--) {
+    if (own[i] == null) continue;
+    if (t.special[i]) { plain = 0; continue; }
+    if (!plain++) to = i;
+    if (plain >= LABEL_GAP) { start = to + 1; break; }
+  }
   const from = Math.max(0, start - USUAL_WINDOW);
-  const before = known(t.eff.slice(from, start));
-  const usual = before.length >= MIN_DAYS ? median(before) : null;
-  const saving = usual == null ? null : 1 - now / usual;
+  const before = known(own.slice(from, start)), low = known(t.eff.slice(from, start)), had = before.length;
+  // A price we mostly saw during other specials (Christmas, say) tells us little about the normal one, unless that went on for two months.
+  const unlabelled = own.slice(from, start).filter((e, k) => e != null && !t.special[from + k]).length;
+  const enough = had >= MIN_DAYS && (unlabelled >= MIN_DAYS || had >= USUAL_WINDOW * 0.85);
+  const usual = enough ? usualOf(before) : null, lowest = enough ? usualOf(low) : null;
+  const saving = lowest == null ? null : 1 - now / lowest, real = saving != null && saving >= REAL;
+  const asCheap = (xs: number[]) => xs.filter((e) => 1 - now / e < REAL).length;
+  const noSaving = enough && !real && asCheap(before) >= had * MOST;
   const was = input.was && input.was > now ? input.was : null;
 
-  // Outages: with a long hole we can't say a price was "never" charged.
+  // Outages: with a long hole we can't say a price was "never" asked.
   let hole = 0, longest = 0;
   for (const e of t.eff) { hole = e == null ? hole + 1 : 0; longest = Math.max(longest, hole); }
-  const solid = longest < 7 && t.watched >= n * 0.85;
-  const highest = Math.max(...known(t.shelf));
-  const neverCharged = was != null && solid && highest < was * 0.99;
+  const solid = longest < LABEL_GAP && t.watched >= n * 0.85;
+  const neverAsked = was != null && solid && Math.max(...known(t.shelf)) < was * 0.99;
+  /** Exact when it was so at every visit; "about" otherwise, because we don't see the days between visits. */
+  const often = (at: number, end: string) => (at >= had ? `each time we looked in the ${days(start - from)} before the special${end}` : `on about ${at} of the ${days(had)} we watched before the special${end}`);
+  const lasted = known(own.slice(start)).length;
 
   const fake = ((): string | null => {
-    if (usual == null) {
-      // On "special" every single day we watched. Six weeks of that is not a special.
-      if (start === 0 && t.watched >= ALWAYS_ON_DAYS && solid) {
-        return was != null && neverCharged
-          ? `It was never sold at R-WAS in the ${days(t.watched)} we watched; it was about ${nowText} the whole time.`.replace("R-WAS", rand(was))
-          : `It cost about ${nowText} on all ${days(t.watched)} we watched, so there is no saving.`;
-      }
-      return null;
-    }
-    const lasted = known(t.eff.slice(start)).length;
-    if (lasted > USUAL_WINDOW) return `It has cost about ${nowText} for ${days(lasted)} now, so this is the normal price.`;
-    // Put up shortly before the special, and the special is about the old price again.
+    // Put up shortly before the special, still up when it began, and the special is about the old price again.
     for (let i = start - 1; i > Math.max(0, start - 1 - RAISE_WINDOW); i--) {
-      const hi = t.eff[i], lo = t.eff[i - 1];
+      const hi = own[i], lo = own[i - 1];
       if (hi == null || lo == null || hi < lo * (1 + REAL)) continue;
       // The old level must have been the normal price, not an earlier special ending.
-      const old = t.eff.slice(Math.max(0, i - USUAL_WINDOW), i).filter((e, k): e is number => e != null && !t.special[Math.max(0, i - USUAL_WINDOW) + k]);
-      if (old.length < 14) continue;
-      const level = median(old);
-      if (lo > level * 0.99 && lo < level * 1.01 && now > level * (1 - REAL)) {
-        return `The price went up from ${rand(level)} to ${rand(hi)} on ${shortDay(numDay(t.first + i), input.seen)}, ${days(start - i)} before the special.`
+      const at = Math.max(0, i - USUAL_WINDOW), old = own.slice(at, i).filter((e, k): e is number => e != null && !t.special[at + k]);
+      if (old.length < MIN_DAYS) continue;
+      const level = usualOf(old);
+      if (lo > level * 0.99 && lo < level * 1.01 && now > level * (1 - REAL) && usualOf(known(own.slice(i, start))) >= lo * (1 + REAL)) {
+        return `The price went up from ${rand(level)} to ${rand(hi)} around ${shortDay(numDay(t.first + i), input.seen)}, about ${days(start - i)} before the special.`
           + (now < level ? ` Against the old price you save only ${rand(level - now)}.` : "");
       }
     }
-    if (now >= usual) {
-      return now > usual * 1.005 ? `The usual price was ${rand(usual)}, so ${nowText} is ${rand(now - usual)} more, not less.`
-        : `${nowText} is the usual price: it cost that or less on ${share(before.filter((p) => p <= now * 1.005).length, before.length)}.`;
+    if (noSaving) {
+      if (now > usual! * 1.005) return `The usual price was ${rand(usual!)}, so ${nowText} is ${rand(now - usual!)} more, not less.`;
+      if (now >= usual! * 0.995) return `${nowText} is the usual price: it cost that or less ${often(before.filter((p) => p <= now * 1.005).length, "")}.`;
+      if (neverAsked) return `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched. The usual price was ${rand(usual!)}.`;
     }
-    if (neverCharged && saving! < REAL) return `It was never sold at ${rand(was!)} in the ${days(t.watched)} we watched. The usual price was ${rand(usual)}.`;
+    // With a card or a multi-buy you do pay less than others, however long it lasts.
+    if (lasted > ALWAYS_ON_DAYS && !card && !multi) {
+      return neverAsked && start === 0 ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched; it was about ${nowText} the whole time.`
+        : `It has cost about ${nowText} for ${days(lasted)} now, so this is the normal price.`;
+    }
     return null;
   })();
   if (fake) return say("fake", fake, usual ?? now);
@@ -140,18 +172,25 @@ export function checkSpecial(input: TruthInput): Truth {
   const other = (input.others ?? []).filter((o) => o.price > 0 && o.price < now * 0.99).sort((a, b) => a.price - b.price)[0];
   if (other) {
     return say("beaten", `${other.store} sells the same product for ${rand(other.price)} without a special, ${rand(now - other.price)} less.`
-      + (saving != null && saving >= REAL ? ` It is ${pct(saving)} under its usual price here.` : ""), usual);
+      + (real ? ` It is ${pct(saving!)} under its usual price here.` : ""), real ? lowest : noSaving ? usual : null);
   }
-  if (usual == null) {
-    const had = before.length;
-    return say("watching", start > 0 ? `We have only ${days(had)} of prices from before this special and need ${MIN_DAYS} to judge it.`
-      : t.watched > 1 ? `It was already at this price when we started watching ${days(t.watched - 1)} ago, so we can't tell yet.`
-      : "It was already on special the first time we saw it, so we can't tell yet.", null);
+  if (lasted > ALWAYS_ON_DAYS) return say("watching", `It has cost about ${nowText} for ${days(lasted)} now: a standing offer, not a short special.`, null);
+  if (real) {
+    const said = often(low.filter((p) => p >= lowest! * 0.995).length, ` it cost ${rand(lowest!)} or more`);
+    return say("genuine", `${said[0]!.toUpperCase()}${said.slice(1)}, so ${nowText} is a real ${pct(saving!)} saving.`
+      + (neverAsked ? ` But we never saw the "was ${rand(was!)}" price.` : ""), lowest);
   }
-  if (saving! >= REAL) {
-    const at = before.filter((p) => p >= usual * 0.995).length;
-    return say("genuine", `It cost ${rand(usual)} or more on ${share(at, before.length)}, so ${nowText} is a real ${pct(saving!)} saving.`
-      + (neverCharged ? ` But the "was ${rand(was!)}" was never charged while we watched.` : ""), usual);
+  if (noSaving) {
+    const off = 1 - now / usual!;
+    return say("weak", `The usual price was ${rand(usual!)}, so you save only ${rand(usual! - now)} (${off >= 0.045 ? "just under 5%" : pct(off)}).`, usual);
   }
-  return say("weak", `The usual price was ${rand(usual)}, so you save only ${rand(usual - now)} (${pct(saving!)}).`, usual);
+
+  if (input.packSince && had < MIN_DAYS && input.points.length && input.points[0]!.day < input.packSince) return say("watching", `The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`, null);
+  if (start === 0) {
+    return say("watching", t.watched <= 1 ? "It was already on special the first time we saw it, so we can't tell yet."
+      : `It was already at this price when we started watching ${days(n - 1)} ago, so we can't tell yet.`, null);
+  }
+  if (had < MIN_DAYS) return say("watching", `We have only ${days(had)} of prices from before this special and need ${MIN_DAYS} to judge it.`, null);
+  if (!enough) return say("watching", `It was also on special on about ${had - unlabelled} of the ${days(had)} we watched before this, so we don't know its normal price yet.`, null);
+  return say("watching", `It was about as cheap on about ${asCheap(low)} of the ${days(had)} we watched before, so we can't call it a real saving.`, null);
 }

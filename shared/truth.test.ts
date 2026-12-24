@@ -10,12 +10,12 @@ describe("genuine", () => {
   test("well under the usual price", () => {
     const t = check([at(100, 2999), at(4, 2499)], { was: 2999 });
     expect(t).toMatchObject({ verdict: "genuine", usual: 2999, daysWatched: 101 });
-    expect(t.why).toBe("It cost R29.99 or more on all 60 days before, so R24.99 is a real 17% saving.");
+    expect(t.why).toBe("Each time we looked in the 60 days before the special it cost R29.99 or more, so R24.99 is a real 17% saving.");
   });
   test("exactly 5% is enough", () => expect(check([at(60, 10000), at(3, 9500)]).verdict).toBe("genuine"));
   test("a real saving with an invented was-price stays genuine, but says the claim is wrong", () => {
     const t = check([at(100, 3500), at(4, 2500)], { was: 4500 });
-    expect(t.verdict).toBe("genuine"); expect(t.why).toContain('"was R45.00" was never charged');
+    expect(t.verdict).toBe("genuine"); expect(t.why).toContain('we never saw the "was R45.00" price');
   });
   test("a regular special every four weeks is not a price put up beforehand", () => {
     const pts: Point[] = [at(112, 3000)];
@@ -31,7 +31,7 @@ describe("genuine", () => {
 describe("fake", () => {
   test("put up two weeks before, then 'reduced' to the old price", () => {
     const t = check([at(100, 2500), at(16, 3000), at(3, 2490)], { was: 3000 });
-    expect(t.verdict).toBe("fake"); expect(t.why).toBe("The price went up from R25.00 to R30.00 on 7 Dec, 13 days before the special. Against the old price you save only R0.10.");
+    expect(t.verdict).toBe("fake"); expect(t.why).toBe("The price went up from R25.00 to R30.00 around 7 Dec, about 13 days before the special. Against the old price you save only R0.10.");
   });
   test("put up so long before that the higher price is the usual one", () => {
     const t = check([at(75, 2500), at(33, 3000), at(3, 2490)], { was: 3000 });
@@ -40,7 +40,7 @@ describe("fake", () => {
   test("put up beforehand, but the special is far below the old price too", () => expect(check([at(100, 2500), at(16, 3000), at(3, 1999)]).verdict).toBe("genuine"));
   test("the was-price was never charged", () => {
     const t = check([at(100, 2500), at(3, 2450)], { was: 3500 });
-    expect(t.verdict).toBe("fake"); expect(t.why).toBe("It was never sold at R35.00 in the 101 days we watched. The usual price was R25.00.");
+    expect(t.verdict).toBe("fake"); expect(t.why).toBe("We never saw it at R35.00 in the 101 days we watched. The usual price was R25.00.");
   });
   test("no lower than usual", () => {
     expect(check([at(100, 2500, {}), at(3, 2500, { best: 2500 })], {}).verdict).not.toBe("genuine");
@@ -54,9 +54,13 @@ describe("fake", () => {
     expect(check([at(100, 3000), at(40, 2500)], { was: 3000 }).verdict).toBe("genuine");
   });
   test("a deeper special just before doesn't hide the usual price", () => expect(check([at(100, 3000), at(9, 2000), at(3, 2400)])).toMatchObject({ verdict: "genuine", usual: 3000 }));
-  test("on special for the whole time we watched, but only after six weeks", () => {
+  test("on special for the whole time we watched, but only after two months", () => {
     expect(check([at(ALWAYS_ON_DAYS - 2, 2500)], { was: 3500 }).verdict).toBe("watching");
     expect(check([at(ALWAYS_ON_DAYS, 2500)], { was: 3500 })).toMatchObject({ verdict: "fake", usual: 2500 });
+  });
+  test("no accusation while under two thirds of the days before were as cheap", () => {
+    const t = (cheap: number) => check([at(63, 3000), at(3 + cheap, 2500), at(3, 2600)]).verdict;
+    expect(t(39)).toBe("watching"); expect(t(41)).toBe("fake");
   });
 });
 
