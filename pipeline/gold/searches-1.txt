@@ -18,10 +18,10 @@ salt | salt
 oil | oil
 tea | tea-black tea-rooibos
 coffee | coffee-instant coffee-ground | !/3.?in.?1/i
-chicken | @chicken
+chicken | - | asks
 mince | beef-mince
-meat | @beef @lamb @pork @chicken
-fish | fish-frozen fish-fresh fish-crumbed fish-tinned
+meat | - | asks
+fish | - | asks
 steak | beef-steak
 wors | boerewors
 boerewors | boerewors
@@ -69,11 +69,11 @@ frozen vegetables | frozen-veg-mixed frozen-veg-single frozen-peas frozen-corn f
 chips | chips
 biscuits | biscuits
 chocolate | chocolate-slab chocolate-bar | !/cooking|baking/i
-sweets | jelly-sweets hard-sweets toffee lollipops marshmallows
-nuts | nuts | !/coconut|nutmeg/i
+sweets | - | asks
+nuts | - | asks
 juice | juice
 water | water
-cooldrink | cola soft-drink
+cooldrink | - | asks
 ice cream | ice-cream
 toilet paper | toilet-paper
 tissues | tissues
@@ -103,10 +103,10 @@ mustard | mustard
 stock cubes | stock
 gravy | gravy
 curry powder | curry-powder
-beans | beans-dried beans-tinned baked-beans green-beans
+beans | - | asks
 lentils | lentils
 samp | samp
-soup | soup-powder soup-tinned soup-fresh
+soup | - | asks
 tuna | tuna-tinned
 pilchards | pilchards
 rusks | rusks
@@ -119,7 +119,7 @@ mielie meel | maize-meal
 mieliemeel | maize-meal
 mealies | sweetcorn-fresh frozen-corn
 mielies | sweetcorn-fresh frozen-corn
-cool drink | cola soft-drink
+cool drink | - | asks
 two minute noodles | noodles-instant
 2 minute noodles | noodles-instant
 2min noodles | noodles-instant
@@ -330,7 +330,7 @@ twinsaver | toilet-paper kitchen-towel tissues serviettes | =/twinsaver/i
 potatoes 7kg | potatoes | #7000g
 onions 1kg | onions
 mince 500g | beef-mince
-chicken 2kg | @chicken
+chicken 2kg | - | asks
 chicken pieces 2kg | chicken-portions | #2000g
 chicken mixed portions 5kg | chicken-portions
 baked beans 410g | baked-beans | #410g
@@ -549,7 +549,7 @@ choclate | chocolate-slab chocolate-bar
 cofee | coffee-instant coffee-ground
 coffe | coffee-instant coffee-ground
 suger | sugar
-chiken | @chicken
+chiken | - | asks
 chicken breats | chicken-breast
 boerwors | boerewors
 boerevors | boerewors
@@ -593,20 +593,20 @@ sonneblomolie | oil | =/sunf/i
 koffie | coffee-instant coffee-ground
 tee | tea-black tea-rooibos
 rooibostee | tea-rooibos
-hoender | @chicken
+hoender | - | asks
 hoenderborsies | chicken-breast
 hoender borsies | chicken-breast
 hoendervlerkies | chicken-wings
 maalvleis | beef-mince
-vleis | @beef @lamb @pork @chicken
-beesvleis | @beef
+vleis | - | asks
+beesvleis | - | asks
 skaaptjops | lamb-chops
 lamstjops | lamb-chops
 varktjops | pork-chops
-varkvleis | @pork
+varkvleis | - | asks
 wors rolle | rolls sausages sandwiches ready-meal
 spek | bacon
-vis | fish-frozen fish-fresh fish-crumbed fish-tinned
+vis | - | asks
 aartappels | potatoes
 patats | sweet-potatoes
 uie | onions
@@ -637,9 +637,9 @@ hawermout | oats
 beskuit | rusks
 koekies | biscuits
 sjokolade | chocolate-slab chocolate-bar
-lekkers | jelly-sweets hard-sweets toffee lollipops marshmallows
+lekkers | - | asks
 roomys | ice-cream
-koeldrank | cola soft-drink
+koeldrank | - | asks
 sap | juice
 lemoensap | juice | =/orange/i
 suurmelk | maas
@@ -668,8 +668,8 @@ gemmer | ginger
 knoffel | garlic
 kerriepoeier | curry-powder
 houtskool | charcoal
-sop | soup-powder soup-tinned soup-fresh
-boontjies | beans-dried beans-tinned baked-beans green-beans
+sop | - | asks
+boontjies | - | asks
 ertjies | frozen-peas peas-tinned peas-fresh
 gebakte bone | baked-beans
 skyfies | chips
@@ -686,9 +686,9 @@ ityuwa | salt
 irayisi | rice
 iriyisi | rice
 impuphu | maize-meal
-inkukhu | @chicken
-inkuku | @chicken
-inyama | @beef @lamb @pork @chicken
+inkukhu | - | asks
+inkuku | - | asks
+inyama | - | asks
 amazambane | potatoes
 iitapile | potatoes
 utamatisi | tomatoes
@@ -702,16 +702,16 @@ amanzi | water
 insipho | soap-bath
 ibhotela | butter
 ushizi | @cheese
-ubhontshisi | beans-dried beans-tinned baked-beans
+ubhontshisi | - | asks
 umngqusho | samp
 isitambu | samp
 bohobe | bread
 lebese | @milk
 mahe | eggs
-nama | @beef @lamb @pork @chicken
+nama | - | asks
 tswekere | sugar
 letswai | salt
-kgoho | @chicken
+kgoho | - | asks
 ditapole | potatoes
 tamati | tomatoes
 eie | onions
@@ -719,7 +719,7 @@ metsi | water
 sesepa | soap-bath
 mafi | maas
 phofo | maize-meal flour
-dinawa | beans-dried beans-tinned baked-beans
+dinawa | - | asks
 morogo | spinach veg-tinned
 
 ## A whole shopping line
@@ -812,9 +812,9 @@ ziploc bags | food-bags
 serviettes | serviettes
 
 # Names for a whole kind: the list must not shrink to the few titles that have the word.
-cooldrink | soft-drink cola | >300
-koeldrank | soft-drink cola | >300
-cold drink | soft-drink cola | >300
+cooldrink | - | asks
+koeldrank | - | asks
+cold drink | - | asks
 baby food | - | >150
 pap | maize-meal porridge | >60
 dish soap | dishwashing-liquid | >50

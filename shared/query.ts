@@ -10,7 +10,7 @@ import { setApart, type Special, WANTS_BULK } from "./everyday.ts";
 import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
-import { INSTEAD, NARROW, PROPER, says, WHOLE_KIND } from "./search-words.ts";
+import { INSTEAD, NARROW, OWN, PROPER, says, WHOLE_KIND } from "./search-words.ts";
 import { distance, fold, foldAll, Phrases, plain, words } from "./words.ts";
 
 export interface Query {
@@ -31,6 +31,8 @@ export interface Query {
    * those answer; if none does, the name was a translation ("brood") and says nothing.
    */
   named: string[];
+  /** The name typed is one thing out of a mixed kind ("persimmon"), so its words are in `left`: another fruit is no answer, also when nobody has it. */
+  own?: true;
   /** "3 x 2l": a pack of three, or three of them when nobody sells such a pack (see `settle`). Otherwise 1. */
   packs: number;
   /** The text with typing errors repaired, when there were any. */
@@ -221,7 +223,9 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     // "ricoffy" names instant coffee, but it is also a product of its own: only titles with that word will do.
     // "potato salad" and "split peas" name one thing out of a mixed kind.
     phrase.forEach((w, i) => { if (PROPER.has(w) || (SPECIFIC.has(first) && !/^(?:salad|prepared|fresh|dried|bread|roll|bun|broodrolletjy|rolletjy)$/.test(w))) used.delete(at + i); });
-    q.named = telling(phrase, lex.types.get(first)!, lex);
+    const kinds = OWN.get(phrase.join(" "));
+    if (kinds) { q.own = true; slugs.push(...kinds.filter((x) => !slugs.includes(x) && lex.types.has(x))); for (let i = at; i < at + len; i++) used.delete(i); }
+    q.named = q.own ? [] : telling(phrase, lex.types.get(first)!, lex);
     // Attributes, from all words. One that only some kinds have narrows the choice.
     const found = new Map<string, { attr: string; value: string; h: Hit<unknown> }[]>();
     for (const slug of slugs) {
@@ -236,7 +240,7 @@ export function parseQuery(text: string, lex: Lexicon): Query {
       if (q.attrs[x.attr] && q.attrs[x.attr] !== x.value) continue;
       q.attrs[x.attr] = x.value;
       if (SAID.has(x.attr) && !WHOLE_KIND.has(t.join(" "))) for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!covers({ at, len }, i) && !FILLER.has(t[i]!) && !q.named.includes(t[i]!)) q.named.push(t[i]!);
-      for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!PROPER.has(t[i]!) || x.value.replace(/-/g, "") === t[i]) used.add(i);
+      for (let i = x.h.at; i < x.h.at + x.h.len; i++) if (!(kinds && covers({ at, len }, i)) && (!PROPER.has(t[i]!) || x.value.replace(/-/g, "") === t[i])) used.add(i);
     }
     q.types = slugs;
   }
@@ -249,7 +253,7 @@ export function parseQuery(text: string, lex: Lexicon): Query {
   const title = q.types.length ? lex.types.get(q.types[0]!)!.name : "";
   const own = new Set(/,| and /.test(title) ? [] : foldAll(title).filter((w) => !TASTES.has(w) && !PROPER.has(w)));
   t.forEach((w, i) => {
-    if (used.has(i) || FILLER.has(w) || own.has(w) || (q.unit === "each" && (w === String(q.qty) || COUNTED.has(w)))) return;
+    if (used.has(i) || FILLER.has(w) || (own.has(w) && !q.own) || (q.unit === "each" && (w === String(q.qty) || COUNTED.has(w)))) return;
     if (/^\d+$/.test(w) && q.types.length) { // "30 eggs" is a size, "2 milk" is how many
       const n = Number(w), each = lex.types.get(q.types[0]!)!.unit === "each";
       if (!q.qty && each && n > 3) { q.qty = n; q.unit = "each"; return; }

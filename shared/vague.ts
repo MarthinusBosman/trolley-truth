@@ -19,6 +19,7 @@ const COMMON = `
 fruit, fresh fruit, fruits, vrugte, vars vrugte: bananas apples oranges grapes mangoes peaches naartjies pears avocado pineapple
 vegetables, veg, fresh vegetables, fresh veg, groente, groentes, vars groente: potatoes onions tomatoes carrots cabbage frozen-veg-mixed butternut spinach broccoli
 fruit and veg, fruit and vegetables, veg and fruit, fresh produce, vrugte en groente, groente en vrugte: bananas apples potatoes onions tomatoes carrots cabbage oranges
+veggies for soup, vegetables for soup, veg for soup, soup vegetables, soup veg, groente vir sop, sopgroente: veg-mix-fresh carrots potatoes onions celery butternut
 greens, green vegetables, groen groente: spinach broccoli cabbage green-beans lettuce baby-marrow
 citrus, citrus fruit, sitrus, sitrusvrugte: oranges lemons naartjies limes grapefruit
 salad, salads, salad stuff, slaai, slaaie, slaaigoed: lettuce salad-prepared tomatoes cucumber avocado salad-dressing
@@ -57,7 +58,7 @@ medicine, medicines, meds, medication, medisyne, medikasie, umuthi: pain-tablets
 `;
 
 /** What everybody means when they say no more: a word that names one of these is no question, and means this one ("tinned fish" is pilchards, not fish paste). */
-export const OBVIOUS: ReadonlySet<string> = new Set(["milk-fresh", "cheese-cheddar", "tea-black", "coffee-instant", "chocolate-slab", "pilchards"]);
+export const OBVIOUS: ReadonlySet<string> = new Set(["milk-fresh", "cheese-cheddar", "tea-black", "coffee-instant", "chocolate-slab", "pilchards", "frozen-peas"]);
 /** This many kinds make it a question... */
 const KINDS = 3;
 /** ...that shops really sell: a kind with fewer products is hardly on a shelf. */
@@ -68,7 +69,7 @@ const STUFF = new Set("thing stuff product item goods goody goed goeters produkt
 const SILENT = new Set("some any a an the of my our more few nice good cheap please x bietjie paar die van vir om nog".split(" ").map(fold));
 /** Only in front, with a number or "of": "2 packets snacks" and "a bag of sweets", but a baby bottle and a packet of soup are things of their own. */
 const PACK = /^(?:an? |(\d+) ?(?:x )?)?(?:pack|packet|bag|box|tray|bottle|can|tin|pak|pakkie|sak|sakkie|kas)(?:s|es|ke|kies)? (of |van )?(?=\S)/;
-/** Who or when it is for says nothing about which: "fruit for the kids". What it is for can ("veggies for soup"). */
+/** Who or when it is for says nothing about which: "fruit for the kids". What it is for can ("spice for chicken"). */
 const WHOM = /\s(?:for|vir)\s(?:the |die |my |ons )?(?:kids|children|family|house|week|weekend|month|school|work|us|me|everyone|kinders|gesin|huis|naweek|maand|skool|werk|almal)$/;
 /** What is left of a text to look up: how many, how much and in what pack says nothing about which. "2 x snacks" and "some snacks" are "snack". */
 function core(text: string): string {

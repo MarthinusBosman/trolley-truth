@@ -28,14 +28,15 @@ export function readWishes(text: string): Wish[] {
 export function judge(w: Wish, a: Answer, count: number): string[] {
   const bad: string[] = [], top = a.rows.slice(0, 10), kind = (r: Row) => !w.types.length || w.types.includes(r.type ?? "");
   if (w.parts) return a.parts.length > 1 ? [] : ["does not see several things"];
-  if (a.parts.length) return [`splits it: ${a.parts.join(" + ")}`];
+  if (a.parts.length && !w.none) return [`splits it: ${a.parts.join(" + ")}`];
+  if (w.told && !a.rows.length) return []; // "nothing found" says it too
   if (w.none) return a.rows.length ? ["should find nothing"] : a.tryThese.length ? [] : ["no suggestions"];
   if (!top.length) return ["nothing found"];
-  const ask = (a as { ask?: { label: string }[] }).ask ?? [];
+  const ask = a.ask;
   if (w.asks) return a.winner ? ["names one winner"] : ask.length < 3 || ask.length > 6 ? [`${ask.length} choices`] : [];
   if (ask.length) return [`asks: ${ask.map((c) => c.label).join(", ")}`];
   const off = top.filter((r) => !kind(r)); if (off.length) bad.push(`${off.length} of another kind (${[...new Set(off.map((r) => r.type))].join(" ")})`);
-  if (!a.winner && !w.mixed && !a.mixed && a.rows.some((r) => r.offers[0]!.inStock && !r.offers[0]!.stale && !r.unsure.length && r.qty)) bad.push("no best price");
+  if (!a.winner && !w.mixed && !w.told && !a.mixed && a.rows.some((r) => r.offers[0]!.inStock && !r.offers[0]!.stale && !r.unsure.length && r.qty)) bad.push("no best price");
   if (w.mixed && a.winner) bad.push("a best price over mixed things");
   if (a.total < w.least) bad.push(`only ${a.total} products`);
   if (w.told && !a.missing.length) bad.push("does not say that nobody has it");
@@ -72,7 +73,7 @@ if (import.meta.main) {
       const bad = judge(w, a, a.count); if (bad.length) wrong++;
       if (!bad.length && !show) continue;
       const line = (r: Row) => `${r.name.slice(0, 58)}${r.type === w.types[0] ? "" : ` {${r.type}}`} ${r.offers[0]!.unitPrice ? ((r.offers[0]!.unitPrice! * (r.show?.factor ?? a.factor)) / 100).toFixed(2) : "?"}${r.unsure.length ? "~" : ""}`;
-      console.log(`${bad.length ? "BAD" : "ok "} ${w.q}${bad.length ? `  << ${bad.join("; ")}` : ""}\n    [${a.reading ?? "words"}; ${a.total}${a.otherSize ? `; no ${a.otherSize}` : ""}] WIN ${a.winner ? line(a.winner) : "-"} ${a.unitLabel} | ${a.rows.slice(0, 10).filter((r) => r.id !== a.winner?.id).map(line).join(" | ")}${a.tryThese.length ? ` try: ${a.tryThese.join(", ")}` : ""}${a.missing.length ? ` NOBODY HAS: ${a.missing.join(" ")}` : ""}`);
+      console.log(`${bad.length ? "BAD" : "ok "} ${w.q}${bad.length ? `  << ${bad.join("; ")}` : ""}\n    [${a.reading ?? "words"}; ${a.total}${a.otherSize ? `; no ${a.otherSize}` : ""}] WIN ${a.winner ? line(a.winner) : "-"} ${a.unitLabel} | ${a.rows.slice(0, 10).filter((r) => r.id !== a.winner?.id).map(line).join(" | ")}${a.tryThese.length ? ` try: ${a.tryThese.join(", ")}` : ""}${a.missing.length ? ` NOBODY HAS: ${a.missing.join(" ")}` : ""}${a.ask.map((c) => `\n      ? ${c.label} -> "${c.q}" ${((c.offer.unitPrice ?? 0) * c.factor / 100).toFixed(2)} ${c.unitLabel} at ${c.offer.store}`).join("")}`);
     }
     times.sort((x, y) => x - y);
     console.log(`Set ${set}: ${list.length - wrong} of ${list.length} right, ${wrong} wrong. Middle ${times[times.length >> 1]?.toFixed(1)} ms, slowest ${times.at(-1)?.toFixed(1)} ms.`);

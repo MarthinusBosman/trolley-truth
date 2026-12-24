@@ -17,7 +17,7 @@ describe("common words that cover quite different things", () => {
     for (const w of ["Fruit", "some fruit", "fruit x3", "3 x fruit", "fruit 2kg", "fruit, 2 kg", "'n paar vrugte", "vegtables", "veggies", "2 packets snacks", "cleaning products", "baby things", "fruit for the kids", "a bag of sweets"]) expect(ask(w), w).not.toBeNull();
   });
   test("a word more makes it something else", () => {
-    for (const w of ["fruit juice", "dried fruit", "fruit salad", "baby food", "baby bottle", "packet soup", "meat pie", "chicken 8 piece", "snack bags", "lunch box", "veggies for soup", "braai spice", "sweet potatoes"]) expect(ask(w), w).toBeNull();
+    for (const w of ["fruit juice", "dried fruit", "fruit salad", "baby food", "baby bottle", "packet soup", "meat pie", "chicken 8 piece", "snack bags", "lunch box", "spice for chicken", "braai spice", "sweet potatoes"]) expect(ask(w), w).toBeNull();
   });
 });
 
