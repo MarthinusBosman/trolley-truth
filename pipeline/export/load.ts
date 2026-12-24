@@ -4,7 +4,7 @@ import { addDays, dayNum, daysBetween, median } from "@tt/shared/format";
 import type { CardId, StoreId, TaxonomyType } from "@tt/shared/types";
 import type { SizeChange, Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 import { shownName, slugOf } from "./names.ts";
-import { READ_EVERY_DAYS, STALE_AFTER_DAYS } from "../turns.ts";
+import { STALE_AFTER_DAYS } from "../turns.ts";
 import { STORES, type StoreInfo } from "./stores.ts";
 
 /** Items gone longer than this are only kept for the shrink check. */
@@ -32,12 +32,13 @@ export function missedOn(runs: readonly RunRow[]): { day: string; got: "part" | 
   return { day, got: last.some((r) => r.status !== "flagged" && (r.items ?? 0) > 0) ? "part" : "nothing" };
 }
 /**
- * The holes between good days, up to and including `today`. Stores are read every third day, so up to two days without a
- * visit are normal: a price is taken to hold until the next visit. Only a missed turn makes a hole.
+ * The holes between good days, up to and including `today`. A store is read every third day, or a day or two later when many of its specials end
+ * then (turns.ts), so up to four days without a visit are normal: a price is taken to hold until the next visit, just as long as the site shows
+ * it as good. Longer makes a hole.
  */
 export function holes(days: readonly string[], today: string): [string, string][] {
   const out: [string, string][] = [];
-  days.forEach((d, i) => { const next = days[i + 1] ?? addDays(today, 1); if (daysBetween(d, next) > READ_EVERY_DAYS) out.push([addDays(d, 1), addDays(next, -1)]); });
+  days.forEach((d, i) => { const next = days[i + 1] ?? addDays(today, 1); if (daysBetween(d, next) > STALE_AFTER_DAYS + 1) out.push([addDays(d, 1), addDays(next, -1)]); });
   return out;
 }
 

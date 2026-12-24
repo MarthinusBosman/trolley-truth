@@ -169,9 +169,14 @@ describe("runs", () => {
     const ended = build({ ...later, items: later.items.map((i) => (i.store === id ? { ...i, promoEnds: addDays(DEMO_DAY, -1) } : i)) });
     expect(stale(ended)).toBeGreaterThan(stale(b));
   });
+  test("a turn that was put off a day or two for the end of specials is no hole, not on the days of waiting either", () => {
+    const back = (...n: number[]) => n.map((x) => addDays(DEMO_DAY, -x));
+    expect(holes(back(12, 8, 3), DEMO_DAY)).toEqual([]); expect(holes(back(4), DEMO_DAY)).toEqual([]);
+    expect(holes(back(5), DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -4), DEMO_DAY]]);
+  });
   test("a failed or half-finished run is a hole", () => {
-    const g = goodDays([run(12), run(9), run(6, 0, "HTTP 503"), run(5, 200), run(3)]);
-    expect(holes(g, DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -8), addDays(DEMO_DAY, -4)], [addDays(DEMO_DAY, -2), DEMO_DAY]]);
+    const g = goodDays([run(14), run(11), run(8, 0, "HTTP 503"), run(7, 200), run(5)]);
+    expect(holes(g, DEMO_DAY)).toEqual([[addDays(DEMO_DAY, -10), addDays(DEMO_DAY, -6)], [addDays(DEMO_DAY, -4), DEMO_DAY]]);
   });
   test("partial and flagged runs only count when they got nearly everything", () => {
     const s = (back: number, items: number, status: string) => ({ ...run(back, items), status });
