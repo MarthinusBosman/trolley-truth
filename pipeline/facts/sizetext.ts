@@ -16,6 +16,11 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
   let s = name.replace(/\bmulti[\s-]?vitamins?\b/gi, "multivit").replace(/\blozengers\b/gi, "lozenges").replace(/(\d)\s*lL\b/g, "$1L")
     .replace(/(\d+)\s+(?:chew(?:y|able)?|vag(?:inal)?|film[\s-]coated|dispersible|sublingual|slow[\s-]release)\s+(tab\w*|caps?\w*|suppositor\w*)/gi, "$1 $2");
   s = s.replace(/(\d)\.\s+(\d+\s*(?:kg|l)\b)/gi, "$1.$2"); // "1. 75kg"
+  s = s.replace(/(\d\s*mg)(\d+\s*ml\b)/gi, "$1/$2").replace(/\b(\d+)'?s\s*-\s*(?=\1\s*x\s*\d)/gi, " ").replace(/\bfizzies\b/gi, "effervescents"); // "12.5mg5ml", "4's - 4x64"
+  if (type === "tissues") s = s.replace(/\b(\d{1,3})\s+sheets\b/gi, "$1 tissues"); // "200 Sheets 4 Pack" is 800 tissues, not 4
+  if (type === "mops-brooms") s = s.replace(/\b(\d+)\s*x\s*\d+\s*sheets\b/gi, "$1 pack"); // two lint rollers
+  if (type === "health-devices") s = s.replace(/\b(\d+)\s+(?:needles|syringes)\b/gi, "$1 pack").replace(/(\bsyr\b.*)\s-\s(\d{2,3})\s*$/i, "$1 $2 pack");
+  if (unit === "each") s = s.replace(/\b(\d{2,3})\s+party\s+pack\b/gi, "$1 pack");
   if (type === "tick-flea") s = s.replace(/(?:\+|\bup to|\bover|\d\s*-)?\s*\d+(?:[.,]\d+)?\s*\+?\s*kg\b\s*\+?/gi, " "); // the dog's weight
   s = s.replace(/\+\s*\d+\s*applicators?/gi, "").replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*x\s*\d{2,4}\b(?!\s*(?:g|ml))/gi, " "); // a rabbit cage of 700 x 440 x 80
   if (type && NAMED.has(type)) s = s.replace(/\b\d{2,4}\s*x\s*\d{2,4}\s*$/i, " ");

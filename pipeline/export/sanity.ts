@@ -11,23 +11,46 @@ export const IGNORE = 8;
 export const ODD = 4;
 /** Fewer products than this say nothing about what is normal. */
 const MIN_PEERS = 5;
+/**
+ * A price that is normal for its own part of the shelf keeps its size up to here. check-data.ts looks at the whole kind only and stops the build at
+ * NONSENSE, so this has to stay under that until it judges by part as well.
+ */
+const PART_MOST = 9;
 
 export interface Odd { productId: number; name: string; type: string; store: string; unitPrice: number; normal: number; times: number }
 
-/** Every current offer with a price per unit at least `limit` times off the middle of its type. */
+const off = (u: number, normal: number) => Math.max(u / normal, normal / u);
+interface Seen { p: SrcProduct; store: string; u: number }
+const products = (g: Seen[]) => new Set(g.map((x) => x.p.id)).size;
+/**
+ * One shelf can hold things that don't cost the same: "Household gloves" has boxes of 100 exam gloves and pairs of rubber gloves, and against the
+ * middle of all of them a pair looks 8 times too dear. So the middle of every part (one value of one attribute) with enough products is known too.
+ */
+function parts(g: Seen[]): Map<string, number> {
+  const by = new Map<string, Seen[]>();
+  for (const x of g) for (const [k, v] of Object.entries(x.p.attrs)) (by.get(`${k}=${v}`) ?? by.set(`${k}=${v}`, []).get(`${k}=${v}`)!).push(x);
+  return new Map([...by].filter(([, l]) => products(l) >= MIN_PEERS).map(([k, l]) => [k, median(l.map((x) => x.u))]));
+}
+
+/** Every current offer with a price per unit at least `limit` times off the middle of its type, and not normal for its own part of that type. */
 export function oddUnitPrices(src: Pick<Source, "items" | "products">, limit = ODD): Odd[] {
-  const products = new Map(src.products.map((p) => [p.id, p])), groups = new Map<string, { p: SrcProduct; store: string; u: number }[]>();
+  const byId = new Map(src.products.map((p) => [p.id, p])), groups = new Map<string, Seen[]>();
   for (const i of src.items) {
-    const p = i.productId != null ? products.get(i.productId) : undefined, r = i.rows.at(-1);
+    const p = i.productId != null ? byId.get(i.productId) : undefined, r = i.rows.at(-1);
     if (!p?.type || !r) continue;
     const u = unitPrice(r.price, p.qty, p.unit, i.perKg), k = `${p.type}|${i.perKg ? "g" : p.unit}`;
     if (u != null) (groups.get(k) ?? groups.set(k, []).get(k)!).push({ p, store: i.store, u });
   }
   const out: Odd[] = [];
   for (const g of groups.values()) {
-    if (new Set(g.map((x) => x.p.id)).size < MIN_PEERS) continue;
-    const normal = median(g.map((x) => x.u));
-    for (const x of g) { const times = Math.max(x.u / normal, normal / x.u); if (times >= limit) out.push({ productId: x.p.id, name: x.p.name, type: x.p.type!, store: x.store, unitPrice: x.u, normal, times }); }
+    if (products(g) < MIN_PEERS) continue;
+    const normal = median(g.map((x) => x.u)), part = parts(g);
+    for (const x of g) {
+      const times = off(x.u, normal);
+      if (times < limit) continue;
+      if (times < PART_MOST && Object.entries(x.p.attrs).some(([k, v]) => { const m = part.get(`${k}=${v}`); return m != null && off(x.u, m) < limit; })) continue;
+      out.push({ productId: x.p.id, name: x.p.name, type: x.p.type!, store: x.store, unitPrice: x.u, normal, times });
+    }
   }
   return out.sort((a, b) => b.times - a.times);
 }

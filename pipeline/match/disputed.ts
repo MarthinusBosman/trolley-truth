@@ -28,20 +28,13 @@ const NAMED: [string, RegExp][] = [
   ["sinus", /\bsinus\b/i], ["dry", /\bdry\b/i], ["wet", /\bwet\b/i], ["codeine", /\bcodeine\b/i],
 ];
 const read = (l: [string, RegExp][], s: string) => l.filter(([, re]) => re.test(s)).map(([n]) => n);
-/**
- * Two names of one medicine. The registered leaflet of Gaviscon Double Action Tablets calls them "Gaviscon Plus Tablets" as well, and shops list the
- * same three ingredients for both. That was only checked for the tablets, so the liquid keeps its two names apart.
- */
-const oneName = (s: string): string => (/\bgaviscon\b/i.test(s) && !/\d\s?ml\b|\bliquid\b|\bsuspension\b|\bsachets?\b/i.test(s) ? s.replace(/\b(?:double|dual)[- ]action\b/gi, "Plus") : s);
-
 /** Both say something, and nothing of it is the same. */
 const apart = (x: string[], y: string[]) => x.length > 0 && y.length > 0 && !x.some((v) => y.includes(v));
 /** Each has one that the other lacks. */
 const crossed = (x: string[], y: string[]) => x.some((v) => !y.includes(v)) && y.some((v) => !x.includes(v));
 
 /** Why two titles can't be one medicine or baby food; null when they can. */
-export function careClash(x: string, y: string): string | null {
-  const a = oneName(x), b = oneName(y);
+export function careClash(a: string, b: string): string | null {
   if (apart(strength(a), strength(b)) || apart(percent(a), percent(b))) return "another strength";
   if (apart(stage(a), stage(b))) return "another stage";
   if (apart(read(FORMS, a), read(FORMS, b))) return "another form";
