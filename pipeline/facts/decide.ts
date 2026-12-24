@@ -35,6 +35,8 @@ export const titleKey = (t: Pick<Title, "name" | "brand" | "store">): string =>
 const INNER = new Set("viennas russians sausages burgers polony bacon boerewors chicken-crumbed chicken-portions chicken-breast chicken-thigh chicken-drumstick chicken-wings chicken-kebab chicken-whole beef-steak lamb-chops pork-chops pork-rashers pork-ribs sosaties fish-crumbed fish-frozen fish-fresh pies cheese-processed meat-free frozen-potato lollipops toffee hard-sweets jelly-sweets chocolate-box marshmallows gum mints rolls wraps flatbread bread bagels muffins doughnuts cake-ready tarts-puddings festive-bakes garlic-bread hot-cross-buns sandwiches sushi rice-cakes eggs potatoes onions tomatoes apples oranges lemons naartjies pears avocado mangoes sweetcorn-fresh pizza-base pizza-ready ready-meal droewors biltong rusks dog-treats cat-treats candles firelighters charcoal".split(" "));
 /** Without a size these are one item. */
 const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms baby-gear health-devices makeup-lips makeup-eyes makeup-face nail-care pet-accessories kitchen-storage cloths laundry-tools hair-colour lip-balm watermelon pineapple cabbage cauliflower lettuce cucumber melon pawpaw gift-set light-bulbs pest-traps car-freshener avocado baguette garlic-bread".split(" "));
+/** Sold whole, and cut: half a melon is not one melon, and a small one is no bargain next to a big one. */
+const WHOLE = new Set(["pineapple", "pawpaw", "melon", "watermelon"]), PIECE = /\b(?:half|halves|quarters?|cut|slices?|sliced|spears|wedges?|chunks|punnet|snack ?pot|for me|mini|baby|ointment)\b/i;
 /** Haiku may not fill these in from memory: the title has to say so. */
 const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone", "lactose", "strength", "nappySize", "formulaStage", "wash", "breadColour", "sugar", "caffeine", "gluten", "noSugar", "spf", "gender", "heat", "mince"]);
 
@@ -62,7 +64,7 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["yoghurt", "yoghurt-drinking", /\b(?:drinking|yogi ?sip|smoothie|dan ?up)\b/i], ["cheese-processed", "cheese-cheddar", /full cream cheddar/i, /processed|melt|spread|wedge|flavour/i], ["cheese-processed", "cheese-gouda", /full cream gouda/i, /processed|melt|spread|wedge|flavour/i],
   ["dog-food-dry", "dog-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i], ["cat-food-dry", "cat-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i],
   // Found as false winners of "cheapest per kg" (work with the prices, not with the words): wrong kinds that are far cheaper than the right ones.
-  ["chicken-crumbed", "chicken-offal", /\b(?:mala|livers?|gizzards?|necks?|feet)\b/i, /crumb/i], ["chillies", "frozen-veg-single", /poppers/i], ["cappuccino", "hard-sweets", /\b(?:amajoya|cand(?:y|ies)|sweets)\b/i],
+  ["chicken-crumbed", "chicken-offal", /\b(?:mala|livers?|gizzards?|necks?|feet)\b/i, /crumb/i], ...["chillies", "frozen-veg-single", "ready-meal"].map((t): [string, string, RegExp] => [t, "pies", /\bpoppers\b/i]), ["cappuccino", "hard-sweets", /\b(?:amajoya|cand(?:y|ies)|sweets)\b/i],
   ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i, /\b(?:body|hair)\b/i],
   ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i],
   ...["supplements-other", "multivitamin", "minerals", "omega-oils", "probiotics", "vitamin-single"].map((t): [string, string, RegExp] => [t, "pet-other", /\bvet ?chem\b|\bbob martin\b|\bfor (?:dogs?|cats?|pets?|horses?)\b|\b(?:large|medium|small) dogs?\b/i]),
@@ -103,7 +105,7 @@ const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: st
   ["deodorant", "deoForm", "roll-on", /^(?!.*roll).*\b[1-9]\d\d ?ml\b/i, "spray"], // a roll-on holds 50 ml
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"],
   ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
-  ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
+  ["supplements-other", "medForm", "tablets", /\bpatch(?:es)?\b/i], ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
 /** More than this is a typing error ("Lip Balm 194ml") or not a size ("Aquafresh Advance Toothbrush 12s" at the price of one is for twelve-year-olds). */
 const MOST: Record<string, number> = { "lip-balm|ml": 30, "lip-balm|g": 30, "toothbrush|each": 10 };
@@ -155,7 +157,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
   const read = readSize(sizeText(t.name, type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
-  const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) && !(type === "avocado" && /\b(?:bag|box|punnet|pack|tray)\b/i.test(t.name)) };
+  const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) && !(WHOLE.has(type) && PIECE.test(t.name)) && !(type === "avocado" && /\b(?:bag|box|punnet|pack|tray)\b/i.test(t.name)) };
   let size: Size | null = pickSize(read, d?.unit ?? null, o), sizeDoubt = size?.doubt ?? read.doubt;
   if (size?.doubt && told?.qty && told.unit) {
     const may = possibleSizes(read).find((p) => p.unit === told.unit && Math.abs(p.qty - told.qty!) <= 0.02 * p.qty);

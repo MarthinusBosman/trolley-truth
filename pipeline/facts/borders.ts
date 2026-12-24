@@ -27,6 +27,12 @@ export const SAME_THING: [from: string[], to: string, says: RegExp, not?: RegExp
   [["beans-tinned"], "beans-dried", /\bpride\b.*\bbeans\b/i, /\btin|\bbrine\b/i],
   [["cook-in-sauce"], "packet-sauce", /\bimana\b.*\bsauce\b.*\b\d\d ?g\b/i], // 38 g of powder
   [["tissues"], "toilet-paper", /\bkitten soft\b.*\bsheets\b/i],
+  // One thing that stood on two shelves.
+  [["condiment"], "braai-sauce", /\bgarlic sauce\b/i],
+  [["snack-mix", "dried-fruit"], "nuts", /\bpeanuts? (?:&|and|n) raisin|\braisins? (?:&|and) peanut/i, /coated|choc|yog|trail|brittle/i],
+  [["snack-mix"], "veg-crisps", /\bbhoola'?s\b.*\bcrackles\b/i],
+  [["veg-crisps"], "corn-snacks", /\bstreaky crackles\b/i],
+  [["gum"], "supplements-other", /\bnicorette\b|\bnicotine\b/i],
   // One thing on the wrong shelf in every shop.
   [["gravy"], "dog-food-wet", /\bmarltons\b/i],
   [["conditioner", "shampoo"], "pet-grooming", /\bbob martin\b/i],
