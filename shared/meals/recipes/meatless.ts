@@ -13,7 +13,7 @@ export const MEATLESS: Recipe[] = [
   ]),
   r("pilchard-fishcakes", ["Pilchard fishcakes", "Viskoekies met pilchards", "viskoekies-met-pilchards"], "supper", "fish", 4, 50, "pilchards 1, potato 4, onion 1, eggs 1, breadcrumbs 60g, parsley 10g, lemon 1, cabbage 300g, carrot 1, mayonnaise 3tbsp, oil 4tbsp", [
     ["Boil the potatoes in chunks for 15 to 20 minutes, drain them and mash them dry.", "Kook die aartappels 15 tot 20 minute in stukke, dreineer dit en druk dit droog fyn."],
-    ["Drain the fish well, take out the big bones if you like, and mix it with the mash, grated onion, egg, chopped parsley and salt.", "Dreineer die vis goed, haal die groot grate uit as jy wil, en meng dit met die fyn aartappel, gerasperde ui, eier, gekapte pietersielie en sout."],
+    ["Drain the fish well, take out the big bones if you like, and mix it with the mash, grated onion, egg, chopped parsley and salt.", "Dreineer die vis goed, haal die groot grate uit as jy wil, en meng dit met die fyngedrukte aartappel, gerasperde ui, eier, gekapte pietersielie en sout."],
     ["Shape 12 cakes, press them in the crumbs and fry them in the oil for 3 minutes a side until brown and hot in the middle.", "Vorm 12 koekies, druk dit in die krummels en braai dit 3 minute aan elke kant in die olie tot dit bruin en in die middel warm is."],
     ["Shred the cabbage, grate the carrot and mix them with the mayonnaise. Serve with lemon.", "Kerf die kool, rasper die wortel en meng dit met die mayonnaise. Sit dit met suurlemoen voor."],
   ]),
@@ -73,7 +73,7 @@ export const MEATLESS: Recipe[] = [
   r("sugar-bean-stew", ["Sugar bean stew with pap", "Suikerboonbredie met pap", "suikerboonbredie-met-pap"], "supper", "beans", 5, 120, "sugar-beans 400g, maize-meal 450g, onion 2, carrot 2, green-pepper 1, tomato-onion 1, curry-powder 1tbsp, stock-veg 1, oil 2tbsp", [
     ["Drain the soaked beans and cover them with fresh water without salt. Boil hard for 10 minutes, then gently for about 70 minutes until soft.", "Gooi die weekwater af en bedek die bone met vars water sonder sout. Kook dit 10 minute vinnig en dan omtrent 70 minute stadig tot dit sag is."],
     ["Fry the chopped onions, green pepper and grated carrots in the oil with the curry powder.", "Braai die gekapte uie, soetrissie en gerasperde wortels in die olie saam met die kerriepoeier."],
-    ["Add the tomato and onion mix, the stock cube and the beans with 2 cups of their water. Simmer for 25 minutes. Mash a few beans to thicken it and taste for salt.", "Voeg die tamatie-en-uie-mengsel, die aftrekselblokkie en die bone met 2 koppies van hulle water by. Laat dit 25 minute prut. Druk ’n paar bone fyn om dit te verdik en proe of dit sout nodig het."],
+    ["Add the tomato and onion mix, the stock cube and the beans with 2 cups of their water. Simmer for 25 minutes. Mash a few beans to thicken it and taste for salt.", "Voeg die tamatie-en-uie-mengsel, die aftrekselblokkie en die bone by, met 2 koppies van die bone se water. Laat dit 25 minute prut. Druk ’n paar bone fyn om dit te verdik en proe of dit sout nodig het."],
     PAP_450,
   ], { ahead: SOAK_BEANS }),
   r("chakalaka-pap", ["Home-made chakalaka with pap", "Tuisgemaakte chakalaka met pap", "chakalaka-met-pap"], "supper", "beans", 5, 45, "maize-meal 450g, onion 2, green-pepper 1, carrot 3, chilli 1, garlic 3, curry-powder 1tbsp, tomato-tin 1, baked-beans 1, oil 2tbsp", [
@@ -126,7 +126,7 @@ export const MEATLESS: Recipe[] = [
     ["Stir in the chopped spinach until soft, taste for salt and serve on toast.", "Roer die gekapte spinasie in tot dit sag is, proe of dit sout nodig het en skep dit oor roosterbrood."],
   ]),
   r("bean-chilli-potato", ["Baked potatoes with chilli beans", "Gebakte aartappels met brandrissieboontjies", "gebakte-aartappels-met-boontjies"], "supper", "beans", 4, 80, "potato 8, kidney-beans 1, baked-beans 1, onion 1, garlic 2, cumin 1tsp, chilli-flakes 0.5tsp, cheddar 80g, oil 1tbsp", [
-    ["Prick the potatoes and bake them at 200 °C for 60 to 70 minutes until soft.", "Prik die aartappels en bak dit by 200 °C vir 60 tot 70 minute tot dit sag is."],
+    ["Prick the potatoes and bake them at 200 °C for 60 to 70 minutes until soft.", "Prik die aartappels en bak dit 60 tot 70 minute by 200 °C tot dit sag is."],
     ["Fry the chopped onion, garlic and spices in the oil. Add the drained kidney beans and the baked beans and simmer for 10 minutes.", "Braai die gekapte ui, knoffel en speserye in die olie. Voeg die gedreineerde nierbone en die boontjies in tamatiesous by en laat dit 10 minute prut."],
     ["Cut the potatoes open, spoon the beans in and top with grated cheese.", "Sny die aartappels oop, skep die boontjies in en strooi gerasperde kaas oor."],
   ]),
@@ -201,7 +201,7 @@ export const MEATLESS: Recipe[] = [
   r("potato-pea-curry", ["Potato and pea curry", "Aartappel-en-ertjiekerrie", "aartappel-en-ertjiekerrie"], "supper", "veg", 4, 40, "potato 6, peas 250g, onion 1, tomato 2, garlic 3, curry-powder 1.5tbsp, turmeric 0.5tsp, rice 250g, oil 2tbsp", [
     ["Fry the chopped onion in the oil, then the garlic and spices.", "Braai die gekapte ui in die olie, en dan die knoffel en speserye."],
     ["Add the potatoes in small cubes and stir until they are yellow. Add the grated tomatoes, a teaspoon of salt and 2 cups of water.", "Voeg die aartappels in klein blokkies by en roer tot dit geel is. Voeg die gerasperde tamaties, ’n teelepel sout en 2 koppies water by."],
-    ["Simmer for 20 minutes until soft, then add the peas for 5 minutes.", "Laat dit 20 minute prut tot dit sag is, en voeg dan die ertjies vir 5 minute by."],
+    ["Simmer for 20 minutes until soft, then add the peas for 5 minutes.", "Laat dit 20 minute prut tot dit sag is, voeg dan die ertjies by en kook dit nog 5 minute."],
     RICE_NOW,
   ]),
   r("egg-fried-rice", ["Egg fried rice", "Gebraaide rys met eier", "gebraaide-rys-met-eier"], "supper", "eggs", 4, 45, "rice 300g, eggs 5, mixed-veg 400g, onion 1, garlic 2, soy-sauce 3tbsp, oil 3tbsp", [
@@ -240,13 +240,13 @@ export const MEATLESS: Recipe[] = [
     ["Fill, roll up, put in an oven dish and top with the grated cheese. Put it under a hot grill until the cheese melts.", "Vul dit, rol dit op, pak dit in ’n oondbak en strooi die gerasperde kaas oor. Sit dit onder ’n warm oondrooster tot die kaas smelt."],
   ]),
   r("potato-egg-bake", ["Potato and egg bake", "Aartappel-en-eiergebak", "aartappel-en-eiergebak"], "supper", "eggs", 4, 60, "potato 7, eggs 5, onion 2, milk 250ml, cheddar 100g, paprika 1tsp, oil 1tbsp", [
-    ["Heat the oven to 190 °C. Boil the potatoes in slices of about 5 mm for 8 minutes and drain them.", "Verhit die oond tot 190 °C. Kook die aartappels in skywe van omtrent 5 mm vir 8 minute en dreineer dit."],
+    ["Heat the oven to 190 °C. Boil the potatoes in slices of about 5 mm for 8 minutes and drain them.", "Verhit die oond tot 190 °C. Kook die aartappels 8 minute in skywe van omtrent 5 mm en dreineer dit."],
     ["Fry the sliced onions in the oil until golden. Layer the potatoes and onions in an oven dish.", "Braai die gesnyde uie in die olie tot dit goudbruin is. Pak die aartappels en uie in lae in ’n oondbak."],
     ["Beat the eggs with the milk, salt and paprika and pour over. Top with the grated cheese.", "Klits die eiers met die melk, sout en paprika en gooi dit oor. Strooi die gerasperde kaas bo-oor."],
     ["Bake for 30 to 35 minutes until the egg is set in the middle.", "Bak dit 30 tot 35 minute tot die eier in die middel gestol is."],
   ]),
   r("cauliflower-cheese", ["Cauliflower and potato cheese bake", "Blomkool en aartappel in kaassous", "blomkool-en-aartappel-in-kaassous"], "supper", "cheese", 4, 55, "cauliflower 1, potato 4, milk 500ml, margarine 40g, flour 4tbsp, cheddar 150g, mustard 2tsp, breadcrumbs 30g", [
-    ["Heat the oven to 200 °C. Boil the potatoes in slices of about 1 cm for 6 minutes, add the cauliflower in florets and boil for 5 more. Drain well.", "Verhit die oond tot 200 °C. Kook die aartappels in skywe van omtrent 1 cm vir 6 minute, voeg die blomkool in blommetjies by en kook dit nog 5. Dreineer dit goed."],
+    ["Heat the oven to 200 °C. Boil the potatoes in slices of about 1 cm for 6 minutes, add the cauliflower in florets and boil for 5 more. Drain well.", "Verhit die oond tot 200 °C. Kook die aartappels 6 minute in skywe van omtrent 1 cm, voeg die blomkool in blommetjies by en kook dit nog 5. Dreineer dit goed."],
     ["Melt the margarine, stir in the flour, then add the milk bit by bit and stir until thick. Stir in the mustard, salt and most of the grated cheese.", "Smelt die margarien, roer die meel in, voeg dan die melk bietjie vir bietjie by en roer tot dit dik is. Roer die mosterd, sout en die meeste van die gerasperde kaas in."],
     ["Pour it over the vegetables in an oven dish and top with the rest of the cheese and the crumbs.", "Gooi dit in ’n oondbak oor die groente en strooi die res van die kaas en die krummels bo-oor."],
     ["Bake for 25 minutes until brown.", "Bak dit 25 minute tot dit bruin is."],
