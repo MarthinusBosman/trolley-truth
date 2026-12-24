@@ -33,7 +33,7 @@ nappy cream | nappy-cream
 2 ply toilet paper 9 pack | toilet-paper
 kitchen towel | kitchen-towel
 sunscreen spf 50 | sunscreen
-turkey mince | - | !/chicken/i
+turkey mince | - | told
 beef burger patties | burgers
 chicken strips | chicken-crumbed
 crumbed mushrooms | mushrooms | told
@@ -115,7 +115,7 @@ facial tissues | tissues
 roll on men | deodorant
 foot powder | talc
 kettle descaler | metal-polish | ^/descal/i
-chicken kiev | - | =/kiev/i
+chicken kiev | - | told
 frozen stir fry | frozen-veg-mixed
 lamb knuckles | lamb-stew
 savoury biscuits | crackers

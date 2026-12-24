@@ -228,6 +228,20 @@ export const kinds: Kinds = {
 	},
 	/** Why a product is not quite the thing (shared/odd.ts). */
 	unsure: {
+		// shelves, round 6
+		'lentils or chickpeas, not beans': 'lensies of kekerertjies, nie bone nie', 'a mix for soup': '’n mengsel vir sop', 'pea pods, not green beans': 'ertjiepeule, nie groenbone nie',
+		'a fruit snack, not made for babies': '’n vrugtehappie, nie vir babas gemaak nie', 'split peas, not lentils': 'spliterte, nie lensies nie', 'a relish or salsa, not chakalaka': '’n smoor of salsa, nie chakalaka nie',
+		'no garlic in it': 'sonder knoffel', 'already cooked': 'reeds gaar', 'not a shampoo': 'nie ’n sjampoe nie', 'for septic tanks and pit latrines': 'vir septiese tenks en putlatrines',
+		'leeks, not spring onions': 'preie, nie sprietuie nie', 'not radishes': 'nie radyse nie', 'squash, not pumpkin': 'skorsies, nie pampoen nie', 'a seaweed snack, not sheets for sushi': '’n seewierhappie, nie velle vir soesji nie',
+		'sausage rolls, not pies': 'worsrolletjies, nie pasteie nie', 'a mixed box of braai meat': '’n gemengde boks braaivleis', 'baby corn, not mealies': 'babamielies, nie gewone mielies nie', kebabs: 'kebabs',
+		'a laxative or slimming tea': '’n lakseer- of verslankingstee', 'bubblegum, not chewing gum': 'borrelgom, nie kougom nie', 'floss picks, not a roll of floss': 'vlosstokkies, nie ’n rol vlos nie',
+		'edamame beans, not peas': 'edamame-bone, nie ertjies nie', 'not a roast': 'nie ’n braaistuk nie', 'a pressed bacon loaf, not rashers': '’n geperste spekbrood, nie repies nie',
+		'pressed ham in a roll, like polony': 'geperste ham in ’n rol, soos polonie', 'small bites, not whole doughnuts': 'klein happies, nie heel oliebolle nie', 'a crumble, not a pie': '’n krummelpoeding, nie ’n tert nie',
+		'rolls or sticks, not a loaf': 'rolletjies of stokkies, nie ’n brood nie', 'a filled or twisted croissant, not a plain one': '’n gevulde of gedraaide croissant, nie ’n gewone een nie',
+		'for salads and soup, not crumbs': 'vir slaai en sop, nie krummels nie', 'a masala for breyani': '’n masala vir breyani', 'a tool, not a plaster or bandage': '’n hulpmiddel, nie ’n pleister of verband nie',
+		'a dressing, bandage or tape, not plasters': '’n wondbedekking, verband of kleefband, nie pleisters nie', 'thin gloves to use once, not for the washing up': 'dun handskoene vir eenmalige gebruik, nie vir skottelgoed nie',
+		'takes up damp, not for carpets': 'neem vog op, nie vir matte nie', 'a cleaner or brush, not polish': '’n skoonmaakmiddel of borsel, nie politoer nie', 'for floors or leather, not furniture': 'vir vloere of leer, nie meubels nie',
+		'only the lids': 'net die deksels',
 		'another kind of vinegar': '’n ander soort asyn', sparkling: 'vonkelwater', 'another kind of cabbage': '’n ander soort kool', 'a mix of two': '’n mengsel van twee', 'yoghurt or cheese, not milk': 'jogurt of kaas, nie melk nie',
 		'in a tin': 'in ’n blikkie', 'for sushi or smoked': 'vir soesji of gerook', 'a vegetable cake or dough, not cake': '’n groentekoekie of deeg, nie koek nie', 'a loaf, slice or small bake, not a whole cake': '’n brood, sny of klein gebak, nie ’n hele koek nie',
 		'a peanut spread or frosting': '’n grondboonsmeer of versiersel', 'smooth purée, not pieces': 'gladde puree, nie stukkies nie', 'purée or passata, thinner than paste': 'puree of passata, dunner as pasta', 'a tin with beans': '’n blikkie met bone',
