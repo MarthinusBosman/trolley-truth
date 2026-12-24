@@ -40,6 +40,16 @@ describe("missing things are named, never hidden", () => {
   test("the split says what it adds", () => expect(r.two).toMatchObject({ total: 5000, adds: ["bread 700"], saving: 0, net: -500, worthIt: false }));
 });
 
+test("less than a rand apart: the store that has more of the list goes first", () => {
+  const l = (bread: number) => lookup([item(1, "milk", 2000, [offer("a", 2000), offer("b", 2000)]), item(2, "bread", 700, [offer("b", bread), offer("c", 1500)])]);
+  // At "a" the bread counts for 15.00, the highest price elsewhere.
+  const best = (bread: number) => optimise([want("milk", 2000), want("bread", 700)], l(bread), trip(["a", "b", "c"])).singles.slice(0, 2).map((p) => [p.stores[0], p.ranked, p.missing.length]);
+  expect(best(1500)).toEqual([["b", 3500, 0], ["a", 3500, 1]]);
+  const dear = (more: number) => optimise([want("milk", 2000), want("bread", 700)], lookup([item(1, "milk", 2000, [offer("a", 2000), offer("b", 2000 + more)]), item(2, "bread", 700, [offer("b", 1500)])]), trip(["a", "b"]));
+  expect(dear(99).best!.stores).toEqual(["b"]); expect(dear(99).singles.map((p) => p.stores[0])).toEqual(["b", "a"]);
+  expect(dear(100).best!.stores).toEqual(["a"]);
+});
+
 test("the second stop is only worth it when it beats the trip cost", () => {
   const l = lookup([item(1, "milk", 2000, [offer("a", 4000), offer("b", 3000)]), item(2, "bread", 700, [offer("a", 2000), offer("b", 3500)])]);
   const list = [want("milk", 2000), want("bread", 700)];

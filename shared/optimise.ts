@@ -15,6 +15,8 @@ const SHORT = 0.95;
 const OVER = 1.25;
 /** Without a size on the list, a pack this near to the usual one will do. */
 const USUAL = [0.75, 1.4] as const;
+/** Two stores less than a rand apart cost the same. */
+const SAME = 100;
 /** At most this many packs for each one asked: 4 x 500 ml for 2 l, not 8 x 250 ml. */
 const MAX_PACKS_PER_ONE = 4;
 
@@ -185,7 +187,9 @@ export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answ
     return { stores: names, picks, missing, total: picks.reduce((a, p) => a + p.cost, 0), ranked: score(set).sum };
   };
   const singles = stores.map((_, i) => plan([i])).filter((p) => p.picks.length).sort((a, b) => a.ranked - b.ranked || a.missing.length - b.missing.length || stores.indexOf(a.stores[0]!) - stores.indexOf(b.stores[0]!));
-  const best = singles[0] ?? null;
+  // At the same price the store that has more of the list goes first.
+  const same = singles.filter((p) => p.ranked < singles[0]!.ranked + SAME), best = same.reduce((a, b) => (b.missing.length < a.missing.length ? b : a), same[0]!) ?? null;
+  if (best && best !== singles[0]) singles.unshift(...singles.splice(singles.indexOf(best), 1));
 
   const split = (k: 2 | 3): Split | null => {
     if (!best || stores.length < k) return null;

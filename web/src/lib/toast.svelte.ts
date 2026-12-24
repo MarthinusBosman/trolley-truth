@@ -11,6 +11,8 @@ export function say(text: string, action?: Toast['action']) {
 	current = { text, action };
 	timer = setTimeout(() => (current = null), action ? 7000 : 4000);
 }
+/** A name inside a message: a long one would cover half the screen. */
+export const brief = (name: string): string => (name.length > 42 ? `${name.slice(0, 40).trimEnd()}…` : name);
 export function hush() {
 	clearTimeout(timer);
 	current = null;

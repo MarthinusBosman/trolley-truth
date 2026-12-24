@@ -9,13 +9,17 @@ test('one endless word in a shared list does not push the page sideways', async 
 	await page.goto(link([['W'.repeat(400), 1, '', {}], ['<img src=x onerror=alert(1)>', 1, '', {}], ['W'.repeat(80), 3, 'bread', {}]]));
 	expect(await sideways(page)).toBe(0);
 	await page.getByRole('button', { name: 'Use this list' }).click();
-	for (const view of ['List', 'Where to shop', 'In the store']) {
-		await page.getByRole('button', { name: view, exact: true }).click();
+	await expect(page.locator('main .item')).toHaveCount(3);
+	expect(await sideways(page)).toBe(0);
+	await page.locator('main .item button[aria-expanded]').click(); // the whole long name
+	expect(await sideways(page)).toBe(0);
+	await expect(page.locator('main img')).toHaveCount(0);
+	await expect(page.locator('main .item').nth(1)).toContainText('<img src=x onerror=alert(1)>');
+	for (const view of ['where', 'shop']) {
+		await page.goto(`/list?view=${view}`);
+		await expect(page.locator('main')).toContainText(/R\d/);
 		expect(await sideways(page)).toBe(0);
 	}
-	await expect(page.locator('main img')).toHaveCount(0);
-	await page.getByRole('button', { name: 'List', exact: true }).click();
-	await expect(page.locator('main .item').nth(1)).toContainText('<img src=x onerror=alert(1)>');
 });
 
 test('a long shared list comes in whole and is still whole after a reload', async ({ page }) => {
@@ -43,7 +47,7 @@ for (const [name, how] of [
 		await page.goto(link([['bread', 1, 'bread', {}], ['birthday candles', 1, '', {}]]));
 		await page.getByRole('button', { name: 'Use this list' }).click();
 		await expect(page.getByRole('alert')).toContainText('will not save this list');
-		await page.getByRole('button', { name: 'In the store', exact: true }).click();
+		await page.getByRole('button', { name: /^Shop this list at/ }).first().click();
 		await page.locator('main select').selectOption({ index: 1 });
 		await page.locator('.big-tick').first().click();
 		await expect(page.locator('main input[type=checkbox]').first()).toBeChecked();

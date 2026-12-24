@@ -19,6 +19,19 @@ export interface SavedItem extends ListItem {
 	/** What to show before the prices are loaded, or when a product has gone. */
 	label: string;
 }
+/** The list as it was before the last step that took a lot off it at once, so that step can be taken back the whole day. */
+export interface Before {
+	what: 'shop' | 'replace' | 'clear';
+	day: string;
+	/** How many things left the list. */
+	gone: number;
+	items: SavedItem[];
+	/** What the step itself put on the list. */
+	came: string[];
+	/** Only after a shop: what you usually buy, and the store. */
+	regulars: Regular[] | null;
+	at: string | null;
+}
 export type FullPrefs = Prefs & { welcomed: boolean };
 
 const DEFAULTS: FullPrefs = { stores: [], cards: [], tripCost: 3000, theme: 'auto', welcomed: false };
@@ -103,6 +116,11 @@ const cleanRegular = (v: unknown): Regular | null => {
 /** One alert per product and one line per regular: a page can't show the same one twice. */
 const alertsOf = (v: unknown): Alert[] => [...new Map(list(v, cleanAlert).map((a) => [a.id, a])).values()];
 const regularsOf = (v: unknown): Regular[] => [...new Map(list(v, cleanRegular).map((r) => [r.item.key, r])).values()];
+const cleanBefore = (v: unknown): Before | null => {
+	if (!isObj(v) || (v.what !== 'shop' && v.what !== 'replace' && v.what !== 'clear')) return null;
+	const items = unique(list(v.items, cleanItem));
+	return items.length ? { what: v.what, day: str(v.day, 10) ?? '', gone: int(v.gone, 1, MOST) ?? items.length, items, came: Array.isArray(v.came) ? v.came.filter((x): x is string => typeof x === 'string').slice(0, MOST) : [], regulars: v.regulars ? regularsOf(v.regulars) : null, at: str(v.at, 60) } : null;
+};
 const unique = (items: SavedItem[]) => [...new Map(items.map((i) => [i.key, i])).values()];
 
 // ---------------------------------------------------------------- products that became part of another one
@@ -123,6 +141,9 @@ class Mine {
 	items = $state<SavedItem[]>(unique(list(read('tt.list'), cleanItem)));
 	alerts = $state<Alert[]>(alertsOf(read('tt.alerts')));
 	regulars = $state<Regular[]>(regularsOf(read('tt.regulars')));
+	/** The store you are shopping in. Kept like the ticks are, so the running total is still that store's when the phone closed the app. */
+	at = $state<string | null>(str(read('tt.at'), 60));
+	before = $state.raw<Before | null>(cleanBefore(read('tt.before')));
 
 	constructor() {
 		if (!browser) return;
@@ -132,6 +153,8 @@ class Mine {
 			if (e.key === 'tt.list') this.items = unique(list(read('tt.list'), cleanItem));
 			if (e.key === 'tt.alerts') this.alerts = alertsOf(read('tt.alerts'));
 			if (e.key === 'tt.regulars') this.regulars = regularsOf(read('tt.regulars'));
+			if (e.key === 'tt.at') this.at = str(read('tt.at'), 60);
+			if (e.key === 'tt.before') this.before = cleanBefore(read('tt.before'));
 		});
 	}
 
@@ -208,12 +231,13 @@ class Mine {
 		this.#saveList();
 	}
 	/** Swap an item for another way of asking for it (exact product <-> any brand). Keeps its place and count. */
-	replace(key: string, item: Omit<SavedItem, 'key'>) {
+	replace(key: string, item: Omit<SavedItem, 'key'>): string | null {
 		const clean = cleanItem(item);
 		const at = this.items.findIndex((i) => i.key === key);
-		if (!clean || at < 0) return;
+		if (!clean || at < 0) return null;
 		this.items = unique(this.items.with(at, clean));
 		this.#saveList();
+		return clean.key;
 	}
 	remove(key: string): { item: SavedItem; at: number } | null {
 		const at = this.items.findIndex((i) => i.key === key);
@@ -229,11 +253,43 @@ class Mine {
 	}
 	takeList(items: SavedItem[], how: 'add' | 'replace') {
 		const extra = together(items);
-		this.items = unique(how === 'replace' ? extra : [...this.items, ...extra]).slice(0, MOST);
+		// Two litres of milk here and one there are three.
+		this.items = (how === 'replace' ? extra : together([...this.items, ...extra])).slice(0, MOST);
+		this.#saveList();
+	}
+	setAt(store: string | null) {
+		this.at = store;
+		write('tt.at', store);
+	}
+	/** Another list instead of this one, or nothing. Can be taken back. */
+	swapList(items: SavedItem[], day: string) {
+		const next = together(items).slice(0, MOST);
+		this.#remember({ what: next.length ? 'replace' : 'clear', day, gone: this.items.length, came: next.map((i) => i.key), regulars: null });
+		this.items = next;
+		this.#saveList();
+	}
+	#remember(b: Omit<Before, 'items' | 'at'>) {
+		this.before = b.gone ? { ...b, items: $state.snapshot(this.items) as SavedItem[], at: this.at } : null;
+		write('tt.before', this.before);
+	}
+	forgetBefore() {
+		this.before = null;
+		write('tt.before', null);
+	}
+	/** The list as it was, with the ticks. What was added since then stays on it. */
+	takeBack() {
+		const b = this.before;
+		if (!b) return;
+		const was = together(b.items), keys = new Set([...was.map((i) => i.key), ...b.came]);
+		this.items = [...was, ...this.items.filter((i) => !keys.has(i.key))].slice(0, MOST);
+		if (b.regulars) { this.regulars = b.regulars; write('tt.regulars', this.regulars); }
+		if (b.what === 'shop') this.setAt(b.at);
+		this.forgetBefore();
 		this.#saveList();
 	}
 	/** The shop is done: what was ticked leaves the list and counts as bought. */
 	finishShop(day: string) {
+		this.#remember({ what: 'shop', day, gone: this.items.filter((i) => i.done).length, came: [], regulars: $state.snapshot(this.regulars) as Regular[] });
 		for (const it of this.items.filter((i) => i.done)) {
 			const plain = { ...$state.snapshot(it), done: false } as SavedItem;
 			const r = this.regulars.find((x) => x.item.key === it.key);
@@ -241,8 +297,9 @@ class Mine {
 			else this.regulars.push({ item: plain, label: it.label, times: 1, last: day });
 		}
 		this.items = this.items.filter((i) => !i.done);
-		this.#saveList();
 		write('tt.regulars', this.regulars);
+		this.setAt(null);
+		this.#saveList(); // last, so that "not saved" is about the list
 	}
 	forgetRegular(key: string) {
 		this.regulars = this.regulars.filter((r) => r.item.key !== key);
@@ -284,7 +341,9 @@ class Mine {
 		this.items = [];
 		this.alerts = [];
 		this.regulars = [];
-		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs', 'tt.meals']) try { localStorage.removeItem(k); } catch { /* storage is blocked: then nothing was kept either */ }
+		this.at = null;
+		this.before = null;
+		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs', 'tt.meals', 'tt.at', 'tt.before']) try { localStorage.removeItem(k); } catch { /* storage is blocked: then nothing was kept either */ }
 	}
 }
 export const mine = new Mine();

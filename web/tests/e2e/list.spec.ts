@@ -1,30 +1,47 @@
+import type { Page } from '@playwright/test';
 import { add, cents, expect, setUp, test } from './help.ts';
 
 const milk = { want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' };
 const LIST = [milk, { want: { text: 'Eggs, 18', type: 'eggs', attrs: {}, qty: 18, unit: 'each' }, count: 1, label: 'Eggs, 18' }, { want: { text: 'Sugar', type: 'sugar', attrs: {} }, count: 1, label: 'Sugar' }];
+
+const items = (page: Page) => page.locator('main .item');
+const total = (page: Page) => page.locator('.best-total');
+const onList = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!).map((i: { label: string; count: number; done: boolean }) => `${i.count} ${i.label}${i.done ? ' done' : ''}`));
+/** On a phone the stores are a tap away, on a wide screen they stand next to the list. */
+const compare = async (page: Page) => { const b = page.getByRole('button', { name: /Cheapest (for|store)/ }); if (await b.count()) await b.click(); await expect(page.getByRole('heading', { name: 'Cheapest in one stop' })).toBeVisible(); };
+const toShop = (page: Page) => page.getByRole('button', { name: /^Shop this list at/ }).first();
 
 test('add the way you talk, change it, remove it, undo', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/list');
 	await add(page).fill('milk 2l x3');
 	await add(page).press('Enter');
-	const items = page.locator('main .item');
-	await expect(items).toHaveCount(1);
-	await expect(items.first()).toContainText(/milk, 2 l/i);
-	await expect(items.first().locator('output')).toHaveText('3');
-	await expect(items.first()).toContainText(/from R\d+/);
+	await expect(items(page)).toHaveCount(1);
+	await expect(items(page).first()).toContainText(/milk, 2 l/i);
+	await expect(items(page).first().locator('output')).toHaveText('3');
+	await expect(items(page).first()).toContainText(/R\d+/);
 	await add(page).fill('brown bread, eggs x2, birthday candles');
 	await add(page).press('Enter');
-	await expect(items).toHaveCount(4);
-	await expect(items.nth(3)).toContainText('no price for it');
-	await items.first().getByRole('button', { name: 'One less' }).click();
-	await expect(items.first().locator('output')).toHaveText('2');
-	await items.first().getByRole('button', { name: /Remove/ }).click();
-	await expect(items).toHaveCount(3);
+	await expect(items(page)).toHaveCount(4);
+	await expect(items(page).first()).toContainText('no price for it'); // the last one added is on top
+	const milk = items(page).last();
+	await milk.getByRole('button', { name: 'One less' }).click();
+	await expect(milk.locator('output')).toHaveText('2');
+	const minus = milk.getByRole('group').getByRole('button').first();
+	await minus.dblclick(); // quick taps stop at one
+	await expect(milk.locator('output')).toHaveText('1');
+	await expect(items(page)).toHaveCount(4);
+	await page.waitForTimeout(450);
+	await milk.getByRole('button', { name: /Remove/ }).click();
+	await expect(items(page)).toHaveCount(3);
 	await page.getByRole('button', { name: 'Undo' }).click();
-	await expect(items).toHaveCount(4);
+	await expect(items(page)).toHaveCount(4);
+	await expect(items(page).last()).toContainText(/milk, 2 l/i);
+	await add(page).fill('milk 2l');
+	await add(page).press('Enter');
+	await expect(page.getByText(/milk, 2 l: 2 on your list/i)).toBeVisible();
 	await page.reload();
-	await expect(items).toHaveCount(4);
+	await expect(items(page)).toHaveCount(4);
 });
 
 test('suggestions work with the keyboard, and “any brand” goes both ways', async ({ page }) => {
@@ -37,38 +54,115 @@ test('suggestions work with the keyboard, and “any brand” goes both ways', a
 	for (let i = 0; i <= exact; i++) await add(page).press('ArrowDown');
 	await expect(options.nth(exact)).toHaveAttribute('aria-selected', 'true');
 	await add(page).press('Enter');
-	const any = page.getByRole('checkbox', { name: 'Any brand' });
+	const any = page.getByRole('checkbox', { name: 'Any brand' }), open = page.locator('main .item button[aria-expanded]');
+	await open.click();
 	await expect(any).not.toBeChecked();
 	await any.click();
-	await expect(any).toBeChecked();
-	const want = await page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0]);
-	expect(want.want.type).toBe('milk-fresh');
-	expect(want.want.attrs.fat).toBe('full-cream');
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0].want?.type)).toBe('milk-fresh');
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0].want.attrs.fat)).toBe('full-cream');
+	await expect(any).toBeChecked(); // the line stays open
 	await any.click();
-	await expect(any).not.toBeChecked();
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tt.list')!)[0].productId)).toBeGreaterThan(0);
 });
 
-test('where to shop, then in the store with a running total', async ({ page }) => {
+test('the cheapest store and its total are there without a tap, and the lines add up to it', async ({ page }) => {
 	await setUp(page, {}, LIST);
 	await page.goto('/list');
-	await page.getByRole('button', { name: 'Which store is cheapest?' }).click();
-	await expect(page.getByRole('heading', { name: 'Cheapest in one stop' })).toBeVisible();
-	const best = cents((await page.locator('.slip .fig').first().textContent())!);
-	expect(best).toBeGreaterThan(0);
+	await expect(total(page)).toContainText(/R[1-9]/);
+	await expect(total(page)).toBeInViewport();
+	const sum = (await items(page).locator('b').allInnerTexts()).reduce((s, x) => s + cents(x), 0);
+	expect(sum).toBe(cents(await total(page).innerText()));
+	await expect(toShop(page)).toBeInViewport();
+	await items(page).first().getByRole('button', { name: 'One more' }).click();
+	await expect.poll(async () => cents(await total(page).innerText())).toBeGreaterThan(sum);
+});
+
+test('a store with few of your things never looks cheap', async ({ page }) => {
+	await setUp(page, {}, [...LIST, { want: { text: 'Toilet paper, 9', type: 'toilet-paper', attrs: {}, qty: 9, unit: 'each' }, count: 1, label: 'Toilet paper, 9' }]);
+	await page.goto('/list?view=where');
+	await expect(total(page)).toContainText(/R[1-9]/);
+	const stores = page.locator('summary.store');
+	const more = (await stores.locator('b').allTextContents()).map((x) => (/R/.test(x) ? cents(/R[\d\s\u00a0.]+/.exec(x)![0]) : 0)); // also of the ones that are folded away
+	expect(more.length).toBeGreaterThan(3);
+	expect(more).toEqual([...more].sort((a, b) => a - b));
+	// The pharmacies have only the toilet paper: their small total stays behind a tap, and says for how much of the list it is.
+	await expect(stores.filter({ hasText: 'Clicks' })).toBeHidden();
+	await page.getByText('2 stores have less than half of your list').click();
+	await expect(stores.filter({ hasText: 'Clicks' })).toBeVisible();
+	await expect(stores.filter({ hasText: 'Clicks' })).toContainText('for 1 of 4');
+	await expect(stores.filter({ hasText: 'Clicks' })).toContainText('3 not here');
+});
+
+test('compare, go to the store, tick, finish, and take it back', async ({ page }) => {
+	await setUp(page, {}, LIST);
+	await page.goto('/list');
+	await expect(total(page)).toContainText(/R[1-9]/);
+	await compare(page);
+	const best = cents(await total(page).innerText());
 	await page.getByLabel('Cost of an extra stop in rand').fill('0');
 	await page.getByLabel('Cost of an extra stop in rand').blur();
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt.prefs')!).tripCost)).toBe(0);
-	await page.getByRole('button', { name: /^Shop this list at/ }).click();
+	await toShop(page).click();
 	await expect(page).toHaveURL(/view=shop/);
-	const total = page.locator('.total');
-	await expect(total).toContainText('R0.00');
-	for (const c of await page.getByRole('main').getByRole('checkbox').all()) await c.check({ force: true });
-	await expect(total).toContainText('3 of 3');
-	expect(cents((await total.locator('.fig').textContent())!)).toBe(best);
-	await total.getByRole('button', { name: 'Done' }).click();
+	const bar = page.locator('.total');
+	await expect(bar).toContainText('R0.00');
+	const boxes = page.getByRole('main').getByRole('checkbox');
+	await expect(boxes).toHaveCount(3);
+	for (const c of await boxes.all()) await c.check({ force: true });
+	await expect(bar).toContainText('3 of 3');
+	expect(cents(await bar.locator('.fig').innerText())).toBe(best);
+	await page.getByRole('button', { name: 'Hide ticked' }).click();
+	await expect(boxes).toHaveCount(0);
+	await page.getByRole('button', { name: 'Hide ticked' }).click();
+	await boxes.first().uncheck({ force: true });
+	const before = await onList(page);
+	await page.getByRole('button', { name: 'Finish' }).click();
+	await expect(page).toHaveURL(/\/list$/);
+	await expect(items(page)).toHaveCount(1);
 	await expect(page.getByRole('heading', { name: 'Buy again' })).toBeVisible();
-	await page.getByRole('button', { name: 'Sugar' }).click();
-	await expect(page.locator('main .item')).toHaveCount(1);
+	await expect(page.getByText('Shopping done. 2 things left your list.')).toBeVisible();
+	await page.reload(); // not only as long as a message stays on the screen
+	await add(page).fill('salt');
+	await add(page).press('Enter');
+	await expect(items(page)).toHaveCount(2);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(items(page)).toHaveCount(4);
+	expect((await onList(page)).slice(0, 3)).toEqual(before);
+	expect(await page.evaluate(() => localStorage.getItem('tt.regulars'))).toBe('[]');
+	await expect(page.getByText('Shopping done')).toHaveCount(0);
+});
+
+test('the Back button of the phone goes from the store to the list', async ({ page }) => {
+	await setUp(page, {}, LIST);
+	await page.goto('/list');
+	await expect(total(page)).toContainText(/R[1-9]/);
+	await compare(page);
+	await toShop(page).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('In the store');
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('In the store');
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('My list');
+	await expect(items(page)).toHaveCount(3);
+	await page.goto('/list?view=shop'); // from a saved link there is no step to go back
+	await page.getByRole('button', { name: 'My list' }).click();
+	await expect(page).toHaveURL(/\/list$/);
+	await expect(items(page)).toHaveCount(3);
+});
+
+test('it says that prices are on their way, and when they do not come', async ({ page }) => {
+	await setUp(page, {}, LIST);
+	let go = () => {};
+	const wait = new Promise<void>((ok) => (go = ok));
+	await page.route('**/data/**', async (r) => { await wait; await r.abort(); });
+	await page.goto('/list');
+	await expect(page.getByText(/Getting today’s prices|Adding up your list/).first()).toBeVisible();
+	await expect(items(page)).toHaveCount(3);
+	go();
+	await expect(page.getByText('they could not be loaded. Your list is safe.')).toBeVisible();
+	await page.unroute('**/data/**');
+	await page.getByRole('button', { name: 'Try again' }).first().click();
+	await expect(total(page)).toContainText(/R[1-9]/);
 });
 
 test('a shared link brings the list to another phone', async ({ page, browser }) => {
@@ -78,16 +172,42 @@ test('a shared link brings the list to another phone', async ({ page, browser })
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { (window as unknown as { copied: string }).copied = t; } } });
 	});
 	await page.goto('/list');
-	await page.getByRole('button', { name: 'Share a link' }).click();
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'Link copied' })).toBeVisible();
 	const link = await page.evaluate(() => (window as unknown as { copied: string }).copied);
 	const other = await (await browser.newContext()).newPage();
 	await other.goto(link);
 	await expect(other.getByRole('heading', { name: 'Someone shared a list with you' })).toBeVisible();
 	await other.getByRole('button', { name: 'Use this list' }).click();
-	await expect(other.locator('main .item')).toHaveCount(3);
+	await expect(items(other)).toHaveCount(3);
 	await expect(other).toHaveURL(/\/list$/);
 	await other.context().close();
+});
+
+/** Made by the app as it was on 23 December 2026: an exact product, any brand with a size, a kind only, a note with letters of its own. Links like it are in people's chats. */
+const OLD_LINK = 'W1s1LDIsIlNvbWUgcHJvZHVjdCJdLFsiRnVsbCBjcmVhbSBmcmVzaCBtaWxrLCAyIGwiLDMsIm1pbGstZnJlc2giLHsiZmF0IjoiZnVsbC1jcmVhbSJ9LDIwMDAsIm1sIiwiIiwiIl0sWyJTdWdhciIsMSwic3VnYXIiLHt9LDAsIiIsIiIsIiJdLFsiS29layB2aXIgWm_DqyIsMSwiIix7fSwwLCIiLCIiLCIiXV0';
+test('a link from before still opens, adds up, and replacing your own list can be taken back', async ({ page }) => {
+	await setUp(page, {}, LIST);
+	await page.goto(`/list#l=${OLD_LINK}`);
+	await page.getByRole('button', { name: 'Add to my list' }).click();
+	await expect(items(page)).toHaveCount(5);
+	expect(await onList(page)).toEqual(['5 Full cream fresh milk, 2 l', '1 Eggs, 18', '2 Sugar', expect.stringMatching(/^2 /), '1 Koek vir Zoë']);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(items(page)).toHaveCount(3);
+	const before = await onList(page);
+	await page.goto('/about');
+	await page.goto(`/list#l=${OLD_LINK}`);
+	await page.getByRole('button', { name: 'Replace my list' }).click();
+	await expect(items(page)).toHaveCount(4);
+	await expect(page.getByText('Your old list was replaced.')).toBeVisible();
+	await page.reload();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(items(page)).toHaveCount(3);
+	expect(await onList(page)).toEqual(before);
+	await page.getByRole('button', { name: 'Clear the list' }).click();
+	await expect(items(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Undo' }).click();
+	expect(await onList(page)).toEqual(before);
 });
 
 test('save to a file, delete everything, bring it back', async ({ page }, info) => {
