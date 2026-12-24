@@ -85,3 +85,19 @@ test("foil of 5 m by 300 mm is no 300 m long, also when the page says 300m", () 
   expect(flat("Payless Light Foil Refill 5m x 300m")).toBe("5mx300mm"); expect(flat("Payless Light Foil Refill 5m x 300mm")).toBe("5mx300mm");
   expect(flat("Densons Versafilm Cling Wrap 300mm x 300m")).toBe("300mmx300m");
 });
+
+test("what stood on the wrong shelf among the cheapest of its kind", () => {
+  const at = (name: string, haiku: string, ...category: string[]) => decide({ store: "pnp", name, brand: null, category }, book, told(haiku)).type;
+  const cases: [string, string, string][] = [ // title, what Haiku said, the right shelf
+    ["Dewfresh Fruticool Pineapple Flavoured Dairy Drink 2L", "milk-flavoured", "dairy-juice"], ["Double Cream Ayrshire Coconut Yoghurt 1 kg", "yoghurt-plant", "yoghurt"], ["Imbo Soup Mix 500g", "beans-dried", "lentils"],
+    ["Pork Texan Steak Per kg", "pork-roast", "pork-chops"], ["Exotic Food Rice Paper 100g", "nori", "wraps"], ["Pot O' Gold Green Asparagus Spears 180g", "asparagus", "veg-tinned"], ["Pnp Frozen Broccoli Florets 750g", "broccoli", "frozen-veg-single"],
+    ["Bobtail Beef Powder Gravy 250g", "gravy", "dog-food-wet"], ["Posh Pets Waste Pick-Up Refill Bags 3 x 15 pk", "puppy-pads", "pet-accessories"], ["Air Scents Gel Air Freshener Nu-car 70g", "air-freshener", "car-freshener"],
+    ["Ready To Braai Garlic & Herb Baguette 250g", "baguette", "garlic-bread"], ["Perfect Choice Black Charcoal Gel 250ml", "charcoal", "hair-styling"], ["Sally Williams Turkish Delight Bar 50g", "toffee", "jelly-sweets"],
+  ];
+  for (const [name, haiku, want] of cases) expect([name, at(name, haiku)]).toEqual([name, want]);
+  // The same words where they mean what they say.
+  const stay: [string, string][] = [["Woolworths Asparagus Spears 150 g", "asparagus"], ["Broccoli Florets 300g", "broccoli"], ["Almond Dairy Free Coconut Yoghurt 500g", "yoghurt-plant"], ["PnP Pork Belly Roast", "pork-roast"], ["Clere Pure Glycerine 100ml", "glycerine"], ["Sally Williams Nougat with Turkish Delight 150g", "toffee"], ["Braai Charcoal 4kg", "charcoal"]];
+  for (const [name, type] of stay) expect([name, at(name, type)]).toEqual([name, type]);
+  expect(at("Natural Products Ginger 100g", "ginger", "Beverages", "Teas")).toBe("tea-herbal"); expect(at("Ginger 100g", "ginger", "Fresh Vegetables", "Garlic & Ginger")).toBe("ginger");
+  expect(read("Natural Products Senna Leaves 100", told("tea-herbal")).qty).toBeNull(); expect(read("Five Roses Tea Bags 100", told("tea-black")).qty).toBe(100);
+});

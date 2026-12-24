@@ -20,3 +20,14 @@ test("a neighbour's word in the title, for the kinds that hold more than their n
   for (const [type, title, plain, meant] of cases) { expect([title, oddOne(type, title, plain) !== null]).toEqual([title, true]); expect([title, oddOne(type, title, meant)]).toEqual([title, null]); }
   expect(oddOne("pork-chops", "Pork Loin Chop Steaks 500g", "pork chops")).toBeNull(); expect(oddOne("cake-ready", "Plain Madeira Cake 350g", "birthday cake")).toBeNull();
 });
+test("goods that share a shelf and won it wrongly", () => {
+  const cases: [string, string, string, string][] = [ // kind, title, a search that does not mean it, one that does
+    ["bagels", "Cheese Croissant Twists 4 pk", "croissants", "cheese croissant"], ["tarts-puddings", "Apple Crumble", "apple pie", "apple crumble"], ["beans-tinned", "Koo Chickpeas In Brine 400g", "tinned beans", "chickpeas"],
+    ["plasters", "Medirite Conform Bandage 4.5m", "plasters", "bandage"], ["cups-disposable", "Densons Sip Lids 250ml 50 Pack", "paper cups", "cup lids"], ["ham", "Eskort Chopped Ham Roll 1kg", "ham", "ham roll"],
+    ["furniture-polish", "Sunbeam Red Floor Polish 350ml", "furniture polish", "floor polish"], ["bird-food", "Kingco Fowl Food 10kg", "bird seed", "fowl food"], ["breadcrumbs", "Garlic & Herb Croutons 60 g", "breadcrumbs", "croutons"],
+    ["green-beans", "Mange Tout 80 g", "green beans", "mange tout"], ["baby-food", "Krush 100% Mango & Passion Fruit Flavoured Fruit Snack 110ml", "baby food", "krush fruit snack"],
+  ];
+  for (const [type, title, plain, meant] of cases) { expect([title, oddOne(type, title, plain) !== null]).toEqual([title, true]); expect([title, oddOne(type, title, meant)]).toEqual([title, null]); }
+  const plain: [string, string][] = [["bagels", "Butter Croissant"], ["cups-disposable", "Densons White Coffee Cups & Lids 250ml 40 Pack"], ["rubber-gloves", "Dis-Chem Vinyl Household Gloves 2's"], ["ham", "Farmer's Deli Gypsy Ham 100g"]];
+  for (const [type, title] of plain) expect([title, oddOne(type, title, "")]).toEqual([title, null]);
+});

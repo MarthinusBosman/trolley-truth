@@ -66,6 +66,8 @@ const RULES: Rule[] = [
   ["pawpaw", /ointment|cream|balm/i, "an ointment, not fruit", /ointment|cream|balm/i],
   ["beans-tinned", /lentil|chick ?pea|chana/i, "lentils or chickpeas, not beans", /lentil|lens|dhal|dal\b|chick|chana|keker/i],
   ["lentils", /\bsoup mix\b/i, "a mix for soup", /soup|sop|mix/i],
+  ["green-beans", /mange ?tout|sugar ?snap|snow peas/i, "pea pods, not green beans", /mange|snap|snow|pea|ertjie/i],
+  ["baby-food", /fruit snack/i, "a fruit snack, not made for babies", /snack|krush/i],
   ["peas-fresh", /edamame/i, "edamame beans, not peas", /edamame|soy/i],
   ["pork-roast", /potjie|pork pack|cubes|goulash|pulled|fillet|trotter/i, "not a roast", /potjie|pack|cube|goulash|stew|pulled|fillet|filet|trotter|pootjie/i],
   ["sosaties", /braai ?box/i, "a mixed box of braai meat", /box|mix/i],
