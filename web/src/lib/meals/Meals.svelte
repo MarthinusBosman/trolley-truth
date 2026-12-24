@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { rand } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
@@ -11,10 +12,11 @@
 	const perRand = (d: Dish) => (d.food && d.serving ? d.food.protein / d.serving : -1);
 	const rows = $derived.by(() => {
 		const on = new Set(kitchen.filters), k = kitchen.kind;
-		const list = kitchen.dishes.filter((d) => (k === 'all' || d.recipe.kind === k || (k === 'supper' && d.recipe.kind === 'soup')) && matches(d.recipe, kitchen.words, kitchen.by, (key) => tr().meals.cook?.names[key]?.name ?? '') && passes(d.recipe, on, kitchen.by, kitchen.have, d.serving));
+		const list = kitchen.dishes.filter((d) => (k === 'all' || d.recipe.kind === k || (k === 'supper' && d.recipe.kind === 'soup')) && matches(d.recipe, kitchen.words, kitchen.by, kitchen.other) && passes(d.recipe, on, kitchen.by, kitchen.have, d.serving));
 		const by: Record<string, (d: Dish) => number> = { serving: (d) => d.serving ?? 1e9, till: (d) => d.best?.till ?? 1e9, time: (d) => d.recipe.mins + (d.recipe.ahead ? 1000 : 0), protein: (d) => -perRand(d) };
 		return list.sort((a, b) => Number(!a.best) - Number(!b.best) || by[kitchen.sort]!(a) - by[kitchen.sort]!(b));
 	});
+	onMount(() => kitchen.loadNames());
 	function clear() { kitchen.filters = []; kitchen.words = ''; kitchen.kind = 'all'; }
 </script>
 
@@ -36,7 +38,7 @@
 			{const n = $derived(toBuy(d.recipe, kitchen.have))}
 			<li class="sheet relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 p-4 hover:bg-sunk">
 				<div class="min-w-0">
-					<a class="text-lg leading-tight font-bold after:absolute after:inset-0 hover:underline" lang="en" href="/meals?m={d.recipe.id}">{d.recipe.name}</a>
+					<a class="text-lg leading-tight font-bold after:absolute after:inset-0 hover:underline" href="/meals?m={d.recipe.id}">{kitchen.name(d.recipe)}</a>
 					<p class="mt-1 text-[0.9375rem] text-muted">{tr().meals.minutes(d.recipe.mins)}{d.recipe.ahead ? `, ${tr().meals.soak}` : ''} · {tr().meals.toBuy(n)}</p>
 				</div>
 				<div class="text-right">

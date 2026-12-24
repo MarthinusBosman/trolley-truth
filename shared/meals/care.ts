@@ -5,7 +5,7 @@
  */
 import type { Recipe } from "./types.ts";
 
-export const CARE = ["done", "cold", "rice", "leftovers"] as const;
+export const CARE = ["done", "cold", "leftovers", "rice"] as const;
 export type Care = (typeof CARE)[number];
 /** Meat that makes people ill when it is pink inside. Stewing meat is cooked for hours and needs no warning. */
 export const RAW: ReadonlySet<string> = new Set(["chicken-pieces", "chicken-fillet", "chicken-livers", "mince", "boerewors", "bangers", "pork-chops"]);

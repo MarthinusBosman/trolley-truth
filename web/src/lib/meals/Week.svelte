@@ -13,8 +13,8 @@
 	import { kitchen } from './kitchen.svelte.ts';
 	import People from './People.svelte';
 	import { share } from './share.ts';
-	/** `given`: meals from a shared link. */
-	let { given = [] }: { given?: string[] } = $props();
+	/** `given`: meals from a shared link. `around`: one meal to plan the week around, from the page of a recipe. */
+	let { given = [], around = null }: { given?: string[]; around?: string | null } = $props();
 
 	let plan = $state.raw<Plan | null>(null);
 	let none = $state(false);
@@ -46,6 +46,13 @@
 		if (go) { await tick(); result?.scrollIntoView({ block: 'start' }); result?.focus({ preventScroll: true }); }
 	}
 	onMount(() => {
+		if (around && kitchen.recipe(around)) {
+			// Opened again: the plan as it was, when that meal is still in it.
+			const had = kitchen.saved.plan.filter((id) => kitchen.recipe(id));
+			locked = [around];
+			void (had.includes(around) ? make(had, [], had.length, [], true) : make([around], [], undefined, undefined, true));
+			return;
+		}
 		// A link edited by hand can name a meal twice, or a hundred meals.
 		const known = [...new Set(given.length ? given : kitchen.saved.plan)].filter((id) => kitchen.recipe(id)).slice(0, 7);
 		if (known.length) { if (given.length) kitchen.save({ days: Math.max(2, known.length) }); void make(known, [], known.length, []); }
@@ -68,7 +75,7 @@
 	/** What the same meals cost when every one is bought for by itself. */
 	const alone = $derived(plan ? plan.meals.reduce((a, id) => a + kitchen.till.bill(needsOf(kitchen.recipe(id)!, kitchen.saved.people), plan!.store).till, 0) : 0);
 	const freeze = $derived(plan?.meals.slice(2).some((id) => kitchen.recipe(id)!.uses.some((u) => kitchen.by.get(u.key)?.keeps === 60 && kitchen.by.get(u.key)?.diet === 'meat')) ?? false);
-	const send = () => share(tr().meals.shareWeek, plan!.meals.map((id) => kitchen.recipe(id)!.name).join('\n'), `/meals?view=plan&p=${plan!.meals.join(',')}&n=${kitchen.saved.people}`);
+	const send = () => share(tr().meals.shareWeek, plan!.meals.map((id) => kitchen.name(kitchen.recipe(id)!)).join('\n'), `/meals?view=plan&p=${plan!.meals.join(',')}&n=${kitchen.saved.people}`);
 </script>
 
 <!-- Not a form: the plus, minus and filter buttons would send it, and each tap would make another plan. -->
@@ -101,8 +108,8 @@
 						{const r = $derived(kitchen.recipe(id)!)}
 						<li class="flex flex-wrap items-center gap-x-2 py-2 pr-2 pl-4">
 							<span class="fig w-6 text-2xl text-muted">{i + 1}</span>
-							<div class="min-w-0 flex-1 basis-44 leading-tight"><a class="font-bold hover:underline" lang="en" href="/meals?m={id}">{r.name}</a><p class="text-[0.9375rem] text-muted">{tr().meals.minutes(r.mins)}{r.ahead ? `, ${tr().meals.soak}` : ''}</p></div>
-							<div class="ml-auto flex gap-2"><button class="chip" aria-pressed={locked.includes(id)} onclick={() => lock(id)} aria-label={tr().meals.keepLabel(r.name)}>{tr().meals.keep}</button><button class="chip" disabled={busy} onclick={() => swap(id)} aria-label={tr().meals.swapLabel(r.name)}>{tr().meals.swap}</button></div>
+							<div class="min-w-0 flex-1 basis-44 leading-tight"><a class="font-bold hover:underline" href="/meals?m={id}">{kitchen.name(r)}</a><p class="text-[0.9375rem] text-muted">{tr().meals.minutes(r.mins)}{r.ahead ? `, ${tr().meals.soak}` : ''}</p></div>
+							<div class="ml-auto flex gap-2"><button class="chip" aria-pressed={locked.includes(id)} onclick={() => lock(id)} aria-label={tr().meals.keepLabel(kitchen.name(r))}>{tr().meals.keep}</button><button class="chip" disabled={busy} onclick={() => swap(id)} aria-label={tr().meals.swapLabel(kitchen.name(r))}>{tr().meals.swap}</button></div>
 						</li>
 					{/each}
 				</ol>

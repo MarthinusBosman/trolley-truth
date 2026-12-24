@@ -92,7 +92,7 @@ describe("safe food", () => {
     const by = (id: string) => careOf(RECIPES.find((x) => x.id === id)!);
     expect(by("egg-mayo-sandwich")).toEqual(["cold"]);
     expect(by("chicken-mayo-sandwich")).toEqual(["done", "cold"]);
-    expect(by("mince-cabbage-bredie")).toEqual(["done", "rice", "leftovers"]);
+    expect(by("mince-cabbage-bredie")).toEqual(["done", "leftovers", "rice"]);
     expect(by("oats-banana")).toEqual([]);
   });
 });

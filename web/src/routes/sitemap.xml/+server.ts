@@ -1,4 +1,5 @@
 import { made, groceryPath, pairPath, rootPath } from '#lib/server/made.ts';
+import { recipeAddresses } from '#lib/server/recipes.ts';
 import { GROCERIES } from '#lib/pages/groceries.ts';
 import type { Lang } from '#lib/i18n/index.svelte.ts';
 
@@ -14,6 +15,7 @@ export function GET() {
 	const made2 = made.groceries.length
 		? [...pair((l) => rootPath('prices', l)), ...GROCERIES.filter((g) => made.groceries.some((p) => p.slug === g.slug)).flatMap((g) => pair((l) => groceryPath(g, l))), ...pair((l) => rootPath('compare', l)), ...made.pairs.flatMap((p) => pair((l) => pairPath(p.slug, l)))]
 		: [];
-	const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...APP.map((p) => url(p)), ...made2].join('\n')}\n</urlset>\n`;
+	const recipes = recipeAddresses().flatMap((r) => (['en', 'af'] as const).map((l) => url(r[l], r.day, { en: r.en, af: r.af })));
+	const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...APP.map((p) => url(p)), ...made2, ...recipes].join('\n')}\n</urlset>\n`;
 	return new Response(body, { headers: { 'content-type': 'application/xml' } });
 }

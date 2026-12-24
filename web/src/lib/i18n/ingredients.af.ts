@@ -1,5 +1,5 @@
 /**
- * The ingredients of the meals in Afrikaans, by their key in shared/meals/ingredients.ts. The recipes themselves are still English.
+ * The ingredients of the meals in Afrikaans, by their key in shared/meals/ingredients.ts. The recipes themselves have both languages in shared/meals/recipes/.
  * key: name [one/many of a piece] {name of a single one, when the piece has no word of its own}. What stands in brackets at the end, "(blik)",
  * is left out behind a number: "2 blikke tuna". `bun run check` fails when one is missing.
  */

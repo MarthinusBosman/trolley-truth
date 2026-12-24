@@ -1,23 +1,28 @@
 /**
  * Runs before every build (`bun run build`): works out what the pages made in advance say, from the prices in static/data (or the folder in TT_DATA).
- * Writes src/lib/made/pages.json (read while building only) and front.json (goes to visitors). Without prices the site is built without these pages.
+ * Writes src/lib/made/pages.json and recipes.json (read while building only) and front.json (goes to visitors). Without prices the site is built
+ * without the grocery pages; every recipe keeps its page, without a price.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { RECIPES } from '@tt/shared/meals/recipes/index';
+import type { MealsFile } from '@tt/shared/meals/types';
 import type { BasketFile, IndexFile, Meta, SpecialRow, TypesFile } from '@tt/shared/types';
 import { Engine } from '../src/lib/engine.ts';
 import type { FrontData } from '../src/lib/front.ts';
 import { GROCERIES } from '../src/lib/pages/groceries.ts';
+import { recipesMade, type RecipeMade } from '../src/lib/meals/made.ts';
 import { groceryPage, NOBODY, pairPages } from '../src/lib/pages/make.ts';
 import type { Made } from '../src/lib/pages/types.ts';
 import { pickTraps } from '../src/lib/traps.ts';
 
 const web = path.resolve(import.meta.dir, '..'), data = path.resolve(web, process.env.TT_DATA ?? 'static/data'), out = path.join(web, 'src/lib/made');
 mkdirSync(out, { recursive: true });
-const write = (name: string, v: Made | FrontData | null) => writeFileSync(path.join(out, name), JSON.stringify(v));
+const write = (name: string, v: Made | FrontData | RecipeMade[] | null) => writeFileSync(path.join(out, name), JSON.stringify(v));
 if (!existsSync(path.join(data, 'meta.json'))) {
 	write('pages.json', { day: '', historyFrom: '', groceries: [], pairs: [] });
 	write('front.json', null);
+	write('recipes.json', recipesMade(RECIPES, null, []));
 	console.warn(`No prices in ${path.relative(web, data)}: no grocery pages this time.`);
 	process.exit(0);
 }
@@ -35,6 +40,10 @@ write('pages.json', { day: seen, historyFrom: meta.historyFrom, groceries, pairs
 // The same engine as the search, so the front page can never say something else than a search does.
 const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: engine.staples(NOBODY).map(({ row: _, ...x }) => x), traps: pickTraps(specials, engine.aisles()) };
 write('front.json', front);
+const recipes = recipesMade(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id));
+write('recipes.json', recipes);
+const bare = recipes.filter((r) => !r.price).map((r) => r.id);
 const missing = GROCERIES.filter((g) => !groceries.some((p) => p.slug === g.slug)).map((g) => g.slug);
 console.log(`Front page: ${front.staples.length} everyday things, ${front.traps.length} specials that are not the best price, ${front.mb.toFixed(1)} MB on a first visit.`);
 console.log(`Pages: ${groceries.length} groceries, ${pairs.length} pairs of stores.${missing.length ? ` Not enough prices for: ${missing.join(', ')}` : ''}`);
+console.log(`Recipes: ${recipes.length} pages in two languages.${bare.length ? ` No price today for ${bare.length}: ${bare.slice(0, 12).join(', ')}${bare.length > 12 ? ', ...' : ''}` : ''}`);

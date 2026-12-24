@@ -3,7 +3,9 @@ import { browser } from '$app/env';
 import { foodOf, needsOf, Till, usualCupboard, type Bill, type FoodValue } from '@tt/shared/meals/price';
 import type { Filter } from '@tt/shared/meals/sort';
 import type { MealIngredient, MealsFile, Recipe } from '@tt/shared/meals/types';
+import type { OwnName } from '@tt/shared/meals/text';
 import { data, meals } from '../data.svelte.ts';
+import { tr } from '../i18n/index.svelte.ts';
 import { mine } from '../store.svelte.ts';
 
 export type KindPick = 'supper' | 'lunchbox' | 'breakfast' | 'side' | 'all';
@@ -43,6 +45,10 @@ class Kitchen {
 	sort = $state<Sort>('serving');
 	words = $state('');
 	limit = $state(24);
+	/** Afrikaans names of the ingredients, so that the search finds them on an English page too. Fetched when the list of meals opens. */
+	#af = $state.raw<Record<string, OwnName>>({});
+	other = (key: string): string => (tr().meals.cook?.names ?? this.#af)[key]?.name ?? '';
+	loadNames() { import('../i18n/ingredients.af.ts').then((m) => { this.#af = m.ingredients; }, () => { /* the English names still work */ }); }
 
 	by = $derived(new Map<string, MealIngredient>((this.file?.ingredients ?? []).map((i) => [i.key, i])));
 	stores = $derived(data.stores.filter((s) => s.ok && (!mine.prefs.stores.length || mine.prefs.stores.includes(s.id))).map((s) => s.id));
@@ -59,6 +65,8 @@ class Kitchen {
 		const people = this.saved.people, bills = this.till.bills(needsOf(recipe, people)), best = bills[0] && !bills[0].missing.length ? bills[0] : null;
 		return { recipe, bills, best, serving: best ? best.used / people : null, food: foodOf(recipe, this.by) };
 	}
+	/** Its name in the language of the page. */
+	name = (r: Recipe): string => tr().meals.recipe(r).name;
 	recipe = (id: string): Recipe | null => this.file?.recipes.find((r) => r.id === id) ?? null;
 	load() {
 		meals().then((f) => { this.file = f; this.failed = false; }, () => (this.failed = !this.file));
