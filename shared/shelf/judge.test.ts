@@ -17,6 +17,11 @@ describe("one product", () => {
     const a = judgeProduct({ each: 12999, elsewhere: [at("Clicks", 18000), at("A", 16999)], bulk: { store: "Clicks", each: 12500, buy: 2 } });
     expect(a.level).toBe("good"); expect(a.why).toBe("Nobody we know is cheaper today for this many. 2 other shops ask R169.99 to R180.00. If you buy 2, Clicks asks R125.00 each.");
   });
+  test("cheaper elsewhere with a card: it says so, and does not claim that nobody is cheaper", () => {
+    const card = { store: "Checkers", each: 28499, card: "Xtra Savings card" };
+    expect(judgeProduct({ each: 33299, elsewhere: [at("Checkers", 37999)], card })).toEqual({ level: "good", why: "Nobody we know is cheaper today without a card. Checkers asks R379.99, seen 22 Dec. With the Xtra Savings card, Checkers asks R284.99." });
+    expect(judgeProduct({ each: 5000, elsewhere: [at("A", 4000)], card: { ...card, each: 4500 } }).why).not.toContain("card");
+  });
   test("nobody else has it", () => { expect(judgeProduct({ each: 3999, elsewhere: [] }).level).toBe("unknown"); expect(judgeProduct({ each: 3999, usual: 4999, elsewhere: [] }).level).toBe("good"); });
 });
 

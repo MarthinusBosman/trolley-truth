@@ -11,6 +11,8 @@ export interface RowOffer {
 	needs: { card: CardId | null; buy: number | null };
 	unitPrice: number | null;
 	special: boolean;
+	/** The price in `each` is the special price, not the normal price of something that is cheaper with a card or per two. */
+	onSpecial: boolean;
 	stale: boolean;
 	inStock: boolean;
 	perKg: boolean;
@@ -101,6 +103,8 @@ export interface Answer {
 	small: Row | null;
 	/** The best price at each store, cheapest first; the first one is the winner. Empty when there is no winner. */
 	stores: StoreBest[];
+	/** Stores that sell what was asked at more than twice the best price: named, not listed. */
+	dear: StoreId[];
 	rows: Row[];
 	total: number;
 	facets: Facet[];

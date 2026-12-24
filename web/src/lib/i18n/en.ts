@@ -92,7 +92,7 @@ export const en = {
 		forCount: (price: string, n: number) => `${price} for ${n}`, withCard: 'With the **{card}** it is cheaper, {price} at {store}{buy}:', haveCard: 'Have the card? [Tick it](/settings).'
 	},
 	/** The yellow ticket and the other stores under it. */
-	answer: { today: (what: string) => `${what}, cheapest today`, rest: 'At the other stores', more: (price: string) => `${price} more`, same: 'about the same', none: (stores: string) => `Nothing to compare at ${stores}.`, small: 'For one small pack:' },
+	answer: { today: (what: string) => `${what}, cheapest today`, rest: 'At the other stores', more: (price: string) => `${price} more`, same: 'about the same', none: (stores: string) => `Nothing to compare at ${stores}.`, dear: (stores: string) => `More than twice this price at ${stores}.`, small: 'For one small pack:' },
 	filters: { group: 'Filters', shelf: 'Lowest shelf price first', clear: 'Clear filters', find: (what: string) => `Find a ${what}`, none: (what: string, text: string) => `No ${what} with “${text}”.` },
 	row: { andMore: (n: number) => `and ${n} more`, out: 'Out of stock', older: 'Older price', at: 'at', each: 'each', seen: (day: string) => `seen ${day}` },
 	add: {
@@ -130,7 +130,7 @@ export const en = {
 		title: 'Product prices', titleFor: (name: string) => `${name}: price per store`, description: 'One product, every store: today’s price, the price history and whether the special is real.',
 		descriptionFor: (name: string, price: string, store: string) => `${name} from ${price} at ${store}. Price per store, price history and whether the special is real.`,
 		missing: 'We can’t find this product', missingText: 'Stores stop selling things, and then we drop them too. Search for something like it instead.', noVat: 'no VAT on this', compareAll: (kind: string) => `Compare all ${kind}`, share: 'Share this product', copied: 'Link copied',
-		perStore: 'Price per store', normally: (price: string) => `normally ${price}`, changed: 'may have changed', ends: (day: string) => `special ends ${day}`, seeAt: (store: string) => `See it at ${store}`,
+		perStore: 'Price per store', normally: (price: string) => `normally ${price}`, changed: 'may have changed', ends: (day: string) => `special ends ${day}`, ended: (day: string) => `special ended ${day}`, seeAt: (store: string) => `See it at ${store}`,
 		elsewhere: (n: number) => `Also at ${plural(n, 'store')} you did not pick.`, notMine: 'Not at your stores', sells: (stores: string, n: number) => `${stores} ${n === 1 ? 'sells' : 'sell'} it.`, changeMine: 'Change my stores',
 		real: 'Is the special real?', history: 'Price history', historyLabel: (words: string) => `Price history. ${words}.`, historyOf: (store: string, now: string, low: string, high: string) => `${store}: now ${now}, lowest ${low}, highest ${high}`,
 		buy: 'Buy now.', wait: 'Wait if you can.', either: 'No rush either way.', swaps: 'Cheaper swaps', otherVariant: 'Not the same flavour or kind', less: (pct: number) => `${pct}% less`,
@@ -250,7 +250,7 @@ export const en = {
 	basket: {
 		title: 'The basic basket: which store is cheapest?', description: 'The price of the same basic groceries at every store: maize meal, bread, milk, eggs, oil and more. See which store is cheapest and how food prices change.', h1: 'Which store is cheapest for the basics?',
 		intro: 'We look at the same basic groceries at every store, from our last visit to each. We only add up things that every store here sells, so the totals are fair.', none: 'No basket yet', noneText: 'We need more of the basics at more stores before a fair total is possible.',
-		totals: 'Totals per store', cheaper: '{a} is **{price}** cheaper than {b} for these {n} things.', prices: (day: string) => `Prices of ${day}, scaled to the same size, without loyalty cards.`,
+		totals: 'Totals per store', cheaper: '{a} is **{price}** cheaper than {b} for these {n} things.', prices: (day: string) => `Prices seen up to ${day}, scaled to the same size, without loyalty cards.`,
 		left: (stores: string) => `Left out because they lack too many of the basics: ${stores}.`, missing: (store: string, n: number) => `${store} (${plural(n, 'thing')} missing)`, time: 'How the basket price changes',
 		chart: (words: string) => `Basket total per store over time. ${words}.`, now: (store: string, price: string) => `${store}: now ${price}`, same: (store: string, day: string) => `${store}: the same as on ${day}`,
 		more: (store: string, price: string, day: string) => `${store}: ${price} more than on ${day}`, less: (store: string, price: string, day: string) => `${store}: ${price} less than on ${day}`, days: (n: number) => `${plural(n, 'day')} of prices so far. Food inflation only shows after a few months, so come back.`,

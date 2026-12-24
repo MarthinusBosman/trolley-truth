@@ -31,7 +31,7 @@
 		const v = new URL(location.href).searchParams.get('view');
 		if (v === 'where' || v === 'shop') view = v;
 		// A tab closed mid-shop comes back in the same store.
-		store = sessionStorage.getItem('tt.at');
+		try { store = sessionStorage.getItem('tt.at'); } catch { /* not allowed: choose the store again */ }
 		readHash();
 	});
 	function readHash() {
@@ -46,7 +46,7 @@
 		goto(v === 'list' ? '/list' : `/list?view=${v}`, { replace: true, shallow: true });
 		scrollTo({ top: 0 });
 	}
-	$effect(() => { if (store) sessionStorage.setItem('tt.at', store); });
+	$effect(() => { if (store) try { sessionStorage.setItem('tt.at', store); } catch { /* full or not allowed: it is only remembered while this page is open */ } });
 	$effect(() => {
 		const items = $state.snapshot(mine.items), who = shopper();
 		if (!data.build) return;

@@ -7,7 +7,7 @@
  *   const rows = rank(q, products);                  // only the right kinds, exact fits first
  */
 import { oddOne } from "./odd.ts";
-import { pickSize, readSize } from "./size.ts";
+import { fractions, pickSize, readSize } from "./size.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
 import { INSTEAD, NARROW, PROPER, says, WHOLE_KIND } from "./search-words.ts";
 import { distance, fold, foldAll, Phrases, plain, words } from "./words.ts";
@@ -152,7 +152,7 @@ const covers = (h: { at: number; len: number }, i: number) => i >= h.at && i < h
 
 export function parseQuery(text: string, lex: Lexicon): Query {
   const q: Query = { text, types: [], attrs: {}, brand: null, qty: null, unit: null, count: 1, left: [], named: [], packs: 1, corrected: null };
-  let s = ` ${spoken(plain(text).replace(/\s+/g, " ").trim())} `;
+  let s = ` ${spoken(plain(fractions(text)).replace(/\s+/g, " ").trim())} `;
   // How many: "x3", "3 x", "x 3" - but "6 x 1l" is a size.
   s = s.replace(/\s(?:x|\*)\s*(\d{1,2})\s$/, (_, n: string) => { q.count = Math.max(1, Number(n)); return " "; })
     .replace(/^\s(\d{1,2})\s*(?:x|\*)\s+(?!\d(?!\d*\s*-?(?:min|ply)))/, (_, n: string) => { q.count = Math.max(1, Number(n)); return " "; });

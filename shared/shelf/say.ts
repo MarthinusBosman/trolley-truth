@@ -11,6 +11,7 @@ export interface JudgeSay {
   pct: (p: string) => string;
   // One product
   bulk: (n: number, store: string, price: string) => string;
+  card: (card: string, store: string, price: string) => string;
   less: (saving: string, store: string, price: string, seen: string) => string;
   half: string;
   above: (usual: string, more: string) => string;
@@ -19,7 +20,7 @@ export interface JudgeSay {
   underAlmost: (pct: string, usual: string, store: string, price: string, seen: string) => string;
   asks: (store: string, price: string, seen: string) => string;
   others: (n: number, low: string, high: string | null) => string;
-  nobody: (range: string, forThisMany: boolean) => string;
+  nobody: (range: string, forThisMany: boolean, withoutCard: boolean) => string;
   same: (range: string) => string;
   only: (more: string, price: string, store: string, seen: string) => string;
   alike: (why: string) => string;
@@ -45,6 +46,7 @@ const LONE = "No other shop we read has this one";
 export const ENGLISH: JudgeSay = {
   rand, unit: (l) => l, seen: (d, today) => `, seen ${shortDay(d, today)}`, pct: (p) => p,
   bulk: (n, store, price) => `If you buy ${n}, ${store} asks ${price} each.`,
+  card: (card, store, price) => `With the ${card}, ${store} asks ${price}.`,
   less: (saving, store, price, seen) => `${saving} less at ${store}: ${price}${seen}.`,
   half: "That is less than half, so make sure before you go there.",
   above: (usual, more) => `It usually costs ${usual} here, so this is ${more} more than normal.`,
@@ -53,7 +55,7 @@ export const ENGLISH: JudgeSay = {
   underAlmost: (p, usual, store, price, seen) => `${p} under the usual ${usual} here. Only ${store} is a little lower: ${price}${seen}.`,
   asks: (store, price, seen) => `${store} asks ${price}${seen}`,
   others: (n, low, high) => `${n} other shops ask ${low}${high ? ` to ${high}` : ""}`,
-  nobody: (range, many) => `Nobody we know is cheaper today${many ? " for this many" : ""}. ${range}.`,
+  nobody: (range, many, card) => `Nobody we know is cheaper today${many ? " for this many" : ""}${card ? " without a card" : ""}. ${range}.`,
   same: (range) => `About the same everywhere. ${range}.`,
   only: (more, price, store, seen) => `Only ${more} more than the lowest: ${price} at ${store}${seen}.`,
   alike: (why) => `${LONE}, so we compare it with others like it. ${why}`,

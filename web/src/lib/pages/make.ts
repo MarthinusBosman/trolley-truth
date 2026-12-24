@@ -20,7 +20,7 @@ export const storeSlug = (name: string): string => name.toLowerCase().replace(/[
 const good = (o: RowOffer) => o.inStock && !o.stale && o.unitPrice !== null;
 
 function line(r: Row, o: RowOffer, factor: number): Line {
-	return { id: r.id, name: r.name, store: o.store, each: o.each, buy: o.needs.buy, unitPrice: o.unitPrice! * factor, qty: r.qty!, unit: r.unit!, packs: r.packs, perKg: o.perKg, special: o.special, seen: o.seen! };
+	return { id: r.id, name: r.name, store: o.store, each: o.each, buy: o.needs.buy, unitPrice: o.unitPrice! * factor, qty: r.qty!, unit: r.unit!, packs: r.packs, perKg: o.perKg, special: o.onSpecial, seen: o.seen! };
 }
 /** Null when there is not enough to say. */
 export function groceryPage(g: Grocery, engine: Engine): GroceryPage | null {
@@ -42,6 +42,9 @@ export function groceryPage(g: Grocery, engine: Engine): GroceryPage | null {
 	const inSize = new Map<number, Set<number>>();
 	for (const l of lines) if (!l.perKg) (inSize.get(l.qty) ?? inSize.set(l.qty, new Set()).get(l.qty)!).add(l.id);
 	const common = new Set([...inSize].filter(([, ids]) => ids.size >= 3).sort((x, y) => y[1].size - x[1].size).slice(0, 6).map(([q]) => q));
+	// "The lowest of all sizes" has to be true: a 3 kg bag that only one shop sells still counts when it is the best buy.
+	const lowest = lines.find((l) => !l.perKg);
+	if (common.size > 1 && lowest) common.add(lowest.qty);
 	const sizes = firstOf(lines.filter((l) => common.has(l.qty) && !l.perKg), (l) => l.qty).sort((x, y) => x.qty - y.qty);
 	return {
 		slug: g.slug, aisle: a.winner.aisle ?? 'Other', unitLabel: label, products: rows.length, stores, top: firstOf(lines, (l) => l.id).slice(0, 10), sizes: sizes.length > 1 ? sizes : [],

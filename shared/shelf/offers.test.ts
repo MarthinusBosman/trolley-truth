@@ -27,5 +27,7 @@ test("usual price: from the verdict, from 21 quiet days, or not at all", () => {
 });
 test("the heading never calls a special real or fake without the proof", () => {
   for (const l of ["good", "normal", "better", "unknown"] as const) for (const v of ["watching", "beaten"] as const) expect(["real", "realNotLowest", "fake"]).not.toContain(specialSays(v, l));
+  // R119.99 for one is dear, but the 3 for R287.98 on the sign beats every other shop.
+  expect(specialSays("watching", "better", true)).toBe("low"); expect(specialSays("genuine", "better", true)).toBe("real"); expect(specialSays("beaten", "better", true)).toBe("lower");
   expect(specialSays("genuine", "good")).toBe("real"); expect(specialSays("genuine", "better")).toBe("realNotLowest"); expect(specialSays("watching", "better")).toBe("lower");
 });

@@ -133,6 +133,8 @@
 		font-size: 1rem;
 		line-height: 1.45;
 		min-height: 100dvh;
+		/* One endless word in a shared list may not push the page sideways. */
+		overflow-wrap: break-word;
 	}
 	h1,
 	h2,

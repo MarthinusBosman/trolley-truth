@@ -9,14 +9,15 @@
 	import Price from './Price.svelte';
 	import Store from './Store.svelte';
 	/** The answer: a yellow price ticket with the price per litre big, what to buy under it, then the best buy at every other store. */
-	let { title, stores, factor, unitLabel, day, asked = [], rows = 9, count = 1 }: {
+	let { title, stores, factor, unitLabel, day, asked = [], dear = [], rows = 9, count = 1 }: {
 		title: string; /** cheapest first */ stores: StoreBest[]; factor: number; unitLabel: string; day: string;
-		/** The stores that were looked in, to name the ones without an answer. */ asked?: string[]; rows?: number;
+		/** The stores that were looked in, to name the ones without an answer. */ asked?: string[];
+		/** Stores that do sell it, at more than twice the best price. */ dear?: string[]; rows?: number;
 		/** How many the shopper asked for ("2 x bread"). */ count?: number;
 	} = $props();
 	const top = $derived(stores[0]!);
 	const unit = (s: StoreBest) => (s.offer.unitPrice ?? 0) * factor;
-	const none = $derived(asked.filter((id) => !stores.some((s) => s.offer.store === id)).map(storeName));
+	const none = $derived(asked.filter((id) => !dear.includes(id) && !stores.some((s) => s.offer.store === id)).map(storeName));
 	/** Less than 1% apart is the same price to anyone with a trolley; "R0.01 more" is noise. */
 	const extra = (s: StoreBest) => { const more = Math.round(unit(s)) - Math.round(unit(top)); return more * 100 >= unit(top) ? more : 0; };
 </script>
@@ -56,7 +57,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if none.length && data.stores.length}<p class="border-t border-line px-4 py-2.5 text-sm text-muted">{tr().answer.none(none.join(', '))}</p>{/if}
+	{#if (none.length || dear.length) && data.stores.length}<p class="border-t border-line px-4 py-2.5 text-sm text-muted">{#if dear.length}{tr().answer.dear(dear.map(storeName).join(', '))}{' '}{/if}{#if none.length}{tr().answer.none(none.join(', '))}{/if}</p>{/if}
 </article>
 
 <style>

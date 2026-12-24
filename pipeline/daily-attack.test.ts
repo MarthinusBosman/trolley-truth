@@ -4,7 +4,7 @@
  */
 import { Database } from "bun:sqlite";
 import { afterAll, afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Meta, ProductDetail } from "../shared/types.ts";
@@ -58,9 +58,11 @@ for (const stage of STAGES) test.if(all || ["crawl", "build", "deploy"].includes
   for (const wait of [0, 60]) {
     fresh().at(D);
     if (stage === "crawl") s.world({ faults: {}, stopAt: "clicks/3/1" }); if (stage === "build" && wait) s.put("web/build-fault", "halt"); if (stage === "deploy" && wait) s.put("deploy-fault", "halt");
+    // Packing these few files takes a moment, so without a stop the day could be over before the plug is out.
+    if (stage === "keep") { s.put("bin/tar", "#!/bin/sh\ntouch packing\nexec sleep 600\n"); chmodSync(join(s.root, "bin/tar"), 0o755); }
     const before = rows(), at = `== ${stage === "live" ? "deploy" : stage} `;
     let since = 0;
-    const text = await s.cut(() => { const l = s.log(D); if (!l.includes(at) || (stage === "crawl" && !l.includes("AT THE STOP")) || (wait && ["build", "deploy"].includes(stage) && !l.includes("AT THE STOP"))) return false; since ||= Date.now(); return Date.now() - since >= wait; });
+    const text = await s.cut(() => { const l = s.log(D); if (!l.includes(at) || (stage === "crawl" && !l.includes("AT THE STOP")) || (wait && ["build", "deploy"].includes(stage) && !l.includes("AT THE STOP")) || (wait && stage === "keep" && !s.has("packing"))) return false; since ||= Date.now(); return Date.now() - since >= wait; }, stage === "keep" ? { PATH: `${join(s.root, "bin")}:${process.env.PATH}` } : {});
     expect(text).toContain(`Trolley Truth ${D}: STOPPED while`); expect(text).toContain("switched off"); plain(text);
     expect([dayAfter(2), D]).toContain(allTrue().day);
     expect(rows()).toBeGreaterThanOrEqual(before);
@@ -69,7 +71,7 @@ for (const stage of STAGES) test.if(all || ["crawl", "build", "deploy"].includes
       const r = await s.at(D, "09:00").day(["--resume"]); expect([r.code, r.code ? s.log(D).slice(-1500) : ""]).toEqual([0, ""]); expect(allTrue().day).toBe(D);
     }
     const r = await s.at(dayAfter(4)).day(); expect([r.code, r.code ? s.log(dayAfter(4)).slice(-1500) : ""]).toEqual([0, ""]);
-    expect(allTrue().day).toBe(dayAfter(4)); expect(s.has("web/build.old") || s.has("web/static/data.old")).toBe(false);
+    expect(allTrue().day).toBe(dayAfter(4)); expect(s.has("web/build.old") || s.has("work/old-data")).toBe(false);
     s.close();
   }
 });
@@ -197,6 +199,13 @@ full("rollback by hand holds the site there until it is released", async () => {
   const back = await s.at(D, "10:00").run(["pipeline/daily-site.ts", "--rollback"]); expect([back.code, back.out.includes("6 January")]).toEqual([0, false]); expect(site().meta.day).toBe(dayAfter(1));
   const r = await s.at(D).day(); expect(r.code).toBe(0); expect(r.text).toContain("Note: nothing was published, because the version of 2027-01-06 was put back by hand"); expect(site().meta.day).toBe(dayAfter(1));
   await s.run(["pipeline/daily-site.ts", "--release"]); expect((await s.at(dayAfter(4)).day()).code).toBe(0); expect(allTrue().day).toBe(dayAfter(4));
+});
+
+test("going back that broke off at the upload can simply be done again", async () => {
+  fresh().at(D, "10:00").put("deploy-fault", "fail");
+  const first = await s.run(["pipeline/daily-site.ts", "--rollback"], { FAKE_FAST: "1" }); expect(first.code).toBe(1); expect(first.out).toContain("the command ended with code 1"); expect(allTrue().day).toBe(dayAfter(2));
+  s.del("deploy-fault");
+  const again = await s.run(["pipeline/daily-site.ts", "--rollback"]); expect([again.code, again.out.includes("no earlier version")]).toEqual([0, false]); expect(site().meta.day).toBe(dayAfter(1));
 });
 
 full("data that differs too much from yesterday's is not published, unless a person says so", async () => {

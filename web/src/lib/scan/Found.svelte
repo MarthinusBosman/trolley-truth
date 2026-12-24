@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isSpecial, priceForOne, unitPrice } from '@tt/shared/price';
+	import { isSpecial, lowestEach, priceForOne, unitPrice } from '@tt/shared/price';
 	import { judgeKind, judgeProduct, type KindAnswer } from '@tt/shared/shelf/judge';
 	import { pricesFor, specialSays, usualPrice } from '@tt/shared/shelf/offers';
 	import { readShelfPrice } from '@tt/shared/shelf/read';
@@ -108,7 +108,16 @@
 		const n = shelf?.count ?? 1, list = (row?.offers ?? []).filter((o) => o.store !== here.store && allowed(o.store) && o.inStock && !o.stale && (o.needs.buy ?? 1) > n).sort((a, b) => a.each - b.each)[0];
 		return list && each && list.each < each * 0.99 ? { store: storeName(list.store), each: list.each, buy: list.needs.buy! } : null;
 	});
-	const answer = $derived(each ? judgeProduct({ each, bulk, usual, kind, like, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }, tr().scan.judge) : null);
+	const everyCard = $derived(data.stores.flatMap((s) => s.cards.map((c) => c.id)));
+	/** Live offers of the other shops, in full. */
+	const rest = $derived((offers ?? []).filter((o) => o.store !== here.store && o.inStock !== false && allowed(o.store) && prices.some((p) => p.store === o.store && p.sure)));
+	/** What another shop asks for one with a card this shopper did not tick. Without it "nobody is cheaper" is not true for everyone. */
+	const carded = $derived.by(() => {
+		if ((shelf?.count ?? 1) > 1) return null;
+		const best = rest.flatMap((o) => { const b = priceForOne(o, everyCard); return b.needs.card && !cards.includes(b.needs.card) ? [{ store: storeName(o.store), each: b.each, card: cardName(b.needs.card) }] : []; }).sort((a, b) => a.each - b.each)[0];
+		return best && each && best.each < each * 0.99 ? best : null;
+	});
+	const answer = $derived(each ? judgeProduct({ each, bulk, card: carded, usual, kind, like, today: data.today, elsewhere: rivals.filter((p) => p.sure).map((p) => ({ store: storeName(p.store), each: p.each, seen: p.seen })) }, tr().scan.judge) : null);
 	const lowest = $derived(prices.find((p) => p.sure && allowed(p.store)) ?? null);
 
 	/** Ways to pay in this shop, as buttons: one, the multi-buy, with the card. */
@@ -125,6 +134,8 @@
 	const away = $derived(against(elsewhere).filter((s) => !onShelf.some((x) => x.row.id === s.row.id)).slice(0, onShelf.length ? 2 : 4));
 	const differs = $derived(typed !== null && online && each && shelf?.count === 1 && Math.abs(each - online) > online * 0.01 ? each - online : 0);
 	const special = $derived(offer && isSpecial(offer) ? offer : null);
+	/** The special price itself, with its card or its number, against the best that any other shop has in any way. */
+	const specialLowest = $derived(!!special && rest.length > 0 && rest.every((o) => lowestEach(special, everyCard).each <= lowestEach(o, everyCard).each));
 </script>
 
 {#snippet swapList(list: SwapRow[])}
@@ -181,7 +192,7 @@
 		<section class="mt-8" aria-labelledby="worth">
 			<h3 id="worth" class="mb-2 text-xl font-bold [font-stretch:88%]">{tr().scan.worth}</h3>
 			<div class="sheet p-4">
-				<p class="text-lg font-bold">{tr().scan.special[specialSays(special.truth.verdict, answer.level)]}</p>
+				<p class="text-lg font-bold">{tr().scan.special[specialSays(special.truth.verdict, answer.level, specialLowest)]}</p>
 				<p class="mt-1.5 flex flex-wrap items-center gap-2"><Verdict verdict={special.truth.verdict} />{#if special.promo}<span class="text-[0.9375rem] text-muted">“{special.promo}”</span>{:else if special.was}<span class="text-[0.9375rem] text-muted">“{tr().scan.was(rand(special.was))}”</span>{/if}</p>
 				<p class="mt-1.5">{tr().evidence(special.truth.why)}</p>
 				{#if special.truth.verdict === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}

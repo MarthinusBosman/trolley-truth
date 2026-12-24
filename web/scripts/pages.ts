@@ -29,7 +29,9 @@ for (const f of index.more ?? []) index.products = index.products.concat((await 
 const engine = new Engine(index, types, meta);
 const groceries = GROCERIES.flatMap((g) => groceryPage(g, engine) ?? []);
 const pairs = pairPages(engine, groceries, basket);
-write('pages.json', { day: meta.day, historyFrom: meta.historyFrom, groceries, pairs });
+/** These pages say "prices seen up to": the last day a store was read, not the day the files were made. */
+const seen = meta.stores.map((s) => s.lastDay ?? '').sort().at(-1) || meta.day;
+write('pages.json', { day: seen, historyFrom: meta.historyFrom, groceries, pairs });
 // The same engine as the search, so the front page can never say something else than a search does.
 const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: engine.staples(NOBODY).map(({ row: _, ...x }) => x), traps: pickTraps(specials, engine.aisles()) };
 write('front.json', front);

@@ -64,7 +64,7 @@
 		const who = shopper(), d = p, day = data.meta.day;
 		const sorted = d.offers
 			.filter((o) => !who.stores.length || who.stores.includes(o.store))
-			.map((o) => { const best = lowestEach(o, who.cards); return { o, best, unit: unitPrice(best.each, d.qty, d.unit, o.perKg), old: o.seen < addDay(day, -3) }; })
+			.map((o) => { const best = lowestEach(o, who.cards); return { o, best, unit: unitPrice(best.each, d.qty, d.unit, o.perKg), old: o.seen < addDay(day, -3) || (!!o.promoEnds && o.promoEnds < day) }; })
 			.sort((a, b) => Number(a.old || a.o.inStock === false) - Number(b.old || b.o.inStock === false) || a.best.each - b.best.each);
 		return oncePerStore(sorted);
 	});
@@ -147,7 +147,7 @@
 								<Needs needs={l.best.needs} />
 								{#if l.best.each < l.o.price}<span class="block opacity-80">{tr().product.normally(rand(l.o.price))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
 								{#if l.o.cardPrice && l.o.card && l.o.cardPrice < l.best.each}<span class="block opacity-80">{rand(l.o.cardPrice)} <Needs needs={{ card: l.o.card, buy: null }} class="font-normal" /></span>{/if}
-								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old}, {tr().product.changed}{/if}{#if l.o.promoEnds}{' '}· {tr().product.ends(shortDay(l.o.promoEnds, data.today))}{/if}</span>
+								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old}, {tr().product.changed}{/if}{#if l.o.promoEnds}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
 								{#if l.o.inStock === false}<b class="block">{tr().row.out}</b>{/if}
 							</p>
 						</div>

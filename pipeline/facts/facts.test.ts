@@ -64,6 +64,17 @@ test("a duo pack that also says how many is not doubled", () => {
   expect(sizeText("Colgate 360 Toothbrush Twin Pack Medium", "toothbrush", "each")).toContain("2 pack");
 });
 
+test("titles that made a false winner in the check against the shops' own rows", () => {
+  const of = (name: string, type: string, attrs = {}) => read(name, told(type, { attrs }));
+  expect(of("Monati Supertieng 2kg", "oats").type).toBe("sorghum"); expect(of("Hot Toddy Aromatic Soothing Hot Tea 20 Tea Bags", "tea-black").type).toBe("flu-remedy"); expect(of("Lamb Pack Per KG", "lamb-chops").type).toBe("lamb-roast");
+  expect(of("Corned Beef Avg 1.3 kg", "meat-tinned").type).toBe("cold-meat"); expect(of("Sunlight Dishwashing Liquid & Handy Andy Lemon Cream Value Pack 2 x 750ml", "dishwashing-liquid").type).toBeNull();
+  expect(of("Orange Grove Tango Sport Apricot & Peach Juice Blend 500ml", "juice").attrs["flavour"]).not.toBe("orange"); expect(of("Orange Grove 100% Mango & Orange Fruit Juice 500ml", "juice", { flavour: "orange" }).attrs["flavour"]).toBeDefined();
+  expect(of("FUTURELIFE Smart Food Zero Chocolate Flavour Instant Cereal Meal 500g", "cereal", { kind: "all-bran" }).attrs["kind"]).toBeUndefined(); expect(of("Kellogg's All-Bran Flakes 500g", "cereal", { kind: "all-bran" }).attrs["kind"]).toBe("all-bran");
+  expect(of("Dove Men Antiperspirant Roll On Invisible Fresh 150ml", "deodorant").attrs["deoForm"]).toBe("spray"); expect(of("Mitchum Women Natural Coconut Roll-On 100ml", "deodorant").attrs["deoForm"]).toBe("roll-on");
+  expect(of("PnP Avocado", "avocado")).toMatchObject({ qty: 1, unit: "each" }); expect(of("PnP Ripen At Home Avocado Bag", "avocado").qty).toBeNull();
+  expect(of("FUTURELIFE Smart Food Strawberry Flavoured Cereal 500g", "cereal", { kind: "corn-flakes" }).attrs["kind"]).toBeUndefined();
+});
+
 test("a fragrance mist for body and hair is not an air freshener", () => {
   const told = { grocery: true, type: "deodorant", brand: null, variant: null, attrs: {}, qty: null, unit: null } as unknown as Parameters<typeof decide>[2];
   expect(decide({ store: "clicks", name: "Lentheric I Love Caramel Vanilla Body And Hair Fragrance Mist 100ml", brand: "Lentheric", category: [] }, new Book(), told).type).toBe("deodorant");

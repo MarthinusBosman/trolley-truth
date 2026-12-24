@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { daily, readOptions, run, steps, takeLock, writeLine, type Result, type Run } from "./daily.ts";
@@ -14,13 +14,15 @@ const data = () => JSON.parse(get("web/static/data/meta.json")).builtAt as strin
 beforeEach(() => { root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "daily-")); put("web/static/data/meta.json", meta("old")); put("web/build/data/meta.json", meta("old")); put("web/build/index.html", "old"); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+/** What the build finds in web/static: all of it goes online. */
+let inStatic: string[] = [];
 const good: Result = { code: 0, output: "", ms: 1000, mb: 100, timedOut: false };
 /** Pretends to be every command; `bad` names what fails. */
 const fake = (calls: string[], bad: string[] = []): Run => async (cmd) => {
   const line = cmd.slice(1).join(" "), name = /run build/.test(line) ? "build" : /--export/.test(line) ? "copy" : /--ready/.test(line) ? "ready" : /daily-backup/.test(line) ? "backup" : /daily-site.*--(\w+)/.test(line) ? /--(\w+)/.exec(line)![1]! : /pipeline\/([a-z]+)/.exec(line)?.[1] ?? "deploy", key = line.includes("--rules") ? `${name}-rules` : name;
   calls.push(key);
   if (name === "export") put("work/next-data/meta.json", meta("new"));
-  if (name === "build") { put("web/build/index.html", bad.includes("build") ? "half" : "new"); put("web/build/data/meta.json", bad.includes("halfbuild") ? "{" : get("web/static/data/meta.json")); }
+  if (name === "build") { inStatic = readdirSync(join(root, "web/static")); put("web/build/index.html", bad.includes("build") ? "half" : "new"); put("web/build/data/meta.json", bad.includes("halfbuild") ? "{" : get("web/static/data/meta.json")); }
   return bad.includes(key) ? { ...good, code: 1, output: `Error: ${key} broke` } : { ...good, output: name === "export" ? "Day x: 10 products, 20 prices, 3 specials" : name === "match" ? "Haiku: 1 of 2 titles, 700 tokens in, 9 out, 3 s\nHaiku: 2 calls, 1500 tokens in, 20 out" : "" };
 };
 const day = (o: { deploy?: boolean; crawl?: boolean; resume?: boolean }, calls: string[], bad?: string[]) =>
@@ -31,6 +33,10 @@ test("a good day: every step in order, new data and site in place, a readable pa
   expect(calls).toEqual(["ready", "crawl", "backup", "classify", "match", "export", "check", "build", "copy"]);
   expect([r.ok, data(), get("web/build/index.html"), existsSync(join(root, "web/build.old"))]).toEqual([true, "new", "new", false]);
   expect(r.text).toBe("Trolley Truth 2026-12-23: done."); expect(r.details).toContain("10 products, 20 prices, 3 specials"); expect(r.details).toContain("1 500 tokens in");
+});
+test("yesterday's data is not built into the site a second time", async () => {
+  put("web/static/data.old/meta.json", meta("older")); // what the job before this one could leave behind
+  expect((await day({}, [])).ok).toBe(true); expect(inStatic).toEqual(["data"]); expect(existsSync(join(root, "work/old-data"))).toBe(false);
 });
 test("nothing goes online unless it was asked for, and never after a failure", async () => {
   const a: string[] = [], b: string[] = [], c: string[] = [];
@@ -55,7 +61,7 @@ test("--resume goes on where it stopped", async () => {
   expect((await day({ resume: true }, calls)).ok).toBe(true); expect(calls).toEqual(["ready", "check", "build", "copy"]); expect(data()).toBe("new");
 });
 test("a run that was cut off while building: the old site is not lost", async () => {
-  put("web/build.old/index.html", "old"); put("web/build/index.html", "half"); put("web/static/data.old/meta.json", meta("old")); put("web/static/data/meta.json", meta("newer"));
+  put("web/build.old/index.html", "old"); put("web/build/index.html", "half"); put("work/old-data/meta.json", meta("old")); put("web/static/data/meta.json", meta("newer"));
   await day({}, [], ["build"]); expect([get("web/build/index.html"), data()]).toEqual(["old", "old"]);
   // Cut off while the copy of the old site was being made: half a copy is no copy.
   put("web/build.part/index.html", "ha"); await day({}, [], ["build"]); expect(get("web/build/index.html")).toBe("old");

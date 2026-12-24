@@ -1,0 +1,62 @@
+/** Bad intentions and bad luck: links edited by hand, storage that is full or not allowed, two tabs. */
+import { expect, setUp, test } from './help.ts';
+
+const link = (rows: unknown) => '/list#l=' + btoa(JSON.stringify(rows)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const sideways = (page: import('@playwright/test').Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+test('one endless word in a shared list does not push the page sideways', async ({ page }) => {
+	await setUp(page);
+	await page.goto(link([['W'.repeat(400), 1, '', {}], ['<img src=x onerror=alert(1)>', 1, '', {}]]));
+	expect(await sideways(page)).toBe(0);
+	await page.getByRole('button', { name: 'Use this list' }).click();
+	for (const view of ['List', 'Where to shop', 'In the store']) {
+		await page.getByRole('button', { name: view, exact: true }).click();
+		expect(await sideways(page)).toBe(0);
+	}
+	await expect(page.locator('main img')).toHaveCount(0);
+	await page.getByRole('button', { name: 'List', exact: true }).click();
+	await expect(page.locator('main .item').nth(1)).toContainText('<img src=x onerror=alert(1)>');
+});
+
+test('a long shared list comes in whole and is still whole after a reload', async ({ page }) => {
+	await setUp(page);
+	await page.goto(link(Array.from({ length: 700 }, (_, i) => [`thing ${i}`, 1, '', {}])));
+	await page.getByRole('button', { name: 'Use this list' }).click();
+	await expect(page.locator('main .item')).toHaveCount(700);
+	await page.reload();
+	await expect(page.locator('main .item')).toHaveCount(700);
+});
+
+test('a week in a link that names a meal twice still shows', async ({ page }) => {
+	await page.goto('/meals');
+	const id = await page.evaluate(async () => { const m = await (await fetch('/data/meals.json')).json(); return m.recipes.find((r: { kind: string }) => r.kind === 'supper').id as string; });
+	await page.goto(`/meals?view=plan&p=${id},${id},nope`);
+	await expect(page.locator('section[aria-labelledby=meals] li')).toHaveCount(1);
+});
+
+for (const [name, how] of [
+	['not allowed', `for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('no', 'SecurityError'); } });`],
+	['full', `Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };`]
+] as const)
+	test(`storage is ${name}: the list works, and says that it is not kept`, async ({ page }) => {
+		await page.addInitScript(how);
+		await page.goto(link([['bread', 1, 'bread', {}], ['birthday candles', 1, '', {}]]));
+		await page.getByRole('button', { name: 'Use this list' }).click();
+		await expect(page.getByRole('alert')).toContainText('will not save this list');
+		await page.getByRole('button', { name: 'In the store', exact: true }).click();
+		await page.locator('main select').selectOption({ index: 1 });
+		await page.locator('.big-tick').first().click();
+		await expect(page.locator('main input[type=checkbox]').first()).toBeChecked();
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Delete everything on this phone' }).click();
+		await page.getByRole('button', { name: 'Yes, delete it all' }).click();
+		await expect(page.locator('.toast')).toContainText('Everything is deleted');
+	});
+
+test('dark in one tab is dark in the other', async ({ page, context }) => {
+	await page.goto('/settings');
+	const other = await context.newPage();
+	await other.goto('/list');
+	await page.getByRole('button', { name: 'Dark' }).click();
+	await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark');
+});

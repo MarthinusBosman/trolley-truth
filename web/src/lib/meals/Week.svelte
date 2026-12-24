@@ -46,7 +46,8 @@
 		if (go) { await tick(); result?.scrollIntoView({ block: 'start' }); result?.focus({ preventScroll: true }); }
 	}
 	onMount(() => {
-		const known = (given.length ? given : kitchen.saved.plan).filter((id) => kitchen.recipe(id));
+		// A link edited by hand can name a meal twice, or a hundred meals.
+		const known = [...new Set(given.length ? given : kitchen.saved.plan)].filter((id) => kitchen.recipe(id)).slice(0, 7);
 		if (known.length) { if (given.length) kitchen.save({ days: Math.max(2, known.length) }); void make(known, [], known.length, []); }
 	});
 	/** Other people at the table, other stores or something you turn out to have: the same meals, priced again. */

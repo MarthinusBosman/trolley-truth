@@ -87,7 +87,9 @@ export function cleanItem(v: unknown): SavedItem | null {
 }
 export const wantKey = (w: NonNullable<ListItem['want']>) =>
 	`w:${w.type || w.text.toLowerCase()}|${Object.entries(w.attrs).sort().map(([k, v]) => `${k}=${v}`).join(',')}|${w.variant ?? ''}${w.words?.length ? `~${w.words.join(' ')}` : ''}|${w.brand ?? ''}|${w.qty ?? ''}`;
-const list = <T>(v: unknown, clean: (x: unknown) => T | null): T[] => (Array.isArray(v) ? v.slice(0, 500).map(clean).filter((x): x is T => x !== null) : []);
+/** Far more than anyone buys; it only stops a broken file or a link made to do harm. */
+const MOST = 2000;
+const list = <T>(v: unknown, clean: (x: unknown) => T | null): T[] => (Array.isArray(v) ? v.slice(0, MOST).map(clean).filter((x): x is T => x !== null) : []);
 const cleanAlert = (v: unknown): Alert | null => {
 	if (!isObj(v)) return null;
 	const id = int(v.id, 0, 1e12), below = int(v.below, 1, 10_000_000), name = str(v.name);
@@ -123,7 +125,7 @@ class Mine {
 		if (!browser) return;
 		// Another tab changed something: follow it.
 		window.addEventListener('storage', (e) => {
-			if (e.key === 'tt.prefs') this.prefs = cleanPrefs(read('tt.prefs'));
+			if (e.key === 'tt.prefs') { this.prefs = cleanPrefs(read('tt.prefs')); this.#paint(); }
 			if (e.key === 'tt.list') this.items = unique(list(read('tt.list'), cleanItem));
 			if (e.key === 'tt.alerts') this.alerts = list(read('tt.alerts'), cleanAlert);
 			if (e.key === 'tt.regulars') this.regulars = list(read('tt.regulars'), cleanRegular);
@@ -146,11 +148,13 @@ class Mine {
 	setPrefs(change: Partial<FullPrefs>) {
 		this.prefs = { ...this.prefs, ...change };
 		write('tt.prefs', this.prefs);
-		if ('theme' in change) {
-			const t = this.prefs.theme;
-			if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-			else delete document.documentElement.dataset.theme;
-		}
+		if ('theme' in change) this.#paint();
+	}
+	/** Light or dark, as chosen. */
+	#paint() {
+		const t = this.prefs.theme;
+		if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+		else delete document.documentElement.dataset.theme;
 	}
 	toggleStore(id: StoreId, all: StoreId[]) {
 		const now = this.prefs.stores.length ? this.prefs.stores : all;
@@ -173,7 +177,8 @@ class Mine {
 		if (old) {
 			old.count = Math.min(99, old.count + clean.count);
 			old.done = false;
-		} else this.items.push(clean);
+		} else if (this.items.length >= MOST) return null;
+		else this.items.push(clean);
 		this.#saveList();
 		return clean.key;
 	}
@@ -221,7 +226,7 @@ class Mine {
 	}
 	takeList(items: SavedItem[], how: 'add' | 'replace') {
 		const extra = together(items);
-		this.items = unique(how === 'replace' ? extra : [...this.items, ...extra]);
+		this.items = unique(how === 'replace' ? extra : [...this.items, ...extra]).slice(0, MOST);
 		this.#saveList();
 	}
 	/** The shop is done: what was ticked leaves the list and counts as bought. */
@@ -276,7 +281,7 @@ class Mine {
 		this.items = [];
 		this.alerts = [];
 		this.regulars = [];
-		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs', 'tt.meals']) localStorage.removeItem(k);
+		for (const k of ['tt.list', 'tt.alerts', 'tt.regulars', 'tt.prefs', 'tt.meals']) try { localStorage.removeItem(k); } catch { /* storage is blocked: then nothing was kept either */ }
 	}
 }
 export const mine = new Mine();

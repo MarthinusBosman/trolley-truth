@@ -33,11 +33,12 @@ export function usualPrice(o: Offer): number | null {
 
 export type SpecialSays = "real" | "realNotLowest" | "fake" | "weak" | "lower" | "low" | "unsure";
 /** Is the special worth it? Which heading goes above the proof (words: `scan.special` in the language files); `level` is the answer for the price as a whole. */
-export function specialSays(verdict: Verdict, level: Level): SpecialSays {
-  if (verdict === "genuine") return level === "better" ? "realNotLowest" : "real";
+/** `lowest`: the special price itself is as low as any other shop's. Without the special the price can be high (`level`), and the special still worth it. */
+export function specialSays(verdict: Verdict, level: Level, lowest = false): SpecialSays {
+  if (verdict === "genuine") return level === "better" && !lowest ? "realNotLowest" : "real";
   if (verdict === "fake") return "fake";
   if (verdict === "weak") return "weak";
-  if (level === "better" || verdict === "beaten") return "lower";
-  if (level === "good") return "low";
+  if (verdict === "beaten" || (level === "better" && !lowest)) return "lower";
+  if (level === "good" || level === "better") return "low";
   return "unsure";
 }
