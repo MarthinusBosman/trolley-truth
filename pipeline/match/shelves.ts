@@ -8,7 +8,7 @@
 import type { Prompt } from "../facts/llm.ts";
 import { type Cluster, withRounded } from "./cluster.ts";
 import { compare, difference, type Item, merged, priceGap, VERSION } from "./compare.ts";
-import { JUDGE_PER_CALL, type JudgeAsk, type Named, readJudge, type Unit } from "./judge.ts";
+import { JUDGE_PER_CALL, type JudgeAsk, readJudge, type Unit } from "./judge.ts";
 
 /** One line of a question: a product as far as the rules and barcodes know it, with every title it goes by. */
 export type { Unit };
@@ -31,7 +31,7 @@ export interface Pick { line: string[]; from: string[][]; same: number[] }
 /** The third round as it was until the judge came: two lines with other words, looked at on their own. Still read, no longer asked. */
 export interface Check { a: string[]; b: string[]; ok: boolean }
 /** The third round: how likely two lines are one product, in percent (judge.ts). */
-export interface Judged { a: string[]; b: string[]; p: number; /** Asked with what the shops write on the rest of the range (`leftOut`); this answer goes before one without. */ range?: true }
+export interface Judged { a: string[]; b: string[]; p: number }
 export type Kept = Answer | Pick | Check | Judged;
 /**
  * Two lines are one product when the judge's chance is at least this, by how many earlier looks said yes (0 to 4). Three yeses outweigh a shy
@@ -39,8 +39,6 @@ export type Kept = Answer | Pick | Check | Judged;
  * chance under 25. With one yes the judge must be nearly certain: of its joins around 85 two in seven were wrong.
  */
 const NEED = [88, 88, 70, 25, 25] as const;
-/** The same for an answer that saw the rest of the range. */
-const RANGE_NEED = 50;
 
 /** What is kept from earlier days, by title. The first answer to a question stands. */
 export class Memory {
@@ -55,7 +53,7 @@ export class Memory {
   constructor(rows: Iterable<Kept> = []) { for (const r of rows) this.add(r); }
   add(r: Kept): void {
     this.#verdicts.clear();
-    if ("p" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#judged.has(k) || (r.range && !this.#judged.get(k)!.range)) this.#judged.set(k, r); if (r.p >= NEED[4]) this.together.push([r.a, r.b]); return; }
+    if ("p" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#judged.has(k)) this.#judged.set(k, r); if (r.p >= NEED[4]) this.together.push([r.a, r.b]); return; }
     if ("ok" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#checked.has(k)) this.#checked.set(k, r.ok); return; }
     if ("from" in r) {
       r.from.forEach((keys, k) => { const yes = r.same.includes(k); if (yes) this.together.push([r.line, keys]); for (const a of r.line) for (const b of keys) if (!this.#picked.has(`${a}>${b}`)) this.#picked.set(`${a}>${b}`, yes); });
@@ -81,11 +79,9 @@ export class Memory {
   verdict(a: string, b: string): boolean | null {
     const r = this.#judged.get(`${a}>${b}`); if (!r) return null;
     let v = this.#verdicts.get(r);
-    if (v === undefined) this.#verdicts.set(r, (v = r.p >= (r.range ? RANGE_NEED : NEED[Math.max(...r.a.flatMap((x) => r.b.map((y) => this.yes(x, y))))]!)));
+    if (v === undefined) this.#verdicts.set(r, (v = r.p >= NEED[Math.max(...r.a.flatMap((x) => r.b.map((y) => this.yes(x, y))))]!));
     return v;
   }
-  /** Did the judge see the rest of the range? */
-  ranged(a: string, b: string): boolean { return !!this.#judged.get(`${a}>${b}`)?.range; }
   /** The chance the judge gave; null when it was not asked. */
   judged(a: string, b: string): number | null { return this.#judged.get(`${a}>${b}`)?.p ?? null; }
   /** Answers from before there were shelves, when every pair was asked on its own. Only a yes counts. */
@@ -289,44 +285,12 @@ export function shaky(products: readonly Unit[], parts: ReadonlyMap<Unit, Unit[]
   }
   return out;
 }
-/** What each shop sells of a brand and kind, in any size. */
-export function ranges(items: readonly Item[]): (i: Item) => readonly Item[] {
-  const by = new Map<string, Item[]>(), key = (i: Item) => `${i.store}|${i.brand}|${i.facts.type}`;
-  for (const i of items) if (i.brand) (by.get(key(i)) ?? by.set(key(i), []).get(key(i))!).push(i);
-  return (i) => by.get(key(i)) ?? [];
-}
-/** Words that only `long` says, although a shop of `short` writes them on another listing that has everything the two share. */
-export function leftOut(long: Unit, short: Unit, range: (i: Item) => readonly Item[]): Named[] {
-  const A = merged(long.items), B = merged(short.items), extra = difference(A, B).a, both = A.tokens!.filter((w) => B.tokens!.includes(w)), out: Named[] = [];
-  for (const word of extra) for (const i of short.items) {
-    const x = range(i).find((x) => !short.items.includes(x) && !long.items.includes(x) && x.key !== i.key && x.tokens!.includes(word) && both.every((w) => x.tokens!.includes(w)));
-    if (x) { out.push({ word, store: x.store, title: x.name }); break; }
-  }
-  return out;
-}
-/**
- * Joined on Haiku's word although the shop with the short title does name the version elsewhere: "Gillette Blue3 Disposable Razor" at a shop that also
- * has "Blue 3 Disposable Razor Cool". The shelf of one size does not show that, so the judge looks once more, with those titles.
- */
-export function rangeAsks(products: readonly Unit[], parts: ReadonlyMap<Unit, Unit[]>, range: (i: Item) => readonly Item[], mates: (u: Unit) => Iterable<Unit>, memory: Memory): JudgeAsk[] {
-  const out: [Unit, Unit][] = [], named: Named[][] = [];
-  for (const whole of products) {
-    const l = parts.get(whole) ?? []; if (l.length < 2) continue;
-    for (const [n, a] of l.entries()) {
-      if (l.length === 2 && n) break;
-      const rest = l.filter((x) => x !== a).flatMap((x) => x.items), b: Unit = { items: rest, stores: new Set(rest.map((i) => i.store)) };
-      const says = [...leftOut(a, b, range), ...leftOut(b, a, range)]; if (!says.length || first(a, b, (x, y) => memory.ranged(x, y) || null)) continue;
-      out.push([a, b]); named.push(says.slice(0, 3));
-    }
-  }
-  return judgeAsks(out, mates).map((q, i) => ({ ...q, named: named[i]! }));
-}
 /** The questions for the judge, with what else the two shops have on that shelf. */
 export function judgeAsks(l: readonly [Unit, Unit][], mates: (u: Unit) => Iterable<Unit>): JudgeAsk[] {
   return l.map(([a, b]) => ({ a, b, others: [...new Set([...mates(a), ...mates(b)])].filter((u) => u !== a && u !== b && [...u.stores].some((s) => a.stores.has(s) || b.stores.has(s))) }));
 }
 export const judgeCalls = (l: readonly JudgeAsk[]): JudgeAsk[][] => Array.from({ length: Math.ceil(l.length / JUDGE_PER_CALL) }, (_, i) => l.slice(i * JUDGE_PER_CALL, (i + 1) * JUDGE_PER_CALL));
-export const readJudged = (rows: unknown[] | null, l: readonly JudgeAsk[]): Judged[] => readJudge(rows, l.length).map(({ n, p }) => ({ a: [...new Set(l[n]!.a.items.map(lineKey))], b: [...new Set(l[n]!.b.items.map(lineKey))], p, ...(l[n]!.named ? { range: true as const } : {}) }));
+export const readJudged = (rows: unknown[] | null, l: readonly JudgeAsk[]): Judged[] => readJudge(rows, l.length).map(({ n, p }) => ({ a: [...new Set(l[n]!.a.items.map(lineKey))], b: [...new Set(l[n]!.b.items.map(lineKey))], p }));
 
 export function buildShelves(shelves: readonly Shelf[]): Prompt {
   let n = 0;

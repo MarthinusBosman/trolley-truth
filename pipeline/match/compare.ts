@@ -183,6 +183,15 @@ export const SIZELESS_GAP = 1.35;
 const SISTERS = new Set(["checkers", "shoprite"]);
 
 /** Compares two items of different shops (or two listings in one). */
+/**
+ * Words that name another version of one kind, although they look like praise: a cooling strip on a razor, oil from roasted castor beans. Only words
+ * that barcodes bear out belong here. "Bedtime", "Power", "Shield" and "SmartFit" do not: shops write them or leave them out on one barcode.
+ */
+const OTHER_VERSION: ((i: Item) => boolean | null)[] = [
+  (i) => (i.facts.type === "shaving" ? i.tokens!.includes("cool") : null),
+  (i) => (/\bcast[eo]r oil|\bcast[eo]r\b.*\boil/i.test(i.name) ? /\bblack\b|\bbalck\b/i.test(i.name) : null),
+];
+const otherVersion = (a: Item, b: Item) => OTHER_VERSION.some((says) => { const x = says(a), y = says(b); return x !== null && y !== null && x !== y; });
 export function compare(a: Item, b: Item): Verdict {
   const no = (why: string, sure = 1): Verdict => ({ v: "different", why, sure });
   const barcodes = a.barcode && b.barcode, equal = !!barcodes && a.barcode === b.barcode;
@@ -226,6 +235,7 @@ export function compare(a: Item, b: Item): Verdict {
   const renewed = barcodes && gap < 1.25 && !sideBySide(a.barcode!, b.barcode!);
   if (barcodes && hard && !renewed) return no("another barcode", 0.95);
   if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
+  if (otherVersion(a, b)) return no("another version");
   if (MIX.has(a.facts.type ?? "") && MIX.has(b.facts.type ?? "") && ((mixed(a) && single(b, a)) || (mixed(b) && single(a, b)))) return no("assorted or one kind");
   if ((a.vague && d.b.length) || (b.vague && d.a.length)) return { ...no("the title fits several products"), weak: true };
   if (c) return { v: "ask", why: c, sure: 0.3 };
