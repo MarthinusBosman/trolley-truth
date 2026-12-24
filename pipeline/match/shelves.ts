@@ -8,9 +8,10 @@
 import type { Prompt } from "../facts/llm.ts";
 import { type Cluster, withRounded } from "./cluster.ts";
 import { compare, difference, type Item, merged, priceGap, VERSION } from "./compare.ts";
+import { JUDGE_PER_CALL, type JudgeAsk, readJudge, type Unit } from "./judge.ts";
 
 /** One line of a question: a product as far as the rules and barcodes know it, with every title it goes by. */
-export interface Unit { items: Item[]; stores: Set<string> }
+export type { Unit };
 export type Shelf = Unit[];
 /** One kept answer: the title keys of each line, and the lines that belong together. */
 export interface Answer { lines: string[][]; groups: number[][] }
@@ -27,9 +28,13 @@ export function possible(a: Unit, b: Unit): boolean {
 
 /** One question of the second round: a line, the likeliest partners for it, and which of those Haiku picked. */
 export interface Pick { line: string[]; from: string[][]; same: number[] }
-/** The third round: two lines with other words, looked at once more on their own. */
+/** The third round as it was until the judge came: two lines with other words, looked at on their own. Still read, no longer asked. */
 export interface Check { a: string[]; b: string[]; ok: boolean }
-export type Kept = Answer | Pick | Check;
+/** The third round: how likely two lines are one product, in percent (judge.ts). */
+export interface Judged { a: string[]; b: string[]; p: number }
+export type Kept = Answer | Pick | Check | Judged;
+/** Two lines are one product when the judge's chance and the earlier yeses (0 to 4, each worth a few percent) add up to this. */
+const SURE = 86, PER_YES = 8;
 
 /** What is kept from earlier days, by title. The first answer to a question stands. */
 export class Memory {
@@ -37,10 +42,14 @@ export class Memory {
   #group: Map<number, number>[] = [];
   #picked = new Map<string, boolean>();
   #checked = new Map<string, boolean>();
+  #judged = new Map<string, Judged>();
+  #verdicts = new Map<Judged, boolean>();
   /** Every pair of lines Haiku called the same at least once. */
   readonly together: [string[], string[]][] = [];
   constructor(rows: Iterable<Kept> = []) { for (const r of rows) this.add(r); }
   add(r: Kept): void {
+    this.#verdicts.clear();
+    if ("p" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#judged.has(k)) this.#judged.set(k, r); if (r.p + 4 * PER_YES >= SURE) this.together.push([r.a, r.b]); return; }
     if ("ok" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#checked.has(k)) this.#checked.set(k, r.ok); return; }
     if ("from" in r) {
       r.from.forEach((keys, k) => { const yes = r.same.includes(k); if (yes) this.together.push([r.line, keys]); for (const a of r.line) for (const b of keys) if (!this.#picked.has(`${a}>${b}`)) this.#picked.set(`${a}>${b}`, yes); });
@@ -62,17 +71,27 @@ export class Memory {
   picked(a: string, b: string): boolean | null { return this.#picked.get(`${a}>${b}`) ?? null; }
   /** The verdict of the third round; null when it was not needed or not asked. */
   checked(a: string, b: string): boolean | null { return this.#checked.get(`${a}>${b}`) ?? null; }
+  /** The verdict with the judge's answer in it; null when it was not asked. It is about two products, so every title in them gets the same one. */
+  verdict(a: string, b: string): boolean | null {
+    const r = this.#judged.get(`${a}>${b}`); if (!r) return null;
+    let v = this.#verdicts.get(r);
+    if (v === undefined) this.#verdicts.set(r, (v = r.p + PER_YES * Math.max(...r.a.flatMap((x) => r.b.map((y) => this.yes(x, y)))) >= SURE));
+    return v;
+  }
+  /** The chance the judge gave; null when it was not asked. */
+  judged(a: string, b: string): number | null { return this.#judged.get(`${a}>${b}`)?.p ?? null; }
   /** Answers from before there were shelves, when every pair was asked on its own. Only a yes counts. */
   readonly #pairs = new Set<string>();
   addPair(a: string, b: string): void { this.#pairs.add(`${a}>${b}`); this.#pairs.add(`${b}>${a}`); this.together.push([[a], [b]]); }
   votes(a: string, b: string): (boolean | null)[] { return [this.shelf(a, b), this.picked(a, b), this.picked(b, a), this.#pairs.has(`${a}>${b}`) || null]; }
   yes(a: string, b: string): number { return this.votes(a, b).filter(Boolean).length; }
   /**
-   * Three chances to say yes: together on the shelf, b picked for a, a picked for b. Two make a match, unless the last look says no; one is
-   * enough when the last look says yes.
+   * The judge decides. A pair it has not seen has three chances to say yes: together on the shelf, b picked for a, a picked for b. Two make a match,
+   * unless the old last look says no; one is enough when that says yes.
    */
   said(a: string, b: string): "same" | "different" | null {
     if (a === b) return null;
+    const v = this.verdict(a, b); if (v !== null) return v ? "same" : "different";
     const yes = this.yes(a, b), last = this.checked(a, b);
     if (!yes) return this.votes(a, b).every((v) => v === null) ? null : "different";
     return (yes >= 2 && last !== false) || last ? "same" : "different";
@@ -90,7 +109,7 @@ function sizeLabels(i: Item): string[] {
 }
 
 /** Shelves with something to ask: lines that could still be the same product as another line there, and were not all shown together before. */
-export function shelves(rough: readonly Cluster[], names: Names, memory: Memory): { open: Shelf[]; near: Map<Unit, Unit[]> } {
+export function shelves(rough: readonly Cluster[], names: Names, memory: Memory): { open: Shelf[]; near: Map<Unit, Unit[]>; units: Unit[]; /** everything of its brand and size, also from its own shop */ mates: (u: Unit) => Unit[] } {
   const units: Unit[] = rough.filter((c) => c.items.some((i) => !i.facts.house && i.brand)).map((c) => ({ items: c.items, stores: new Set(c.items.map((i) => i.store)) }));
   const at = new Map<string, Set<number>>();
   units.forEach((u, n) => { for (const i of u.items) for (const b of names(i)) for (const z of sizeLabels(i)) { const k = `${b}|${z}`; (at.get(k) ?? at.set(k, new Set()).get(k)!).add(n); } });
@@ -119,7 +138,8 @@ export function shelves(rough: readonly Cluster[], names: Names, memory: Memory)
   for (const p of parts.values()) {
     for (const part of split(p.map((n) => units[n]!))) if (part.some((x, i) => part.some((y, j) => i < j && open.has(id(num.get(x)!, num.get(y)!))))) out.push(part);
   }
-  return { open: out, near };
+  const on = new Map<Unit, Set<number>[]>(); for (const set of at.values()) for (const n of set) (on.get(units[n]!) ?? on.set(units[n]!, []).get(units[n]!)!).push(set);
+  return { open: out, near, units, mates: (u) => [...new Set((on.get(u) ?? []).flatMap((x) => [...x]))].map((n) => units[n]!) };
 }
 
 /**
@@ -222,37 +242,51 @@ export function readPicks(rows: unknown[] | null, qs: readonly Question[]): Pick
   return out;
 }
 
-const CHECKS_PER_CALL = 40;
-/** Pairs with one or two votes where one title says something the other does not: these get a last look. With one vote only when just one of them says more; two titles that each have words of their own need more than that. With three only when a flavour, scent or colour stands in one of them alone. */
+/** Prices further apart than this are no doubt about words any more. */
+const JUDGE_GAP = 1.6;
+/**
+ * Pairs for the judge: the titles say different things, and either somebody said yes before, or only one of them says more and that is no
+ * flavour, scent or colour. A short title that fits several products is not asked about: the answer is no.
+ */
 export function doubtful(near: Map<Unit, Unit[]>, memory: Memory): [Unit, Unit][] {
   const out: [Unit, Unit][] = [];
   for (const [a, l] of near) for (const b of l) {
-    if (a.items[0]!.id > b.items[0]!.id || first(a, b, (x, y) => memory.checked(x, y)) !== null ) continue;
-    const yes = first(a, b, (x, y) => (memory.votes(x, y).every((v) => v === null) ? null : memory.yes(x, y))); if (!yes) continue;
-    const d = difference(merged(a.items), merged(b.items)), one = !d.a.length || !d.b.length, names = [...d.a, ...d.b].some((w) => VERSION.has(w));
-    if ((yes === 1 ? one : yes === 2 ? d.a.length || d.b.length : names && one) && !ambiguous(a, b, near)) out.push([a, b]);
+    if (a.items[0]!.id > b.items[0]!.id || first(a, b, (x, y) => memory.judged(x, y)) !== null) continue;
+    const A = merged(a.items), B = merged(b.items), d = difference(A, B); if (!d.a.length && !d.b.length) continue;
+    const yes = Math.max(...a.items.flatMap((x) => b.items.map((y) => memory.yes(lineKey(x), lineKey(y))))), one = !d.a.length || !d.b.length, version = [...d.a, ...d.b].some((w) => VERSION.has(w));
+    if (!yes && (!one || version)) continue;
+    if (Math.min(...a.items.flatMap((x) => b.items.map((y) => priceGap(x, y)))) > JUDGE_GAP || ambiguous(a, b, near)) continue;
+    out.push([a, b]);
   }
   return out.sort((x, y) => x[0].items[0]!.name.toLowerCase().localeCompare(y[0].items[0]!.name.toLowerCase()));
 }
-export const checkCalls = (l: readonly [Unit, Unit][]): [Unit, Unit][][] => Array.from({ length: Math.ceil(l.length / CHECKS_PER_CALL) }, (_, i) => l.slice(i * CHECKS_PER_CALL, (i + 1) * CHECKS_PER_CALL));
-export function buildChecks(l: readonly [Unit, Unit][]): Prompt {
-  const user = `Pairs of listings from South African shops, already thought to be the same product: brand and size agree. Look at the words that only one of them has, and decide what they mean.
-
-"same": the words only say what the thing is anyway, or say it in another way: an abbreviation, a synonym, a typing error, the kind of product ("Fluoride" toothpaste, "Headache" powders, "Multigrain" of a cereal that has one version, "Anti-Perspirant" on a roll-on, "Medium Length", "Assorted"), a slogan ("Extra Flexible & Breathable"), the material of a product that exists in one version, or the "Original", "Classic", "Regular" version. Someone holding both packs would see one and the same product.
-"other": the words name another flavour, scent, colour, shade, strength, ingredient that makes a version of its own, stage, form, target group (men, women, kids) or range, or both titles name a version and the versions differ.
-"open": one title names a version (a flavour, scent, colour or range) and the other names none, so it could be this version or another one of the brand.
-
-Be strict: a wrong "same" misleads shoppers.
-
-${l.map(([a, b], i) => { const d = difference(merged(a.items), merged(b.items)); return `${i + 1}. A ${titles(a)}, ${prices(a)}  ##  B ${titles(b)}, ${prices(b)}  ##  only A: ${d.a.join(", ") || "-"}; only B: ${d.b.join(", ") || "-"}`; }).join("\n")}
-
-Answer with a bare JSON array, one row per number: [number, "same" | "other" | "open"]. No other text.`;
-  return { system: "You compare product listings of shops and answer only with JSON.", user, max_tokens: 300 + l.length * 14 };
+/**
+ * Products that Haiku put together although the titles say different things ("Floral Freshness" and "with Downy"), or although the short title fits
+ * something else on the shelf just as well ("Rooibos 20's" and "Rooibos Chai 20 Pack"). Each listing is held against the rest of its product. `parts` are the lines that barcodes and rules made; `whole` tells which product a line is in.
+ */
+export function shaky(products: readonly Unit[], parts: ReadonlyMap<Unit, Unit[]>, mates: (u: Unit) => Iterable<Unit>, memory: Memory): [Unit, Unit][] {
+  const out: [Unit, Unit][] = [];
+  for (const whole of products) {
+    const l = parts.get(whole) ?? []; if (l.length < 2) continue;
+    const kinds = new Set(whole.items.map((i) => i.facts.type)), rivals = [...mates(whole)].filter((u) => u !== whole && u.items.some((i) => kinds.has(i.facts.type))).map((u) => merged(u.items));
+    for (const [n, a] of l.entries()) {
+      if (l.length === 2 && n) break;
+      const rest = l.filter((x) => x !== a).flatMap((x) => x.items), b: Unit = { items: rest, stores: new Set(rest.map((i) => i.store)) }, A = merged(a.items), B = merged(rest), d = difference(A, B);
+      if (!d.a.length && !d.b.length) continue;
+      const short = d.a.length ? B : A, fits = (r: Item) => { const e = difference(short, r); return !e.a.length && e.b.length > 0; };
+      if ((!d.a.length || !d.b.length) && !rivals.some(fits)) continue;
+      if (first(a, b, (x, y) => memory.judged(x, y)) !== null) continue;
+      out.push([a, b]);
+    }
+  }
+  return out;
 }
-export function readChecks(rows: unknown[] | null, l: readonly [Unit, Unit][]): Check[] {
-  const keys = (u: Unit) => [...new Set(u.items.map(lineKey))];
-  return (rows ?? []).flatMap((r) => { const p = Array.isArray(r) && Number.isInteger(r[0]) && ["same", "other", "open"].includes(r[1]) ? l[r[0] - 1] : undefined; return p ? [{ a: keys(p[0]), b: keys(p[1]), ok: (r as unknown[])[1] === "same" }] : []; });
+/** The questions for the judge, with what else the two shops have on that shelf. */
+export function judgeAsks(l: readonly [Unit, Unit][], mates: (u: Unit) => Iterable<Unit>): JudgeAsk[] {
+  return l.map(([a, b]) => ({ a, b, others: [...new Set([...mates(a), ...mates(b)])].filter((u) => u !== a && u !== b && [...u.stores].some((s) => a.stores.has(s) || b.stores.has(s))) }));
 }
+export const judgeCalls = (l: readonly JudgeAsk[]): JudgeAsk[][] => Array.from({ length: Math.ceil(l.length / JUDGE_PER_CALL) }, (_, i) => l.slice(i * JUDGE_PER_CALL, (i + 1) * JUDGE_PER_CALL));
+export const readJudged = (rows: unknown[] | null, l: readonly JudgeAsk[]): Judged[] => readJudge(rows, l.length).map(({ n, p }) => ({ a: [...new Set(l[n]!.a.items.map(lineKey))], b: [...new Set(l[n]!.b.items.map(lineKey))], p }));
 
 export function buildShelves(shelves: readonly Shelf[]): Prompt {
   let n = 0;

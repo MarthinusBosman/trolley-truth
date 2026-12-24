@@ -34,9 +34,13 @@ const NUMBER = /^\d/;
 /** Numbers that are part of the product's name (SPF 50, 70% cocoa, Stage 2, 3 in 1) stay; the size was read already. */
 function strip(name: string, f: FullFacts): string[] {
   const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/\d+\s*(?:-|–|to)\s*\d+\s*kg\b/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
-    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ");
-  const brand = new Set(foldAll(f.brand ?? ""));
-  return foldAll(s).filter((w) => !brand.has(w) || HARD.has(w));
+    .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ")
+    .replace(/\b(\d)\s*-?\s*in\s*-?\s*(?:1|one)\b/gi, " allinone$1 "); // "3 in 1", "3in1", "3-in-1"
+  const brand = foldAll(f.brand ?? ""), own = new Set(brand), whole = brand.join("");
+  // "Tampons Super 10" is a pack of ten; the number says no more than the size does.
+  const count = new Set(f.sizes.filter((z) => z.endsWith("each")).map((z) => z.slice(0, -4)));
+  const w = foldAll(s), said = brand.length > 1 ? w : w.flatMap((x, i) => (whole.length > 4 && x + (w[i + 1] ?? "") === whole ? [] : whole.length > 4 && (w[i - 1] ?? "") + x === whole ? [] : [x])); // "Epi-Max" of the brand Epimax
+  return said.filter((x) => (!own.has(x) || HARD.has(x)) && !(whole.length > 4 && x === whole) && !count.has(x));
 }
 
 export function prepare(i: Item): Item {
