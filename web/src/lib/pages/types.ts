@@ -1,5 +1,6 @@
 /** What scripts/pages.ts works out from the prices before a build, and the pages made in advance read. Money in cents; unit prices exact. */
 import type { Unit } from '@tt/shared/types';
+import type { Later } from '../later.ts';
 
 export interface Line {
 	id: number;
@@ -17,6 +18,8 @@ export interface Line {
 	packs: number;
 	perKg: boolean;
 	special: boolean;
+	/** The last day of the special that goes with this price. The store gives none, or there is no special, when it is left out. */
+	until?: string;
 	seen: string;
 }
 export interface GroceryPage {
@@ -53,4 +56,7 @@ export interface PairPage {
 	/** The staple basket, when both stores sell enough of it. */
 	basket: { a: number; b: number; things: number } | null;
 }
-export interface Made { day: string; historyFrom: string; groceries: GroceryPage[]; pairs: PairPage[] }
+/** A page, and what it says from a later day on because a special in it has ended; null = too little is left to compare. */
+export type GroceryMade = GroceryPage & { later?: Later<GroceryPage | null>[] };
+export type PairMade = PairPage & { later?: Later<PairPage | null>[] };
+export interface Made { /** The last day a store was read: "prices seen up to". */ day: string; /** The day the pages were worked out, for the sitemap: a special can end on a day without a visit. */ built?: string; historyFrom: string; groceries: GroceryMade[]; pairs: PairMade[] }

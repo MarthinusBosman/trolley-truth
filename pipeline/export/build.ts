@@ -110,18 +110,24 @@ export function build(all: Source): Built {
       if (!l.stale && l.offer.inStock !== false) specials.push(specialRow(p, l.offer));
     }
     // One price per store in the index: the cheapest in stock when a store lists the same product twice.
-    const perStore = new Map<string, Live>();
-    for (const l of lives) {
-      const o = perStore.get(l.item.store);
-      if (!o || (o.offer.inStock === false && l.offer.inStock !== false) || (o.stale && !l.stale)) perStore.set(l.item.store, l);
-    }
-    const prices: IndexPrice[] = [...perStore.values()].map((l) => {
+    const perStore = Map.groupBy(lives, (l) => l.item.store);
+    /** `day`: counted from today. */
+    const pick = (list: readonly Live[], day: number): Live => {
+      const old = (l: Live) => l.stale || (l.ends !== null && l.ends < day);
+      return list.reduce((o, l) => ((o.offer.inStock === false && l.offer.inStock !== false) || (old(o) && !old(l)) ? l : o));
+    };
+    const priceOf = (l: Live, list: readonly Live[]): IndexPrice => {
       const n = storeNo.get(l.item.store)!;
       const p = packPrice(n, l.offer, l.stale, src.stores[n]!.cards[0]?.id ?? null);
       // The last day of the special, so that a phone with these files knows when it is over. Not next to a price that is old for another reason.
       if (l.ends === null || (l.stale && !l.ended)) return p;
-      return [p[0], p[1], p[2], p[3], p[4], p[5] | (sawNormal(l.offer) ? FLAG_NORMAL : 0), l.ends];
-    });
+      const out: IndexPrice = [p[0], p[1], p[2], p[3], p[4], p[5] | (sawNormal(l.offer) ? FLAG_NORMAL : 0), l.ends];
+      // And what counts at this store after that day, when it lists the product twice.
+      const next = l.stale || list.length < 2 ? l : pick(list, l.ends + 1);
+      if (next !== l && !next.stale && (next.ends === null || next.ends > l.ends)) out.push(priceOf(next, list));
+      return out;
+    };
+    const prices = [...perStore.values()].map((list) => priceOf(pick(list, 0), list));
     const vat0 = isVat0(p.type, p.attrs, p.name);
     index.push([id, p.name, p.brand ?? "", p.type ? typeNo.get(p.type) ?? -1 : -1, packAttrs(p.attrs), p.variant ?? "", p.qty ?? 0, p.unit ? UNIT_NO[p.unit] : 0, p.packs || 1, prices, ...(vat0 ? [1 as const] : [])] as IndexRow);
     const shard = id % PRODUCT_SHARDS;

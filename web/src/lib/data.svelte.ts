@@ -1,11 +1,12 @@
 /** The bridge between the screens and the data: the search worker, plus small files fetched when a page needs them. */
 import { browser } from '$app/env';
 import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta, type UsualFile } from '@tt/shared/types';
-import type { MealsFile, Pack } from '@tt/shared/meals/types';
+import type { MealsFile } from '@tt/shared/meals/types';
 import { daysBetween } from '@tt/shared/format';
 import { trouble } from '@tt/shared/fresh';
 import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, Standing, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
 import { FRONT } from './front.ts';
+import { basketOn, mealsOn } from './later.ts';
 import { shortDay } from './i18n/format.ts';
 import { lang, tr } from './i18n/index.svelte.ts';
 import { mine } from './store.svelte.ts';
@@ -220,22 +221,9 @@ async function file<T>(name: string): Promise<T> {
 export const specials = () => file<SpecialRow[]>('specials.json');
 export const movers = () => file<MoverRow[]>('movers.json');
 export const shrink = () => file<ShrinkRow[]>('shrink.json');
-export const basket = () => file<BasketFile>('basket.json');
+export const basket = (): Promise<BasketFile> => { const day = data.now; return file<BasketFile>('basket.json').then((f) => basketOn(f, day)); };
 /** What each kind normally costs; null while prices have not been watched for 21 days. */
 export const usualPrices = (): Promise<UsualFile | null> => (data.meta?.usual ? file<UsualFile>('usual.json') : Promise.resolve(null));
-/** The packs as they count on this day: without specials that are over, and with what takes their place (pipeline/export/meals.ts). */
-export function mealsOn(f: MealsFile, day: string): MealsFile {
-	const counts = (p: Pack) => !(p.ends && p.ends < day) && !(p.from && p.from > day);
-	if (f.ingredients.every((i) => !i.later && Object.values(i.packs).every((l) => l.every(counts)))) return f;
-	return { ...f, ingredients: f.ingredients.map(({ later, ...i }) => {
-		const packs: typeof i.packs = {};
-		for (const s of new Set([...Object.keys(i.packs), ...Object.keys(later ?? {})])) {
-			const l = [...(i.packs[s] ?? []), ...(later?.[s] ?? [])].filter(counts);
-			if (l.length) packs[s] = l;
-		}
-		return { ...i, packs };
-	}) };
-}
 let lastMeals: { of: MealsFile; day: string; value: MealsFile } | null = null;
 export const meals = (): Promise<MealsFile> => {
 	const day = data.now;

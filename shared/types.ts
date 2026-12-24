@@ -94,11 +94,12 @@ export interface Meta { builtAt: string; day: string; historyFrom: string; store
   usual?: true }
 
 /**
- * One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags, ends?].
+ * One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags, ends?, next?].
  * `ends`, only on a price with a special that has a last day: that day, counted from `day` in meta.json (0 = the special ends today). Below 0 it had
  * ended when the files were made, and FLAG_STALE is set too. From the day after it, the price of the product is not known until the next visit.
+ * `next`, only next to `ends`: the store lists the product a second time, and this is the price that counts from the day after `ends`.
  */
-export type IndexPrice = [store: number, price: number, cardPrice: number, dealN: number, dealTotal: number, flags: number, ends?: number];
+export type IndexPrice = [store: number, price: number, cardPrice: number, dealN: number, dealTotal: number, flags: number, ends?: number, next?: IndexPrice];
 export const FLAG_SPECIAL = 1, FLAG_OUT_OF_STOCK = 2, FLAG_PER_KG = 4, FLAG_STALE = 8;
 /** Only next to `ends` (16 is taken, see price.ts): what ends is a card price or a multi-buy, and `price` is the normal price we saw next to it. */
 export const FLAG_NORMAL = 32;
@@ -162,6 +163,11 @@ export interface ShrinkRow { store: StoreId; name: string; brand: string | null;
 export interface BasketFile {
   v: 1; staples: { key: string; name: string; type: string; attrs: Record<string, string>; qty: number; unit: Unit }[];
   days: { day: string; stores: Record<StoreId, { total: number; /** cents, scaled to the staple's size */ items: (number | null)[]; missing: number }> }[];
+  /**
+   * What the last day becomes when a special in it ends before there are new files: the stores as they stand from `day` on. Only the days on which
+   * something changes, oldest first, at most a week ahead. Read it with basketOn() (web/src/lib/later.ts).
+   */
+  later?: BasketFile["days"];
 }
 
 // ---------------------------------------------------------------- in the browser

@@ -14,10 +14,11 @@ import { mealsAhead } from '../../../pipeline/export/meals.ts';
 import type { Source } from '../../../pipeline/export/source.ts';
 import { buildMeals } from '../../../pipeline/meals/build.ts';
 import { Engine, Needs } from '../../src/lib/engine.ts';
+import { mealsOn } from '../../src/lib/later.ts';
 import type { Row, Shopper } from '../../src/lib/model.ts';
 import './runes.ts';
 
-const { data, meals, mealsOn, search, setClock, start, toMidnight } = await import('../../src/lib/data.svelte.ts');
+const { data, meals, search, setClock, start, toMidnight } = await import('../../src/lib/data.svelte.ts');
 
 /** The demo stores moved to another day, with specials that end on that day and on each of the three after it. */
 function stores(day = DEMO_DAY): Source {

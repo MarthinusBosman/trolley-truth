@@ -20,6 +20,8 @@ export interface RowOffer {
 	seen: string | null;
 	/** The special we saw had this as its last day, and we have not been back since: today's price is not known. Always with `stale`. */
 	ended?: string;
+	/** The last day of the special that goes with this price, also when only its card price or multi-buy ends. Left out when there is none or it is over. */
+	until?: string;
 	/** Next to `ended`: `each` is the normal price, seen while the special (a card price or a multi-buy) was on. Without it `each` is the price of the special itself. */
 	normal?: true;
 }

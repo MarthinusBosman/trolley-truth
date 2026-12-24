@@ -39,6 +39,7 @@
 			<p class="mt-1 text-[0.9375rem] leading-snug">
 				<b>{rand(top.offer.each)}</b>{#if top.offer.needs.buy && top.offer.needs.buy > 1}{' '}{tr().row.each}{/if} {top.offer.perKg ? unitName('per kg') : forSize(top.size)}
 				<Needs needs={top.offer.needs} />
+				{#if top.offer.onSpecial && top.offer.until}<span class="whitespace-nowrap">· {tr().product.ends(shortDay(top.offer.until, data.today))}</span>{/if}
 				{#if count > 1 && !top.offer.needs.buy && !top.offer.perKg}<span class="font-semibold whitespace-nowrap">· {tr().home.forCount(rand(top.offer.each * count), count)}</span>{/if}
 				{#if top.offer.seen}<span class="whitespace-nowrap text-muted">· {tr().row.seen(shortDay(top.offer.seen))}</span>{/if}
 			</p>

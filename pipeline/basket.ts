@@ -6,7 +6,8 @@ import { addDays, dayNum, daysBetween } from "@tt/shared/format";
 import { STALE_AFTER_DAYS } from "./turns.ts";
 import { unitPrice } from "@tt/shared/price";
 import { stepBack } from "@tt/shared/query";
-import type { BasketFile, Unit } from "@tt/shared/types";
+import { parsePromo } from "@tt/shared/deals";
+import { sawNormal, type BasketFile, type Unit } from "@tt/shared/types";
 import type { Source, SrcItem, SrcProduct, SrcRow } from "./export/source.ts";
 
 export interface Staple { key: string; name: string; type: string; attrs: Record<string, string>; qty: number; unit: Unit; /** Titles often leave this out ("Tastic Rice 2kg"), so an unknown value is fine; a different one is not. */ unsure?: boolean; /** Titles with these words are something else or not a normal pack. */ not?: RegExp }
@@ -43,7 +44,7 @@ export const STAPLES: Staple[] = [
 const MIN_SIZE = 0.5, MAX_SIZE = 1.7;
 /** A price per unit under 35% of the middle of all stores is more likely a wrong match than a bargain: leave it out. */
 const TOO_CHEAP = 0.35;
-const DAILY = 60, WEEKS = 104;
+const DAILY = 60, WEEKS = 104, AHEAD = 7;
 
 /** The row that held on `day`, or null when the item was not on sale then. */
 export function rowOn(i: SrcItem, day: string): SrcRow | null {
@@ -51,6 +52,17 @@ export function rowOn(i: SrcItem, day: string): SrcRow | null {
   let lo = 0, hi = i.rows.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (i.rows[m]!.day <= day) lo = m; else hi = m - 1; }
   return i.rows[lo]!;
+}
+
+/**
+ * Is this price over on `day`? The special we saw has ended and we have not been back. What anyone pays stays known when only a card price or a
+ * multi-buy ended: the basket never counted those.
+ */
+export function over(i: SrcItem, day: string): boolean {
+  const r = i.rows.at(-1);
+  if (!r || !i.promoEnds || i.lastSeen > i.promoEnds || day <= i.promoEnds) return false;
+  const p = parsePromo(r.promo, r.price, { card: null, was: r.was }), cardPrice = [r.cardPrice, p.cardPrice].find((c) => c && c < r.price);
+  return !sawNormal({ was: r.was && r.was > r.price ? r.was : null, cardPrice, deal: p.deal });
 }
 
 /** Every day for two months, then once a week. */
@@ -81,8 +93,8 @@ export function buildBasket(src: Source, staples: readonly Staple[] = STAPLES): 
   // Stores are read on different days. One we read a few days ago keeps those prices until its next turn.
   const last = new Map(src.stores.map((s) => [s.id, s.lastDay && daysBetween(s.lastDay, src.day) <= STALE_AFTER_DAYS ? s.lastDay : null]));
   const upTo = (store: string, day: string) => { const l = last.get(store); return l && day > l ? l : day; };
-  const days: BasketFile["days"] = [];
-  for (const day of sampleDays(src.historyFrom, src.day)) {
+  /** What every store asks on this day; null when no store has anything. */
+  const costs = (day: string): BasketFile["days"][number] | null => {
     const n = dayNum(day), closed = new Set(gaps.filter(([, g]) => g.some(([a, b]) => n >= a && n <= b)).map(([s]) => s));
     const cost: Record<string, (number | null)[]> = {};
     for (const s of src.stores) if (!closed.has(s.id) && (!s.lastDay || upTo(s.id, day) <= s.lastDay)) cost[s.id] = staples.map(() => null);
@@ -90,7 +102,7 @@ export function buildBasket(src: Source, staples: readonly Staple[] = STAPLES): 
       const seen: { store: string; c: number }[] = [];
       for (const { item, per } of list) {
         const r = cost[item.store] ? rowOn(item, upTo(item.store, day)) : null;
-        if (r && r.inStock !== false && r.price > 0) seen.push({ store: item.store, c: per(r.price) });
+        if (r && r.inStock !== false && r.price > 0 && !over(item, day)) seen.push({ store: item.store, c: per(r.price) });
       }
       const sorted = seen.map((x) => x.c).sort((a, b) => a - b), mid = sorted[sorted.length >> 1] ?? 0;
       for (const { store, c } of seen) {
@@ -103,7 +115,18 @@ export function buildBasket(src: Source, staples: readonly Staple[] = STAPLES): 
       const rounded = items.map((c) => (c == null ? null : Math.round(c))), missing = rounded.filter((c) => c == null).length;
       if (missing < staples.length) stores[id] = { total: rounded.reduce<number>((a, c) => a + (c ?? 0), 0), items: rounded, missing };
     }
-    if (Object.keys(stores).length) days.push({ day, stores });
+    return Object.keys(stores).length ? { day, stores } : null;
+  };
+  const days = sampleDays(src.historyFrom, src.day).flatMap((day) => costs(day) ?? []);
+  // The days to come, for a phone that has no newer file yet.
+  const later: BasketFile["days"] = [], today = days.at(-1);
+  if (today?.day === src.day) {
+    let last = JSON.stringify(today.stores);
+    for (let n = 1; n <= AHEAD; n++) {
+      const d = costs(addDays(src.day, n)) ?? { day: addDays(src.day, n), stores: {} }, s = JSON.stringify(d.stores);
+      if (s !== last) later.push(d);
+      last = s;
+    }
   }
-  return { v: 1, staples: staples.map(({ key, name, type, attrs, qty, unit }) => ({ key, name, type, attrs, qty, unit })), days };
+  return { v: 1, staples: staples.map(({ key, name, type, attrs, qty, unit }) => ({ key, name, type, attrs, qty, unit })), days, ...(later.length ? { later } : {}) };
 }
