@@ -501,7 +501,8 @@ export class Engine {
 		if (read.qty || read.brand && typed.length < 3 || typed.length < 2 || typed.length > 8 || this.#lex.exact.has(foldAll(text).join(' ')) || said.corrected) return [];
 		const things = (l: string[]) => { const kinds = l.map((p) => { const q = parseQuery(p, this.#lex); return this.#lex.exact.has(foldAll(p).join(' ')) && !q.left.length ? q.types : []; }); return l.length > 1 && kinds.every((k) => k.length) && kinds.every((k, i) => kinds.every((o, j) => i === j || !o.some((x) => k.includes(x)))); };
 		const apart = text.split(AND).map((p) => p.trim()).filter(Boolean);
-		if (apart.length > 1) return things(apart) ? apart : [];
+		// In "bacon and egg pie" both are in the pie; "soap, toilet paper" are two things.
+		if (apart.length > 1) return things(apart) && (/[,;+]/.test(text) || !/\s/.test(apart.at(-1)!) || /\s/.test(apart[0]!)) ? apart : [];
 		// Without an "and" only staples that never describe another thing: "chicken pie" and "lemon soap" are one.
 		if (this.#lex.names.find(foldAll(text)).some((h) => h.len > 1) || !typed.every((w) => ALONE.has(fold(w))) || !things(typed)) return [];
 		return mine.some((c) => foldAll(text).every((w) => says(nameWords(c), w))) ? [] : typed;

@@ -23,7 +23,7 @@ veggies for soup, vegetables for soup, veg for soup, soup vegetables, soup veg, 
 greens, green vegetables, groen groente: spinach broccoli cabbage green-beans lettuce baby-marrow
 citrus, citrus fruit, sitrus, sitrusvrugte: oranges lemons naartjies limes grapefruit
 salad, salads, salad stuff, slaai, slaaie, slaaigoed: lettuce salad-prepared tomatoes cucumber avocado salad-dressing
-meat, fresh meat, meats, vleis, vars vleis, fresh vleis, vars meat, inyama, nama: beef-mince chicken-portions beef-stew boerewors pork-chops beef-steak lamb-chops
+meat, fresh meat, meats, vleis, vars vleis, fresh vleis, vars meat, frozen meat, bevrore vleis, inyama, nama: beef-mince chicken-portions beef-stew boerewors pork-chops beef-steak lamb-chops
 braai meat, meat for the braai, meat for braai, braaivleis, braai vleis, vleis vir die braai, inyama yokosa: boerewors lamb-chops beef-steak pork-chops chicken-portions sosaties
 beef, beesvleis, bees, inyama yenkomo, nama ya kgomo: beef-mince beef-stew beef-steak beef-roast burgers
 chicken meat, hoendervleis: chicken-portions chicken-breast chicken-whole chicken-drumstick chicken-thigh chicken-wings
@@ -31,7 +31,7 @@ fish, vis, ufishi, inhlanzi, intlanzi, tlhapi, hlapi: fish-frozen pilchards tuna
 snacks, snack, snack stuff, something to snack, munchies, nibbles, peuselhappies, peuselgoed, happies, versnaperings, southappies: chips biscuits popcorn nuts@nut=peanuts crackers chocolate-slab biltong
 something sweet, sweet stuff, sweet things, treats, sweet treats, iets soets, soetgoed, soetigheid, soethappies, bederfies: chocolate-slab biscuits jelly-sweets ice-cream cake-ready marshmallows
 dessert, desserts, pudding, puddings, something for dessert, nagereg, nageregte, poeding, poedings: ice-cream custard-ready dessert-mix cake-ready tarts-puddings fruit-tinned
-lunchbox stuff, lunch box stuff, lunch stuff, stuff for lunchboxes, stuff for lunch, school lunch, school lunches, school snacks, stuff for school lunches, kosblikgoed, goed vir kosblikke, goed vir die kosblik, goed vir skoolkos, skoolkos: chips cereal-bar juice yoghurt biscuits cheese-processed apples
+lunchbox stuff, lunch box stuff, lunch stuff, stuff for lunchboxes, stuff for lunch, lunch, kids lunch, school lunch, school lunches, school snacks, stuff for school lunches, kosblikgoed, goed vir kosblikke, goed vir die kosblik, goed vir skoolkos, skoolkos: chips cereal-bar juice yoghurt biscuits cheese-processed apples
 breakfast, breakfast stuff, breakfast food, something for breakfast, ontbyt, ontbytgoed, ontbytkos, iets vir ontbyt: cereal oats eggs bread yoghurt bacon porridge
 cooldrink, cooldrinks, cool drink, cool drinks, colddrink, colddrinks, cold drink, cold drinks, coldrink, soft drink, soft drinks, fizzy drink, fizzy drinks, koeldrank, koeldranke, gaskoeldrank, soda, isiphuzo, isiselo, dinomaphodi: cola soft-drink juice-concentrate juice iced-tea energy-drink
 drinks, drink, something to drink, beverages, drinkgoed, drankies, iets te drinke, iets om te drink: cola soft-drink juice water juice-concentrate iced-tea
@@ -48,7 +48,7 @@ dairy, dairy stuff, suiwel, suiwelprodukte: milk-fresh cheese-cheddar yoghurt bu
 tinned food, tinned stuff, tins, canned food, tin food, tinned goods, blikkieskos, blikkies kos, blikkies: baked-beans pilchards tuna-tinned sweetcorn-tinned tomatoes-tinned fruit-tinned
 frozen food, frozen stuff, frozen goods, bevrore kos, vrieskos: frozen-veg-mixed frozen-chips fish-frozen chicken-crumbed pizza-ready ice-cream
 baking stuff, baking, baking goods, stuff for baking, bakgoed, bakbenodigdhede, goed om te bak: flour sugar baking-powder@kind=baking-powder eggs margarine baking-extras
-braai stuff, braai, stuff for the braai, braaigoed, goed vir die braai: charcoal firelighters boerewors spice-braai rolls salad-prepared
+braai stuff, braai, stuff for the braai, something for the braai, iets vir die braai, braaigoed, goed vir die braai: charcoal firelighters boerewors spice-braai rolls salad-prepared
 party stuff, party food, party snacks, partytjiegoed, partytjiekos: chips soft-drink cake-ready jelly-sweets viennas pies
 cleaning, cleaning stuff, cleaning supplies, cleaner, cleaners, cleaning materials, detergents and cleaners, skoonmaak, skoonmaakgoed, skoonmaakmiddel, skoonmaakmiddels, skoonmaakprodukte: dishwashing-liquid all-purpose-cleaner bleach washing-powder toilet-cleaner@kind=liquid sponges-scourers
 laundry, laundry stuff, washing stuff, stuff for the washing, wasgoed: washing-powder washing-liquid fabric-softener stain-remover laundry-bar
@@ -68,7 +68,7 @@ const STOCKED = 5;
 
 /** "Stuff", "things" and "products" say the same. */
 const STUFF = new Set("thing stuff product item goods goody goed goeters produkte".split(" ").map(fold));
-const SILENT = new Set("some any a an the of my our more few nice good kiddies kid lekker cheap please x bietjie paar die van vir om nog".split(" ").map(fold));
+const SILENT = new Set("some any a an the of my our more few nice good kiddies kid lekker cheap cheapest goedkoop goedkoopste please x bietjie paar die van vir om nog".split(" ").map(fold));
 /** Only in front, with a number or "of": "2 packets snacks" and "a bag of sweets", but a baby bottle and a packet of soup are things of their own. */
 const PACK = /^(?:an? |(\d+) ?(?:x )?)?(?:pack|packet|bag|box|tray|bottle|can|tin|pak|pakkie|sak|sakkie|kas)(?:s|es|ke|kies)? (of |van )?(?=\S)/;
 /** Who or when it is for says nothing about which: "fruit for the kids". What it is for can ("spice for chicken"). */

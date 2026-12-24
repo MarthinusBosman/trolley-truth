@@ -84,11 +84,13 @@ export function makeLexicon(types: readonly TaxonomyType[], brands: Iterable<str
 
 /** Repairs one unknown word: two words written as one, or a typing error. Known words are never touched. */
 function repair(w: string, lex: Lexicon, before = "", after = ""): string[] {
+  // Three letters say enough only next to the right word: "bak powder".
+  if (w.length === 3 && !lex.vocab.has(w) && !lex.seen.has(w) && !FILLER.has(w) && !/\d/.test(w)) return [beginning(w, lex, before, after, 100) ?? w];
   if (lex.vocab.has(w) || w.length < 4 || /\d/.test(w) || FILLER.has(w) || DESCRIBES.has(w)) return [w];
   const often = lex.seen.get(w);
   if (often) { // a few titles are misspelled too ("vinager")
-    const right = w.length >= 6 ? closest(w, lex, 2) : null;
-    return right && (lex.seen.get(right) ?? 0) >= 15 * often ? [right] : [w];
+    for (const right of [w.length >= 6 ? closest(w, lex, 2) : null, beginning(w, lex, before, after)]) if (right && (lex.seen.get(right) ?? 0) >= 15 * often) return [right];
+    return [w];
   }
   // A letter wrong, and the word next to it says which word it must be: "chicken breats".
   if (before || after) for (const v of close(w, lex, 1)) if (lex.exact.has(`${before} ${v}`) || lex.exact.has(`${v} ${after}`)) return [v];
@@ -108,13 +110,14 @@ function repair(w: string, lex: Lexicon, before = "", after = ""): string[] {
     if (other && lex.exact.has(left ? `${a} ${other}` : `${other} ${b}`)) return left ? [a, other] : [other, b];
   }
   const best = closest(w, lex, w.length >= 7 ? 2 : 1);
-  return best ? [best] : [w];
+  // "biltn": right but for the last letter.
+  return [best ?? (w.length >= 5 ? beginning(w.slice(0, -1), lex, before, after) : null) ?? w];
 }
 /** How many names have a word. */
 const common = (w: string, lex: Lexicon): number => lex.vocab.get(w) ?? 0;
 /** The commonest word that starts like this, or the one that makes a name with the word next to it ("condens milk"). Null when nothing common does. */
-function beginning(w: string, lex: Lexicon, before: string, after: string): string | null {
-  let best: string | null = null, most = 1.9;
+function beginning(w: string, lex: Lexicon, before: string, after: string, most = 1.9): string | null {
+  let best: string | null = null;
   for (let n = Math.max(5, w.length + 1); n <= 14; n++) for (const v of lex.byLength.get(`${w[0]}${n}`) ?? []) {
     if (!v.startsWith(w)) continue;
     const score = common(v, lex) + (lex.exact.has(v) ? 2 : 0) + ((before && lex.exact.has(`${before} ${v}`)) || (after && lex.exact.has(`${v} ${after}`)) || lex.exact.has(`${before} ${v} ${after}`) ? 100 : 0);
@@ -332,6 +335,8 @@ const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) =>
  */
 export function settle(q: Query, products: readonly Rankable[]): Query {
   const out: Query = { ...q, left: [...q.left] };
+  // "eggs x 18" is a tray of 18.
+  if (out.count >= 6 && !out.qty && out.types.length && products.some((p) => p.unit === "each" && p.qty === out.count)) { out.qty = out.count; out.unit = "each"; out.count = 1; }
   // "500ml x 24" too is the pack of 24, if somebody sells it.
   if (out.count >= 6 && out.qty && out.packs === 1 && products.some((p) => p.packs === out.count && p.qty === out.count * out.qty!)) { out.packs = out.count; out.qty *= out.count; out.count = 1; }
   if (out.packs > 1 && out.qty && !products.some((p) => p.packs === out.packs && p.qty === out.qty)) { out.count = out.packs; out.qty /= out.packs; out.packs = 1; }
