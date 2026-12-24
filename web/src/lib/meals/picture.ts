@@ -1,7 +1,7 @@
 /** What stands on the link-preview picture of a recipe. No price: pictures are kept for months, prices are not. */
 import { minutes } from '@tt/shared/meals/text';
 import type { Kind, Recipe } from '@tt/shared/meals/types';
-import type { Lang } from '../i18n/index.svelte.ts';
+import type { Lang } from './address.ts';
 
 const SUPPER = { en: 'What’s for supper?', af: 'Wat eet ons vanaand?' };
 const TOP: Record<Kind, Record<Lang, string>> = { supper: SUPPER, soup: SUPPER, lunchbox: { en: 'For the lunchbox', af: 'Vir die kosblik' }, breakfast: { en: 'For breakfast', af: 'Vir ontbyt' }, side: { en: 'On the side', af: 'Vir langsaan' } };
