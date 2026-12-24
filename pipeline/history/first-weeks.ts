@@ -55,7 +55,7 @@ export function* watch(src: Source, on: readonly number[]): Generator<Look> {
       visits.get(store)!.push(day);
       for (const i of src.items) if (i.store === store) {
         const s = shops.get(i.id)!.on(d), list = rows.get(i.id) ?? rows.set(i.id, []).get(i.id)!, l = list.at(-1);
-        if (!l || l.price !== s.price || l.was !== s.was || l.cardPrice !== s.cardPrice || l.promo !== s.promo) list.push({ day, ...s });
+        if (!l || l.price !== s.price || l.was !== s.was || l.cardPrice !== s.cardPrice || l.promo !== s.promo) list.push({ ...s, day });
       }
     }
     if (!on.includes(d)) continue;
@@ -75,7 +75,7 @@ export async function sample(file: string, share: number): Promise<Source> {
   } finally { db.close(); }
 }
 
-const tally = (xs: readonly string[]) => Object.entries(Map.groupBy(xs, (x) => x).size ? Object.fromEntries([...Map.groupBy(xs, (x) => x)].map(([k, v]) => [k, v.length])) : {}).sort().map(([k, n]) => `${k} ${n}`).join(", ") || "none";
+const tally = (xs: readonly string[]) => [...Map.groupBy(xs, (x) => x)].map(([k, v]) => `${k} ${v.length}`).sort().join(", ") || "none";
 
 if (import.meta.main) {
   const share = Number(process.argv[2] ?? 0.15), on = (process.argv[3] ?? "7,14,21,22,45").split(",").map(Number), other = process.argv[4] ? ((await import(process.argv[4])) as { checkSpecial: typeof checkSpecial }).checkSpecial : null;

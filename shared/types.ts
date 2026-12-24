@@ -72,7 +72,7 @@ export interface Deal { n: number; total: number; card?: CardId | null } // "Buy
 export type Verdict = "genuine" | "fake" | "weak" | "beaten" | "watching";
 export interface Truth {
   verdict: Verdict;
-  /** One plain sentence with the evidence, e.g. "Was R29.99 for 41 of the last 60 days, so R24.99 is a real 17% saving." */
+  /** One plain sentence with the evidence, e.g. "Each time we looked in the 60 days before the special it cost R29.99 or more, so R24.99 is a real 17% saving." */
   why: string;
   daysWatched: number;
   usual?: number | null;
@@ -89,7 +89,9 @@ export interface StoreMeta {
 /** data/meta.json */
 export interface Meta { builtAt: string; day: string; historyFrom: string; stores: StoreMeta[]; counts: { items: number; products: number; specials: number };
   /** One plain line about how fresh the prices are; `ok` is false when a store's prices are older than they should be. Written by the daily job. */
-  status?: { ok: boolean; text: string } }
+  status?: { ok: boolean; text: string };
+  /** data/usual.json is there. Left out while no price has been watched for 21 days. */
+  usual?: true }
 
 /** One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags]. */
 export type IndexPrice = [number, number, number, number, number, number];
@@ -138,6 +140,12 @@ export const PRODUCT_SHARDS = 512;
 
 /** data/specials.json */
 export interface SpecialRow { id: number; store: StoreId; name: string; type: string | null; price: number; was: number | null; card: CardId | null; deal: Deal | null; savePct: number; truth: Truth; ends: string | null; unitPrice: number | null; unit: Unit | null }
+/**
+ * data/usual.json, only when meta.json says `usual`: what a kind of product normally costs. Per type: [key attributes as in the index ("" = all),
+ * unit (0 ml, 1 g, 2 each), [size step (sizeBand in shared/trend.ts; null = sold by weight, any size), usual, now, how many prices][]].
+ * `usual` and `now` are cents per litre, kg or item: the middle of the same products, over the last 60 days and today. Read it with usualKind().
+ */
+export interface UsualFile { v: 1; built: string; /** First day of the prices. */ from: string; kinds: Record<string, [attrs: string, unit: 0 | 1 | 2, sizes: [number | null, number, number, number][]][]> }
 /** data/movers.json */
 export interface MoverRow { id: number; store: StoreId; name: string; from: number; to: number; day: string; pct: number }
 /** data/shrink.json */
