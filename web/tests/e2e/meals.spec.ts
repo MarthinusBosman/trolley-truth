@@ -53,6 +53,28 @@ test('one meal: scale it, tick what you have, choose a store, put it on the list
 	await expect(page.locator('main')).not.toContainText('None of your stores has it now');
 });
 
+test('for another number of people the page says what changes in the steps, and what to do with half a tin', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/meals?m=pap-mince-gravy');
+	const main = page.getByRole('main');
+	await expect(page.getByText('400 g beef mince')).toBeVisible();
+	await expect(main).not.toContainText('In the steps, for');
+	for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'One more' }).click();
+	await expect(main).toContainText('In the steps, for 8: 2 l instead of 1 l, 4 cups instead of 2 cups.');
+	await expect(main).toContainText('Fry and brown in more batches');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+test('without three weeks of prices a meal has no usual price, and does not ask for it', async ({ page }) => {
+	await setUp(page);
+	const asked: string[] = [];
+	page.on('request', (r) => { if (r.url().includes('usual.json')) asked.push(r.url()); });
+	await page.route('**/data/meta.json*', async (r) => { const { usual: _, ...m } = (await (await r.fetch()).json()) as Record<string, unknown>; await r.fulfill({ json: m }); });
+	await page.goto('/meals?m=pap-mince-gravy');
+	await expect(page.getByText('400 g beef mince')).toBeVisible();
+	await expect(page.getByRole('main')).not.toContainText(/usual(ly)? /i);
+	expect(asked).toEqual([]);
+});
+
 test('the sum on the slip is the sum of its lines', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/meals?m=potato-soup');

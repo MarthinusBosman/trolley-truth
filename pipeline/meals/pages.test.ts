@@ -3,6 +3,8 @@ import { expect, test } from "bun:test";
 import { RECIPES } from "@tt/shared/meals/recipes/index";
 import { recipesMade } from "../../web/src/lib/meals/made.ts";
 import { recipeFacts } from "../../web/src/lib/meals/facts.ts";
+import { af } from "../../web/src/lib/i18n/af.ts";
+import { en } from "../../web/src/lib/i18n/en.ts";
 import { demoSource } from "../demo.ts";
 import { build } from "../export/build.ts";
 import { buildMeals } from "./build.ts";
@@ -31,6 +33,16 @@ test("the price adds up: lines to the till, parts to the food, and it is the che
     // The same as the list of meals says, which the export worked out.
     expect(file.recipes.find((x) => x.id === m.id)!.base, m.id).toEqual({ store: p.store, serving: p.serving, till: p.till });
   }
+});
+test("the usual price: only when the file is there, close to today's, in both languages", () => {
+  expect(made.some((m) => m.price && "usual" in m.price)).toBe(false);
+  const usual = recipesMade(RECIPES, file, stores, b.usual).flatMap((m) => (m.price?.usual ? [m.price] : []));
+  expect(usual.length).toBeGreaterThan(0);
+  for (const p of usual) { expect(p.usual!.from).toBe(b.usual!.from); expect(p.usual!.serving / p.serving > 0.6 && p.usual!.serving / p.serving < 1.6).toBe(true); }
+  const rand = (c: number) => `R${c}`;
+  expect(en.meals.usualLine(1800, 1500, "23 Dec 2026", rand)).toBe("Usually about R1800 a serving, by what these kinds of food have cost since 23 Dec 2026.");
+  expect(en.meals.usualLine(1510, 1500, "23 Dec 2026", rand)).toMatch(/^That is about the usual price,/);
+  expect(af.meals.usualLine(1800, 1500, "23 Des 2026", rand)).toMatch(/^Gewoonlik omtrent R1800 per porsie,/);
 });
 test("structured data: a time only when it is the whole time, a cost only when there is a price", () => {
   const say = (x: object) => recipeFacts({ name: "N", title: "T", description: "D", path: "/recipes/n", root: "/recipes", rootName: "R", html: "en-ZA", day: "2026-12-23", serves: 4, mins: 45, steps: ["Cook."], parts: [{ much: "2", what: "onions" }], category: "Suppers", used: 8320, ...x }) as Record<string, unknown>[];

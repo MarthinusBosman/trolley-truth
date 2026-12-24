@@ -29,11 +29,6 @@
 	let usuals = $state.raw<UsualFile | null>(null);
 	$effect(() => { void data.build; usualPrices().then((u) => (usuals = u), () => {}); });
 	const usual = $derived(bill && serving != null ? usualBill(bill, kitchen.by, usuals) : null);
-	const usualLine = $derived.by(() => {
-		if (!usual || serving == null) return '';
-		const each = usual.usual / people;
-		return Math.abs(each / serving - 1) < 0.02 ? tr().meals.usualSame(dayYear(usual.from)) : tr().meals.usual(rand(Math.round(each)), dayYear(usual.from));
-	});
 	const factor = $derived(people / recipe.serves);
 	const scaled = $derived.by(() => {
 		if (factor === 1) return [];
@@ -55,7 +50,7 @@
 			{#if serving != null && bill}
 				<div class="flex flex-wrap items-end gap-x-3"><span class="text-6xl leading-[0.85]"><Price cents={serving} raised /></span><span class="font-bold">{tr().meals.aServing}</span></div>
 				<p class="mt-2">{tr().meals.partUsed} {bill.till ? tr().meals.whole(storeName(bill.store), rand(bill.till)) : tr().meals.haveAll}</p>
-				{#if usualLine}<p class="mt-1 text-[0.9375rem]">{usualLine}</p>{/if}
+				{#if usual}<p class="mt-1 text-[0.9375rem]">{tr().meals.usualLine(usual.usual / people, serving, dayYear(usual.from), rand)}</p>{/if}
 			{:else}<p class="font-bold">{tr().meals.noPrice}</p>{/if}
 		</div>
 		<section aria-labelledby="in">
