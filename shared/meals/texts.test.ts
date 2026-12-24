@@ -73,6 +73,29 @@ test("everything on the list is used in the steps, and what the steps name is on
   for (const k of INGREDIENTS) expect(typeof word(k.key).source).toBe("string");
 });
 
+/** The same in Afrikaans, for every ingredient that a recipe uses. */
+const GENOEM: Record<string, RegExp> = {
+  "onion": /\buie?\b|uieringe|ui- en/, "potato": /aartappel/, "sweet-potato": /patat/, "tomato": /tamatie/, "carrot": /wortel/, "cabbage": /kool/, "spinach": /spinasie/, "green-pepper": /soetrissie/, "garlic": /knoffel/, "ginger": /gemmer/, "chilli": /brandrissie/, "butternut": /botterskorsie/, "pumpkin": /pampoen/, "mushroom": /sampioene/, "green-beans": /groenbone/, "spring-onion": /sprietui/, "coriander": /koljander/, "parsley": /pietersielie/, "lemon": /suurlemoen/, "banana": /piesang/, "apple": /appelskywe/, "avocado": /avokado/, "cucumber": /komkommer/, "lettuce": /blaarslaai/, "beetroot": /beet/, "mealies": /mielies/, "cauliflower": /blomkool/,
+  "mixed-veg": /groente/, "peas": /ertjies/, "chips": /slaptjips/, "eggs": /eier/, "milk": /melk/, "maas": /maas/, "cream": /room/, "yoghurt": /jogurt/, "cheddar": /kaas/, "feta": /fetakaas/, "cottage-cheese": /maaskaas/, "margarine": /margarien/, "chicken-pieces": /hoender/, "chicken-fillet": /hoender/, "chicken-livers": /lewer/, "mince": /maalvleis/, "stew-beef": /vleis/, "stew-lamb": /vleis/, "pork-chops": /tjops|vleis/, "boerewors": /wors/, "bangers": /worsies/, "viennas": /worsie/, "polony": /polonie/, "bacon": /spek/, "ham": /\bham\b/, "pilchards": /\bvis\b/, "tuna": /tuna/, "hake": /\bvis\b/,
+  "maize-meal": /mieliemeel/, "samp": /stampmielies/, "rice": /\brys\b/, "spaghetti": /spaghetti/, "macaroni": /macaroni|pasta/, "noodles-2min": /noedels/, "bread": /brood/, "bread-unsliced": /brood/, "rolls": /broodjie/, "wraps": /tortillas/, "roti": /roti/, "barley": /gars/, "couscous": /koeskoes/, "oats": /hawermout/, "flour": /meel/, "breadcrumbs": /krummels/, "sugar-beans": /bone/, "lentils": /lensies/, "red-lentils": /lensies/, "split-peas": /ertjies/, "soup-mix": /sopmengsel/, "baked-beans": /boontjies/, "butter-beans": /bone|blikke/, "chickpeas": /kekerertjies/, "kidney-beans": /bone/, "bean-mix": /bone|blikke/, "sugar-beans-tin": /bone/, "tomato-tin": /tamaties/, "tomato-onion": /tamatie-en-uie-mengsel/, "tomato-paste": /tamatiepasta/, "corn-cream": /suikermielies/, "corn-tin": /mielies/, "soya-mince": /sojamaalvleis/, "coconut-milk": /klappermelk/, "raisins": /rosyne/, "peanut-butter": /grondboontjiebotter/, "gherkins": /agurkies/,
+  "oil": /\bolie\b|gesmeerde|braai-olie/, "sugar": /suiker/, "vinegar": /asyn/, "curry-powder": /kerriepoeier|speserye/, "turmeric": /borrie|speserye/, "cumin": /komyn|speserye/, "paprika": /paprika|speserye/, "cinnamon": /kaneel|speserye/, "chilli-flakes": /brandrissie|speserye/, "mixed-herbs": /kruie/, "bay-leaves": /lourierblare/, "chicken-spice": /speserye/, "braai-spice": /speserye/, "stock-chicken": /aftrekselblokkie/, "stock-beef": /aftrekselblokkie/, "stock-veg": /aftrekselblokkie/, "soy-sauce": /sojasous|souse/, "worcester": /Worcestersous/, "tomato-sauce": /tamatiesous|souse/, "chutney": /blatjang/, "mayonnaise": /mayonnaise|souse/, "mustard": /mosterd/, "sweet-chilli": /soet brandrissiesous|souse/, "peri-peri": /peri-peri/, "baking-powder": /bakpoeier/, "yeast": /\bgis\b/, "apricot-jam": /konfyt/, "honey": /heuning/, "onion-soup": /soppoeier/, "corn-flour": /mielieblom/,
+};
+test("everything on the list is used in the Afrikaans steps too", () => {
+  const no = RECIPES.flatMap((x) => x.uses.filter((u) => !GENOEM[u.key]?.test(x.af.steps.join(" "))).map((u) => `${x.id}: ${u.key}`));
+  expect(no).toEqual([]);
+});
+test("one stock cube or more: the steps say the same as the list", () => {
+  for (const x of RECIPES) for (const u of x.uses) if (u.key.startsWith("stock-")) { expect(/stock cubes/.test(all(x)), x.id).toBe(u.as.n > 1); expect(/aftrekselblokkies/.test(x.af.steps.join(" ")), x.id).toBe(u.as.n > 1); }
+});
+test("pieces made in the steps fit what they go in or on", () => {
+  const n = (id: string, key: string) => RECIPES.find((x) => x.id === id)!.uses.find((u) => u.key === key)!.as.n, says = (id: string, re: RegExp) => expect(all(RECIPES.find((x) => x.id === id)!), id).toMatch(re);
+  for (const id of ["egg-mayo-sandwich", "tuna-mayo-sandwich", "chicken-mayo-sandwich"]) { says(id, /Make 4 sandwiches/); expect(n(id, "bread"), id).toBe(8); }
+  says("mince-jaffles", /Makes 6/); expect(n("mince-jaffles", "bread")).toBe(12);
+  says("home-burgers", /Shape 4 flat patties/); expect(n("home-burgers", "rolls")).toBe(4);
+  says("lentil-patties", /Shape 8 flat patties.*two on each roll/); expect(n("lentil-patties", "rolls")).toBe(4);
+  says("shakshuka", /Make 8 hollows/); expect(n("shakshuka", "eggs")).toBe(8);
+});
+
 describe("times that can be true", () => {
   /** Minutes named in a step; of "2 to 3 minutes" the last. */
   const inStep = (s: string) => [...s.matchAll(/(\d+(?:\.\d+)?) (minute|hour)/g)].map((m) => Number(m[1]) * (m[2] === "hour" ? 60 : 1));

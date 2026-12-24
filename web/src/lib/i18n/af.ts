@@ -216,12 +216,26 @@ export const af: Strings = {
 		ahead: 'begin die vorige aand', veg: 'geen vleis of vis', shareText: (name) => `${name}: die resep, en wat dit kos`, partUsed: 'Dit is vir die deel wat jy gebruik.', whole: (store, price) => `By ${store} betaal jy ${price} vir heel pakke.`, haveAll: 'Jy het reeds alles.',
 		noPrice: 'Nie een van jou winkels het alles hiervoor nie, so ons kan nie een prys gee nie.', goesIn: 'Bestanddele', tick: 'Merk wat jy het. Ons het reeds gemerk wat die meeste kombuise het; sout, peper en water tel ons nie saam nie.', steps: 'So maak jy dit', dayBefore: 'Die vorige dag:', safe: 'Eet dit veilig',
 		care: {
-			done: 'Hoender, maalvleis, wors en varkvleis is gaar wanneer daar geen pienk oor is nie, ook nie by die been nie. Met ’n vleistermometer weet jy verseker: 74 °C in die dikste deel.',
+			done: 'Hoender, maalvleis, wors en varkvleis is gaar wanneer daar geen pienk oor is nie, ook nie by die been nie. Met ’n vleistermometer weet jy verseker: 74 °C in die dikste deel. Was jou hande, mes en snyplank nadat jy met rou vleis gewerk het.',
+			beans: 'Droë bone wat halfgaar is, maak jou siek. Kook dit eers 10 minute vinnig op die stoof, ook as dit daarna in ’n prutpot of hooikis gaan.',
+			cured: 'Ham, polonie en Weense worsies kan listeria dra. Swanger vroue, mense ouer as 65 en almal met swak weerstand moet dit net eet as dit stomend warm is (70 °C).',
+			honey: 'Moenie vir ’n baba jonger as een jaar heuning gee nie.',
 			cold: 'Hou dit in die yskas tot jy ry. Pak twee bevrore dinge daarteen, soos klein bottels water, en eet dit dieselfde dag. Met niks kouds daarby nie, eet dit binne twee uur, of een op ’n warm dag.',
 			leftovers: 'Sit oorskiet binne twee uur in die yskas en eet dit binne twee dae. Maak kos wat warm was, weer warm tot dit dwarsdeur stoom.',
-			rice: 'Rys bederf gouer: sit dit binne ’n uur in die yskas, eet dit teen die volgende dag en maak dit net een keer weer warm.'
+			rice: 'Rys bederf gouer: sit dit binne ’n uur in die yskas, eet dit teen die volgende dag en maak dit net een keer weer warm.',
+			tin: 'Jy gebruik nie die hele blik nie. Sit die res in ’n toe bak in die yskas en eet dit binne twee dae, of vries dit.',
+			cut: 'Draai die stuk groente of avokado wat oorbly toe, hou dit in die yskas en gebruik dit eerste.'
 		},
-		scaled: (n) => `Die stappe is vir ${n} mense geskryf. Pas die water in die stappe net soos die res aan, en gebruik ’n pot wat groot genoeg is. Ons rond af tot heel of halwe stukke; die prys is vir die presiese hoeveelheid.`, food: 'In een porsie, min of meer', foodText: (g, kj) => `${g} g proteïen en ${kj} kJ.`, foodRand: (g) => `Dit is omtrent ${g} g proteïen vir elke R10.`,
+		scaled: (n) => `Die stappe is vir ${n} mense geskryf. Gebruik ’n pot van die regte grootte. Ons rond af tot heel of halwe stukke; die prys is vir die presiese hoeveelheid.`,
+		inSteps: (n, list) => `In die stappe, vir ${n}: ${list.map((c) => `${c.now} in plaas van ${c.was}`).join(', ')}.`,
+		bigger: {
+			boil: '’n Groter pot vat langer om te kook. Tel die minute vandat dit borrel, en maak voorsiening vir meer tyd as wat ons sê.',
+			batches: 'Braai in meer slae: kos in ’n vol pan stowe eerder as wat dit bruin word. Elke slag het die minute in die stappe nodig.',
+			oven: 'Gebruik twee bakke of bakplate, nie een diep een nie, en ruil hulle halfpad om. ’n Vol oond kan 10 tot 15 minute langer vat, so toets die middel.',
+			pap: '’n Groot pot pap het omtrent 10 minute langer nodig. Proe dit: dit mag nie korrelrig wees nie.',
+			small: '’n Klein bietjie kos word gouer droog. Gebruik ’n klein pot en gooi ’n skeut water by as dit nodig is. Die minute bly dieselfde.'
+		},
+		usual: (price, day) => `Gewoonlik omtrent ${price} per porsie, volgens wat hierdie soorte kos sedert ${day} gekos het.`, usualSame: (day) => `Dit is omtrent die gewone prys, volgens wat hierdie soorte kos sedert ${day} gekos het.`, food: 'In een porsie, min of meer', foodText: (g, kj) => `${g} g proteïen en ${kj} kJ.`, foodRand: (g) => `Dit is omtrent ${g} g proteïen vir elke R10.`,
 		foodNote: 'Uitgewerk volgens rou gewig, met die voedseltabelle van die Amerikaanse departement van landbou ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Ons kos verskil ’n bietjie, so dit is ’n riglyn, nie dieetadvies nie.', share: 'Deel hierdie ete', buyFor: (n) => `Wat om vir ${n} te koop`,
 		packsAt: 'Heel pakke by {store}', loose: (size, price) => `${size} teen ${price} per kg, `, forThe: (what) => `vir die ${what}`, noSize: ', grootte nie op die etiket nie', till: 'By die betaalpunt', haveThis: 'Jy het alles hiervoor.', lacks: (store, things) => `${store} het geen ${things} waarvoor ons ’n prys het nie.`,
 		home: (things, price) => `Nie in hierdie totaal nie, want jy het dit: ${things}. As jy dit alles moet koop, kos dit ${price} meer.`, addAll: (n) => `Voeg ${n} ${n === 1 ? 'ding' : 'goed'} by my lysie`, added: (n) => `${n} ${n === 1 ? 'ding' : 'goed'} by jou lysie gevoeg`, eachStore: 'Dieselfde by elke winkel', without: (things) => `sonder ${things}`,

@@ -5,7 +5,7 @@
  */
 import { priceForCount, type Needs } from "../price.ts";
 import type { CardId, StoreId } from "../types.ts";
-import type { MealIngredient, Pack, Recipe } from "./types.ts";
+import type { MealIngredient, Pack, Recipe, Use } from "./types.ts";
 
 const SHORT = 0.95;
 /** More packs than this of one thing is no way to shop. */
@@ -112,9 +112,11 @@ export class Till {
   }
 }
 
+/** How much of one thing on the list, for so many people. */
+export const qtyFor = (u: Pick<Use, "qty" | "fixed">, people: number, serves: number): number => (u.fixed ? u.qty : (u.qty * people) / serves);
 /** Ingredient amounts of a recipe for so many people. */
 export function needsOf(r: Pick<Recipe, "uses" | "serves">, people = r.serves, into = new Map<string, number>()): Map<string, number> {
-  for (const u of r.uses) into.set(u.key, (into.get(u.key) ?? 0) + (u.qty * people) / r.serves);
+  for (const u of r.uses) into.set(u.key, (into.get(u.key) ?? 0) + qtyFor(u, people, r.serves));
   return into;
 }
 export const usualCupboard = (ingredients: readonly Pick<MealIngredient, "key" | "cupboard">[]): Set<string> => new Set(ingredients.filter((i) => i.cupboard).map((i) => i.key));

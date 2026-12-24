@@ -57,6 +57,8 @@ export interface Use {
   qty: number;
   /** As the cook measures it. */
   as: { n: number; in: "g" | "ml" | "tsp" | "tbsp" | "cup" | "piece" };
+  /** The same for any number of people: oil to deep fry in. More people means more batches, not more oil. */
+  fixed?: true;
 }
 /** A text in both languages, side by side. */
 export type Both = readonly [en: string, af: string];

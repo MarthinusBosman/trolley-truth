@@ -15,7 +15,7 @@ test("no two thirds of a carrot or a clove", () => {
   expect(say("garlic 3", 1 / 4)).toBe("1 clove garlic, fresh or crushed");
   expect(say("potato 5", 4 / 3)).toBe("7 potatoes");
   expect(say("cucumber 0.25")).toBe("¼ cucumber");
-  expect(say("stock-beef 1", 1 / 4)).toBe("½ beef stock cube"); // a whole cube in food for one is far too salty
+  expect(say("stock-beef 1", 1 / 4)).toBe("¼ beef stock cube"); // half a cube in food for one is twice the salt
 });
 test("who has to buy two reads more than one", () => {
   expect(say("tuna 1", 6 / 5)).toBe("1½ tins tuna");
@@ -43,7 +43,7 @@ describe("every ingredient of every recipe, for 1 to 12 people", () => {
       expect(amount(u, i, people / r.serves).much, where).not.toMatch(/[⅓⅔]|undefined|NaN/);
       if (u.as.in === "piece") {
         const n = pieces(real, i.piece!.one);
-        expect(n % 0.5 === 0 || (n === 0.25 && /cucumber|cabbage|butternut|head|loaf|tin|sachet/.test(i.piece!.one)), where).toBe(true);
+        expect(n % 0.5 === 0 || (n === 0.25 && /cucumber|cabbage|butternut|head|loaf|tin|sachet|cube/.test(i.piece!.one)) || (n === 0.75 && i.piece!.one === "tin"), where).toBe(true);
         expect(Math.abs(n - real), where).toBeLessThanOrEqual(Math.max(n === 1 ? 0.9 : 0.75, real * 0.15));
       } else if (u.as.in !== "g" && u.as.in !== "ml") {
         const s = spoons(real, u.as.in), off = (s.n * SIZE[s.in]) / (real * SIZE[u.as.in]);

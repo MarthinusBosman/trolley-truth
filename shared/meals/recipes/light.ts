@@ -16,7 +16,7 @@ export const LIGHT: Recipe[] = [
     ["Add the soup mix and 2.5 litres of water. Boil hard for 10 minutes, then simmer for 45 minutes.", "Voeg die sopmengsel en 2,5 liter water by. Kook dit 10 minute vinnig en laat dit dan 45 minute prut."],
     ["Add the stock cubes, grated carrots, potato cubes, shredded cabbage and tomatoes. Cook for 35 minutes until thick.", "Voeg die aftrekselblokkies, gerasperde wortels, aartappelblokkies, gekerfde kool en tamaties by. Kook dit 35 minute tot dit dik is."],
     ["Serve with bread. It is even better the next day: keep it in the fridge and bring it back to the boil.", "Sit dit met brood voor. Dit is die volgende dag selfs lekkerder: hou dit in die yskas en bring dit weer tot kookpunt."],
-  ]),
+  ], { tip: ["Are there beans in your soup mix? Soak it overnight and throw the water away before you start.", "Is daar bone in jou sopmengsel? Week dit oornag en gooi die water af voor jy begin."] }),
   r("lentil-tomato-soup", ["Lentil and tomato soup", "Lensie-en-tamatiesop", "lensie-en-tamatiesop"], "soup", "beans", 5, 40, "red-lentils 250g, tomato-tin 1, onion 1, carrot 2, garlic 3, cumin 2tsp, stock-veg 2, bread 5, oil 1tbsp", [
     ["Fry the chopped onion, grated carrots and garlic in the oil. Add the cumin.", "Braai die gekapte ui, gerasperde wortels en knoffel in die olie. Voeg die komyn by."],
     ["Add the rinsed lentils, tomatoes, stock cubes and 1.5 litres of water. Simmer for 25 minutes.", "Voeg die afgespoelde lensies, tamaties, aftrekselblokkies en 1,5 liter water by. Laat dit 25 minute prut."],
@@ -112,7 +112,7 @@ export const LIGHT: Recipe[] = [
   ]),
   r("french-toast", ["French toast", "Brood in eier gebak", "brood-in-eier-gebak"], "breakfast", "eggs", 4, 20, "bread 8, eggs 4, milk 150ml, cinnamon 0.5tsp, sugar 2tbsp, margarine 30g", [
     ["Beat the eggs with the milk and a pinch of salt.", "Klits die eiers met die melk en ’n knippie sout."],
-    ["Dip the bread in the egg and fry it in the margarine for 2 to 3 minutes a side until golden.", "Doop die brood in die eier en braai dit 2 tot 3 minute aan elke kant in die margarien tot dit goudbruin is."],
+    ["Dip the bread in the egg and fry it in the margarine for 2 to 3 minutes a side until golden and set in the middle.", "Doop die brood in die eier en braai dit 2 tot 3 minute aan elke kant in die margarien tot dit goudbruin en in die middel gestol is."],
     ["Sprinkle with cinnamon and sugar.", "Strooi kaneel en suiker oor."],
   ]),
   r("scrambled-egg-beans", ["Scrambled egg and beans on toast", "Roereier en boontjies op roosterbrood", "roereier-en-boontjies"], "breakfast", "eggs", 4, 15, "eggs 6, milk 60ml, baked-beans 1, bread 8, margarine 40g", [
