@@ -3,18 +3,22 @@
 	import { daysBetween } from '@tt/shared/format';
 	import { dayYear, shortDay } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
-	import { data, refresh } from '../data.svelte.ts';
+	import { span } from '@tt/shared/fresh';
+	import { data, late, refresh } from '../data.svelte.ts';
 	/** How fresh the prices are. `loud` = also a warning strip when they are old or we are offline. */
 	let { loud = false }: { loud?: boolean } = $props();
 	let mounted = $state(false);
 	onMount(() => (mounted = true));
+	const days = $derived(span(data.stores, data.day));
+	const old = $derived(data.stores.filter(late).map((s) => s.name).join(', '));
 	const day = $derived(data.meta ? shortDay(data.meta.day, data.today) : '');
 </script>
 
 {#if mounted && data.meta}
 	{#if !loud}
 		<p>
-			{tr().note.seen(Math.max(0, daysBetween(data.seen, data.today)), shortDay(data.seen, data.today))}
+			{#if days && days.from !== days.to}{tr().fresh.span(shortDay(days.from, data.today), shortDay(days.to, data.today))}{:else}{tr().note.seen(Math.max(0, daysBetween(data.seen, data.today)), shortDay(data.seen, data.today))}{/if}
+			{#if old}{tr().fresh.late(old)}{/if}
 			{#if data.checking}{tr().note.looking}{:else if !data.online || data.checkFailed}{tr().note.offline}{/if}
 			{tr().note.since(dayYear(data.meta.historyFrom))}
 		</p>

@@ -8,10 +8,10 @@ import { lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup, t
 import { lowestEach, unitPrice, unpackRow, type CatalogItem } from '@tt/shared/price';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { says } from '@tt/shared/search-words';
-import { foldAll } from '@tt/shared/words';
+import { fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
-import { readWords } from '@tt/shared/start';
-import type { IndexFile, IndexRow, ListItem, Meta, StartFile, StoreId, TaxonomyType, TypesFile, Unit } from '@tt/shared/types';
+import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '@tt/shared/start';
+import type { BrandFile, IndexFile, IndexRow, KindFile, ListItem, Meta, StartFile, StoreId, TaxonomyType, TypesFile, Unit, WordFile } from '@tt/shared/types';
 import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
 
@@ -34,10 +34,12 @@ export function metres(name: string): number | null {
 /** A saving with a card this small is not worth a line on the screen. */
 const CARD_MIN = 0.03;
 
-/** Thrown by an engine that does not have all products yet: the kinds it must be given before it can answer, or null for the whole index. */
+/** Thrown by an engine that does not have all products yet: the files it must be given before it can answer ("k/milk-fresh"), or null for the whole index. */
 export class Needs extends Error {
-	constructor(readonly kinds: string[] | null) { super(kinds ? `needs ${kinds.join(', ')}` : 'needs the whole index'); }
+	constructor(readonly files: string[] | null) { super(files ? `needs ${files.join(', ')}` : 'needs the whole index'); }
 }
+/** A word that so many kinds have would fetch about as much as the whole index, in many pieces. */
+const MANY_KINDS = 60;
 /**
  * Products by kind and by number. Before everything has arrived, asking for something that is not here throws `Needs`, so an answer is always
  * worked out over complete kinds: it is the answer the whole index gives, or none yet.
@@ -47,7 +49,7 @@ class ByKind extends Map<string, CatalogItem[]> {
 	constructor(readonly sold: ReadonlyMap<string, number>) { super(); }
 	lacks(kind: string): boolean { return !this.whole && !this.has(kind) && !!this.sold.get(kind); }
 	override get(kind: string): CatalogItem[] | undefined {
-		if (this.lacks(kind)) throw new Needs([kind]);
+		if (this.lacks(kind)) throw new Needs([`k/${kind}`]);
 		return super.get(kind);
 	}
 }
@@ -70,6 +72,11 @@ export class Engine {
 	#ids = new ById();
 	/** How many products each kind has, whether they are here or not. */
 	#sold: Map<string, number>;
+	/** For searches that name no kind, before everything is here: the products of a brand, and which kinds have a word in a name. */
+	#brands = new Map<string, CatalogItem[]>();
+	#taken = new Set<string>();
+	#words = new Map<number, Map<string, number[]>>();
+	#cuts: [number, number][] | null;
 	readonly look: Lookup;
 	#type = new Map<string, TaxonomyType>();
 	#seen = new Map<string, string | null>();
@@ -84,6 +91,8 @@ export class Engine {
 		if (!index && !start) throw new Error('nothing to search in');
 		this.types = types.types;
 		this.#sold = new Map(start?.kinds.map((n, i) => [types.types[i]!.slug, n]));
+		if (start?.cuts) this.#sold.set(UNKNOWN, 1);
+		this.#cuts = start?.cuts ?? null;
 		this.#kinds = new ByKind(this.#sold);
 		this.look = { ...lookup([], types.types), byType: this.#kinds, byId: this.#ids };
 		if (index) for (const _ of this.fill(index.products)) { /* all in one go */ }
@@ -100,12 +109,47 @@ export class Engine {
 		return this.#items;
 	}
 	get whole(): boolean { return this.#kinds.whole; }
-	/** All products of one kind. */
-	add(kind: string, rows: readonly IndexRow[]): void {
-		if (this.whole || this.#kinds.has(kind)) return;
-		const items = rows.map((r) => unpackRow(r, this.meta.stores, this.types));
-		this.#kinds.set(kind, items);
+	/** One of the files it asked for: all products of a kind, those of some brands, or the kinds that have some words. */
+	take(name: string, file: KindFile | BrandFile | WordFile): void {
+		if (this.whole) return;
+		const [folder, which = ''] = name.split('/');
+		this.#taken.add(name);
+		if ('words' in file) { this.#words.set(Number(which), readKinds(file)); return; }
+		if (folder === 'k' && this.#kinds.has(which)) return;
+		const items = file.products.map((r) => unpackRow(r, this.meta.stores, this.types));
 		for (const c of items) this.#ids.set(c.id, c);
+		if ('brands' in file) for (const [brand, at] of file.brands) this.#brands.set(brand, at.map((i) => items[i]!));
+		else this.#kinds.set(which, items);
+	}
+	/**
+	 * What a search that names no kind has to look through. Before everything is here that is fewer products, in the same order: all that have the
+	 * brand, or all of the kinds in which every word occurs. `rank` leaves out the rest anyway, so the answer is the same.
+	 */
+	#any(q: Query): CatalogItem[] {
+		if (this.whole) return this.#items;
+		// "3 x 2l" of no kind: whether anybody sells such a pack, only the whole index can tell (see `settle`).
+		if (!this.#cuts || (q.packs > 1 && q.qty)) throw new Needs(null);
+		if (q.brand) {
+			const have = this.#brands.get(q.brand), n = brandFileOf(q.brand), file = `b/${n}`;
+			// A brand that is not in its file should not happen; asking for that file for ever would be worse than waiting for the rest.
+			if (!have) throw new Needs(n === null || this.#taken.has(file) ? null : [file]);
+			return have;
+		}
+		if (!q.left.length) return [];
+		const one = q.left.length > 1 ? fold(q.left.join('')) : null, words = one ? [...q.left, one] : q.left;
+		const lacks = [...new Set(words.map(wordFileOf))].filter((n) => !this.#words.has(n));
+		if (lacks.length) throw new Needs(lacks.map((n) => `w/${n}`));
+		const at = (w: string) => this.#words.get(wordFileOf(w))!.get(w) ?? [];
+		const each = q.left.map(at), kinds = new Set([...each[0]!.filter((k) => each.every((l) => l.includes(k))), ...(one ? at(one) : [])]);
+		if (kinds.size > MANY_KINDS) throw new Needs(null);
+		const slugs = [...kinds].map((k) => this.types[k]?.slug ?? UNKNOWN);
+		this.#need(slugs);
+		const place = new Map<CatalogItem, number>();
+		for (const s of slugs) for (const c of this.#kinds.get(s) ?? []) {
+			const w = weight(c.offers.length, !!c.type, c.qty);
+			place.set(c, this.#cuts.filter(([cut, id]) => w < cut || (w === cut && c.id >= id)).length);
+		}
+		return [...place].sort(([a, x], [b, y]) => x - y || a.id - b.id).map(([c]) => c);
 	}
 	/** The whole index, in steps so that a slow phone can answer something in between. Until the last step nothing changes. */
 	*fill(rows: readonly IndexRow[], step = 4000): Generator<void> {
@@ -123,11 +167,12 @@ export class Engine {
 		for (const c of items) this.#ids.set(c.id, c);
 		this.#items = items;
 		this.#kinds.whole = this.#ids.whole = true;
+		this.#brands.clear(); this.#words.clear();
 	}
 	/** Asks for all of these at once, so they are fetched together and not one after the other. */
 	#need(kinds: Iterable<string>): void {
 		const lacks = [...new Set(kinds)].filter((k) => this.#kinds.lacks(k));
-		if (lacks.length) throw new Needs(lacks);
+		if (lacks.length) throw new Needs(lacks.map((k) => `k/${k}`));
 	}
 
 	#stores(who: Shopper): string[] {
@@ -324,10 +369,10 @@ export class Engine {
 	#look(typed: string): Look {
 		// Nobody types more than this; a pasted page would keep the search busy for a second or more.
 		const text = typed.slice(0, 200);
-		const first = parseQuery(text, this.#lex), among = (types: string[]) => { this.#need(types); return types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.items; };
+		const first = parseQuery(text, this.#lex), among = (types: string[], q: Query = first) => { this.#need(types); return types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(q); };
 		const half = this.#half(text, first);
 		if (half) return half;
-		const read = settle(first, among(first.types)), found = rank(read, among(read.types), this.#lex), none = { missing: [] as string[], parts: [] };
+		const read = settle(first, among(first.types)), found = rank(read, among(read.types, read), this.#lex), none = { missing: [] as string[], parts: [] };
 		if (found.length) {
 			// "lays salt and vinegar": others make it, Lay's does not. Show what Lay's has and say so.
 			const lost = read.brand ? first.named.filter((w) => !read.left.includes(w)) : [];
@@ -350,7 +395,7 @@ export class Engine {
 		if (read.brand) {
 			// "ariel washing powder": there is only liquid, but it is Ariel.
 			const name = first.named.length ? first.named : first.types.flatMap((t) => foldAll(this.#type.get(t)!.name)), wide: Query = { ...read, types: [], attrs: {}, left: [...new Set([...read.left, ...name])] };
-			const near = rank(wide, this.items, this.#lex);
+			const near = rank(wide, this.#any(wide), this.#lex);
 			// Mostly one kind ("mccain chips" are frozen chips): then that is what was meant, and it can have a best price.
 			const main = mostly(near.map((f) => f.product.type), 0.6);
 			if (main) {
@@ -361,7 +406,7 @@ export class Engine {
 			// "mccain chips": McCain has no crisps, but frozen chips are called chips too. ACE coffee is no answer to "ace maize meal".
 			const last = foldAll(text).filter((w) => read.types.some((t) => this.#type.get(t)!.synonyms.some((x) => foldAll(x).includes(w)))).pop();
 			const also = new Set([...this.#type.values()].filter((t) => last && t.synonyms.some((x) => foldAll(x).at(-1) === last)).map((t) => t.slug));
-			const kin = mostly(rank({ ...wide, left: read.left }, this.items, this.#lex).map((f) => (also.has(f.product.type ?? '') ? f.product.type : null)), 0.3);
+			const kin = mostly(rank({ ...wide, left: read.left }, this.#any(wide), this.#lex).map((f) => (also.has(f.product.type ?? '') ? f.product.type : null)), 0.3);
 			if (kin) { const one: Query = { ...wide, types: [kin], left: read.left }; return { read: one, found: rank(one, among([kin]), this.#lex), ...none }; }
 		}
 		// "blitz firelighters": nobody has Blitz, so show the others and say so.

@@ -3,8 +3,10 @@ import { browser } from '$app/env';
 import { PRODUCT_SHARDS, type BasketFile, type CardId, type ListItem, type Meta, type MoverRow, type ProductDetail, type ShrinkRow, type SpecialRow, type StoreMeta } from '@tt/shared/types';
 import type { MealsFile } from '@tt/shared/meals/types';
 import { daysBetween } from '@tt/shared/format';
+import { trouble } from '@tt/shared/fresh';
 import type { Answer, EngineState, Filters, ListLine, Row, ShopAnswer, Shopper, Standing, StapleTag, Suggestion, SwapRow, WantRead } from './model.ts';
 import { FRONT } from './front.ts';
+import { shortDay } from './i18n/format.ts';
 import { lang, tr } from './i18n/index.svelte.ts';
 import { mine } from './store.svelte.ts';
 
@@ -23,6 +25,8 @@ class Data {
 	/** Changes when new prices are swapped in, so screens ask again. */
 	build = $derived(this.meta?.builtAt ?? '');
 	today = $state(browser ? localDay() : '2000-01-01');
+	/** The day the files were made for. */
+	day = $derived(this.meta?.day ?? FRONT?.day ?? this.today);
 	/** How many days old the prices on screen are. */
 	age = $derived(this.meta ? Math.max(0, daysBetween(this.meta.day, this.today)) : 0);
 	/** The last day a store was read. The files can be made after midnight, from prices of the day before. */
@@ -41,6 +45,16 @@ export const cardName = (id: CardId): string => {
 	for (const s of data.stores) for (const c of s.cards) if (c.id === id) return tr().stores.card(c.name);
 	return tr().stores.aCard;
 };
+/** What to say next to a store when its prices are late or its list came in short; empty when all is well. `short`: also when only some products are missing. */
+export function storeNote(s: StoreMeta, short = true): string {
+	const t = trouble(s, data.day), say = tr().fresh, at = (d: string) => shortDay(d, data.today);
+	if (t === 'never') return say.never;
+	if (t === 'old') return say.old(at(s.lastDay!));
+	if (t === 'nothing') return say.nothing(at(s.missed!.day), at(s.lastDay!));
+	return t === 'part' && short ? say.part(at(s.missed!.day)) : '';
+}
+/** Stores without prices of the last days. */
+export const late = (s: StoreMeta): boolean => { const t = trouble(s, data.day); return t === 'old' || t === 'never'; };
 export const storeName = (id: string): string => data.stores.find((s) => s.id === id)?.name ?? id;
 /** The stores and cards every comparison uses. */
 export const shopper = (): Shopper => ({ stores: [...mine.prefs.stores], cards: [...mine.prefs.cards] });

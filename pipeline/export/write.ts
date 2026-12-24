@@ -1,7 +1,7 @@
 /** Puts the built files on disk: checks sizes first, writes next to the target, then swaps the folders. */
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { kindFiles, startFile } from "@tt/shared/start";
+import { brandFiles, kindFiles, startFile, weight, wordFiles } from "@tt/shared/start";
 import type { IndexRow } from "@tt/shared/types";
 import { buildMeals } from "../meals/build.ts";
 import type { Built } from "./build.ts";
@@ -14,7 +14,7 @@ const GITIGNORE = "# Written by pipeline/export.ts or pipeline/demo.ts, never co
 export function splitIndex(rows: readonly IndexRow[], limit: number): IndexRow[][] {
   const size = (r: IndexRow) => Buffer.byteLength(JSON.stringify(r)) + 1;
   if (rows.reduce((a, r) => a + size(r), 0) <= limit) return [[...rows]];
-  const rank = (r: IndexRow) => r[9].length * 4 + (r[3] >= 0 ? 2 : 0) + (r[6] ? 1 : 0);
+  const rank = (r: IndexRow) => weight(r[9].length, r[3] >= 0, r[6]);
   const parts: IndexRow[][] = [[]];
   let left = limit;
   for (const r of [...rows].sort((a, b) => rank(b) - rank(a) || a[0] - b[0])) { const n = size(r); if (n > left) { parts.push([]); left = limit; } parts.at(-1)!.push(r); left -= n; }
@@ -29,6 +29,7 @@ export function toFiles(b: Built, indexLimit = MAX_FILE * 0.9): Map<string, stri
   const names = more.map((_, i) => `index-${i + 2}.json`);
   put("index.json", { ...first, built, ...(b.index.moved ? { moved: b.index.moved } : {}), ...(names.length ? { more: names } : {}) }); more.forEach((m, i) => put(names[i]!, m));
   put("start.json", startFile(parts, b.types.types, built)); for (const [slug, k] of kindFiles(parts, b.types.types, built)) put(`k/${slug}.json`, k);
+  for (const [n, x] of brandFiles(parts, built)) put(`b/${n}.json`, x); for (const [n, x] of wordFiles(parts, built)) put(`w/${n}.json`, x);
   put("types.json", b.types); put("specials.json", b.specials);
   put("movers.json", b.movers); put("shrink.json", b.shrink); put("basket.json", b.basket);
   put("meals.json", buildMeals(b));
@@ -58,7 +59,7 @@ export function writeData(b: Built, dir = DATA_DIR): SizeReport {
   if (report.problems.length) throw new Error(`Export too big: ${report.problems.join("; ")}`);
   const next = `${dir}.next`, old = `${dir}.old`;
   rmSync(next, { recursive: true, force: true }); rmSync(old, { recursive: true, force: true });
-  for (const sub of ["p", "k"]) mkdirSync(join(next, sub), { recursive: true });
+  for (const sub of ["p", "k", "b", "w"]) mkdirSync(join(next, sub), { recursive: true });
   for (const [name, text] of files) writeFileSync(join(next, name), text);
   writeFileSync(join(next, ".gitignore"), existsSync(join(dir, ".gitignore")) ? readFileSync(join(dir, ".gitignore")) : GITIGNORE);
   mkdirSync(dirname(dir), { recursive: true });

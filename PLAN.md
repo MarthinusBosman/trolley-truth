@@ -77,7 +77,8 @@ Fewer than 15 000 files, each under 5 MB, compact keys documented in `shared/typ
 - `index.json` search index: one row per product (id, name, brand, type, size, unit, best price per store), under 2 MB gzipped
 - `start.json` (36 KB zipped) and `k/<kind>.json` (one per kind, 2 KB in the middle): enough for the first search on a new phone. The search asks for
   every kind the words can mean and answers over all products of those kinds, so the winner is the one the whole index gives; `bun pipeline/gold/same.ts`
-  checks that for every saved search. A search that names no kind (only a brand) waits for the whole index, which always follows and is what stays
+  checks that for every saved search, every brand and words out of names. A search that names no kind asks `b/<n>.json` (the products of a few brands) or
+  `w/<n>.json` (which kinds have a word in a name, then those kinds). The whole index always follows and is what stays
   on the phone. Each of these files, and `index.json`, says in `built` which `meta.json` it belongs to; a file of another build is not used.
 - `p/<nn>.json` product detail shards: items per store, url, price, was, card, deal, truth verdict, seen date, history points
 - `specials.json` ranked specials with verdicts; `movers.json` biggest changes; `types.json` taxonomy for the client;

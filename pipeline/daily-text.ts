@@ -51,9 +51,10 @@ export function sentence(x: Ended): string {
 /** For everyone who uses the site. */
 export function statusOf(m: Meta): { ok: boolean; text: string } {
   const today = m.stores.filter((s) => s.lastDay === m.day).map((s) => s.name), late = m.stores.filter((s) => !s.lastDay || daysBetween(s.lastDay, m.day) > STALE_AFTER_DAYS);
+  const short = m.stores.filter((s) => s.missed?.got === "part" && s.missed.day === m.day).map((s) => s.name);
   const fresh = today.length ? `${longDay(m.day)}: we read ${and(today)}.` : `${longDay(m.day)}: no store was read.`;
   return {
     ok: !late.length,
-    text: late.length ? `${fresh} Older than they should be: ${and(late.map((s) => `${s.name} (${s.lastDay ? longDay(s.lastDay) : "never read"})`))}.` : `${fresh} Every price is at most ${STALE_AFTER_DAYS} days old.`,
+    text: `${fresh}${short.length ? ` Some products were missing at ${and(short)}.` : ""} ${late.length ? `Older than they should be: ${and(late.map((s) => `${s.name} (${s.lastDay ? longDay(s.lastDay) : "never read"})`))}.` : `Every store was read in the last ${STALE_AFTER_DAYS} days.`}`,
   };
 }

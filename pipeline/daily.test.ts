@@ -104,6 +104,7 @@ test("the words: old prices, a store not read lately, and the public line", () =
   const out = new Map([["check", "  Checkers: 17 prices, last read 2026-12-18 (STALE)\n  Clicks: 5 prices, last read 2026-12-23\n"]]);
   expect(sentence({ day: "2026-12-23", stopped: null, notes: ["a", "a", "b"], out, shown: null, online: "2026-12-23", deploys: true })).toBe("Trolley Truth 2026-12-23: done. The site shows today's version. Not read lately: Checkers (last on 18 December). Note: a; b.");
   const s = (name: string, lastDay: string | null) => ({ id: name, name, colour: "", items: 1, lastDay, ok: true, note: "", cards: [] }), m = { builtAt: "", day: "2026-12-24", historyFrom: "", counts: { items: 1, products: 1, specials: 0 } };
-  expect(statusOf({ ...m, stores: [s("Clicks", "2026-12-24"), s("Checkers", "2026-12-20")] })).toEqual({ ok: true, text: "24 December: we read Clicks. Every price is at most 4 days old." });
+  expect(statusOf({ ...m, stores: [s("Clicks", "2026-12-24"), s("Checkers", "2026-12-20")] })).toEqual({ ok: true, text: "24 December: we read Clicks. Every store was read in the last 4 days." });
+  expect(statusOf({ ...m, stores: [{ ...s("Clicks", "2026-12-24"), missed: { day: "2026-12-24", got: "part" } }, { ...s("Checkers", "2026-12-22"), missed: { day: "2026-12-22", got: "part" } }] }).text).toBe("24 December: we read Clicks. Some products were missing at Clicks. Every store was read in the last 4 days.");
   expect(statusOf({ ...m, stores: [s("Clicks", "2026-12-22"), s("Checkers", "2026-12-18"), s("Shoprite", null)] })).toEqual({ ok: false, text: "24 December: no store was read. Older than they should be: Checkers (18 December) and Shoprite (never read)." });
 });

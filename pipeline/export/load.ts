@@ -24,6 +24,13 @@ export function goodDays(runs: readonly RunRow[]): string[] {
   const normal = median(counts.length ? counts : runs.map((r) => r.items ?? 0));
   return [...new Set(runs.filter((r) => (r.items ?? 0) > 0 && (full(r) ? r.items! >= normal / 2 : r.status === "partial" && r.items! >= normal * 0.9)).map((r) => r.day))].sort();
 }
+/** What the newest visit left out; undefined when it brought the whole list. */
+export function missedOn(runs: readonly RunRow[]): { day: string; got: "part" | "nothing" } | undefined {
+  const day = runs.map((r) => r.day).sort().at(-1), last = runs.filter((r) => r.day === day);
+  if (!day || last.some((r) => (r.status ? r.status === "complete" : !r.error))) return undefined;
+  // Flagged: the prices looked wrong, so none of them were used.
+  return { day, got: last.some((r) => r.status !== "flagged" && (r.items ?? 0) > 0) ? "part" : "nothing" };
+}
 /**
  * The holes between good days, up to and including `today`. Stores are read every third day, so up to two days without a
  * visit are normal: a price is taken to hold until the next visit. Only a missed turn makes a hole.
@@ -52,9 +59,10 @@ export function loadSource(db: Database, o: LoadOptions): Source {
   // Stores we have no name for still go through, so check-data can complain about them by name.
   const stores: StoreInfo[] = [...known.filter((s) => storeIds.includes(s.id)), ...storeIds.filter((id) => !known.some((s) => s.id === id)).map((id) => ({ id, name: id, colour: "#777777", cards: [] }))];
   const runs = db.query(`SELECT store, day, items, error, ${opt(columns(db, "runs"), "status", "status")} FROM runs WHERE day <= ? ORDER BY day, started`).all(o.day) as (RunRow & { store: string })[];
-  const gaps: Record<StoreId, [string, string][]> = {}, last = new Map<string, string | null>();
+  const gaps: Record<StoreId, [string, string][]> = {}, last = new Map<string, string | null>(), missed = new Map<string, ReturnType<typeof missedOn>>();
   for (const s of stores) {
-    const good = goodDays(runs.filter((r) => r.store === s.id));
+    const own = runs.filter((r) => r.store === s.id), good = goodDays(own);
+    missed.set(s.id, missedOn(own));
     gaps[s.id] = holes(good, o.day);
     last.set(s.id, good.at(-1) ?? null);
   }
@@ -91,7 +99,7 @@ export function loadSource(db: Database, o: LoadOptions): Source {
     day: o.day, builtAt: o.builtAt, historyFrom, types: o.types, items, products, gaps,
     stores: stores.filter((s) => !o.only || o.only.includes(s.id)).map((s) => {
       const lastDay = last.get(s.id)!, behind = lastDay ? dayNum(o.day) - dayNum(lastDay) : null;
-      return { ...s, lastDay, ok: behind != null && behind <= STALE_AFTER_DAYS, note: behind == null ? "We have not managed to read this store yet." : behind > STALE_AFTER_DAYS ? `We could not read this store for ${behind} days, so its prices may be old.` : "" };
+      return { ...s, lastDay, ok: behind != null && behind <= STALE_AFTER_DAYS, note: behind == null ? "We have not managed to read this store yet." : behind > STALE_AFTER_DAYS ? `We could not read this store for ${behind} days, so its prices may be old.` : "", ...(missed.get(s.id) ? { missed: missed.get(s.id) } : {}) };
     }),
     sizeChanges,
     moved: columns(db, "moved").size ? (db.query("SELECT old_id AS a, new_id AS b FROM moved ORDER BY old_id").all() as { a: number; b: number }[]).map((r) => [r.a, r.b]) : [],

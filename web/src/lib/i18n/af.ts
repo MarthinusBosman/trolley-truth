@@ -98,6 +98,14 @@ export const af: Strings = {
 		since: (day) => `Ons hou pryse dop sedert ${day}.`, old: (n, day) => `Hierdie pryse is ${n} dae oud (van ${day}). Kyk eers op die rak voor jy daarop staatmaak.`, lookingLong: 'Ons soek nuwer pryse…', look: 'Soek nuwer pryse',
 		oldPage: (day) => `Jy is vanlyn. Hierdie bladsy is op ${day} gestoor; pryse het intussen dalk verander.`, offlineDay: (day) => `Jy is vanlyn. Dit is die pryse van ${day}, wat op hierdie foon gestoor is.`
 	},
+	fresh: {
+		span: (from, to) => `Pryse gesien van ${from} tot ${to}.`, late: (stores) => `Nie onlangs gelees nie: ${stores}.`,
+		read: (day, stores) => `${day}: ons het ${stores} gelees.`, all: 'Elke winkel is in die laaste vier dae gelees.',
+		old: (day) => `Ons kon hierdie winkel sedert ${day} nie lees nie, so sy pryse het dalk verander.`, never: 'Ons kon hierdie winkel nog nie lees nie.',
+		nothing: (tried, day) => `Ons het op ${tried} weer probeer, maar kon nie hierdie winkel lees nie. Sy pryse is van ${day}.`,
+		part: (day) => `Op ${day} het ons nie sy hele lys gekry nie. ’n Produk wat ons gemis het, wys ’n ouer prys en word nooit die goedkoopste genoem nie.`,
+		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`
+	},
 	failed: {
 		prices: 'Ons kon nie die pryse laai nie', product: 'Ons kon nie die produk laai nie', specials: 'Ons kon nie die aanbiedings laai nie', basket: 'Ons kon nie die mandjie laai nie', meals: 'Ons kon nie die etes laai nie', list: 'Ons kon nie die lys laai nie', stores: 'Ons kon nie die winkels laai nie',
 		wrong: 'Iets het op pad hierheen skeefgeloop. Niks op jou foon is weg nie.', offline: 'Jy is vanlyn en hierdie deel is nog nie op jou foon gestoor nie.', again: 'Probeer weer'

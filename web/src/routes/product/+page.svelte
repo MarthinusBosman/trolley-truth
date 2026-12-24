@@ -6,9 +6,10 @@
 	import { rand, shortDay, sizeText, unitName, unitShow } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
+	import { oldPrice, type Old } from '@tt/shared/fresh';
 	import { lowestEach, unitPrice } from '@tt/shared/price';
 	import type { Offer, ProductDetail } from '@tt/shared/types';
-	import { data, product, rowsById, shopper, standing, storeName, swaps } from '#lib/data.svelte.ts';
+	import { data, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
 	import { oncePerStore } from '#lib/offers.ts';
 	import { mine, nowId } from '#lib/store.svelte.ts';
@@ -59,17 +60,17 @@
 		rowsById([want], { stores: [], cards: [] }).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
 	});
 
-	type Line = { o: Offer; best: ReturnType<typeof lowestEach>; unit: number | null; old: boolean };
+	type Line = { o: Offer; best: ReturnType<typeof lowestEach>; unit: number | null; old: Old | null; /** The store itself is late. */ note: string };
 	const lines = $derived.by((): Line[] => {
 		if (!p || !data.meta) return [];
-		const who = shopper(), d = p, day = data.meta.day;
+		const who = shopper(), d = p, day = data.meta.day, stores = new Map(data.stores.map((s) => [s.id, s]));
 		const sorted = d.offers
 			.filter((o) => !who.stores.length || who.stores.includes(o.store))
-			.map((o) => { const best = lowestEach(o, who.cards); return { o, best, unit: unitPrice(best.each, d.qty, d.unit, o.perKg), old: o.seen < addDay(day, -3) || (!!o.promoEnds && o.promoEnds < day) }; })
-			.sort((a, b) => Number(a.old || a.o.inStock === false) - Number(b.old || b.o.inStock === false) || a.best.each - b.best.each);
+			.map((o) => { const best = lowestEach(o, who.cards), s = stores.get(o.store); return { o, best, unit: unitPrice(best.each, d.qty, d.unit, o.perKg), old: oldPrice(o, day, s?.lastDay), note: s ? storeNote(s, false) : '' }; })
+			.sort((a, b) => Number(!!a.old || a.o.inStock === false) - Number(!!b.old || b.o.inStock === false) || a.best.each - b.best.each);
 		return oncePerStore(sorted);
 	});
-	const addDay = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+	const lastRead = (id: string) => shortDay(data.stores.find((s) => s.id === id)?.lastDay ?? data.day, data.today);
 	const elsewhere = $derived(p ? new Set(p.offers.map((o) => o.store)).size - lines.length : 0);
 	const top = $derived(lines[0]);
 	const show = $derived(p?.unit ? unitShow(p.unit, [p.qty ?? 0], p.type) : { factor: 1, label: '' });
@@ -148,7 +149,8 @@
 								<Needs needs={l.best.needs} />
 								{#if l.best.each < l.o.price}<span class="block opacity-80">{tr().product.normally(rand(l.o.price))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
 								{#if l.o.cardPrice && l.o.card && l.o.cardPrice < l.best.each}<span class="block opacity-80">{rand(l.o.cardPrice)} <Needs needs={{ card: l.o.card, buy: null }} class="font-normal" /></span>{/if}
-								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old}, {tr().product.changed}{/if}{#if l.o.promoEnds}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
+								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old === 'gone'}, {tr().fresh.gone(lastRead(l.o.store))}{:else if l.old && !l.note}, {tr().product.changed}{/if}{#if l.o.promoEnds}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
+								{#if l.note}<span class="block opacity-80">{l.note}</span>{/if}
 								{#if l.o.inStock === false}<b class="block">{tr().row.out}</b>{/if}
 							</p>
 						</div>

@@ -104,6 +104,15 @@ export const en = {
 		since: (day: string) => `We have watched prices since ${day}.`, old: (n: number, day: string) => `These prices are ${n} days old (from ${day}). Check the shelf before you count on them.`, lookingLong: 'Looking for newer prices…', look: 'Look for newer prices',
 		oldPage: (day: string) => `You are offline. This page was saved on ${day}; prices may have changed since.`, offlineDay: (day: string) => `You are offline. These are the prices of ${day}, saved on this phone.`
 	},
+	/** Next to a store when its prices are late or its list came in short. The normal wait of up to four days says nothing. */
+	fresh: {
+		span: (from: string, to: string) => `Prices seen from ${from} to ${to}.`, late: (stores: string) => `Not read lately: ${stores}.`,
+		read: (day: string, stores: string) => `${day}: we read ${stores}.`, all: 'Every store was read in the last four days.',
+		old: (day: string) => `We have not been able to read this store since ${day}, so its prices may have changed.`, never: 'We have not managed to read this store yet.',
+		nothing: (tried: string, day: string) => `We tried again on ${tried}, but could not read this store. Its prices are from ${day}.`,
+		part: (day: string) => `On ${day} we did not get its whole list. A product we missed shows an older price and is never called the cheapest.`,
+		gone: (day: string) => `not in the list we got on ${day}`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`
+	},
 	failed: {
 		prices: 'We could not load the prices', product: 'We could not load the product', specials: 'We could not load the specials', basket: 'We could not load the basket', meals: 'We could not load the meals', list: 'We could not load the list', stores: 'We could not load the stores',
 		wrong: 'Something went wrong on the way here. Nothing on your phone is lost.', offline: 'You are offline and this part is not saved on your phone yet.', again: 'Try again'

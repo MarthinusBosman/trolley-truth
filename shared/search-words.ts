@@ -49,6 +49,9 @@ for (const g of lines(SAME)) { const w = [...new Set(g.split(/\s+/).map((x) => f
 /** Does a title (its folded words) say this word, or another word for the same thing? */
 export const says = (title: ReadonlySet<string>, w: string): boolean => title.has(w) || !!same.get(w)?.some((x) => title.has(x));
 
+/** The other words for the same thing. It goes both ways: a title with one of them is found by this word. */
+export const alsoSaid = (w: string): readonly string[] => same.get(w) ?? [];
+
 /** What people call a thing -> what shops call it. Read before anything else. */
 export const INSTEAD: [from: string[], to: string[]][] = ([
   ["inyama yenkukhu", "chicken"], ["inyama yenkomo", "beef"], ["inyama yengulube", "pork"], ["sun cream", "sunscreen"], ["bully beef", "corned meat"], ["corned beef", "corned meat"], ["bullybeef", "corned meat"], ["mogodu", "tripe"], ["ulusu", "tripe"], ["mala mogodu", "tripe"], ["afval", "tripe"], ["walkie talkies", "chicken heads and feet"], ["walkie talkie", "chicken heads and feet"], ["maotwana", "chicken feet"],

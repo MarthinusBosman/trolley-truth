@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { rand, shortDay, unitName } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { data, late } from '../data.svelte.ts';
 	import type { Row } from '../model.ts';
 	import { forSize } from '../words.ts';
 	import AddButton from './AddButton.svelte';
@@ -11,7 +12,9 @@
 	let { row, factor, unitLabel, day, showKind = false }: { row: Row; factor: number; unitLabel: string; /** the day of the list; only another day is shown */ day: string; showKind?: boolean } = $props();
 	const offer = $derived(row.offers[0]!);
 	const others = $derived(new Set(row.offers.map((o) => o.store)).size - 1);
-	const otherDay = $derived(offer.seen && offer.seen !== day ? offer.seen : null);
+	/** `seen` is the day of the store. A product that was not in its list that day was seen earlier; when, stands on its own page. */
+	const lost = $derived(offer.stale && !data.stores.some((s) => s.id === offer.store && late(s)));
+	const otherDay = $derived(offer.seen && offer.seen !== day && !lost ? offer.seen : null);
 </script>
 
 <li class="row">

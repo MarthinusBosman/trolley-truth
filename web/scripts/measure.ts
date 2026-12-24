@@ -2,13 +2,14 @@
  * First visit on a slow phone: `bun scripts/measure.ts <base address> [times] [only,these]`. Two addresses with a comma compare two versions,
  * turn by turn, so both get the same load on this machine. The slower processor is for the page only: Chromium does not slow down workers.
  * `--memory` instead measures what the browser holds after a search, once all prices are in (Linux). 4x slower processor, slow 4G (1.6 Mbit/s, 150 ms), empty cache.
+ * `--moves` also names what moved on the screen, when, and from where to where: the biggest three moves of the last try.
  * Prints the middle of all tries: what came over the line, first paint, when the answer is on screen, and how long the main thread was blocked
  * (the part of every task over 50 ms). Needs scripts/serve.ts, which compresses files like the real host.
  */
 import { chromium } from '@playwright/test';
 import { installedChromium } from './browser.ts';
 
-const memory = process.argv.includes('--memory'), args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const memory = process.argv.includes('--memory'), moves = process.argv.includes('--moves'), args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const bases = (args[0] ?? 'http://127.0.0.1:8862').split(','), times = Number(args[1] ?? 3), only = args[2]?.split(',');
 /** A milk from today's prices, for the pages about one product. */
 const [milk] = await fetch(`${bases[0]}/data/index.json`).then(async (r) => ((await r.json()) as { products: [id: number, name: string][] }).products.find((p) => /full cream.* milk 2l/i.test(p[1])) ?? [1]);
@@ -58,11 +59,14 @@ for (const [name, [path, useful, list]] of Object.entries(PAGES)) {
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 		if (list) await page.addInitScript((l) => localStorage.setItem('tt.list', l), list);
 		await page.addInitScript((sel) => {
-			const w = window as unknown as { tt: { useful: number; lcp: number; blocked: number; shift: number } };
-			w.tt = { useful: 0, lcp: 0, blocked: 0, shift: 0 };
+			type Move = { value: number; sources: { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] };
+			const w = window as unknown as { tt: { useful: number; lcp: number; blocked: number; shift: number; moves: [number, number, string][] } };
+			w.tt = { useful: 0, lcp: 0, blocked: 0, shift: 0, moves: [] };
+			const name = (n: Node | null) => { const e = n instanceof Element ? n : n?.parentElement; return e ? `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}.${[...e.classList].slice(0, 2).join('.')} "${(e.textContent ?? '').trim().slice(0, 24)}"` : '(gone)'; };
+			const at = (r: DOMRectReadOnly) => `${Math.round(r.top)}+${Math.round(r.height)}`;
 			new PerformanceObserver((l) => { for (const e of l.getEntries()) w.tt.blocked += Math.max(0, e.duration - 50); }).observe({ type: 'longtask', buffered: true });
 			new PerformanceObserver((l) => { for (const e of l.getEntries()) w.tt.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
-			new PerformanceObserver((l) => { for (const e of l.getEntries()) w.tt.shift += (e as unknown as { value: number }).value; }).observe({ type: 'layout-shift', buffered: true });
+			new PerformanceObserver((l) => { for (const e of l.getEntries()) { const m = e as unknown as Move; w.tt.shift += m.value; w.tt.moves.push([m.value, Math.round(e.startTime), m.sources.map((s) => `${name(s.node)} ${at(s.previousRect)} > ${at(s.currentRect)}`).join(' | ')]); } }).observe({ type: 'layout-shift', buffered: true });
 			const look = () => { if (document.querySelector(sel)) w.tt.useful = performance.now(); else requestAnimationFrame(look); };
 			look();
 		}, useful);
@@ -77,6 +81,7 @@ for (const [name, [path, useful, list]] of Object.entries(PAGES)) {
 			return [sum((e) => !e.name.includes('/data/')), sum(() => true), performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, w.useful, w.lcp, w.blocked, w.shift];
 		});
 		got.push(m);
+		if (moves && i === times - 1) for (const [v, t, what] of await page.evaluate(() => (window as unknown as { tt: { moves: [number, number, string][] } }).tt.moves.sort((a, b) => b[0] - a[0]).slice(0, 3))) if (v >= 0.005) console.log(`  ${name} ${bases.length > 1 ? 'ABCD'[b] : ''} moved ${v.toFixed(3)} at ${t} ms: ${what}`);
 		await ctx.close();
 	}
 	for (const [b, got] of all.entries()) {
