@@ -12,7 +12,7 @@ import type { MealIngredient, Pack, Recipe } from "./types.ts";
 
 const pack = (size: number, price: number, x: Partial<Pack> = {}): Pack => ({ id: size, name: `Pack ${size}`, size, price, cardPrice: null, card: null, deal: null, seen: "2026-12-23", ...x });
 const ing = (key: string, packs: Record<string, Pack[]>, x: Partial<MealIngredient> = {}): MealIngredient => ({ key, name: key, unit: "g", diet: "veg", keeps: 365, want: { type: key, attrs: {} }, packs, ...x });
-const meal = (id: string, uses: Record<string, number>, x: Partial<Recipe> = {}): Recipe => ({ id, name: id, kind: "supper", main: "veg", serves: 4, mins: 30, steps: [], uses: Object.entries(uses).map(([key, qty]) => ({ key, qty, as: { n: qty, in: "g" } })), ...x });
+const meal = (id: string, uses: Record<string, number>, x: Partial<Recipe> = {}): Recipe => ({ id, name: id, kind: "supper", main: "veg", serves: 4, mins: 30, steps: [], af: { name: id, slug: id, steps: [] }, uses: Object.entries(uses).map(([key, qty]) => ({ key, qty, as: { n: qty, in: "g" } })), ...x });
 
 describe("buying enough", () => {
   test("one pack when it is enough, two when it isn't", () => {
@@ -88,7 +88,7 @@ describe("recipes", () => {
     expect(parseUse("flour 1cup").qty).toBeCloseTo(133.33, 1);
     expect(parseUse("oil 1tsp").qty).toBe(5);
     for (const bad of ["onoin 2", "onion", "oil 2", "eggs 100g", "rice 1tbsp", "milk 0ml"]) expect(() => parseUse(bad)).toThrow();
-    expect(() => r("x", "X", "supper", "veg", 4, 10, "onion 2, nothing 3", [])).toThrow("x");
+    expect(() => r("x", ["X", "Y", "y"], "supper", "veg", 4, 10, "onion 2, nothing 3", [])).toThrow("x");
   });
   test("every food number is in the list from the source", () => { for (const i of INGREDIENTS) if (i.usda && i.usda !== "tiny") expect(USDA[i.usda], i.key).toBeTruthy(); });
 });

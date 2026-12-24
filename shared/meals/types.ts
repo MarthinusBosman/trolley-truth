@@ -58,17 +58,27 @@ export interface Use {
   /** As the cook measures it. */
   as: { n: number; in: "g" | "ml" | "tsp" | "tbsp" | "cup" | "piece" };
 }
-export interface Recipe {
-  id: string; name: string; kind: Kind; main: Main;
-  serves: number;
-  /** From start to table, in minutes. */
-  mins: number;
+/** A text in both languages, side by side. */
+export type Both = readonly [en: string, af: string];
+/** What a recipe says, in one language. */
+export interface RecipeText {
+  name: string;
   /** Something to do hours before: "Soak the beans overnight". */
   ahead?: string;
-  uses: Use[]; steps: string[];
+  steps: string[];
   tip?: string;
+}
+/** The texts of the recipe itself are English. */
+export interface Recipe extends RecipeText {
+  id: string; kind: Kind; main: Main;
+  serves: number;
+  /** From start to table, in minutes; soaking the night before is not in it. */
+  mins: number;
+  uses: Use[];
   /** Set when most of an ingredient is not eaten (frying oil), so food values would be wrong. */
   noFood?: true;
+  /** The same in Afrikaans; `slug` is its address: /af/resepte/<slug>. */
+  af: RecipeText & { slug: string };
 }
 
 // ---------------------------------------------------------------- data/meals.json
