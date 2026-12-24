@@ -475,10 +475,9 @@ export class Engine {
 	#wants(read: Query, text: string): Want[] {
 		const kinds = read.types.length ? read.types : read.left.length && !read.brand ? complete(text, this.#lex, 3).map((c) => c.slug) : [];
 		this.#need(kinds);
-		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that shops sell most of goes first, not the first in our list.
-		const fit = new Map(kinds.map((slug) => [slug, 0]));
-		if (kinds.length > 1 && read.types.length) for (const f of rank(read, kinds.flatMap((k) => this.look.byType.get(k) ?? []), this.#lex)) if (f.exact) fit.set(f.product.type!, fit.get(f.product.type!)! + f.product.offers.length);
-		return [...kinds].sort((a, b) => fit.get(b)! - fit.get(a)!).flatMap((slug) => {
+		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that wins the search goes first.
+		const first = kinds.length > 1 && read.types.length ? this.search(text, {}, { stores: [], cards: [] }, 1).winner?.type : undefined;
+		return [...kinds].sort((a, b) => Number(b === first) - Number(a === first)).flatMap((slug) => {
 			const t = this.#type.get(slug), stock = this.look.byType.get(slug);
 			if (!t || !stock) return [];
 			const attrs = this.#attrsFor(t, read.attrs);
@@ -512,7 +511,7 @@ export class Engine {
 	/** "milk 2L x3" -> 3 of any milk, 2 l; a text that only fits one product's name -> that product. Null when we know neither. */
 	readWant(text: string): WantRead | null {
 		const { read, found } = this.#look(text);
-		const count = Math.min(99, read.count), want = this.#wants(read, text)[0];
+		const count = Math.min(99, read.count), want = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => says(nameWords(c), x)))); // "peas" are not the start of "pears"
 		if (want) return { want, count, label: want.text };
 		const sure = read.left.length ? found.filter((f) => f.score >= 100)[0]?.product : undefined;
 		return sure ? { productId: sure.id, count, label: sure.name } : null;

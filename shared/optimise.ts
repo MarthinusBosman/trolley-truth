@@ -82,8 +82,8 @@ const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 const usable = (o: CatalogOffer) => o.inStock && !o.stale;
 
 /** `loose` accepts products that don't say (a "Tastic Rice 2kg" for white rice) and other brands: good enough as a stand-in only. */
-function fits(c: CatalogItem, w: Want, loose = false): boolean {
-  if (!loose && oddOne(c.type, c.name, `${w.text} ${w.variant ?? ""} ${Object.values(w.attrs).join(" ")}`)) return false;
+function fits(c: CatalogItem, w: Want, loose = false, asked = ""): boolean {
+  if (!loose && oddOne(c.type, c.name, asked)) return false;
   return Object.entries(w.attrs).every(([k, v]) => c.attrs[k] === v || (loose && c.attrs[k] == null)) && (!w.words?.length || w.words.every((x) => says(nameWords(c), x))) && (!w.variant || norm(c.variant) === norm(w.variant)) && (loose || !w.brand || norm(c.brand) === norm(w.brand));
 }
 
@@ -137,18 +137,24 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
 
   const w = item.want;
   if (!w) return { key: item.key, text: item.key, at, standIns };
+  // The text of a line starts with the name of the kind ("Razors and blades"): nobody typed that, so it asks for nothing.
+  const name = l.types.get(w.type)?.name, asked = `${name ? w.text.replace(new RegExp(name.replace(/[^\p{L}\p{N} ]/gu, "\\$&"), "i"), "") : w.text} ${w.words?.join(" ") ?? ""} ${w.variant ?? ""} ${Object.values(w.attrs).join(" ")}`;
   const keeps = l.byType.get(LONG_LIFE[w.type] ?? "") ?? [], shelf = [...(l.byType.get(w.type) ?? []), ...keeps];
-  let all = shelf.filter((c) => fits(c, w, true)), fit = all.filter((c) => fits(c, w));
+  let all = shelf.filter((c) => fits(c, w, true)), fit = all.filter((c) => fits(c, w, false, asked));
   everyday(fit, shelf, `${w.text} ${w.variant ?? ""} ${w.brand ?? ""} ${w.words?.join(" ") ?? ""}`, w.attrs);
   // Long-life milk only stands in for fresh milk; it is never the plain kind.
   if (keeps.length) { const ok = (c: CatalogItem) => c.type === w.type || back.has(c); all = all.filter(ok); fit = fit.filter(ok); }
+  let { qty, unit } = w;
+  // "Long life milk 6 pack": six in the pack, whatever they hold.
+  if (unit === "each" && qty && l.types.get(w.type)?.unit !== "each" && !fit.some((c) => c.unit === "each" && c.qty === qty)) { const six = (c: CatalogItem) => c.packs === qty; if (fit.some(six)) { all = all.filter(six); fit = fit.filter(six); qty = unit = undefined; } }
   const exact = new Set(fit);
-  let { qty, unit } = w, assumed: string | undefined; const open = !qty || !unit; let over = OVER;
+  let assumed: string | undefined; const open = !qty || !unit; let over = OVER;
   if (!qty || !unit) {
     // No size asked: use the size most shops sell, so a tiny pack can't win just by being tiny.
     const sold = fit.filter((c) => !back.has(c)).flatMap((c) => (c.qty && c.unit ? c.offers.filter((o) => allowed.has(o.store) && usable(o)).map((o) => ({ q: o.perKg ? 1000 : c.qty!, u: c.unit! })) : []));
     const units = sold.map((s) => s.u), main = [...new Set(units)].sort((a, b) => units.filter((u) => u === b).length - units.filter((u) => u === a).length)[0];
-    if (!main) { // no title says how much is in it (foil): the cheapest one, and we say that we don't know
+    // Where most titles leave the size out (cling wrap), the few that have one don't speak for the rest.
+    if (!main || sold.length * 3 < fit.filter((c) => !back.has(c)).reduce((n, c) => n + c.offers.filter((o) => allowed.has(o.store) && usable(o)).length, 0)) { // no title says how much is in it (foil): the cheapest one, and we say that we don't know
       for (const c of all) each(c, (o) => { if (!o.perKg && exact.has(c)) put(at, c, line(item.key, c, o, count, null, trip.cards)); });
       return { key: item.key, text: w.text, at, standIns, assumed: at.size ? "any size" : undefined };
     }
@@ -185,7 +191,7 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
     if (!had || !!had.p.apart !== apart || far < had.far || better(had.p, p)) nearest.set(o.store, { p, far });
   });
   // Lentil cakes in the right size are further from "cake" than a cake in another size.
-  const stray = (p: Buy) => { const c = l.byId.get(p.productId)!; return !exact.has(c) && !!oddOne(c.type, c.name, w.text); };
+  const stray = (p: Buy) => { const c = l.byId.get(p.productId)!; return !exact.has(c) && !!oddOne(c.type, c.name, asked); };
   for (const [s, { p }] of nearest) { if (at.get(s)?.apart && !p.apart) at.delete(s); const had = standIns.get(s); if (!at.has(s) && (!had || stray(had) || (had.apart && !p.apart))) standIns.set(s, p); }
   for (const s of at.keys()) standIns.delete(s);
   return { key: item.key, text: w.text, at, standIns, assumed };

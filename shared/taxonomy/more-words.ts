@@ -53,6 +53,9 @@ beef-offal: tripe, sheep head, trotters, varkpootjies
 chicken-offal: chicken hearts
 bacon: spekvleis
 boerewors: boerie wors, braai wors
+frozen-potato: onion rings, frozen onion rings, sweet potato chips, sweet potato fries
+frozen-peas: peas
+peas-tinned: peas
 fish-frozen: salmon, salmon portions, trout, mackerel, basa, cod, dorado, kob, kingklip, snoek, sole
 fish-fresh: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, sole
 fish-crumbed: fish sticks, visvingers

@@ -18,7 +18,7 @@ const VALUES = new Set("fat-free lactose-free gluten-free no-added-sugar sugar-f
 /** The same said in the title. */
 const WORDS = "maize carb keto diabetic vegan plant soya organic kid baby toddler puppy kitten junior mini reduced lite gluten lactose sugarfree decaf travel sample men protein".split(" ").map(fold);
 /** On food these are a taste of their own ("Garlic & Herb Butter"); on a shampoo they say little. */
-const TASTES = "coated flavoured infused stuffed with garlic herb chilli spicy lemon smoked marinated bbq peri mint curry basil biltong pepper chive onion jalapeno balsamic olive sundried salmon truffle marinade earl chai".split(" ").map(fold);
+const TASTES = "coated flavoured infused stuffed with garlic herb chilli spicy lemon smoked marinated bbq peri mint curry basil biltong pepper chive onion jalapeno balsamic olive sundried salmon truffle marinade earl chai beetroot caramelised miso christmas festive".split(" ").map(fold);
 /** Fruit and vegetables that were cut or cooked, or that are a small kind for a snack: at any number of titles they are not what "tomatoes" or "carrots" means. */
 const PREPARED = "baby mini snacking cherry cocktail rosa medley exotic plum peeled cut sliced slicing shredded chopped diced cube baton julienne half quarter grated frozen roasting glazed chef rainbow blemished spiral spaghetti noodle seasoned stuffed kit".split(" ").map(fold);
 /** Mixes and salads are cut by nature. */

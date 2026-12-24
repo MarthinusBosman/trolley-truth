@@ -52,6 +52,18 @@ describe("a plain word on a list means the everyday thing, as in the search", ()
     const r = optimise([line], lookup([...loaves, maize(["b"])], types), trip(["a", "b"])); expect(r.best!.stores).toEqual(["a"]); // R9 for another thing does not make a store the cheapest
   });
   test("asked for by name it is no special kind", () => expect(at([...loaves, maize(["a"])], { ...line, want: { ...line.want!, text: "brown maize bread", words: ["maize"] } }).at.get("a")).toMatchObject({ productId: 20, cost: 900 }));
+  test("a pack of six is six in the pack, not six millilitres", () => {
+    const milk = (id: number, packs: number, price: number) => item(id, "milk-uht", 1000 * packs, [offer("a", price)], { name: `M${id} Long Life Milk ${packs} x 1L`, packs });
+    expect(at([milk(1, 1, 1700), milk(2, 6, 9900), milk(3, 6, 9800)], { key: "k", count: 1, want: { text: "Long-life milk 6", type: "milk-uht", attrs: {}, qty: 6, unit: "each" } }).at.get("a")).toMatchObject({ productId: 3, packs: 1, cost: 9800 });
+  });
+  test("one title with a size does not speak for many without", () => {
+    const wrap = (id: number, qty: number | null) => item(id, "cling-wrap", qty, [offer(id % 2 ? "a" : "b", 2000 + id)], { name: `W${id} Cling Wrap`, unit: qty ? "each" : null });
+    const o = at([...[1, 2, 3, 4, 5].map((n) => wrap(n, null)), wrap(6, 100)], { key: "k", count: 1, want: { text: "Cling wrap", type: "cling-wrap", attrs: {} } }); expect([o.at.has("a"), o.at.has("b"), o.assumed]).toEqual([true, true, "any size"]);
+  });
+  test("the name of the kind in the text of a line asks for nothing", () => {
+    const razor = (id: number, name: string, price: number) => item(id, "shaving", 5, [offer("a", price)], { name, unit: "each" }), l = [razor(1, "Lion Super Stainless Blades 5ea", 900), razor(2, "Clicks Disposable Razors 5 Pack", 1700)];
+    expect(at(l, { key: "k", count: 1, want: { text: TAXONOMY.find((t) => t.slug === "shaving")!.name, type: "shaving", attrs: {} } }).at.get("a")).toMatchObject({ productId: 2 });
+  });
   test("nothing in the right size: the nearest pack, as a stand-in", () => { const o = at([...loaves, bread(30, "Z Brown Bread 2kg", [offer("b", 5000)], 2000)]); expect(o.at.has("b")).toBe(false); expect(o.standIns.get("b")).toMatchObject({ productId: 30, cost: 5000 }); });
   test("fresh milk first; long-life where there is no fresh", () => {
     const milk = (id: number, name: string, type: string, stores: string[], price: number) => item(id, type, 1000, stores.map((s) => offer(s, price)), { name, attrs: { fat: "full-cream" } });
