@@ -49,7 +49,7 @@ const LIST: [RegExp, RegExp][] = [
   [/\bultimate plus\b/i, /\bquantum\b/i],
   [/\blindt\b.*\bhazelnut\b/i, /\blindt\b.*\bcaramel\b/i],
   [/\bpizza base\b/i, /\bbread flour\b/i],
-  [/\bshampoo\b/i, /\bconditioner\b/i],
+  [/^(?!.*\bconditioning\b).*\bshampoo\b/i, /\bconditioner\b/i], // Selsun's "conditioning shampoo" is a conditioner to one shop
   [/\bfresh breath\b/i, /\bcavity protection\b/i],
   [/\balways normal\b/i, /\balways ultra long\b/i],
   [/\bairy soft long\b/i, /\bcotton soft normal\b/i],
