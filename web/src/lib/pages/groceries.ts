@@ -89,7 +89,7 @@ export const GROCERIES: Grocery[] = [
 	{ slug: 'sparkling-water', q: 'sparkling water', name: 'sparkling water', af: { slug: 'vonkelwater', name: 'vonkelwater' } },
 	{ slug: 'orange-juice', q: 'orange juice', name: 'orange juice', af: { slug: 'lemoensap', name: 'lemoensap' }, not: /flavoured|nectar|blend|drink/i },
 	{ slug: 'apple-juice', q: 'apple juice', name: 'apple juice', af: { slug: 'appelsap', name: 'appelsap' }, not: /flavoured|nectar|blend|drink|fruit worx/i },
-	{ slug: 'squash', q: 'squash concentrate', name: 'squash and cordial', af: { slug: 'kwas', name: 'kwas en stroop' } },
+	{ slug: 'squash', q: 'squash concentrate', name: 'squash and cordial', af: { slug: 'kwas', name: 'aanmaakkoeldrank en kwas' } },
 	{ slug: 'energy-drinks', q: 'energy drink', name: 'energy drinks', af: { slug: 'energiedrankies', name: 'energiedrankies' } },
 	{ slug: 'potato-chips', q: 'potato chips', name: 'potato chips (crisps)', af: { slug: 'aartappelskyfies', name: 'aartappelskyfies' }, not: /dip|corn|tortilla/i },
 	{ slug: 'popcorn', q: 'popcorn kernels', name: 'popcorn kernels', af: { slug: 'springmielies', name: 'springmieliepitte' } },

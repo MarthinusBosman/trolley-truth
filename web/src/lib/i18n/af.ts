@@ -96,7 +96,7 @@ export const af: Strings = {
 	note: {
 		seen: (age, day) => `Pryse ${age === 0 ? 'vandag' : age === 1 ? 'gister' : `${age} dae gelede`} gesien, ${day}.`, looking: 'Ons soek nuwer pryse…', offline: 'Jy is vanlyn, so dit is die pryse wat op hierdie foon gestoor is.',
 		since: (day) => `Ons hou pryse dop sedert ${day}.`, old: (n, day) => `Hierdie pryse is ${n} dae oud (van ${day}). Kyk eers op die rak voor jy daarop staatmaak.`, lookingLong: 'Ons soek nuwer pryse…', look: 'Soek nuwer pryse',
-		oldPage: (day) => `Jy is vanlyn. Hierdie bladsy is op ${day} gestoor; pryse kan intussen verander het.`, offlineDay: (day) => `Jy is vanlyn. Dit is die pryse van ${day}, wat op hierdie foon gestoor is.`
+		oldPage: (day) => `Jy is vanlyn. Hierdie bladsy is op ${day} gestoor; pryse het intussen dalk verander.`, offlineDay: (day) => `Jy is vanlyn. Dit is die pryse van ${day}, wat op hierdie foon gestoor is.`
 	},
 	failed: {
 		prices: 'Ons kon nie die pryse laai nie', product: 'Ons kon nie die produk laai nie', specials: 'Ons kon nie die aanbiedings laai nie', basket: 'Ons kon nie die mandjie laai nie', meals: 'Ons kon nie die etes laai nie', list: 'Ons kon nie die lys laai nie', stores: 'Ons kon nie die winkels laai nie',
@@ -242,7 +242,7 @@ export const af: Strings = {
 			'beans-tin': 'Boontjies in tamatiesous', pilchards: 'Blikkies-pilchards', onions: 'Uie', potatoes: 'Aartappels', tomatoes: 'Tamaties', cabbage: 'Kool', bananas: 'Piesangs', apples: 'Appels', tea: 'Teesakkies', coffee: 'Kitskoffie', margarine: 'Margarien',
 			'peanut-butter': 'Grondboontjiebotter', maas: 'Maas (amasi)', salt: 'Sout', 'washing-powder': 'Waspoeier'
 		},
-		 basic: 'Item', notIn: 'nie in die totaal nie', noPrice: 'geen', yellow: 'Die laagste prys in elke ry is geel gemerk.'
+		basic: 'Item', notIn: 'nie in die totaal nie', noPrice: 'geen', yellow: 'Die laagste prys in elke ry is geel gemerk.'
 	},
 	shrink: {
 		title: 'Krimpflasie: minder in die pak vir dieselfde geld', description: 'Pakke wat kleiner geword het terwyl die prys dieselfde gebly of gestyg het, met die ou en nuwe grootte en hoeveel meer jy regtig per kilogram of liter betaal.', h1: 'Pakke wat kleiner geword het',
@@ -264,7 +264,7 @@ export const af: Strings = {
 		unsure: 'As ons nie seker is van die grootte of die soort nie, wys ons die produk, maar noem dit nooit die goedkoopste nie. Lojaliteitspryse tel net vir kaarte wat jy merk, en “2 vir R56” sê altyd dat jy twee moet koop.', judge: 'Hoe ons ’n aanbieding beoordeel',
 		since: (day) => `Ons hou pryse dop sedert ${day}. Ons kan nie weet wat iets voor dit gekos het nie.`, wrong: 'Wat ons verkeerd kry',
 		wrongText: '’n Rekenaar lees duisende produkname, so party groottes en vergelykings sal verkeerd wees. Elke produkbladsy het ’n skakel “Rapporteer ’n fout”. Dit maak ’n vorm op GitHub oop met die besonderhede reeds ingevul.', privacy: 'Privaatheid',
-		privacyText: 'Ons weet nie wie jy is nie. Daar is geen rekeninge, koekies of spoorsnyers nie. Jou lysie, winkels, kaarte en pryswaarskuwings bly net in hierdie blaaier en word nooit na ons gestuur nie. As jy jou blaaier skoonmaak, is dit weg, so [stoor ’n kopie](/settings#backup) as dit vir jou saak maak. ’n Gedeelde lysie reis in die skakel self. Wanneer jy ’n strepieskode skandeer, lees jou foon self die strepies: die prent word nie gestoor of gestuur nie.',
+		privacyText: 'Ons weet nie wie jy is nie. Daar is geen rekeninge, koekies of spoorsnyers nie. Jou lysie, winkels, kaarte en pryswaarskuwings bly net in hierdie blaaier en word nooit na ons gestuur nie. As jy jou blaaier skoonmaak, is dit weg, so [stoor ’n kopie](/settings#backup) as dit vir jou saak maak. As jy ’n lysie deel, is die hele lysie in die skakel self. Wanneer jy ’n strepieskode skandeer, lees jou foon self die strepies: die prent word nie gestoor of gestuur nie.',
 		owner: 'Bestuur jy een van hierdie winkels?', ownerText: 'As jy jou winkel verwyder of iets reggestel wil hê, [maak ’n versoek op GitHub oop](https://github.com/MarthinusBosman/trolley-truth/issues/new?title=Store%20request) en ons sal dit doen. Trolley Truth is nie aan enige winkel verbonde nie; name word net gebruik om te sê waar ’n prys gesien is.',
 		code: 'Die kode', codeText: 'Alles is [oop op GitHub](https://github.com/MarthinusBosman/trolley-truth) onder die AGPL-3.0-lisensie. Die lettertipe is Archivo, onder die [SIL Open Font License](/fonts/OFL.txt).'
 	}
