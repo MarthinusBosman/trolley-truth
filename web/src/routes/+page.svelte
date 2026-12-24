@@ -58,7 +58,7 @@
 		if (n.type !== 'enter' && n.to && n.to.url.pathname + n.to.url.search !== address) fromAddress(new URL(n.to.url));
 	});
 
-	let last = 0, busy = false;
+	let last = 0, turn = 0, busy = false;
 	let next: (() => void) | null = null;
 	$effect(() => {
 		const text = q.trim(), f = $state.snapshot(filters), n = limit, who = shopper();
@@ -69,13 +69,15 @@
 			answer = null;
 			return;
 		}
-		// One search at a time: on a slow phone only the newest text is worth waiting for.
+		// One search at a time: on a slow phone only the newest text is worth waiting for. One that waits for prices holds up nobody.
 		const run = () => {
 			busy = true;
-			search(text, f, who, n).then(
+			const done = () => { if (turn !== mineNow) return; busy = false; const go = next; next = null; go?.(); };
+			turn = mineNow;
+			search(text, f, who, n, done).then(
 				(a) => { if (mineNow === last) { answer = a; broken = false; } },
 				() => { if (mineNow === last) broken = true; }
-			).finally(() => { busy = false; const go = next; next = null; go?.(); });
+			).finally(done);
 		};
 		if (busy) next = run;
 		else run();

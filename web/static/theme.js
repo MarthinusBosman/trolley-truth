@@ -7,6 +7,12 @@
 		if (me.worker) {
 			var w = window.ttWorker = new Worker(me.worker, { type: 'module' });
 			w.onerror = function () { window.ttWorker = null; };
+			// First visit, straight to a search: the two files that read any text come next to the app too. Later visits have them on the phone.
+			if (me.built && /[?&]q=[^&]{2}/.test(location.search) && !(navigator.serviceWorker && navigator.serviceWorker.controller)) ['types', 'start'].forEach(function (f) {
+				var l = document.createElement('link');
+				l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = '/data/' + f + '.json?v=' + encodeURIComponent(me.built);
+				document.head.appendChild(l);
+			});
 			w.postMessage({ fn: 'early', built: me.built, q: new URLSearchParams(location.pathname === '/' ? location.search : '').get('q') || '' });
 		}
 	} catch (e) {}

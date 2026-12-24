@@ -10,9 +10,13 @@ import { installedChromium } from './browser.ts';
 
 const memory = process.argv.includes('--memory'), args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const bases = (args[0] ?? 'http://127.0.0.1:8862').split(','), times = Number(args[1] ?? 3), only = args[2]?.split(',');
-/** Page -> what a person came for. */
-const PAGES: Record<string, [path: string, useful: string]> = {
+/** A milk from today's prices, for the pages about one product. */
+const [milk] = await fetch(`${bases[0]}/data/index.json`).then(async (r) => ((await r.json()) as { products: [id: number, name: string][] }).products.find((p) => /full cream.* milk 2l/i.test(p[1])) ?? [1]);
+const LIST = JSON.stringify([{ want: { text: 'Brown bread', type: 'bread', attrs: {} }, count: 1, label: 'Brown bread' }, { productId: milk, count: 2, label: 'Milk' }]);
+/** Page -> what a person came for; `list` is a shopping list that is on the phone already. */
+const PAGES: Record<string, [path: string, useful: string, list?: string]> = {
 	home: ['/', 'main article .fig'], search: ['/?q=full+cream+milk', 'main .results article .fig'] /* not the front page, which is in the HTML but hidden */, word: ['/?q=koo', 'main .results li .fig'], product: ['/product?id=1', '.offer .fig'], list: ['/list', 'main input[role=combobox]'],
+	place: [`/product?id=${milk}`, '#place'] /* is it a good price? */, total: ['/list', '.slip .leader + .fig', LIST], where: ['/list?view=where', 'main article .fig, main .slip .fig, main .sheet .fig', LIST], shelf: [`/scan?id=${milk}`, 'main .fig'],
 	specials: ['/specials', 'main ol .fig'], basket: ['/basket', '.slip .fig'], meals: ['/meals', 'main li .fig'], scan: ['/scan', 'main input[type=file]'], about: ['/about', 'main h1'], settings: ['/settings', 'main input[type=checkbox]'],
 	grocery: ['/prices/full-cream-milk', 'main table'], groceries: ['/prices', 'main ul'], compare: ['/compare/checkers-vs-pick-n-pay', 'main table']
 };
@@ -42,7 +46,7 @@ if (memory) {
 	process.exit(0);
 }
 console.log('page        KB before prices  KB in all   first paint   useful   largest paint   blocked   shift');
-for (const [name, [path, useful]] of Object.entries(PAGES)) {
+for (const [name, [path, useful, list]] of Object.entries(PAGES)) {
 	if (only && !only.includes(name)) continue;
 	const all = bases.map(() => [] as number[][]);
 	for (let i = 0; i < times; i++) for (const [b, base] of bases.entries()) {
@@ -52,6 +56,7 @@ for (const [name, [path, useful]] of Object.entries(PAGES)) {
 		await cdp.send('Network.enable');
 		await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6e6 / 8) * 0.9, uploadThroughput: (750e3 / 8) * 0.9 });
 		await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+		if (list) await page.addInitScript((l) => localStorage.setItem('tt.list', l), list);
 		await page.addInitScript((sel) => {
 			const w = window as unknown as { tt: { useful: number; lcp: number; blocked: number; shift: number } };
 			w.tt = { useful: 0, lcp: 0, blocked: 0, shift: 0 };

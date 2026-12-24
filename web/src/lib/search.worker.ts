@@ -158,7 +158,7 @@ async function newest(cache: Cache | null, tries: number): Promise<void> {
 		if (two && !current) {
 			current = { meta, engine: new Engine(null, two.types, meta, two.start) };
 			goOn();
-			post({ event: 'ready', state: { meta, from: 'network', moved: [] } satisfies EngineState });
+			post({ event: 'ready', state: { meta, from: 'network', moved: [], part: true } satisfies EngineState });
 			// The question that is on the screen goes first; the rest of the prices take the line after it.
 			await pause(50);
 			for (let i = 0; asking && !waiting.length && i < 100; i++) await pause(50);
@@ -180,15 +180,16 @@ async function newest(cache: Cache | null, tries: number): Promise<void> {
 
 const wait = () => new Promise<void>((go) => { waiting.push(go); if (current && !busy) void refresh(); });
 /** Asks the engine, and gets it what it needs until it can answer. */
-async function answer(fn: string, args: unknown[], lang: string): Promise<unknown> {
+async function answer(fn: string, args: unknown[], lang: string, waits = () => {}): Promise<unknown> {
 	for (;;) {
 		const have = current;
-		if (!have) { await wait(); continue; }
+		if (!have) { waits(); await wait(); continue; }
 		try {
 			speak = words[lang] ?? words.en!;
 			return (have.engine as unknown as Record<string, (...a: unknown[]) => unknown>)[fn]!(...args);
 		} catch (e) {
 			if (!(e instanceof Needs)) throw e;
+			waits();
 			if (!e.kinds) { await wait(); continue; }
 			asking++;
 			// Not there, or of another build: the whole index has it.
@@ -211,7 +212,7 @@ self.onmessage = async (e: MessageEvent<{ id: number; fn: string; args: unknown[
 	if (fn === 'refresh') { guess = e.data.built ?? guess; return void refresh(); }
 	try {
 		await learn(lang).catch(() => {}); // not on this phone and no signal: English
-		post({ id, ok: true, value: await answer(fn, args, lang) });
+		post({ id, ok: true, value: await answer(fn, args, lang, () => post({ event: 'waits', id })) });
 	} catch (err) {
 		post({ id, ok: false, value: String(err) });
 	}

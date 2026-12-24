@@ -163,8 +163,8 @@ export class Engine {
 		return packSize(s, unit);
 	}
 
-	rowsById(ids: number[], who: Shopper, kind?: string | null): Row[] {
-		if (kind) this.#need([kind]);
+	rowsById(ids: number[], who: Shopper, kinds: readonly string[] = []): Row[] {
+		this.#need(kinds);
 		const only = new Set(this.#stores(who));
 		return ids.flatMap((id) => {
 			const c = this.look.byId.get(id);
@@ -455,9 +455,9 @@ export class Engine {
 		return sure ? { productId: sure.id, count, label: sure.name } : null;
 	}
 
-	listLines(items: ListItem[], who: Shopper): ListLine[] {
+	listLines(items: ListItem[], who: Shopper, kinds: readonly string[] = []): ListLine[] {
 		const trip = { stores: this.#stores(who), cards: who.cards, tripCost: 0 };
-		this.#needFor(items);
+		this.#needFor(items, kinds);
 		return items.map((it) => {
 			const o = optionsFor(it, this.look, trip);
 			let pick: Buy | null = null;
@@ -479,20 +479,20 @@ export class Engine {
 		return want;
 	}
 
-	/** One exact product means everything (which kind it is, only the index knows), so don't fetch the kinds of the others first. */
-	#needFor(items: ListItem[]): void {
-		for (const i of items) if (i.productId !== undefined) this.#ids.get(i.productId);
-		this.#need(items.flatMap((i) => i.want?.type ?? []));
+	/** An exact product of a kind we were not told means everything, so don't fetch the kinds of the others first. */
+	#needFor(items: ListItem[], kinds: readonly string[]): void {
+		if (!kinds.length) for (const i of items) if (i.productId !== undefined) this.#ids.get(i.productId);
+		this.#need([...kinds, ...items.flatMap((i) => i.want?.type ?? [])]);
 	}
 
-	plan(items: ListItem[], who: Shopper, tripCost: number): ShopAnswer {
-		this.#needFor(items);
+	plan(items: ListItem[], who: Shopper, tripCost: number, kinds: readonly string[] = []): ShopAnswer {
+		this.#needFor(items, kinds);
 		return optimise(items, this.look, { stores: this.#stores(who), cards: who.cards, tripCost });
 	}
 
-	/** `kind`, when the screen knows it already, saves waiting for the whole index. */
-	swaps(id: number, who: Shopper, kind?: string | null): SwapRow[] {
-		if (kind) this.#need([kind]);
+	/** `kinds` (here and below): of the products asked for by number, when the screen knows them. It saves waiting for the whole index. */
+	swaps(id: number, who: Shopper, kinds: readonly string[] = []): SwapRow[] {
+		this.#need(kinds);
 		const c = this.look.byId.get(id);
 		if (!c?.type) return [];
 		const stores = this.#stores(who);
@@ -504,8 +504,8 @@ export class Engine {
 	}
 
 	/** Is this a good price today? Needs no history: it counts how many of the same kind cost less per litre, kilogram or item. */
-	standing(id: number, who: Shopper, kind?: string | null): Standing | null {
-		if (kind) this.#need([kind]);
+	standing(id: number, who: Shopper, kinds: readonly string[] = []): Standing | null {
+		this.#need(kinds);
 		const c = this.look.byId.get(id), t = this.#type.get(c?.type ?? '');
 		if (!c?.unit || !t || t.loose) return null;
 		const kin = this.look.byType.get(t.slug) ?? [];

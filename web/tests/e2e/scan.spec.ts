@@ -245,7 +245,7 @@ test('without signal, after one visit: scan, answer and type', async ({ page, co
 	await setUp(page);
 	await page.goto('/scan');
 	await page.evaluate(() => navigator.serviceWorker.ready);
-	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(3);
+	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(4);
 	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-barcodes-v1')).keys()).length)).toBe(1);
 	await context.setOffline(true);
 	await page.goto('/scan');

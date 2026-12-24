@@ -17,7 +17,5 @@ export default defineConfig({
 		})
 	],
 	worker: { format: 'es' },
-	// Code that most pages share goes in one file: two dozen files of under 1 KB each cost a slow phone more in waiting than they save.
-	environments: { client: { build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'shared', minShareCount: 5 }] } } } } } },
 	server: { host: '127.0.0.1', strictPort: true, fs: { allow: ['..'] } }
 });

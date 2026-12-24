@@ -24,7 +24,6 @@
 	const here = (href: string) => (href === '/' ? page.url.pathname === '/' || page.url.pathname === '/product' : page.url.pathname.startsWith(href));
 	const todo = $derived(mine.items.filter((i) => !i.done).length);
 	let mounted = $state(false);
-	start(); // at once, not after the first paint: the prices are the slowest thing to come
 	let q = $state('');
 	const note = $derived(toast());
 	const storesText = $derived(mounted && mine.prefs.stores.length ? tr().nav.myStores(mine.prefs.stores.length) : data.stores.length ? tr().nav.allStores(data.stores.length) : '');
@@ -32,6 +31,7 @@
 	onMount(() => {
 		useSaved();
 		mounted = true;
+		start();
 		if (!dev && 'serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js', { type: 'module' }).catch(() => {});
 	});
 	$effect(() => { document.documentElement.lang = tr().html; });

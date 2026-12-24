@@ -148,4 +148,4 @@ export interface StapleTag {
 	stores: StoreBest[];
 	row: Row;
 }
-export type EngineState = { meta: Meta; from: 'phone' | 'network'; /** Old product id, new one. */ moved: [number, number][] };
+export type EngineState = { meta: Meta; from: 'phone' | 'network'; /** Old product id, new one. */ moved: [number, number][]; /** Not all prices are in yet: a question about a product goes quicker when it says of what kind it is. */ part?: true };

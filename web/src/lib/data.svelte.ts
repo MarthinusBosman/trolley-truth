@@ -44,8 +44,10 @@ export const storeName = (id: string): string => data.stores.find((s) => s.id ==
 export const shopper = (): Shopper => ({ stores: [...mine.prefs.stores], cards: [...mine.prefs.cards] });
 
 let worker: Worker | null = null;
+/** Only a part of the prices is here (first visit). */
+let part = true;
 let nextId = 1;
-const open = new Map<number, { ok: (v: unknown) => void; no: (e: Error) => void }>();
+const open = new Map<number, { ok: (v: unknown) => void; no: (e: Error) => void; waits?: () => void }>();
 
 export function start() {
 	if (!browser || worker) return;
@@ -62,11 +64,14 @@ export function start() {
 			mine.follow(m.state.moved ?? []); // before the screens ask for prices again
 			data.meta = m.state.meta;
 			data.from = m.state.from;
+			part = !!m.state.part;
 			data.status = 'ready';
 		} else if (m.event === 'checked') {
 			data.checking = false;
 			data.checkFailed = !m.ok;
 			if (!m.ok && !m.have) data.status = 'failed';
+		} else if (m.event === 'waits') {
+			open.get(m.id)?.waits?.();
 		} else {
 			const p = open.get(m.id);
 			open.delete(m.id);
@@ -101,23 +106,42 @@ export function refresh() {
 	worker?.postMessage({ fn: 'refresh', built: FRONT?.builtAt });
 }
 function ask<T>(fn: string, ...args: unknown[]): Promise<T> {
+	return askThen<T>(undefined, fn, ...args);
+}
+/** `waits` is called when the answer has to wait for prices that are still coming. */
+function askThen<T>(waits: (() => void) | undefined, fn: string, ...args: unknown[]): Promise<T> {
 	start();
 	const id = nextId++;
 	return new Promise<T>((ok, no) => {
-		open.set(id, { ok: ok as (v: unknown) => void, no });
+		open.set(id, { ok: ok as (v: unknown) => void, no, waits });
 		// The language is read here, so a screen that asks again when something changes also asks again after a switch.
 		worker!.postMessage({ id, fn, args: $state.snapshot(args), lang: lang() });
 	});
 }
-export const search = (q: string, filters: Filters, who: Shopper, limit = 40) => ask<Answer>('search', q, filters, who, limit);
+export const search = (q: string, filters: Filters, who: Shopper, limit = 40, waits?: () => void) => askThen<Answer>(waits, 'search', q, filters, who, limit);
 export const suggest = (q: string, who: Shopper, limit = 7) => ask<Suggestion[]>('suggest', q, who, limit);
-/** `kind`: what kind of product it is, when known. On a first visit it saves waiting for all prices. */
-export const rowsById = (ids: number[], who: Shopper, kind?: string | null) => ask<Row[]>('rowsById', ids, who, kind);
-export const listLines = (items: ListItem[], who: Shopper) => ask<ListLine[]>('listLines', items, who);
-export const plan = (items: ListItem[], who: Shopper, tripCost: number) => ask<ShopAnswer>('plan', items, who, tripCost);
+/**
+ * The kinds of these products, from their own small files. On a first visit the worker can then answer without waiting for all prices; later it
+ * needs no help, and the phone may have no signal. Nothing when we can't tell or there are too many: then the worker waits for everything.
+ */
+async function kindsOf(ids: number[]): Promise<string[]> {
+	const all = [...new Set(ids)];
+	if (!part || !data.build || !all.length || all.length > 8) return [];
+	const kinds = await Promise.all(all.map(product)).then((d) => d.map((p) => p?.type), () => []);
+	return kinds.every((k) => !!k) ? (kinds as string[]) : [];
+}
+/** Like `ask`, for questions about products by number. The answer's language is read before the wait, or screens would not follow it. */
+function askAbout<T>(ids: number[], fn: string, ...args: unknown[]): Promise<T> {
+	void lang();
+	return part && ids.length ? kindsOf(ids).then((kinds) => ask<T>(fn, ...args, kinds)) : ask<T>(fn, ...args);
+}
+const exact = (items: ListItem[]) => items.flatMap((i) => i.productId ?? []);
+export const rowsById = (ids: number[], who: Shopper) => askAbout<Row[]>(ids, 'rowsById', ids, who);
+export const listLines = (items: ListItem[], who: Shopper) => askAbout<ListLine[]>(exact(items), 'listLines', items, who);
+export const plan = (items: ListItem[], who: Shopper, tripCost: number) => askAbout<ShopAnswer>(exact(items), 'plan', items, who, tripCost);
 export const staples = (who: Shopper) => ask<StapleTag[]>('staples', who);
-export const standing = (id: number, who: Shopper, kind?: string | null) => ask<Standing | null>('standing', id, who, kind);
-export const swaps = (id: number, who: Shopper, kind?: string | null) => ask<SwapRow[]>('swaps', id, who, kind);
+export const standing = (id: number, who: Shopper) => askAbout<Standing | null>([id], 'standing', id, who);
+export const swaps = (id: number, who: Shopper) => askAbout<SwapRow[]>([id], 'swaps', id, who);
 export const readWant = (text: string) => ask<WantRead | null>('readWant', text);
 
 // ---------------------------------------------------------------- files per page
