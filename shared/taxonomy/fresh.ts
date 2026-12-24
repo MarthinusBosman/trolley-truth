@@ -12,7 +12,7 @@ milk-blend|Dairy blend and growth milk|ml|dairy liquid blend, liquid dairy blend
 milk-goat|Goat's milk|ml|goat milk, goats milk, bokmelk|||vat0 not:formula,powder,cheese,soap,lotion,stage,infant
 milk-powder|Milk powder|g|milk powder, powdered milk, melkpoeier, full cream milk powder, instant milk powder, skim milk powder, dairy powder blend, milk powder blend, dairy blend powder|melk poeier|fat*|vat0 hint:klim,nespray,powdered full cream milk not:infant,baby,formula,stage,creamer,coconut,buttermilk
 milk-condensed|Condensed milk|g|condensed milk, sweetened condensed milk, kondensmelk|||hint:condensed not:biscuits,rusks,toffee,fudge
-milk-evaporated|Evaporated milk|ml|evaporated milk, ingedampte melk, ideal milk, unsweetened evaporated milk|||hint:evaporated
+milk-evaporated|Evaporated milk|g|evaporated milk, ingedampte melk, ideal milk, unsweetened evaporated milk|||hint:evaporated
 milk-flavoured|Flavoured milk|ml|flavoured milk, chocolate milk, strawberry milk, milkshake, milk shake, steri stumpie, steri stumpi, geurmelk, sjokolademelk, dairy shake, banana milk, flavoured dairy drink, iced milk|||hint:super m,first choice milkshake,chocolate flavoured milk,flavoured low fat milk,milk drink not:powder,syrup,slab,chocolate bar,biscuits,mix
 milk-plant|Plant milk|ml|soya milk, soy milk, almond milk, oat milk, rice milk, macadamia milk, cashew milk, plant milk, dairy free milk, non dairy milk, vegan milk, sojamelk, almond drink, oat drink, soya drink, soy drink, coconut milk drink, amandelmelk, plant based milk|dairy free|base* noSugar|not:powder,chocolate slab,cream,infant,formula
 maas|Maas (amasi)|ml|maas, amasi, inkomazi, sour milk, suurmelk, cultured milk, dikmelk|||vat0

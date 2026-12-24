@@ -87,11 +87,13 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["chicken-cooked", "chicken-whole", /brine[- ]based blend/i, /cooked|smoked|rotisserie|roast/i], ["wraps", "plasters", /nexcare|\btape\b/i], ["peas-tinned", "veg-tinned", /greens? beans/i], ["sweetcorn-tinned", "sweetcorn-fresh", /^sweetcorn \d+ ?'?s$/i], ["pickles", "veg-tinned", /beetroot/i],
   ["gravy", "dog-food-wet", /\bbobtail\b/i], ["herbs-dried", "spice-single", /garlic flakes/i], ["toilet-paper", "kitchen-towel", /hand towel/i], ["food-bags", null, /oil filters?/i], ["rubber-gloves", "bath-accessories", /massage|body|bathmate|shower/i], ["rubber-gloves", "body-lotion", /firm glove/i], ["rubber-gloves", "health-devices", /arthritis/i],
   ["carpet-freshener", "air-freshener", /\bair fresh/i, /carpet/i], ["jelly-sweets", "supplements-other", /collagen/i], ["disinfectant", "drain-cleaner", /septic/i], ["sponges-scourers", "bath-accessories", /body sponge|\bbath\b/i], ["coffee-ready", "cappuccino", /\b\d+(?:\.\d+)? ?g\b/i], ["milkshake-mix", "syrup", /syrup/i],
+  ["chakalaka", "seasoning", /\bseasoning\b|\bshaker\b/i], ["gum", "jelly-sweets", /soft eating gums|wine gums/i], ["frozen-fruit", "chocolate-box", /coated in .*chocolate/i], ["blackberries", "fruit-other", /mixed berries/i],
   // Found by the 300 random products of gold/titles-4.json.
   ["juice", "baby-food", /100%.*fruit snack/i], ["jelly-sweets", "baby-food", /100%.*fruit snack/i], ["dried-fruit", "baby-food", /100%.*fruit snack/i], ["jelly-sweets", "dried-fruit", /\bfruit snack\b/i], ["chocolate-slab", "chocolate-box", /\bwhispers\b/i],
   ["charcoal", "hair-styling", /\bgel\b|\bspray\b/i], ["supplements-other", "stomach", /mist alba/i], ["antacid", "stomach", /mist alba/i], ["yoghurt", "yoghurt-drinking", /multigrain yoghurt blend/i], ["salad-prepared", "pickles", /\bacha+r\b|\batcha+r\b/i, /salad|flavour/i],
   ["mosquito-repellent", "pet-other", /equiline/i], ["mosquito-repellent", "pet-accessories", /\bpetshop\b/i], ...["toffee", "hard-sweets", "chocolate-box", "chocolate-slab", "chocolate-bar"].map((t): [string, string, RegExp, RegExp] => [t, "jelly-sweets", /turkish delights?/i, /nougat|thins/i]),
 ];
+const FRUIT = new Set("apples bananas oranges naartjies lemons limes grapefruit pears grapes strawberries blueberries raspberries blackberries cherries mangoes peaches nectarines plums apricots pineapple pawpaw melon kiwi granadilla litchis pomegranate figs fruit-other fruit-salad".split(" "));
 /** Fresh kinds, and where the same thing goes when the title says it is frozen. */
 const FROZEN: Record<string, string> = { ...Object.fromEntries("strawberries blueberries raspberries blackberries cherries mangoes pineapple fruit-other fruit-salad".split(" ").map((t) => [t, "frozen-fruit"])), ...Object.fromEntries("broccoli cauliflower spinach carrots butternut pumpkin baby-marrow onions peppers".split(" ").map((t) => [t, "frozen-veg-single"])), "veg-mix-fresh": "frozen-veg-mixed", "peas-fresh": "frozen-peas", "green-beans": "frozen-green-beans", "sweetcorn-fresh": "frozen-corn", potatoes: "frozen-potato", "sweet-potatoes": "frozen-potato" };
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
@@ -110,6 +112,8 @@ const SHELVES: [says: RegExp, type: string | null][] = [[/dishwashing/i, "dishwa
 /** Coconut oil on the hair shelf is not for cooking, whatever its title says. Without a better kind it is left out of comparisons. */
 function shelf(type: string | null, category: readonly string[]): string | null {
   const path = category.join(" > ");
+  if (type && FRUIT.has(type) && /dried fruit|fruits, nuts/i.test(path)) return "dried-fruit"; // "Royal Apricots 100g" between the nuts
+  if (type === "beef-roast" && /deli meat|charcuterie/i.test(path)) return "cold-meat";
   if (type && DEF.get(type)!.aisle === "Fruit & vegetables" && /\bteas\b/i.test(path)) return "tea-herbal"; // "Natural Products Ginger 100g" among the teas is a dried herb
   if (!type || !KITCHEN.has(DEF.get(type)!.aisle) || /food|snack|drink|beverage|baking|grocer/i.test(path)) return type;
   const s = SHELVES.find(([says]) => says.test(path));

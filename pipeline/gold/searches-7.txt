@@ -27,3 +27,10 @@ chickpeas | beans-tinned beans-dried | ^/chick ?pea/i
 green beans | green-beans | !/mange|snap/i
 bird seed | bird-food | !/fowl|poultry/i
 paper cups | cups-disposable | !/^(?!.*cup).*lid/i
+lentils | lentils | !/pea|soup/i
+split peas | lentils | ^/split.*pea|pea.*split/i
+chakalaka | chakalaka | ^/chakalaka/i
+braai relish | chakalaka | ^/relish/i
+evaporated milk | milk-evaporated
+crushed garlic | garlic-paste | ^/garlic/i
+fresh apricots | apricots

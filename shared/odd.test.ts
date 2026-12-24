@@ -25,6 +25,7 @@ test("goods that share a shelf and won it wrongly", () => {
     ["bagels", "Cheese Croissant Twists 4 pk", "croissants", "cheese croissant"], ["tarts-puddings", "Apple Crumble", "apple pie", "apple crumble"], ["beans-tinned", "Koo Chickpeas In Brine 400g", "tinned beans", "chickpeas"],
     ["plasters", "Medirite Conform Bandage 4.5m", "plasters", "bandage"], ["cups-disposable", "Densons Sip Lids 250ml 50 Pack", "paper cups", "cup lids"], ["ham", "Eskort Chopped Ham Roll 1kg", "ham", "ham roll"],
     ["furniture-polish", "Sunbeam Red Floor Polish 350ml", "furniture polish", "floor polish"], ["bird-food", "Kingco Fowl Food 10kg", "bird seed", "fowl food"], ["breadcrumbs", "Garlic & Herb Croutons 60 g", "breadcrumbs", "croutons"],
+    ["lentils", "Beanfields Split Green Peas 500g", "lentils", "split peas"], ["chakalaka", "Miami Braai Relish 410g", "chakalaka", "braai relish"], ["garlic-paste", "Ginger Squeeze 100g", "crushed garlic", "ginger paste"],
     ["green-beans", "Mange Tout 80 g", "green beans", "mange tout"], ["baby-food", "Krush 100% Mango & Passion Fruit Flavoured Fruit Snack 110ml", "baby food", "krush fruit snack"],
   ];
   for (const [type, title, plain, meant] of cases) { expect([title, oddOne(type, title, plain) !== null]).toEqual([title, true]); expect([title, oddOne(type, title, meant)]).toEqual([title, null]); }
