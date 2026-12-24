@@ -7,7 +7,7 @@ import { notDue } from "./turns.ts";
 const D = "2026-12-24";
 const db = () => openDb(":memory:");
 const add = (d: ReturnType<typeof db>, store: string, day: string, status: RunStatus = "complete", error: string | null = null) =>
-  saveRun(d, { store, day, started: day, ended: day, pages: 1, items: 100, error, status, next_unit: null });
+  saveRun(d, { store, day, started: day, ended: day, pages: 1, items: 100, error, status, next_unit: status === "partial" ? "milk" : null });
 
 test("over 30 days each store is read every third day, two a day, Checkers and Shoprite never together", () => {
   const d = db(), read: Record<string, string[]> = {};
@@ -42,4 +42,10 @@ test("a run that was cut off today goes on; a store that refused rests a week", 
   expect(notDue(d, "pnp", D)).toBe("refused today");
   for (const n of [1, 3, 6]) expect(notDue(d, "pnp", addDays(D, n))).toContain("resting");
   expect(notDue(d, "pnp", addDays(D, 7))).toBeNull();
+});
+test("a visit through every list that came back a little short is not done over before the next turn", () => {
+  const d = db();
+  saveRun(d, { store: "pnp", day: D, started: "", ended: "", pages: 239, items: 18886, error: "Lists came back short: Personal Care: 2769 of 3500", status: "partial", next_unit: null });
+  for (const n of [1, 2]) expect(notDue(d, "pnp", addDays(D, n))).toBe("not its turn");
+  expect(notDue(d, "pnp", addDays(D, 3))).toBeNull();
 });
