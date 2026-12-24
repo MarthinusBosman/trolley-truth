@@ -2,8 +2,8 @@
  * Draws joined products where a wrong join would hurt, to be read by a person: bun pipeline/gold/risky.ts OUT.json [--count N] [--seed N]
  * Four groups: `gap` (one shop over 35% dearer than another), `word` (one title has a word none of the others has), `size` (sizes that differ
  * a little) and `care` (words alone, in baby milk, medicine, vitamins, nappies, batteries, pet food and cosmetics). Prints every title with its price,
- * never the barcodes. Answer with "7 12?" (wrong, can't be told); `--score ANSWERS.txt OUT.json` counts them and shows how many made a shop look
- * cheapest. `--again FILE.json` tells which labelled products are still joined after a new run.
+ * never the barcodes. risky-label.ts reads the answers and counts how many made a shop look cheapest; risky-again.ts tells which of them are
+ * still joined after a new run.
  */
 import { foldAll } from "../../shared/words.ts";
 import { openDb } from "../db.ts";

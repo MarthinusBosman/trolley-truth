@@ -27,13 +27,14 @@ const SOFT = new Set(("the a an and or of in with for from to by on per at no yo
 /** Never soft, even though they look like filler: they do name another version. */
 const HARD = new Set(["zero", "light", "lite", "diet", "extra", "mini", "max", "plus", "decaf", "unsalted", "sensitive", "mild", "hot", "refill", "kids", "men", "women", "baby", "junior", "adult", "puppy", "kitten", "senior", "night", "day", "gold", "white", "dark", "milk"]);
 /** Pairs of words that say the same thing in the same place. */
-const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"], ["toothbrush", "tbrush"], ["softener", "conditioner"], ["soluble", "instant"], ["liner", "pantyliner"], ["black", "blk"], ["white", "wht"], ["mixed", "mix"], ["assorted", "asst"], ["deodorant", "deo"]];
+const SAME_WORDS: [string, string][] = [["maize", "mielie"], ["toilet", "bathroom"], ["roll", "paper"], ["cooldrink", "drink"], ["mayonnaise", "mayo"], ["moisturiser", "moisturising"], ["antiperspirant", "deodorant"], ["perspirant", "deodorant"], ["creme", "cream"], ["pastille", "lozenge"], ["slab", "bar"], ["pad", "towel"], ["pant", "nappy"], ["diaper", "nappy"], ["pod", "capsule"], ["tab", "tablet"], ["wash", "gel"], ["chip", "crisp"], ["jelly", "gum"], ["teabag", "tea"], ["yoghurt", "yog"], ["cola", "coke"], ["raspberry", "rasp"], ["lemon", "lem"], ["peach", "peachy"], ["berry", "berries"], ["shampoo", "sham"], ["conditioner", "cond"], ["toothpaste", "tpaste"], ["toothbrush", "tbrush"], ["softener", "conditioner"], ["soluble", "instant"], ["liner", "pantyliner"], ["black", "blk"], ["white", "wht"], ["mixed", "mix"], ["assorted", "asst"], ["deodorant", "deo"], ["liquid", "liq"]];
 const same2 = new Set(SAME_WORDS.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
 
 const NUMBER = /^\d/;
 /** Numbers that are part of the product's name (SPF 50, 70% cocoa, Stage 2, 3 in 1) stay; the size was read already. */
 function strip(name: string, f: FullFacts): string[] {
-  const s = name.replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/\d+\s*(?:-|–|to)\s*\d+\s*kg\b/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
+  // One barcode is "Original Taste Less Sugar" in one shop and "Original" in the next.
+  const s = (f.type === "cola" ? name.replace(/\boriginal taste(?: less sugar)?\b/gi, "Original") : name).replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/\d+\s*(?:-|–|to)\s*\d+\s*kg\b/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
     .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ")
     .replace(/\b(\d)\s*-?\s*in\s*-?\s*(?:1|one)\b/gi, " allinone$1 "); // "3 in 1", "3in1", "3-in-1"
   const brand = foldAll(f.brand ?? ""), own = new Set(brand), whole = brand.join("");
@@ -66,7 +67,7 @@ const near = (a: string, b: string) => a === b || same2.has(`${a}|${b}`) || (Mat
   || (a.length >= 8 && b.length >= 8 && distance(a, b, 2) <= 2);
 
 /** Words of the type and the attributes both sides agree on: they explain themselves. */
-const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body perfume", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper jumbo mega value", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice" };
+const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body perfume", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper jumbo mega value", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag smooth ceylon blend", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly hypoallergenic", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice" };
 const typeWords = new Map<string, Set<string>>();
 function explained(f: FullFacts): Set<string> {
   let base = f.type ? typeWords.get(f.type) : undefined;
@@ -168,8 +169,20 @@ const MIX = new Set(["chocolate-box", "chocolate-slab", "chocolate-bar", "biscui
 const mixed = (i: Item) => i.tokens!.includes("assorted") || i.tokens!.includes("asst");
 /** "Assorted Berry" and "Berry" are one box: a taste the mix names as well sets nothing apart. */
 const single = (i: Item, mix: Item) => !mixed(i) && i.tokens!.some((w) => (VERSION.has(w) && !mix.tokens!.includes(w)) || (ONE_OF.has(w) && i.facts.type?.startsWith("chocolate")));
-/** Two ranges of one brand that sound alike. */
-const RANGES: [RegExp, RegExp][] = [[/colou?r ?stay/i, /colou?r ?silk/i]];
+/**
+ * Two versions of one brand that sound alike, where the words that tell them apart look like filler ("food", "original", "creamy"). Each pair was held
+ * against all equal barcodes: none contradicts it.
+ */
+const RANGES: [RegExp, RegExp][] = [
+  [/colou?r ?stay/i, /colou?r ?silk/i],
+  [/\bhair ?food/i, /\bmoisturi[sz]/i],
+  [/\bcheese (?:&|and) onion/i, /\bcreamy\b/i],
+  [/\boriginals\b/i, /\bdeep\b/i],
+  [/\bgirls?\b/i, /\bblue\b|\bboys?\b/i],
+];
+/** A toothpaste that calls itself the original or regular one isn't the whitening one. */
+const WHITE = /whiten/i, PLAIN = /\boriginal\b|\bregular\b/i;
+const ranges = (a: Item, b: Item): boolean => (a.facts.type === "toothpaste" && b.facts.type === "toothpaste" ? [...RANGES, [WHITE, PLAIN] as const] : RANGES).some(([x, y]) => { const ax = x.test(a.name), ay = y.test(a.name), bx = x.test(b.name), by = y.test(b.name); return (ax && !ay && by && !bx) || (ay && !ax && bx && !by); });
 /** Which shops list a barcode. Filled by `learnShops`. */
 const LISTED = new Map<string, Set<string>>();
 export function learnShops(items: readonly Item[]): void { LISTED.clear(); for (const i of items) if (i.barcode) (LISTED.get(i.barcode) ?? LISTED.set(i.barcode, new Set()).get(i.barcode)!).add(i.store); }
@@ -189,6 +202,11 @@ const SISTERS = new Set(["checkers", "shoprite"]);
  */
 const OTHER_VERSION: ((i: Item) => boolean | null)[] = [
   (i) => (i.facts.type === "shaving" ? i.tokens!.includes("cool") : null),
+  // "Alula Gold" and "Alula" are two formulas. With baby milk a missing word is reason enough to stay apart.
+  (i) => (i.facts.type === "baby-formula" || /\binfant formula\b/i.test(i.name) ? /\bgold\b/i.test(i.name) : null),
+  (i) => (/\bsoap\b/i.test(i.name) ? i.tokens!.includes("lotion") : null),
+  (i) => (/\bshave balm/i.test(i.name) ? /\bcool(?:ing)?\b/i.test(i.name) : null),
+  (i) => (/\bpro-?relief/i.test(i.name) ? /\bgum\b/i.test(i.name) : null),
   (i) => (/\bcast[eo]r oil|\bcast[eo]r\b.*\boil/i.test(i.name) ? /\bblack\b|\bbalck\b/i.test(i.name) : null),
 ];
 const otherVersion = (a: Item, b: Item) => OTHER_VERSION.some((says) => { const x = says(a), y = says(b); return x !== null && y !== null && x !== y; });
@@ -214,7 +232,7 @@ export function compare(a: Item, b: Item): Verdict {
   if (!a.brand || !b.brand) return no("no brand");
   // One title gives no size, or the one counts and the other weighs: only a person or Haiku can say, and the price has to fit.
   if (!sized && (a.perKg || gap > SIZELESS_GAP || a.facts.sizeDoubt || b.facts.sizeDoubt || (barcodes && !equal))) return no("the size is unknown");
-  if (RANGES.some(([x, y]) => (x.test(a.name) && y.test(b.name)) || (y.test(a.name) && x.test(b.name)))) return no("two ranges of one brand");
+  if (ranges(a, b)) return no("two ranges of one brand");
   const maker = brandTie(a, b);
   if (maker === "other") return { ...no("another brand"), weak: true };
   const smell = scent(a.name) + scent(b.name);
