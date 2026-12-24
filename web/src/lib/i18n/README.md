@@ -6,6 +6,7 @@ English is `en.ts`. Every other language has a file with exactly the same names,
 |---|---|
 | `en.ts`, `af.ts` | Every text on the screen, grouped by page or component |
 | `kinds.af.ts` | Names of the kinds of product, attributes and values in the taxonomy (English needs none) |
+| `ingredients.af.ts` | The ingredients of the meals (the recipes themselves are English) |
 | `evidence.af.ts` | The sentences that come with the prices ("It cost R29.99 or more on ..."), made in English by `shared/truth.ts` and `shared/cycle.ts` |
 | `format.ts` | `rand`, `shortDay`, `dayYear`, `longDay`, `sizeText`, `forSize`, `unitName`, `aisleName`, `typeName`, `valueName`: in the language in use |
 | `index.svelte.ts` | `tr()`, `lang()`, `setLang()` |

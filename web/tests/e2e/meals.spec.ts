@@ -74,7 +74,7 @@ test('plan a week: fits the money, can be changed, is kept, and can be shared', 
 	await expect(meals).toHaveCount(0); // plus, minus and the filters only set things; they don't plan
 	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(meals).toHaveCount(3);
-	await expect(page.getByText(/under your money/)).toBeVisible();
+	await expect(page.getByText(/less than you have/)).toBeVisible();
 	expect(cents(await till(page).innerText())).toBeLessThanOrEqual(90000);
 	const names = () => meals.getByRole('link').allInnerTexts();
 	const before = await names(), out = before[1]!;
@@ -112,7 +112,7 @@ test('too little money is said plainly, and so is a week we cannot fill', async 
 	await page.goto('/meals?view=plan');
 	await page.getByRole('spinbutton', { name: /Money/ }).fill('20');
 	await page.getByRole('button', { name: 'Plan my week' }).click();
-	await expect(page.getByText(/still R\d+\.\d\d over your money/)).toBeVisible();
+	await expect(page.getByText(/still costs R\d+\.\d\d more than you have/)).toBeVisible();
 	await page.getByRole('button', { name: '30 minutes' }).click();
 	await page.getByRole('button', { name: 'Plan my week' }).click();
 	await expect(page.getByRole('heading', { name: 'We can’t fill that many days' })).toBeVisible();

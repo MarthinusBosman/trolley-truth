@@ -20,7 +20,7 @@ const line = (re: string, to: (...m: string[]) => string): Line => [new RegExp(`
 const LINES: Line[] = [
 	line('We have no prices for this yet\\.', () => 'Ons het nog nie pryse hiervoor nie.'),
 	line(`It was never sold at ${P} in the ${D} we watched; it was about ${NOW} the whole time\\.`, (a, n, b) => `Dit is nooit teen ${money(a!)} verkoop in die ${days(n!)} wat ons dit dophou nie; dit was heeltyd omtrent ${now(b!)}.`),
-	line(`It cost about ${NOW} on all ${D} we watched, so there is no saving\\.`, (a, n) => `Dit het op al ${days(n!)} wat ons gekyk het omtrent ${now(a!)} gekos, so jy spaar niks.`),
+	line(`It cost about ${NOW} on all ${D} we watched, so there is no saving\\.`, (a, n) => `Dit het op al ${days(n!)} wat ons gekyk het omtrent ${now(a!)} gekos, so jy spaar niks nie.`),
 	line(`It has cost about ${NOW} for ${D} now, so this is the normal price\\.`, (a, n) => `Dit kos nou al ${days(n!)} lank omtrent ${now(a!)}, so dit is die gewone prys.`),
 	line(`The price went up from ${P} to ${P} on ${DAY}, ${D} before the special\\.(?: Against the old price you save only ${P}\\.)?`,
 		(a, b, d, n, e) => `Die prys het op ${day(d!)} van ${money(a!)} na ${money(b!)} gestyg, ${days(n!)} voor die aanbieding.${e ? ` Teenoor die ou prys spaar jy net ${money(e)}.` : ''}`),
@@ -31,19 +31,19 @@ const LINES: Line[] = [
 		(s, a, b, c) => `${s} verkoop dieselfde produk vir ${money(a!)} sonder ’n aanbieding, ${money(b!)} minder.${c ? ` Hier is dit ${pct(c)} onder die gewone prys.` : ''}`),
 	line(`We have only ${D} of prices from before this special and need (\\d+) to judge it\\.`, (n, m) => `Ons het net ${days(n!)} se pryse van voor hierdie aanbieding en het ${m} nodig om dit te beoordeel.`),
 	line(`It was already at this price when we started watching ${D} ago, so we can't tell yet\\.`, (n) => `Dit was reeds teen hierdie prys toe ons ${days(n!)} gelede begin kyk het, so ons kan nog nie sê nie.`),
-	line("It was already on special the first time we saw it, so we can't tell yet\\.", () => 'Dit was reeds op aanbieding die eerste keer dat ons dit gesien het, so ons kan nog nie sê nie.'),
+	line("It was already on special the first time we saw it, so we can't tell yet\\.", () => 'Daar was reeds ’n aanbieding toe ons dit die eerste keer gesien het, so ons kan nog nie sê nie.'),
 	line(`It cost ${P} or more on (.+ before), so ${NOW} is a real ${PCT} saving\\.(?: But the "was ${P}" was never charged while we watched\\.)?`,
 		(a, s, b, c, w) => `Dit het op ${share(s!)} ${money(a!)} of meer gekos, so ${now(b!)} is ’n egte besparing van ${pct(c!)}.${w ? ` Maar die “was ${money(w)}” is nooit gevra terwyl ons gekyk het nie.` : ''}`),
 	line(`The usual price was ${P}, so you save only ${P} \\(${PCT}\\)\\.`, (a, b, c) => `Die gewone prys was ${money(a!)}, so jy spaar net ${money(b!)} (${pct(c!)}).`),
 	// Buy now or wait
-	line(`It is dearer than usual now \\(usually ${P}\\), and we have not seen it on special in ${D}\\.`, (a, n) => `Dit is nou duurder as gewoonlik (gewoonlik ${money(a!)}), en ons het dit in ${days(n!)} nie op aanbieding gesien nie.`),
-	line(`We have not seen it on special in ${D}, so waiting is unlikely to help\\.`, (n) => `Ons het dit in ${days(n!)} nie op aanbieding gesien nie, so wag sal waarskynlik nie help nie.`),
-	line(`It is on special now at ${P}, about as low as it gets(?: \\(specials come about every ${EVERY}\\))?\\.`, (a, e) => `Dit is nou op aanbieding teen ${money(a!)}, omtrent so laag as wat dit gaan${e ? ` (aanbiedings kom omtrent elke ${every(e)})` : ''}.`),
-	line(`It is on special now at ${P}, but it has been down to ${P}\\.`, (a, b) => `Dit is nou op aanbieding teen ${money(a!)}, maar dit was al so laag as ${money(b!)}.`),
-	line(`It was on special (once|twice|\\d+ times) in ${D}, down to about ${P}, with no steady pattern\\.`, (t, n, a) => `Dit was ${times(t!)} in ${days(n!)} op aanbieding, tot omtrent ${money(a!)}, sonder ’n vaste patroon.`),
-	line(`It used to be on special about every ${EVERY}, but the last one was ${DAY}\\.`, (e, d) => `Dit was vroeër omtrent elke ${every(e!)} op aanbieding, maar die laaste een was ${day(d!)}.`),
-	line(`It goes on special about every ${EVERY}, down to about ${P}\\. The next one is likely around ${DAY}\\.`, (e, a, d) => `Dit is omtrent elke ${every(e!)} op aanbieding, tot omtrent ${money(a!)}. Die volgende een is waarskynlik rondom ${day(d!)}.`),
-	line(`It goes on special about every ${EVERY}, down to about ${P}, but probably not before ${DAY}\\.`, (e, a, d) => `Dit is omtrent elke ${every(e!)} op aanbieding, tot omtrent ${money(a!)}, maar waarskynlik nie voor ${day(d!)} nie.`)
+	line(`It is dearer than usual now \\(usually ${P}\\), and we have not seen it on special in ${D}\\.`, (a, n) => `Dit is nou duurder as gewoonlik (gewoonlik ${money(a!)}), en ons het in ${days(n!)} geen aanbieding daarvoor gesien nie.`),
+	line(`We have not seen it on special in ${D}, so waiting is unlikely to help\\.`, (n) => `Ons het in ${days(n!)} geen aanbieding hiervoor gesien nie, so om te wag, sal waarskynlik nie help nie.`),
+	line(`It is on special now at ${P}, about as low as it gets(?: \\(specials come about every ${EVERY}\\))?\\.`, (a, e) => `Die aanbieding is nou ${money(a!)}, omtrent so laag as wat dit gaan${e ? ` (aanbiedings kom omtrent elke ${every(e)})` : ''}.`),
+	line(`It is on special now at ${P}, but it has been down to ${P}\\.`, (a, b) => `Die aanbieding is nou ${money(a!)}, maar dit was al so laag as ${money(b!)}.`),
+	line(`It was on special (once|twice|\\d+ times) in ${D}, down to about ${P}, with no steady pattern\\.`, (t, n, a) => `Daar was ${times(t!)} in ${days(n!)} ’n aanbieding, so laag as omtrent ${money(a!)}, sonder ’n vaste patroon.`),
+	line(`It used to be on special about every ${EVERY}, but the last one was ${DAY}\\.`, (e, d) => `Daar was vroeër omtrent elke ${every(e!)} ’n aanbieding, maar die laaste een was ${day(d!)}.`),
+	line(`It goes on special about every ${EVERY}, down to about ${P}\\. The next one is likely around ${DAY}\\.`, (e, a, d) => `Daar is omtrent elke ${every(e!)} ’n aanbieding, so laag as omtrent ${money(a!)}. Die volgende een is waarskynlik omstreeks ${day(d!)}.`),
+	line(`It goes on special about every ${EVERY}, down to about ${P}, but probably not before ${DAY}\\.`, (e, a, d) => `Daar is omtrent elke ${every(e!)} ’n aanbieding, so laag as omtrent ${money(a!)}, maar waarskynlik nie weer voor ${day(d!)} nie.`)
 ];
 /** Null when we have no Afrikaans for it. */
 export function known(sentence: string): string | null {

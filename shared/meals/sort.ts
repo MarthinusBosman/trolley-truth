@@ -19,9 +19,10 @@ export function passes(r: Recipe, on: ReadonlySet<Filter>, by: By, have: Readonl
 }
 const flat = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
 /** Every word must be in the name or in an ingredient: "mince cabbage" finds what you can make of those two. */
-export function matches(r: Recipe, q: string, by: By): boolean {
+/** `also` adds the names in the language of the page. */
+export function matches(r: Recipe, q: string, by: By, also?: (key: string) => string): boolean {
   const words = flat(q).split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/(?:es|s)$/, "") : w));
   if (!words.length) return true;
-  const text = flat(`${r.name} ${r.main} ${r.uses.map((u) => by.get(u.key)?.name ?? "").join(" ")}`);
+  const text = flat(`${r.name} ${r.main} ${r.uses.map((u) => by.get(u.key)?.name ?? "").join(" ")} ${also ? r.uses.map((u) => also(u.key)).join(" ") : ""}`);
   return words.every((w) => text.includes(w));
 }

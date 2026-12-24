@@ -75,7 +75,7 @@ test('in the shop in Afrikaans: decimal commas, "2 vir R90", and an answer in Af
 	await page.getByLabel('Wat is dit?').fill('wit suiker');
 	await page.getByLabel('Prys', { exact: true }).fill('2 vir R900,00');
 	await page.getByLabel('Grootte van een pak').fill('1,5 kg');
-	await expect(page.locator('[data-level]')).toContainText(/Jy kan beter doen.*bo die middelste prys van R\d+,\d\d per kg/s);
+	await expect(page.locator('[data-level]')).toContainText(/Daar is beter pryse.*bo die middelste prys van R\d+,\d\d per kg/s);
 	await page.getByRole('button', { name: 'Vergelyk met die pak langsaan' }).click();
 	await page.getByRole('group', { name: 'Pak 2' }).getByLabel('Prys').fill('54,99');
 	await page.getByRole('group', { name: 'Pak 2' }).getByLabel('Grootte van een').fill('2 kg');
@@ -89,4 +89,16 @@ test('recipes are in English, and the Afrikaans page says so', async ({ page }) 
 	await page.getByRole('button', { name: 'Afrikaans' }).first().click();
 	await expect(page.getByText('nog net in Engels')).toBeVisible();
 	await expect(page.locator('ol.steps')).toHaveAttribute('lang', 'en');
+});
+
+test('ingredients of a meal are in Afrikaans, and so is the search for a meal', async ({ page }) => {
+	await setUp(page);
+	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
+	await page.goto('/meals');
+	await page.getByRole('searchbox', { name: /Soek ’n ete/ }).fill('maalvleis aartappels');
+	await expect(page.locator('main li')).toHaveCount(1);
+	await page.goto('/meals?m=pap-mince-gravy');
+	await expect(page.getByText('400 g beesmaalvleis')).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /kookolie/ })).toBeVisible();
+	await expect(page.locator('main')).not.toContainText('beef mince');
 });

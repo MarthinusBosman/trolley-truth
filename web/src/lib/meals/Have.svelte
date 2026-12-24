@@ -3,7 +3,7 @@
 	import Icon from '../ui/Icon.svelte';
 	import { kitchen } from './kitchen.svelte.ts';
 	/** Tick what is in the house, so that the plan uses it and doesn't buy it. */
-	const all = $derived([...kitchen.by.values()].sort((a, b) => a.name.localeCompare(b.name)));
+	const all = $derived([...kitchen.by.values()].map((i) => ({ ...i, name: tr().meals.cook?.names[i.key]?.name ?? i.name })).sort((a, b) => a.name.localeCompare(b.name)));
 	const groups = $derived([{ id: 'fresh', name: tr().meals.fresh, list: all.filter((i) => !i.cupboard) }, { id: 'basics', name: tr().meals.basics, list: all.filter((i) => i.cupboard) }]);
 	const fresh = $derived(kitchen.fridge.length);
 </script>
@@ -14,7 +14,7 @@
 		{#each groups as g (g.id)}
 			<fieldset class="mt-3"><legend class="mb-1 font-bold">{g.name}</legend>
 				<div class="grid grid-cols-2 gap-x-3 md:grid-cols-3">
-					{#each g.list as i (i.key)}<label class="flex min-h-11 items-center gap-2 leading-tight"><input type="checkbox" class="size-5 shrink-0 accent-[var(--ink)]" checked={kitchen.have.has(i.key)} onchange={(e) => kitchen.setHave(i.key, e.currentTarget.checked)} /><span lang="en">{i.name}</span></label>{/each}
+					{#each g.list as i (i.key)}<label class="flex min-h-11 items-center gap-2 leading-tight"><input type="checkbox" class="size-5 shrink-0 accent-[var(--ink)]" checked={kitchen.have.has(i.key)} onchange={(e) => kitchen.setHave(i.key, e.currentTarget.checked)} /><span>{i.name}</span></label>{/each}
 				</div>
 			</fieldset>
 		{/each}
