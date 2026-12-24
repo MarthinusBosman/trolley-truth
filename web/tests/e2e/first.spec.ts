@@ -86,7 +86,7 @@ test('a list with an exact product, from a link, has its prices before all price
 	await setUp(page, {}, [{ want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' }, { productId: 1, count: 1, label: 'One product' }]);
 	await noIndex(page);
 	await page.goto('/list');
-	await expect(page.locator('.slip .leader + .fig')).toContainText(/R[1-9]/);
+	await expect(page.locator('.best-total')).toContainText(/R[1-9]/);
 	await expect(page.getByText('One product')).toHaveCount(0); // it has its real name now
 	await page.goto('/scan?id=1');
 	await expect(page.locator('main h1, main h2').first()).toBeVisible();

@@ -37,10 +37,10 @@ await task('2. Twelve things, then where to shop', async () => {
 	await page.waitForTimeout(800);
 	await shot(page, 'list-of-12');
 	const high = await page.evaluate(() => Math.round((document.querySelector('main')!.scrollHeight / innerHeight) * 10) / 10);
-	await tap(page.getByRole('button', { name: /Where to shop/ }));
-	await page.locator('main .slip .fig').first().waitFor();
+	await tap(page.getByRole('button', { name: /^R.*Cheapest for/ }));
+	await page.locator('.best-total').waitFor();
 	await shot(page, 'where');
-	return `The list is ${high} screens high. Answer: ${await text('main .slip .fig')}`;
+	return `The list is ${high} screens high. Answer: ${await text('.best-total')}`;
 });
 await task('3. Is this special worth it', async () => {
 	await tap(page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Specials' }));
@@ -69,7 +69,7 @@ await task('4. In the shop without signal', async () => {
 });
 await task('5. Share the list', async () => {
 	await page.goto(`${base}/list`);
-	await tap(page.getByRole('button', { name: 'Share a link' }));
+	await tap(page.getByRole('button', { name: 'Share', exact: true }));
 	const link = await page.evaluate(() => navigator.clipboard.readText());
 	const other = await (await browser.newContext(phone)).newPage();
 	await other.goto(link);

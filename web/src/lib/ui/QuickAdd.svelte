@@ -28,9 +28,13 @@
 		active = -1;
 		box.focus();
 	}
+	/** Something that was on the list already gets a higher count, maybe far down: then say how many it is now. */
+	function added(key: string | null, count: number, name: string) {
+		const it = mine.items.find((i) => i.key === key);
+		if (it) say(it.count > count ? tr().add.many(it.label, it.count) : tr().quick.added(name));
+	}
 	function take(s: Suggestion) {
-		mine.add(s.kind === 'product' ? { productId: s.id, count: s.count, label: s.text } : { want: s.want, count: s.count, label: s.text });
-		say(tr().quick.added(label(s)));
+		added(mine.add(s.kind === 'product' ? { productId: s.id, count: s.count, label: s.text } : { want: s.want, count: s.count, label: s.text }), s.count, label(s));
 		clear();
 	}
 	async function enter(e: SubmitEvent) {
@@ -44,8 +48,10 @@
 		clear();
 		for (const part of parts) {
 			const w = await readWant(part).catch(() => null);
-			mine.add(w ?? { want: { text: part, type: '', attrs: {} }, count: 1, label: part });
-			say(w ? tr().quick.added(`${w.count > 1 ? `${w.count} x ` : ''}${w.label}`) : tr().quick.asNote(part));
+			const key = mine.add(w ?? { want: { text: part, type: '', attrs: {} }, count: 1, label: part });
+			if (parts.length > 1) say(tr().quick.addedMany(parts.length));
+			else if (w) added(key, w.count, `${w.count > 1 ? `${w.count} x ` : ''}${w.label}`);
+			else say(tr().quick.asNote(part));
 		}
 	}
 	function keys(e: KeyboardEvent) {

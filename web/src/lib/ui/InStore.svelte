@@ -1,83 +1,101 @@
 <script lang="ts">
 	import { aisleName, rand } from '../i18n/format.ts';
-	import { data, listLines, plan, shopper, storeName } from '../data.svelte.ts';
+	import { data, storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
-	import type { ListLine, Buy, ShopAnswer } from '../model.ts';
+	import type { ListPlan } from '../listplan.svelte.ts';
+	import type { Buy } from '../model.ts';
 	import { mine, type SavedItem } from '../store.svelte.ts';
-	import { say } from '../toast.svelte.ts';
+	import Dock from './Dock.svelte';
 	import Icon from './Icon.svelte';
 	import Needs from './Needs.svelte';
 	import { aisleIcon } from './icons.ts';
-	/** The list while you walk: sorted by aisle, big ticks, works without signal, running total. */
-	let { store = $bindable(null), ondone }: { store: string | null; ondone: () => void } = $props();
-	let a = $state.raw<ShopAnswer | null>(null);
-	let lines = $state.raw<ListLine[]>([]);
-	$effect(() => {
-		const items = $state.snapshot(mine.items).map((i) => ({ ...i, done: false })), who = shopper();
-		if (!data.build) return;
-		plan(items, who, 0).then((r) => (a = r)).catch(() => {});
-		listLines(items, who).then((l) => (lines = l)).catch(() => {});
-	});
-	const choices = $derived(a?.singles.map((s) => s.stores[0]!) ?? []);
-	const now = $derived(store && choices.includes(store) ? store : (choices[0] ?? null));
-	const here = $derived(a?.singles.find((s) => s.stores[0] === now));
-	const ORDER = ['Fruit', 'Bak', 'Meat', 'Dairy', 'Food', 'Pantry', 'Snack', 'Drink', 'House', 'Clean', 'Health', 'Baby', 'Pet', 'Frozen', 'Other'];
-	const place = (aisle: string) => { const i = ORDER.findIndex((o) => aisle.startsWith(o)); return i < 0 ? ORDER.length - 2 : i; };
+	/**
+	 * The list while you walk: sorted by aisle, big ticks, works without signal, running total.
+	 * A ticked line stays where it is, because a line that moves up under a thumb gets ticked by mistake. Hiding them is a tap of its own.
+	 */
+	let { plan, ondone }: { plan: ListPlan; ondone: () => void } = $props();
+	let hide = $state(false);
+	const choices = $derived(plan.answer?.singles.map((s) => s.stores[0]!) ?? []);
+	const now = $derived(mine.at && choices.includes(mine.at) ? mine.at : (choices[0] ?? null));
+	const here = $derived(plan.answer?.singles.find((s) => s.stores[0] === now));
+	/** As most stores are laid out, with the frozen food last so that it stays frozen. */
+	const ORDER = ['Fruit & vegetables', 'Bakery', 'Deli & ready meals', 'Meat, chicken & fish', 'Dairy & eggs', 'Breakfast & spreads', 'Food cupboard', 'Oils, sauces & spices', 'Tea & coffee', 'Snacks & sweets', 'Cold drinks', 'Baby', 'Toiletries', 'Health', 'Household & paper', 'Cleaning & laundry', 'Pets', 'Frozen', 'Other'];
+	const place = (aisle: string) => { const i = ORDER.indexOf(aisle); return i < 0 ? ORDER.length : i; };
+	const picks = $derived(new Map<string, Buy>(here?.picks.map((p) => [p.key, p]) ?? []));
+	const standIns = $derived(new Map(here?.missing.map((m) => [m.key, m.standIn]) ?? []));
 	const groups = $derived.by(() => {
-		const m = new Map<string, { item: SavedItem; pick: Buy | undefined; miss: boolean; standIn: Buy | null }[]>();
+		const m = new Map<string, SavedItem[]>();
 		for (const item of mine.items) {
-			const aisle = lines.find((l) => l.key === item.key)?.aisle ?? 'Other', miss = here?.missing.find((x) => x.key === item.key);
-			(m.get(aisle) ?? m.set(aisle, []).get(aisle)!).push({ item, pick: here?.picks.find((p) => p.key === item.key), miss: !!here && !here.picks.some((p) => p.key === item.key), standIn: miss?.standIn ?? null });
+			const aisle = plan.line.get(item.key)?.aisle ?? 'Other';
+			(m.get(aisle) ?? m.set(aisle, []).get(aisle)!).push(item);
 		}
-		return [...m].sort((x, y) => place(x[0]) - place(y[0]) || x[0].localeCompare(y[0]));
+		return [...m].sort((x, y) => place(x[0]) - place(y[0]));
 	});
-	const cost = (done: boolean) => here?.picks.filter((p) => !!mine.items.find((i) => i.key === p.key)?.done === done).reduce((s, p) => s + p.cost, 0) ?? 0;
+	const shown = $derived(hide ? groups.map(([a, items]) => [a, items.filter((i) => !i.done)] as const).filter(([, items]) => items.length) : groups);
 	const ticked = $derived(mine.items.filter((i) => i.done).length);
-	const inTrolley = $derived(cost(true));
+	const cost = (done: boolean) => mine.items.reduce((s, i) => s + (i.done === done ? (picks.get(i.key)?.cost ?? 0) : 0), 0);
 	const left = $derived(cost(false));
-	function finish() {
-		mine.finishShop(data.today);
-		say(mine.items.length ? tr().shop.doneSome : tr().shop.doneAll);
-		if (!mine.items.length) ondone();
-	}
 </script>
 
-{#if choices.length}
-	<label class="mb-4 flex flex-wrap items-center gap-2 font-semibold">{tr().shop.at}
-		<select class="field w-auto min-w-44 font-bold" value={now} onchange={(e) => (store = e.currentTarget.value)}>
-			{#each choices as c (c)}<option value={c}>{storeName(c)}</option>{/each}
-		</select>
-	</label>
-{/if}
-{#each groups as [aisle, rows] (aisle)}
-	<section class="mb-5" aria-label={aisleName(aisle)}>
-		<h2 class="mb-1.5 flex items-center gap-2 text-base"><Icon name={aisleIcon(aisle)} size={20} />{aisleName(aisle)}</h2>
-		<ul class="sheet divide-y divide-line">
-			{#each rows as r (r.item.key)}
-				<li>
-					<label class="flex min-h-16 items-center gap-3.5 py-2 pr-4 pl-3 {r.item.done ? 'bg-sunk' : ''}">
-						<input type="checkbox" class="sr-only" checked={r.item.done} onchange={(e) => mine.tick(r.item.key, e.currentTarget.checked)} />
-						<span class="big-tick"><Icon name="tick" size={28} /></span>
-						<span class="min-w-0 flex-1 leading-snug">
-							<span class="block text-lg leading-tight font-bold {r.item.done ? 'text-muted line-through' : ''}">{r.item.count > 1 ? `${r.item.count} x ` : ''}{r.item.label}</span>
-							{#if r.pick}
-								{#if r.pick.name !== r.item.label}<span class="block text-[0.9375rem]">{r.pick.packs !== r.item.count && r.pick.packs ? `${r.pick.packs} x ` : ''}{r.pick.name}</span>{/if}
-								<Needs needs={r.pick.needs} class="block text-[0.9375rem]" />
-							{:else if r.miss}<span class="block text-[0.9375rem] text-bad">{r.item.want?.type === '' ? tr().shop.notePrice : tr().shop.notSeen}{#if r.standIn}<span class="block text-muted">{tr().where.closest(r.standIn.name, rand(r.standIn.cost))}</span>{/if}</span>{/if}
-						</span>
-						{#if r.pick}<span class="fig text-xl">{rand(r.pick.cost)}</span>{/if}
-					</label>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{/each}
-<div class="total">
-	<p class="min-w-0 flex-1 leading-tight" role="status"><span class="fig block text-3xl leading-none">{rand(inTrolley)}</span><span class="text-[0.9375rem]">{tr().shop.inTrolley(ticked, mine.items.length)} {left ? tr().shop.toGo(rand(left)) : ''}</span></p>
-	<button class="btn btn-label" disabled={!ticked} onclick={finish}>{tr().shop.done}</button>
+<div class="mb-3 flex flex-wrap items-center gap-2">
+	{#if choices.length}
+		<label class="flex min-w-0 flex-1 items-center gap-2 font-semibold whitespace-nowrap">{tr().shop.at}
+			<select class="field min-w-0 flex-1 font-bold" value={now} onchange={(e) => mine.setAt(e.currentTarget.value)}>
+				{#each choices as c (c)}<option value={c}>{storeName(c)}</option>{/each}
+			</select>
+		</label>
+	{/if}
+	<button class="chip" aria-pressed={hide} disabled={!ticked && !hide} onclick={() => (hide = !hide)}>{tr().shop.hide}</button>
 </div>
+<div class="sheet mb-3 overflow-clip">
+	{#each shown as [aisle, items] (aisle)}
+		<section aria-label={aisleName(aisle)}>
+			<h2 class="aisle"><Icon name={aisleIcon(aisle)} size={18} />{aisleName(aisle)}</h2>
+			<ul class="divide-y divide-line">
+				{#each items as item (item.key)}
+					{const pick = $derived(picks.get(item.key))}
+					{const standIn = $derived(standIns.get(item.key))}
+					<li>
+						<label class="flex min-h-15 items-center gap-3 py-1.5 pr-4 pl-3 {item.done ? 'bg-sunk' : ''}">
+							<input type="checkbox" class="sr-only" checked={item.done} onchange={(e) => mine.tick(item.key, e.currentTarget.checked)} />
+							<span class="big-tick"><Icon name="tick" size={28} /></span>
+							<span class="what min-w-0 flex-1 leading-snug">
+								<span class="block text-lg leading-tight font-bold {item.done ? 'text-muted line-through' : ''}">{item.count > 1 ? `${item.count} x ` : ''}{item.label}</span>
+								{#if pick}
+									{#if pick.name !== item.label}<span class="block text-[0.9375rem]">{pick.packs !== item.count && pick.packs ? `${pick.packs} x ` : ''}{pick.name}</span>{/if}
+									<Needs needs={pick.needs} class="block text-[0.9375rem]" />
+								{:else if item.want?.type === ''}<span class="block text-[0.9375rem] text-muted">{tr().shop.notePrice}</span>
+								{:else if here}<span class="block text-[0.9375rem] text-bad">{tr().shop.notSeen}</span>{#if standIn}<span class="block text-[0.9375rem] text-muted">{tr().where.closest(standIn.name, rand(standIn.cost))}</span>{/if}{/if}
+							</span>
+							{#if pick}<span class="fig text-xl">{rand(pick.cost)}</span>{/if}
+						</label>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{:else}<p class="p-5 font-semibold">{tr().shop.allIn}</p>{/each}
+</div>
+<Dock>
+	<p class="total min-w-0 flex-1 leading-tight" role="status">
+		{#if here}<span class="fig block text-3xl leading-none">{rand(cost(true))}</span>{:else if plan.failed}{tr().list.needPrices}{:else if plan.busy}{data.status === 'loading' ? tr().list.getting : tr().list.working}{/if}
+		<span class="text-[0.9375rem]">{tr().shop.inTrolley(ticked, mine.items.length)}{left ? ` ${tr().shop.toGo(rand(left))}` : ''}</span>
+	</p>
+	<button class="btn btn-label" disabled={!ticked} onclick={ondone}>{tr().shop.done}</button>
+</Dock>
 
 <style>
+	.aisle {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2rem;
+		padding: 0 0.75rem;
+		background: var(--line);
+		font-size: 1rem;
+	}
+	.what {
+		overflow-wrap: anywhere;
+	}
 	.big-tick {
 		display: grid;
 		place-items: center;
@@ -97,24 +115,7 @@
 		outline: 3px solid var(--info);
 		outline-offset: -3px;
 	}
-	.total {
-		position: sticky;
-		bottom: calc(4.75rem + env(safe-area-inset-bottom));
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		padding: 0.75rem 0.75rem 0.75rem 1rem;
-		border-radius: 4px;
-		background: var(--bar);
-		color: var(--bar-ink);
-		box-shadow: 0 4px 20px rgb(0 0 0 / 0.25);
-	}
-	.total .btn:disabled {
-		opacity: 0.4;
-	}
-	@media (min-width: 768px) {
-		.total {
-			bottom: 1rem;
-		}
+	button:disabled {
+		opacity: 0.45;
 	}
 </style>
