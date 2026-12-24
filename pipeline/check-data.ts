@@ -1,5 +1,6 @@
 /**
- * Checks the exported files: `bun pipeline/check-data.ts [folder] [--all]`. Exits 1 on nonsense (the build must stop), and lists odd rows for a person to look at.
+ * Checks the exported files: `bun pipeline/check-data.ts [folder] [--all] [--against folder]`. Exits 1 on nonsense (the build must stop), and lists odd
+ * rows for a person to look at. With --against it also stops when the new data differs from the last good data in a way that one day can't explain.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +10,7 @@ import { Barcodes } from "@tt/shared/shelf/barcode";
 import { PRODUCT_SHARDS, type IndexFile, type Offer, type ProductDetail } from "@tt/shared/types";
 import type { Built } from "./export/build.ts";
 import { DATA_DIR } from "./export/write.ts";
+import { exportStores } from "./config.ts";
 import { SAMPLE_STORES, STORES } from "./export/stores.ts";
 import { NONSENSE, ODD } from "./export/sanity.ts";
 
@@ -103,6 +105,34 @@ function checkOffer(o: Offer, what: string, stores: Set<string>, errors: string[
   if (t && t.daysWatched < 21 && !["watching", "beaten"].includes(t.verdict)) errors.push(`${what}: "${t.verdict}" on ${t.daysWatched} days of history`);
 }
 
+/**
+ * What one day can't do to the data: lose a store, a third of the products, the start of the history or most of the matches, or make many
+ * prices three times higher or lower. `wanted` are the stores that should be on the site: one that was taken off on purpose is no error.
+ */
+export function compare(before: Built, after: Built, wanted: readonly string[]): string[] {
+  const out: string[] = [], nr = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "), now = new Map(after.meta.stores.map((s) => [s.id, s.items]));
+  if (after.meta.day < before.meta.day) out.push(`the new data is of ${after.meta.day}, older than the ${before.meta.day} we have`);
+  const both = before.meta.stores.filter((s) => wanted.includes(s.id));
+  for (const s of both) if (s.items >= 50 && (now.get(s.id) ?? 0) < s.items * 0.6) out.push(`${s.name} has only ${nr(now.get(s.id) ?? 0)} products, ${nr(s.items)} before`);
+  // Stores that were taken off on purpose would change all of the counts below.
+  if (both.length < before.meta.stores.length) return out;
+  const multi = (b: Built) => b.index.products.filter((p) => p[9].length > 1).length, a = before.index.products.length, b = after.index.products.length;
+  if (a >= 100 && b < a * 0.7) out.push(`there are only ${nr(b)} products, ${nr(a)} before`);
+  if (multi(before) >= 100 && multi(after) < multi(before) * 0.6) out.push(`only ${nr(multi(after))} products are compared between stores, ${nr(multi(before))} before`);
+  const old = new Map<string, { price: number; first: string }>();
+  for (const s of before.shards.values()) for (const d of Object.values(s)) for (const o of d.offers) old.set(`${o.store} ${o.url}`, { price: o.price, first: o.history[0]?.[0] ?? "" });
+  let known = 0, far = 0, shorter = 0;
+  for (const s of after.shards.values()) for (const d of Object.values(s)) for (const o of d.offers) {
+    const was = old.get(`${o.store} ${o.url}`); if (!was) continue;
+    known++;
+    if (o.price >= was.price * 3 || o.price * 3 <= was.price) far++;
+    if ((o.history[0]?.[0] ?? "") > was.first) shorter++;
+  }
+  if (far >= 20 && far > known * 0.02) out.push(`${nr(far)} of ${nr(known)} prices are three times higher or lower than before`);
+  if (shorter >= 20 && shorter > known * 0.01) out.push(`${nr(shorter)} of ${nr(known)} products lost the start of their price history`);
+  return out;
+}
+
 /** Reads the exported folder back. */
 export function readBuilt(dir = DATA_DIR): Built {
   const j = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
@@ -122,7 +152,14 @@ export function summary(b: Built, r: Report): string {
 }
 
 if (import.meta.main) {
-  const all = process.argv.includes("--all"), dir = process.argv.slice(2).find((a) => !a.startsWith("--")), b = readBuilt(dir), r = checkBuilt(b);
+  const all = process.argv.includes("--all"), args = process.argv.slice(2), at = args.indexOf("--against"), against = at < 0 ? null : args.splice(at, 2)[1] ?? null, dir = args.find((a) => !a.startsWith("--")), b = readBuilt(dir), r = checkBuilt(b);
+  if (against && existsSync(join(against, "meta.json"))) {
+    let before: Built | null = null;
+    try { before = readBuilt(against); } catch (e) { console.log(`look: the earlier data can't be read, so nothing to compare with (${(e as Error).message})`); }
+    const changed = before ? compare(before, b, exportStores()) : [];
+    // More than one reason is for the log; the daily job's message takes the first.
+    if (changed.length) { for (const c of changed) console.log(`STOP ${c}`); r.errors.unshift(...changed); }
+  }
   console.log(summary(b, r));
   for (const e of r.errors.slice(0, all ? undefined : 40)) console.log(`ERROR ${e}`);
   for (const e of r.review.slice(0, all ? undefined : 40)) console.log(`look: ${e}`);

@@ -4,7 +4,7 @@ import { addDays, dayNum, daysBetween, median } from "@tt/shared/format";
 import type { CardId, StoreId, TaxonomyType } from "@tt/shared/types";
 import type { SizeChange, Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 import { shownName, slugOf } from "./names.ts";
-import { READ_EVERY_DAYS } from "../turns.ts";
+import { READ_EVERY_DAYS, STALE_AFTER_DAYS } from "../turns.ts";
 import { STORES, type StoreInfo } from "./stores.ts";
 
 /** Items gone longer than this are only kept for the shrink check. */
@@ -91,7 +91,7 @@ export function loadSource(db: Database, o: LoadOptions): Source {
     day: o.day, builtAt: o.builtAt, historyFrom, types: o.types, items, products, gaps,
     stores: stores.filter((s) => !o.only || o.only.includes(s.id)).map((s) => {
       const lastDay = last.get(s.id)!, behind = lastDay ? dayNum(o.day) - dayNum(lastDay) : null;
-      return { ...s, lastDay, ok: behind != null && behind <= 1, note: behind == null ? "We have not managed to read this store yet." : behind > 1 ? `We could not read this store for ${behind} days, so its prices may be old.` : "" };
+      return { ...s, lastDay, ok: behind != null && behind <= STALE_AFTER_DAYS, note: behind == null ? "We have not managed to read this store yet." : behind > STALE_AFTER_DAYS ? `We could not read this store for ${behind} days, so its prices may be old.` : "" };
     }),
     sizeChanges,
     moved: columns(db, "moved").size ? (db.query("SELECT old_id AS a, new_id AS b FROM moved ORDER BY old_id").all() as { a: number; b: number }[]).map((r) => [r.a, r.b]) : [],

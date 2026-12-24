@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { crawlStore, importPnp, rotate, writeTitles, type CrawlContext } from "./crawl.ts";
-import { applyItems, exportHistory, guard, importHistory, lastRun, openDb, saveRun } from "./db.ts";
+import { crawlStore, importPnp, plainNote, rotate, salvage, writeTitles, type CrawlContext } from "./crawl.ts";
+import { applyItems, exportHistory, guard, importHistory, lastRun, openDb, saveRun, usable, wild } from "./db.ts";
 import type { Adapter, StoreItem } from "./stores/adapter.ts";
 import { Http, StoreRefused } from "./stores/http.ts";
 
@@ -64,10 +64,19 @@ describe("guard", () => {
     expect(guard(db, "s", "2026-12-02", many(10, 1000), false)).toBeNull();
   });
   test("too many large price moves", () => {
-    const some = (k: number) => many(100, 1000).map((x, i) => (i < k ? { ...x, price: 100 } : x));
+    const some = (k: number) => many(100, 1000).map((x, i) => (i < k ? { ...x, price: 450 } : x));
     expect(guard(db, "s", "2026-12-02", some(31), true)).toContain("31 of 100");
     expect(guard(db, "s", "2026-12-02", some(30), true)).toBeNull();
     expect(guard(db, "s", "2026-12-02", some(100).slice(0, 40), false)).toContain("40 of 40");
+  });
+  test("a few prices ten times too low, among many good ones, still show that something is wrong", () => {
+    const ten = (k: number) => many(100, 1000).map((x, i) => (i < k ? { ...x, price: 100 } : x));
+    expect(guard(db, "s", "2026-12-02", ten(15), true)).toContain("15 of 100 known prices are three times"); expect(guard(db, "s", "2026-12-02", ten(14), true)).toBeNull();
+  });
+  test("new codes for everything", () => expect(guard(db, "s", "2026-12-02", many(100, 10).map((x) => ({ ...x, sku: `n${x.sku}` })), true)).toContain("only 0 of 100 products are ones we know"));
+  test("a store that shrinks a little at every visit is measured against its usual size", () => {
+    for (const [d, n] of [["02", 100], ["03", 100], ["04", 100], ["05", 70]] as const) saveRun(db, { store: "s", day: `2026-12-${d}`, started: "", ended: "", pages: 1, items: n, error: null, status: "complete", next_unit: null });
+    expect(guard(db, "s", "2026-12-06", many(59, 1000), true)).toContain("only 59 items, against 100 usually");
   });
 });
 
@@ -84,6 +93,31 @@ test("export and import give the same database, and import never overwrites", as
   await importHistory(copy, `${dir}/h.gz`);
   for (const t of ["items", "prices", "facts", "products", "item_product", "moved", "runs", "pack_sizes"]) expect(copy.query(`SELECT * FROM ${t}`).values()).toEqual(db.query(`SELECT * FROM ${t}`).values());
   await expect(importHistory(copy, `${dir}/h.gz`)).rejects.toThrow("empty");
+});
+
+describe("a wild price", () => {
+  const seen = () => db.query("SELECT last_seen FROM items WHERE sku = 'a'").values()[0]![0];
+  test("is kept back until the next visit says the same; the item keeps the day we last believed", () => {
+    apply("2026-12-01", [item("a", 1000)]);
+    expect(apply("2026-12-04", [item("a", 300)])).toMatchObject({ held: 1, changed: 0 }); expect(apply("2026-12-04", [item("a", 300)]).held).toBe(1);
+    expect([prices("a").length, seen()]).toEqual([1, "2026-12-01"]);
+    expect(apply("2026-12-07", [item("a", 310)])).toMatchObject({ held: 0, changed: 1 }); expect(apply("2026-12-07", [item("a", 310)])).toMatchObject({ held: 0 });
+    expect([prices("a").map((r) => r[1]), seen()]).toEqual([[1000, 310], "2026-12-07"]);
+  });
+  test("ten times off needs a third visit, and one good visit in between forgets it", () => {
+    apply("2026-12-01", [item("a", 1000)]); apply("2026-12-04", [item("a", 100)]);
+    expect(apply("2026-12-07", [item("a", 100)]).held).toBe(1); expect(apply("2026-12-10", [item("a", 1000)]).held).toBe(0);
+    for (const d of ["13", "16"]) expect(apply(`2026-12-${d}`, [item("a", 100)]).held).toBe(1);
+    expect(apply("2026-12-19", [item("a", 100)])).toMatchObject({ held: 0, changed: 1 });
+  });
+  test("a deep special that names the old price is believed at once, and so is the way back", () => {
+    expect(wild({ price: 300, was: 1000 }, { price: 1000 })).toBe(false); expect(wild({ price: 1000 }, { price: 300, was: 1000 })).toBe(false);
+    expect(wild({ price: 100, was: 1000 }, { price: 1000 })).toBe(true); expect(wild({ price: 10, was: 13 }, { price: 1000 })).toBe(true); expect(wild({ price: 340 }, { price: 1000 })).toBe(false);
+  });
+  test("what can't be a price or a claim", () => {
+    for (const bad of [item("a", 0), item("a", 10.5), item("a", 2_000_001), item("", 10), item("a", 10, { name: " " }), item("a", 10, { url: "javascript:x" })]) expect(usable(bad)).toBeNull();
+    expect(usable(item("a", 1000, { was: 100_000, cardPrice: 10 }))).toMatchObject({ price: 1000, was: null, cardPrice: null }); expect(usable(item("a", 1000, { was: 1500, cardPrice: 800 }))).toMatchObject({ was: 1500, cardPrice: 800 });
+  });
 });
 
 describe("a store run", () => {
@@ -138,6 +172,38 @@ describe("a store run", () => {
     const tiny = shop(); tiny.units = async () => [{ key: "u1", name: "u1" }];
     expect(await crawlStore(tiny, ctx("2026-12-02"))).toMatchObject({ status: "flagged", items: 0 });
     expect(db.query("SELECT DISTINCT last_seen FROM items").values()).toEqual([["2026-12-01"]]);
+  });
+  test("the same page twice, or a list without counts, is not a whole store", async () => {
+    const same = shop(), page = same.page; same.page = (h, u) => page(h, u, 0);
+    expect(await crawlStore(same, ctx("2026-12-01"))).toMatchObject({ status: "partial", found: 2, error: expect.stringContaining("same page twice") });
+    const odd = shop(); odd.page = async () => ({ items: [], rows: 5, total: undefined, pages: NaN }) as never;
+    expect(await crawlStore(odd, ctx("2026-12-02"))).toMatchObject({ status: "failed", error: expect.stringContaining("changed shape") });
+    const bare = shop(); bare.page = async () => ({ items: [], rows: 4, total: 4, pages: 1 });
+    expect(await crawlStore(bare, ctx("2026-12-03"))).toMatchObject({ status: "failed", error: expect.stringContaining("no product in it") });
+  });
+  test("out of time: what was read is kept, and the next visit starts at the list where it stopped", async () => {
+    let now = 0; const slow = shop(() => { now += 60_000; }), http = new Http({ sleep: async () => {}, now: () => now });
+    expect(await crawlStore(slow, ctx("2026-12-01", { http, until: 180_000 }))).toMatchObject({ status: "partial", found: 6, error: expect.stringContaining("Out of time") }); expect(lastRun(db, "s")?.next_unit).toBe("u2");
+  });
+  test("a damaged page of this morning is read again", async () => {
+    await crawlStore(shop(), ctx("2026-12-01", { maxPages: 3 })); writeFileSync(`${dir}/s/2026-12-01/u1-001.json`, '{"items":['); writeFileSync(`${dir}/s/2026-12-01/units.json`, "");
+    const again = shop(); expect(await crawlStore(again, ctx("2026-12-01", { resume: true }))).toMatchObject({ status: "complete", found: 12 }); expect(again.asked.sort()).toEqual(["u1/1", "u2/1", "u3/0", "u3/1"]);
+  });
+  test("pages of an earlier day that were never stored are stored once, as an incomplete visit of that day", async () => {
+    await crawlStore(shop(), ctx("2026-12-01", { maxPages: 3 })); const whole = db; db = openDb(":memory:");
+    expect(salvage({ id: "s", name: "Shop" }, ctx("2026-12-02"))).toMatchObject([{ status: "partial", found: 6, added: 6 }]);
+    expect(lastRun(db, "s")).toMatchObject({ day: "2026-12-01", next_unit: "u2" }); expect(salvage({ id: "s", name: "Shop" }, ctx("2026-12-02"))).toEqual([]); whole.close();
+  });
+  test("fewer products than usual: kept, but nothing is called gone; the third time it is the store's new size", async () => {
+    const small = () => { const s = shop(), page = s.page; s.page = async (h, u, p) => { const r = await page(h, u, p); return u.key === "u3" && p ? { ...r, items: [] } : r; }; return s; };
+    await crawlStore(shop(), ctx("2026-12-01"));
+    for (const d of ["04", "07"]) expect(await crawlStore(small(), ctx(`2026-12-${d}`))).toMatchObject({ status: "partial", found: 10, error: expect.stringContaining("usually 12") });
+    expect(await crawlStore(small(), ctx("2026-12-10"))).toMatchObject({ status: "complete", gone: 2 });
+  });
+  test("every kind of trouble has plain words", () => {
+    const say = (status: "partial" | "failed" | "flagged", error: string, found = 0) => plainNote("Shop", { status, error, found });
+    expect(say("failed", "x.co.za refused (HTTP 403)")).toBe("Shop refused us and is left alone for a week"); expect(say("partial", "ENOSPC: no space left on device", 5)).toBe("Shop could not be saved: the disk is full");
+    expect(say("failed", "www.pnp.co.za may only be read between 04:00 and 08:45 UTC")).toBe("Shop was not read: it may only be visited between 06:00 and 10:45"); expect(plainNote("Shop", { status: "complete", error: null, found: 9 })).toBeNull();
   });
   test("rotate", () => expect(rotate([{ key: "a", name: "" }, { key: "b", name: "" }], "zz").map((u) => u.key)).toEqual(["a", "b"]));
 });

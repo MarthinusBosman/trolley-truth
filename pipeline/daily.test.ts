@@ -2,63 +2,102 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { daily, readOptions, run, steps, takeLock, type Result, type Run } from "./daily.ts";
+import { daily, readOptions, run, steps, takeLock, writeLine, type Result, type Run } from "./daily.ts";
+import { sentence, statusOf } from "./daily-text.ts";
 
 let root: string;
 const put = (f: string, text: string) => { mkdirSync(join(root, f, ".."), { recursive: true }); writeFileSync(join(root, f), text); };
 const get = (f: string) => readFileSync(join(root, f), "utf8");
-beforeEach(() => { root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "daily-")); put("web/static/data/meta.json", "old"); put("web/build/index.html", "old"); });
+/** The smallest data that counts as data; `which` tells old from new. */
+const meta = (which: string) => JSON.stringify({ builtAt: which, day: which === "old" ? "2026-12-22" : "2026-12-23", stores: [] });
+const data = () => JSON.parse(get("web/static/data/meta.json")).builtAt as string;
+beforeEach(() => { root = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "daily-")); put("web/static/data/meta.json", meta("old")); put("web/build/data/meta.json", meta("old")); put("web/build/index.html", "old"); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const good: Result = { code: 0, output: "", ms: 1000, mb: 100, timedOut: false };
 /** Pretends to be every command; `bad` names what fails. */
 const fake = (calls: string[], bad: string[] = []): Run => async (cmd) => {
-  const line = cmd.slice(1).join(" "), name = /run build/.test(line) ? "build" : /--export/.test(line) ? "copy" : /pipeline\/([a-z]+)/.exec(line)?.[1] ?? "deploy", key = line.includes("--rules") ? `${name}-rules` : name;
+  const line = cmd.slice(1).join(" "), name = /run build/.test(line) ? "build" : /--export/.test(line) ? "copy" : /--ready/.test(line) ? "ready" : /daily-backup/.test(line) ? "backup" : /daily-site.*--(\w+)/.test(line) ? /--(\w+)/.exec(line)![1]! : /pipeline\/([a-z]+)/.exec(line)?.[1] ?? "deploy", key = line.includes("--rules") ? `${name}-rules` : name;
   calls.push(key);
-  if (name === "export") put("work/next-data/meta.json", "new");
-  if (name === "build") put("web/build/index.html", bad.includes("build") ? "half" : "new");
+  if (name === "export") put("work/next-data/meta.json", meta("new"));
+  if (name === "build") { put("web/build/index.html", bad.includes("build") ? "half" : "new"); put("web/build/data/meta.json", bad.includes("halfbuild") ? "{" : get("web/static/data/meta.json")); }
   return bad.includes(key) ? { ...good, code: 1, output: `Error: ${key} broke` } : { ...good, output: name === "export" ? "Day x: 10 products, 20 prices, 3 specials" : name === "match" ? "Haiku: 1 of 2 titles, 700 tokens in, 9 out, 3 s\nHaiku: 2 calls, 1500 tokens in, 20 out" : "" };
 };
 const day = (o: { deploy?: boolean; crawl?: boolean; resume?: boolean }, calls: string[], bad?: string[]) =>
-  daily(steps({ crawl: o.crawl ?? false, deploy: !!o.deploy, resume: !!o.resume }, root, { TT_DEPLOY_CMD: "true" }), { root, day: "2026-12-23", resume: !!o.resume, exec: fake(calls, bad) });
+  daily(steps({ crawl: o.crawl ?? false, deploy: !!o.deploy, resume: !!o.resume }, root, { TT_DEPLOY_CMD: "true" }), { root, day: "2026-12-23", resume: !!o.resume, exec: fake(calls, bad), pause: async () => {}, shown: "2026-12-22" });
 
 test("a good day: every step in order, new data and site in place, a readable paragraph", async () => {
   const calls: string[] = [], r = await day({ crawl: true }, calls);
-  expect(calls).toEqual(["crawl", "classify", "match", "export", "check", "build", "copy"]);
-  expect([r.ok, get("web/static/data/meta.json"), get("web/build/index.html"), existsSync(join(root, "web/build.old"))]).toEqual([true, "new", "new", false]);
-  expect(r.text).toContain("10 products, 20 prices, 3 specials"); expect(r.text).toContain("1 500 tokens in"); expect(r.text).not.toContain("\n");
+  expect(calls).toEqual(["ready", "crawl", "backup", "classify", "match", "export", "check", "build", "copy"]);
+  expect([r.ok, data(), get("web/build/index.html"), existsSync(join(root, "web/build.old"))]).toEqual([true, "new", "new", false]);
+  expect(r.text).toBe("Trolley Truth 2026-12-23: done."); expect(r.details).toContain("10 products, 20 prices, 3 specials"); expect(r.details).toContain("1 500 tokens in");
 });
 test("nothing goes online unless it was asked for, and never after a failure", async () => {
   const a: string[] = [], b: string[] = [], c: string[] = [];
   await day({}, a); await day({ deploy: true }, b); await day({ deploy: true }, c, ["check"]);
-  expect([a.includes("deploy"), b.at(-1), c.includes("deploy")]).toEqual([false, "deploy", false]);
+  expect([a.includes("deploy"), b.at(-1), c.includes("deploy")]).toEqual([false, "keep", false]); expect(b.slice(-3)).toEqual(["deploy", "live", "keep"]);
   expect(() => readOptions(["--deploy"], {})).toThrow("TT_DEPLOY_CMD"); expect(() => readOptions(["--depoly"], {})).toThrow("Unknown");
 });
 test("a failed check or build leaves the old data and the old site", async () => {
-  for (const bad of ["export", "check", "build"]) {
+  for (const bad of ["ready", "export", "check", "build"]) {
     const r = await day({}, [], [bad]);
-    expect([r.ok, r.stopped?.startsWith(bad), get("web/static/data/meta.json"), get("web/build/index.html")]).toEqual([false, true, "old", "old"]);
+    expect([r.ok, r.stopped?.startsWith(bad), get("web/static/data/meta.json"), get("web/build/index.html")]).toEqual([false, true, meta("old"), "old"]); expect(r.text).toContain("The site keeps the prices of 22 December.");
   }
+  const r = await day({}, [], ["halfbuild"]); expect([r.ok, data(), get("web/build/index.html")]).toEqual([false, "old", "old"]); expect(r.text).toContain("the built site is not whole");
 });
 test("an incomplete crawl does not stop the day; without Haiku the rules do it", async () => {
   const calls: string[] = [], r = await day({ crawl: true }, calls, ["crawl", "classify"]);
-  expect(r.ok).toBe(true); expect(calls.slice(0, 4)).toEqual(["crawl", "classify", "classify-rules", "match"]); expect(r.text).toContain("crawl was not complete"); expect(r.text).toContain("rules alone");
+  expect(r.ok).toBe(true); expect(calls.slice(1, 6)).toEqual(["crawl", "backup", "classify", "classify-rules", "match-rules"]); expect(r.text).toContain("Note: reading the stores broke off"); expect(r.text).toContain("rules alone");
 });
 test("--resume goes on where it stopped", async () => {
   await day({}, [], ["build"]);
   const calls: string[] = [];
-  expect((await day({ resume: true }, calls)).ok).toBe(true); expect(calls).toEqual(["build", "copy"]); expect(get("web/static/data/meta.json")).toBe("new");
+  expect((await day({ resume: true }, calls)).ok).toBe(true); expect(calls).toEqual(["ready", "check", "build", "copy"]); expect(data()).toBe("new");
 });
 test("a run that was cut off while building: the old site is not lost", async () => {
-  put("web/build.old/index.html", "old"); put("web/build/index.html", "half"); put("web/static/data.old/meta.json", "old"); put("web/static/data/meta.json", "newer");
-  await day({}, [], ["build"]); expect([get("web/build/index.html"), get("web/static/data/meta.json")]).toEqual(["old", "old"]);
+  put("web/build.old/index.html", "old"); put("web/build/index.html", "half"); put("web/static/data.old/meta.json", meta("old")); put("web/static/data/meta.json", meta("newer"));
+  await day({}, [], ["build"]); expect([get("web/build/index.html"), data()]).toEqual(["old", "old"]);
+  // Cut off while the copy of the old site was being made: half a copy is no copy.
+  put("web/build.part/index.html", "ha"); await day({}, [], ["build"]); expect(get("web/build/index.html")).toBe("old");
 });
 test("one run at a time, but a dead run's lock is taken over", () => {
   const f = join(root, "lock"), free = takeLock(f)!;
   expect(free).not.toBeNull(); expect(takeLock(f)).toBeNull(); free();
-  writeFileSync(f, "99999999"); const again = takeLock(f); expect(again).not.toBeNull(); again!(); expect(existsSync(f)).toBe(false);
+  // What an earlier version of this program left behind, even with the number of a process that is alive.
+  writeFileSync(f, String(process.pid)); const again = takeLock(f); expect(again).not.toBeNull(); expect(takeLock(f)).toBeNull(); again!(); takeLock(f)!();
 });
 test("a step that hangs is ended, with its children", async () => {
   const r = await run(["sh", "-c", "sleep 30 & sleep 30"], { cwd: root, limitMs: 200, log: () => {} });
   expect([r.timedOut, r.code]).toEqual([true, 124]); expect(r.ms).toBeLessThan(5000);
+});
+test("an upload is tried three times, and only the public site decides whether it worked", async () => {
+  const calls: string[] = [], r = await day({ deploy: true }, calls, ["deploy"]);
+  expect(calls.filter((c) => c === "deploy")).toHaveLength(3); expect([r.ok, r.text]).toEqual([true, "Trolley Truth 2026-12-23: done. The site shows today's version."]);
+  const bad = await day({ deploy: true }, [], ["deploy", "live"]); expect(bad.ok).toBe(false); expect(bad.text).toContain("STOPPED while putting the site online");
+});
+test("the day has an end: what doesn't fit is not started, and there is still a sentence", async () => {
+  const calls: string[] = [], r = await daily(steps({ crawl: true, deploy: false, resume: false }, root, {}), { root, day: "2026-12-23", resume: false, exec: fake(calls), minutes: 0 });
+  expect([calls, r.ok]).toEqual([[], false]); expect(r.text).toContain("the day took too long");
+  let limit = 0; await daily([{ name: "crawl", minutes: 100, cmd: ["x"] }], { root, day: "2026-12-23", resume: false, minutes: 10, exec: async (_c, o) => { limit = o.limitMs; return good; } });
+  expect(limit).toBeLessThanOrEqual(600_000);
+});
+test("a heavy job that never gets its turn goes ahead", async () => {
+  const seen: string[] = [], r = await daily([{ name: "match", minutes: 1, heavy: true, cmd: ["work"] }], { root, day: "2026-12-23", resume: false, heavyLock: "/x", exec: async (c) => { seen.push(c[0]!); return c[0] === "flock" ? { ...good, code: 75 } : good; } });
+  expect([r.ok, seen]).toEqual([true, ["flock", "work"]]);
+});
+test("a notebook that a power cut damaged does not stop --resume", async () => {
+  put("work/daily/2026-12-23.json", "{\"done\":[\"cla"); expect((await day({ resume: true }, [])).ok).toBe(true);
+});
+test("last.txt is replaced at once, or written over in place when there is no room", () => {
+  put("last.txt", "a long earlier sentence\n"); const f = join(root, "last.txt");
+  expect(writeLine(f, "short")).toBe(true); expect(get("last.txt")).toBe("short\n");
+  mkdirSync(`${f}.part/x`, { recursive: true }); // the new file can't be made
+  put("last.txt", "a long earlier sentence\n"); expect(writeLine(f, "shorter")).toBe(true); expect(get("last.txt")).toBe("shorter\n");
+});
+test("the words: old prices, a store not read lately, and the public line", () => {
+  const out = new Map([["check", "  Checkers: 17 prices, last read 2026-12-18 (STALE)\n  Clicks: 5 prices, last read 2026-12-23\n"]]);
+  expect(sentence({ day: "2026-12-23", stopped: null, notes: ["a", "a", "b"], out, shown: null, online: "2026-12-23", deploys: true })).toBe("Trolley Truth 2026-12-23: done. The site shows today's version. Not read lately: Checkers (last on 18 December). Note: a; b.");
+  const s = (name: string, lastDay: string | null) => ({ id: name, name, colour: "", items: 1, lastDay, ok: true, note: "", cards: [] }), m = { builtAt: "", day: "2026-12-24", historyFrom: "", counts: { items: 1, products: 1, specials: 0 } };
+  expect(statusOf({ ...m, stores: [s("Clicks", "2026-12-24"), s("Checkers", "2026-12-20")] })).toEqual({ ok: true, text: "24 December: we read Clicks. Every price is at most 4 days old." });
+  expect(statusOf({ ...m, stores: [s("Clicks", "2026-12-22"), s("Checkers", "2026-12-18"), s("Shoprite", null)] })).toEqual({ ok: false, text: "24 December: no store was read. Older than they should be: Checkers (18 December) and Shoprite (never read)." });
 });
