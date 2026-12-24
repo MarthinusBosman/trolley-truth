@@ -30,7 +30,8 @@
 	let id = $state<number | null>(null);
 	let p = $state.raw<ProductDetail | null>(null);
 	let stage = $state<'loading' | 'ready' | 'missing' | 'failed'>('loading');
-	let better = $state.raw<SwapRow[]>([]);
+	/** Undefined until we know: what stands below it waits, or it would be pushed down while somebody reads it. */
+	let better = $state.raw<SwapRow[] | undefined>(undefined);
 	let kind = $state.raw<Row | null>(null);
 	/** Not there yet while undefined (its room is kept free), null when we can't say. */
 	let place = $state.raw<Standing | null | undefined>(undefined);
@@ -49,13 +50,13 @@
 		if (want === null || !data.build) return;
 		if (want < 0) { stage = 'missing'; return; }
 		if (nowId(want) !== want) { id = nowId(want); return; } // an old link: this product is part of another one now
-		if (p?.id !== want) { stage = 'loading'; better = []; kind = null; place = undefined; }
+		if (p?.id !== want) { stage = 'loading'; better = undefined; kind = null; place = undefined; }
 		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});
 	$effect(() => {
 		const want = id, who = shopper();
 		if (!want || want < 0 || !data.build) return;
-		swaps(want, who).then((s) => { if (id === want) { better = s; } }).catch(() => {});
+		swaps(want, who).then((s) => { if (id === want) better = s; }).catch(() => { if (id === want) better ??= []; });
 		standing(want, who).then((s) => { if (id === want) place = s; }).catch(() => { if (id === want) place = null; });
 		rowsById([want], { stores: [], cards: [] }).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
 	});
@@ -210,7 +211,7 @@
 			{/if}
 		</div>
 		<div class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-9">
-			{#if better.length}
+			{#if better?.length}
 				<section aria-labelledby="swaps">
 					<h2 id="swaps" class="mb-2">{tr().product.swaps}</h2>
 					<ul class="sheet divide-y divide-line">
@@ -224,6 +225,7 @@
 					</ul>
 				</section>
 			{/if}
+			{#if better || !p.type}
 			{#if top}
 				<section aria-labelledby="alert">
 					<h2 id="alert" class="mb-2">{tr().product.alert}</h2>
@@ -242,6 +244,7 @@
 				</section>
 			{/if}
 			<a class="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-3" href={report} rel="noopener"><Icon name="flag" size={18} />{tr().product.report}</a>
+			{/if}
 		</div>
 	</div>
 {/if}

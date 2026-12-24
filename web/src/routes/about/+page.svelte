@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { dayYear, shortDay } from '#lib/i18n/format.ts';
 	import { data, late, storeNote } from '#lib/data.svelte.ts';
-	import { FRONT } from '#lib/front.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -10,7 +9,6 @@
 	import type { Verdict as V } from '@tt/shared/types';
 	const n = (x: number) => String(x).replace(/\B(?=(\d{3})+$)/g, ' ');
 	const newest = $derived(data.stores.filter((s) => s.lastDay && s.lastDay === data.seen).map((s) => s.name).join(', '));
-	const since = $derived(data.meta?.historyFrom ?? FRONT?.historyFrom ?? '');
 </script>
 
 <Head title={tr().about.title} description={tr().about.description} path="/about" og="about" />
@@ -38,7 +36,7 @@
 	<dl>
 		{#each Object.entries(VERDICTS) as [v, x] (v)}<dt><Verdict verdict={v as V} /></dt><dd>{x.help}</dd>{/each}
 	</dl>
-	{#if since}<p>{tr().about.since(dayYear(since))}</p>{/if}
+	{#if data.since}<p>{tr().about.since(dayYear(data.since))}</p>{/if}
 
 	<h2>{tr().about.wrong}</h2>
 	<p>{tr().about.wrongText}</p>

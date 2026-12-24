@@ -98,7 +98,7 @@
 <Head title={tr().specials.title} description={tr().specials.description} path="/specials" og="specials" />
 <DataNote loud />
 <h1>{tr().specials.h1}</h1>
-<p class="mt-2 mb-4 max-w-prose text-muted">{tr().specials.lead}{#if data.young && data.meta}{' '}{tr().specials.young(dayYear(data.meta.historyFrom))}{/if}</p>
+<p class="mt-2 mb-4 max-w-prose text-muted">{tr().specials.lead}{#if data.young}{' '}{tr().specials.young(dayYear(data.since))}{/if}</p>
 
 {#if data.status === 'failed' || failed}<Failed what="specials" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 {:else if !all}<div aria-hidden="true" class="grid gap-2">{#each { length: 7 } as _, i (i)}<div class="skeleton h-20"></div>{/each}</div>

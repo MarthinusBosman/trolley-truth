@@ -7,6 +7,98 @@
 	font-stretch: 62% 100%;
 	font-display: swap;
 }
+/* On a slow line the text is there before Archivo is. These make the phone's own letters as wide as Archivo's in that weight and width, so that
+   lines break in the same places and nothing jumps when it arrives. */
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular'), local('Helvetica');
+	font-weight: 400 500;
+	font-stretch: 95% 100%;
+	size-adjust: 98.3%;
+	ascent-override: 89.3%;
+	descent-override: 21.4%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto'), local('Roboto-Regular'), local('Helvetica');
+	font-weight: 400 500;
+	font-stretch: 62% 94%;
+	size-adjust: 88%;
+	ascent-override: 99.8%;
+	descent-override: 23.9%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 600 700;
+	font-stretch: 95% 100%;
+	size-adjust: 96.5%;
+	ascent-override: 91.0%;
+	descent-override: 21.8%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 600 700;
+	font-stretch: 62% 94%;
+	size-adjust: 87%;
+	ascent-override: 100.9%;
+	descent-override: 24.1%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 750 800;
+	font-stretch: 95% 100%;
+	size-adjust: 103%;
+	ascent-override: 85.2%;
+	descent-override: 20.4%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 750 800;
+	font-stretch: 83% 94%;
+	size-adjust: 92.3%;
+	ascent-override: 95.1%;
+	descent-override: 22.8%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 750 800;
+	font-stretch: 74% 82%;
+	size-adjust: 83.4%;
+	ascent-override: 105.3%;
+	descent-override: 25.2%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 750 800;
+	font-stretch: 68% 73%;
+	size-adjust: 76.2%;
+	ascent-override: 115.2%;
+	descent-override: 27.6%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'Before Archivo';
+	src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Bold');
+	font-weight: 750 800;
+	font-stretch: 62% 67%;
+	size-adjust: 72%;
+	ascent-override: 121.9%;
+	descent-override: 29.2%;
+	line-gap-override: 0%;
+}
 
 /* The palette of a supermarket shelf: grey steel, white label paper, black print, one loud yellow. */
 :root {
@@ -95,7 +187,7 @@
 	--color-label-ink: var(--label-ink);
 	--color-bar: var(--bar);
 	--color-bar-ink: var(--bar-ink);
-	--font-sans: 'Archivo', 'Arial Narrow', Arial, sans-serif;
+	--font-sans: 'Archivo', 'Before Archivo', 'Arial Narrow', Arial, sans-serif;
 }
 
 @layer base {
@@ -314,9 +406,15 @@
 		scrollbar-width: none;
 		padding-block: 4px;
 	}
-	/* While a page loads its footer stays below the screen, so it does not jump when the answer comes. */
-	main:has(.skeleton) {
+	/* While a page loads its footer stays below the screen, so it does not jump when the answer comes. On a phone always: there it is a menu to scroll to. */
+	main:has(.skeleton),
+	html[data-q] main {
 		min-height: 100vh;
+	}
+	@media (max-width: 767.98px) {
+		main {
+			min-height: calc(100vh - 3.5rem);
+		}
 	}
 	.skeleton {
 		background: var(--line);

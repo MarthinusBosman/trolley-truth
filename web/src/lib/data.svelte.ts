@@ -34,7 +34,9 @@ class Data {
 	/** Set to a day when the page shows a file saved before the rest of the prices. */
 	oldFile = $state<string | null>(null);
 	demo = $derived(this.stores.some((s) => s.note.startsWith('DEMO')));
-	young = $derived(this.meta ? daysBetween(this.meta.historyFrom, this.meta.day) < 21 : false);
+	/** The first day of the price history; empty when not known yet. */
+	since = $derived(this.meta?.historyFrom ?? FRONT?.historyFrom ?? '');
+	young = $derived(this.since ? daysBetween(this.since, this.day) < 21 : false);
 }
 function localDay() {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
