@@ -10,9 +10,10 @@ import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, typ
 import { says } from '@tt/shared/search-words';
 import { fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
+import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
 import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '@tt/shared/start';
 import type { BrandFile, IndexFile, IndexRow, KindFile, ListItem, Meta, StartFile, StoreId, TaxonomyType, TypesFile, Unit, WordFile } from '@tt/shared/types';
-import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
+import type { Answer, Choice, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
 import { packsFor } from './pieces.ts';
 
@@ -42,6 +43,8 @@ export class Needs extends Error {
 }
 /** A word that so many kinds have would fetch about as much as the whole index, in many pieces. */
 const MANY_KINDS = 60;
+/** More would take over the list. */
+const MOST_CHOICES = 6;
 /**
  * Products by kind and by number. Before everything has arrived, asking for something that is not here throws `Needs`, so an answer is always
  * worked out over complete kinds: it is the answer the whole index gives, or none yet.
@@ -91,6 +94,8 @@ export class Engine {
 	#seen = new Map<string, string | null>();
 	#allStores: string[];
 	#lex: Lexicon;
+	/** The kinds a text on the list can be, when it is too vague to price. */
+	#open = new Map<string, readonly Open[] | null>();
 
 	/**
 	 * With only `start` it can read any text, and `take` gives it the files it asks for (see `Needs`). With an index it has everything at once;
@@ -173,6 +178,7 @@ export class Engine {
 		yield;
 		for (const [k, list] of kinds) this.#sold.set(k, list.length);
 		this.#rows = rows;
+		this.#open.clear();
 		this.#kinds.clear(); this.#ids.clear(); this.#brands.clear(); this.#words.clear();
 		this.#kinds.make = (kind) => kinds.get(kind)?.map((i) => this.#item(i));
 		this.#ids.make = (id) => { const i = ids.get(id); return i === undefined ? undefined : this.#item(i); };
@@ -476,8 +482,9 @@ export class Engine {
 	#wants(read: Query, text: string): (Want & { count: number })[] {
 		const kinds = read.types.length ? read.types : read.left.length && !read.brand ? complete(text, this.#lex, 3).map((c) => c.slug) : [];
 		this.#need(kinds);
-		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that wins the search goes first.
-		const first = kinds.length > 1 && read.types.length ? this.search(text, {}, { stores: [], cards: [] }, 1).winner?.type : undefined;
+		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that wins the search goes first,
+		// unless everybody means one of them.
+		const first = kinds.length > 1 && read.types.length ? kinds.find((k) => OBVIOUS.has(k) && this.#sold.get(k)) ?? this.search(text, {}, { stores: [], cards: [] }, 1).winner?.type : undefined;
 		return [...kinds].sort((a, b) => Number(b === first) - Number(a === first)).flatMap((slug) => {
 			const t = this.#type.get(slug), stock = this.look.byType.get(slug);
 			if (!t || !stock) return [];
@@ -489,7 +496,8 @@ export class Engine {
 				const one = fold(read.left.join(''));
 				if (stock.some((c) => read.left.every((w) => says(nameWords(c), w)))) want.words = read.left;
 				else if (read.left.length > 1 && stock.some((c) => nameWords(c).has(one))) want.words = [one];
-				else return [];
+				// "Tinned fish" is a name for pilchards that no tin of them carries.
+				else if (!OBVIOUS.has(slug) || !read.left.every((w) => parseQuery(text.slice(0, 200), this.#lex).named.includes(w))) return [];
 			}
 			if (read.brand) want.brand = read.brand;
 			const { count, qty, unit } = packsFor(slug, text, read);
@@ -499,9 +507,37 @@ export class Engine {
 			return [{ ...want, count: Math.min(99, count) }];
 		});
 	}
+	/** "Fruit" is a question, not a product (shared/vague.ts). Needs no prices. */
+	#vague(text: string): readonly Open[] | null {
+		let open = this.#open.get(text);
+		if (open === undefined) {
+			if (this.#open.size > 500) this.#open.clear();
+			this.#open.set(text, (open = choicesFor(text, parseQuery(text.slice(0, 200), this.#lex), (kind) => this.#sold.get(kind) ?? 0)));
+		}
+		return open;
+	}
+	/** The same for a line of the list. Lists and links of before have a kind next to "Fruit" that nobody chose; those ask too. */
+	#asks(it: ListItem): readonly Open[] | null {
+		return it.productId === undefined && it.want && !isKept(it.want.attrs) ? this.#vague(it.want.text) : null;
+	}
+	/** At most six kinds that the shopper's stores have now. Where they have hardly any, those of the other stores: a pharmacy has no fruit. */
+	#choices(text: string, open: readonly Open[], who: Shopper): Choice[] {
+		this.#need(open.map((c) => c.type));
+		const { qty, unit } = parseQuery(text.slice(0, 200), this.#lex), mine = this.#stores(who);
+		const at = (stores: readonly string[]) => open.filter((c) => (this.look.byType.get(c.type) ?? []).some((p) => Object.entries(c.attrs).every(([k, v]) => p.attrs[k] === v) && p.offers.some((o) => o.inStock && !o.stale && stores.includes(o.store))));
+		const here = at(mine), all = here.length > 1 ? here : at(this.#allStores);
+		return (all.length > 1 ? all : []).slice(0, MOST_CHOICES).map((c) => {
+			const t = this.#type.get(c.type)!, label = say().choices[c.id] ?? describe(t, c.attrs), want: Want = { text: label, type: c.type, attrs: { ...c.attrs } };
+			// "Fruit, 2 kg" is 2 kg of whatever it will be.
+			if (!qty || unit !== t.unit) return { label, want };
+			return { label, want: { ...want, text: [label, packSize(sizeText(qty, unit), unit)].join(', '), qty, unit } };
+		});
+	}
 	/** Suggestions while typing on the list page: the kind first ("any brand"), then exact products. */
 	suggest(text: string, who: Shopper, limit = 7): Suggestion[] {
 		if (text.trim().length < 2) return [];
+		const open = this.#vague(text);
+		if (open) { const { count } = parseQuery(text.slice(0, 200), this.#lex); return this.#choices(text, open, who).slice(0, limit).map(({ want }) => ({ kind: 'want', text: want.text, want, count: Math.min(99, count), note: say().anyBrand })); }
 		const { read, found } = this.#look(text);
 		const count = Math.min(99, read.count);
 		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map(({ count, ...want }) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
@@ -516,6 +552,11 @@ export class Engine {
 	}
 	/** "milk 2L x3" -> 3 of any milk, 2 l; a text that only fits one product's name -> that product. Null when we know neither. */
 	readWant(text: string): WantRead | null {
+		if (this.#vague(text)) {
+			const { count, qty, unit } = parseQuery(text.slice(0, 200), this.#lex), size = unit && unit !== 'each' ? packSize(sizeText(qty, unit), unit) : '';
+			const label = [nice(spoken(text)) || nice(text.trim()), size].filter(Boolean).join(', ').slice(0, 80);
+			return { want: { text: label, type: '', attrs: {} }, count: Math.min(99, count), label, ask: true };
+		}
 		const { read, found } = this.#look(text);
 		// "peas" are not the start of "pears"
 		const best = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => nameWords(c).has(x))));
@@ -528,6 +569,12 @@ export class Engine {
 		const trip = { stores: this.#stores(who), cards: who.cards, tripCost: 0 };
 		this.#needFor(items, kinds);
 		return items.map((it) => {
+			const open = this.#asks(it), ask = open && this.#choices(it.want!.text, open, who);
+			if (ask) {
+				// The aisle most of them are in, so that "Fruit" stands with the fruit in the store.
+				const aisle = mode(ask.map((c) => this.#type.get(c.want.type)!.aisle)) ?? 'Other';
+				return { key: it.key, known: false, title: it.want!.text, detail: '', aisle, vat0: false, any: null, pick: null, size: '', ...(ask.length ? { ask } : {}) };
+			}
 			const o = optionsFor(it, this.look, trip);
 			const pick = bestBuy(o.at.values());
 			const c = it.productId !== undefined ? this.look.byId.get(it.productId) : undefined;
@@ -550,12 +597,14 @@ export class Engine {
 	/** An exact product of a kind we were not told means everything, so don't fetch the kinds of the others first. */
 	#needFor(items: ListItem[], kinds: readonly string[]): void {
 		if (!kinds.length) for (const i of items) if (i.productId !== undefined) this.#ids.get(i.productId);
-		this.#need([...kinds, ...items.flatMap((i) => i.want?.type ?? [])]);
+		this.#need([...kinds, ...items.flatMap((i) => this.#asks(i)?.map((c) => c.type) ?? i.want?.type ?? [])]);
 	}
 
 	plan(items: ListItem[], who: Shopper, tripCost: number, kinds: readonly string[] = []): ShopAnswer {
 		this.#needFor(items, kinds);
-		return optimise(items, this.look, { stores: this.#stores(who), cards: who.cards, tripCost });
+		// What still has to be chosen has no price at any store.
+		const list = items.map((i) => (this.#asks(i) ? { ...i, want: { text: i.want!.text, type: '', attrs: {} } } : i));
+		return optimise(list, this.look, { stores: this.#stores(who), cards: who.cards, tripCost });
 	}
 
 	/** `kinds` (here and below): of the products asked for by number, when the screen knows them. It saves waiting for the whole index. */

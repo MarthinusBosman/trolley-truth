@@ -61,6 +61,8 @@ export interface Answer {
   best: Plan | null; two: Split | null; three: Split | null;
   /** Items none of the chosen stores has. */
   nowhere: Missing[];
+  /** Lines that name no kind of product: notes, and words too vague to price until the shopper chooses (shared/vague.ts). They count nowhere. */
+  notes: string[];
   /** Sizes we had to assume because the list didn't say: key -> "2 l". */
   assumed: Record<string, string>;
 }
@@ -200,7 +202,7 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
 
 /** Every line still to buy (done = in the trolley already). */
 export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answer {
-  const stores = [...new Set(trip.stores)], opts = list.filter((i) => !i.done).map((i) => optionsFor(i, l, trip));
+  const stores = [...new Set(trip.stores)], isNote = (i: ListItem) => i.productId == null && !i.want?.type, opts = list.filter((i) => !i.done && !isNote(i)).map((i) => optionsFor(i, l, trip));
   const nowhere: Missing[] = [], some: Options[] = [], assumed: Record<string, string> = {};
   const cheapest = (m: Map<StoreId, Buy>, among: readonly StoreId[]) => bestBuy(among.flatMap((s) => m.get(s) ?? []));
   for (const o of opts) {
@@ -241,7 +243,7 @@ export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answ
     const saving = best.picks.reduce((a, x) => a + x.cost - (mine.get(x.key)?.cost ?? x.cost), 0), trips = trip.tripCost * (k - 1);
     return { ...p, saving, net: saving - trips, adds: p.picks.filter((x) => lacks.has(x.key)).map((x) => some.find((o) => o.key === x.key)!.text), worthIt: best.ranked - p.ranked > trips };
   };
-  return { singles, best, two: split(2), three: split(3), nowhere, assumed };
+  return { singles, best, two: split(2), three: split(3), nowhere, notes: list.filter(isNote).map((i) => i.key), assumed };
 }
 
 // ---------------------------------------------------------------- the staple basket

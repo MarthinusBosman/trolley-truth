@@ -26,7 +26,16 @@ export const afWords: CoreStrings = {
 	engine: {
 		product: 'Produk', size: 'Grootte', brand: 'Handelsmerk', store: 'Winkel', anySize: 'Enige grootte', anyBrand: 'Enige handelsmerk', thisBrand: 'Hierdie handelsmerk', from: (price) => `vanaf ${price}`, took: (size) => `ons het ${size ?? 'enige grootte'} gevat`,
 		notStated: (what) => `${what} nie vermeld nie`,
-		popular: ['melk', 'brood', 'eiers', 'rys', 'hoender']
+		popular: ['melk', 'brood', 'eiers', 'rys', 'hoender'],
+		choices: {
+			spinach: 'Spinasie', 'salad-prepared': 'Klaargemaakte slaai', burgers: 'Burgerfrikkadelle', chips: 'Skyfies', 'jelly-sweets': 'Jellielekkers', 'cake-ready': 'Koek', 'custard-ready': 'Vla',
+			'dessert-mix': 'Jellie of kitspoeding', 'tarts-puddings': 'Tert of poeding', 'cereal-bar': 'Peuselstafies', 'soft-drink': 'Ander gaskoeldrank', 'juice-concentrate': 'Aanmaakkoeldrank', 'chilli-sauce': 'Brandrissie- of peri-peri-sous',
+			'braai-sauce': 'Braaisous', 'pasta-sauce': 'Pastasous', 'soy-sauce@kind=soy': 'Sojasous', jam: 'Konfyt', 'spread-sweet': 'Sjokolade- of soetsmeer', 'soup-powder': 'Pakkiesop', 'soup-fresh': 'Vars sop', 'baking-powder@kind=baking-powder': 'Bakpoeier', 'beans-dried@beans=sugar': 'Suikerbone', bread: 'Brood',
+			'baking-extras': 'Versiersuiker en versierings', charcoal: 'Houtskool, brikette of hout', 'spice-braai': 'Braaispeserye', viennas: 'Weense worsies', pies: 'Pasteie', 'toilet-cleaner@kind=liquid': 'Toiletskoonmaker',
+			'washing-liquid': 'Wasvloeistof', 'stain-remover': 'Vlekverwyderaar', 'hair-oil': 'Haarvoeding en -olie', 'hair-styling': 'Haarjel en -sproei', 'baby-food': 'Babakos', 'nappy-cream': 'Boudjieroom',
+			'flu-remedy': 'Verkoue- en griepmedisyne', 'cough-syrup': 'Hoesmedisyne', antacid: 'Sooibrandmedisyne', 'stomach@for=diarrhoea': 'Diarreemedisyne', 'plasters@kind=plasters': 'Pleisters',
+			'nuts@nut=peanuts': 'Grondboontjies', 'nuts@nut=mixed': 'Gemengde neute', 'nuts@nut=cashews': 'Kasjoeneute', 'nuts@nut=almonds': 'Amandels', 'nuts@nut=pecans': 'Pekanneute', 'nuts@nut=macadamias': 'Makadamias'
+		}
 	}
 };
 
@@ -148,7 +157,7 @@ export const af: Strings = {
 		views: { where: 'Waar om te koop', shop: 'In die winkel' }, damaged: 'Daardie skakel na ’n lysie is beskadig. Vra weer daarvoor.', removed: (name) => `${name} is verwyder`, undo: 'Ontdoen',
 		shareTitle: 'Inkopielysie', shareText: (list) => `Inkopielysie:\n${list}`, copied: 'Skakel gekopieer. Enigiemand wat dit het, kan hierdie lysie sien.', notCopied: 'Jou blaaier wou nie die skakel kopieer nie',
 		shared: 'Iemand het ’n lysie met jou gedeel', andMore: (n) => ` en nog ${n}`, addToMine: 'Voeg by my lysie', use: 'Gebruik hierdie lysie', replace: 'Vervang my lysie', no: 'Nee dankie',
-		h1: 'My lysie', notSaved: 'Jou blaaier wil nie hierdie lysie stoor nie (privaat venster of vol geheue). Deel dit met jouself voor jy die bladsy toemaak.', notAt: 'Nie by {here} nie. **{price}** by {store}', lower: 'Dit kos minder by {store}: **{price}**', inTrolley: 'In die trollie', allPrices: 'Alle pryse', takeOff: 'Verwyder', noVat: 'geen BTW', noPlain: 'Geen gewone een hier nie, net hierdie soort.', aNote: '’n Nota. Ons het nie ’n prys daarvoor nie.', nowhere: 'Nie een van jou winkels het dit nou nie.',
+		h1: 'My lysie', notSaved: 'Jou blaaier wil nie hierdie lysie stoor nie (privaat venster of vol geheue). Deel dit met jouself voor jy die bladsy toemaak.', notAt: 'Nie by {here} nie. **{price}** by {store}', lower: 'Dit kos minder by {store}: **{price}**', inTrolley: 'In die trollie', allPrices: 'Alle pryse', takeOff: 'Verwyder', noVat: 'geen BTW', noPlain: 'Geen gewone een hier nie, net hierdie soort.', aNote: '’n Nota. Ons het nie ’n prys daarvoor nie.', which: 'Watter een? Dan kan ons ’n prys gee.', keepNote: 'Hou dit as ’n nota', kept: (name) => `${name} bly as ’n nota op jou lysie`, chose: (name) => `${name} is op jou lysie`, nowhere: 'Nie een van jou winkels het dit nou nie.',
 		anyBrand: 'Enige handelsmerk', remove: (name) => `Verwyder ${name}`, whatsapp: 'Stuur met WhatsApp', share: 'Deel', clear: 'Maak die lysie leeg',
 		cheapestFor: (have, all) => (all === 1 && have === 1 ? 'Goedkoopste winkel hiervoor' : have === all ? `Goedkoopste vir al ${all}` : `Goedkoopste vir ${have} van ${all}`), shop: 'Koop', goOn: 'Gaan aan',
 		getting: 'Ons haal vandag se pryse…', working: 'Ons tel jou lysie by elke winkel op…',
@@ -156,7 +165,7 @@ export const af: Strings = {
 		how: 'Skryf dit soos jy dit sê', howText: '“melk 2l x3” vind enige handelsmerk melk. “bruinbrood, eiers, suiker” voeg al drie by. Vir een spesifieke produk, kies dit uit die voorstelle. Jou lysie bly op hierdie foon.', basics: 'Begin met die basiese goed', bring: 'Bring ’n gestoorde lysie terug',
 		again: 'Koop weer', needPrices: 'Ons het pryse hiervoor nodig, en dit kon nie laai nie. Jou lysie is veilig.', count: (n) => `${items(n)} op jou lysie`
 	},
-	quick: { add: 'Voeg by', label: 'Voeg by jou lysie', placeholder: 'melk 2l x3', suggestions: 'Voorstelle', added: (name) => `${name} is bygevoeg`, addedMany: (n) => `${items(n)} is bygevoeg`, asNote: (name) => `${name} is as ’n nota bygevoeg, ons het nie ’n prys daarvoor nie` },
+	quick: { add: 'Voeg by', label: 'Voeg by jou lysie', placeholder: 'melk 2l x3', suggestions: 'Voorstelle', added: (name) => `${name} is bygevoeg`, addedMany: (n) => `${items(n)} is bygevoeg`, asNote: (name) => `${name} is as ’n nota bygevoeg, ons het nie ’n prys daarvoor nie`, which: (name) => `${name} is bygevoeg. Kies watter een op jou lysie.` },
 	where: {
 		extra: (things, store) => ` Jy kry dan ook ${things}, wat ${store} nie het nie.`, yes: (price) => `Ja, ’n tweede stop spaar jou ${price}`,
 		yesText: (a, b, saving, trip) => `As jy by ${a} én ${b} koop, is dit ${saving} goedkoper, en die ekstra rit kos ${trip}.`, whole: 'Met ’n tweede stop kry jy die hele lysie',
@@ -166,11 +175,12 @@ export const af: Strings = {
 		oneStop: 'Goedkoopste op een plek', what: 'Wat om te koop', forSome: (price, have, all) => (have === all ? `${price} vir alles` : `${price} vir ${have} van ${all}`), few: (n) => (n === 1 ? '1 winkel het minder as die helfte van jou lysie' : `${n} winkels het minder as die helfte van jou lysie`),
 		more: (price) => `${price} meer`, aboutMore: (price) => `omtrent ${price} meer`, same: 'kos dieselfde', aboutSame: 'omtrent dieselfde', shopAt: (store) => `Koop hierdie lysie by ${store}`, nowhere: 'Nie een van jou winkels het',
 		closestAt: (name, store) => `, naaste is ${name} by ${store}`, worth: 'Is ’n tweede stop die moeite werd?', split: (price) => `Wat jy waar koop, altesaam ${price}`, best: 'Nee, een winkel het die beste van alles',
+		choose: 'Moet nog gekies word', chooseText: (names) => `Nog in geen totaal nie: ${names}. Kies watter een op jou lysie.`,
 		costs: '’n Ekstra stop kos my R', costsLabel: 'Koste van ’n ekstra stop in rand', costsNote: 'Petrol en jou tyd. Verander dit na wat dit vir jou werd is.', missing: (n, names) => `${n === 1 ? 'Nie hier nie' : `${n} nie hier nie`}${names ? `: ${names}` : ''}`,
 		ranked: 'As ’n winkel iets nie het nie, tel ons die hoogste prys van elders daarvoor by. So lyk ’n winkel nie goedkoop net omdat dit minder het nie.'
 	},
 	shop: {
-		hide: 'Versteek gemerktes', allIn: 'Alles op jou lysie is gemerk.', at: 'Ek is by', notePrice: 'Nota, geen prys', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
+		hide: 'Versteek gemerktes', allIn: 'Alles op jou lysie is gemerk.', at: 'Ek is by', notePrice: 'Nota, geen prys', which: 'Watter een? Nog geen prys nie', notSeen: 'Ons sien dit nie hier nie', inTrolley: (n, all) => `in die trollie, ${n} van ${all}.`,
 		toGo: (price) => `Nog ${price} oor.`, done: 'Klaar'
 	},
 	specials: {

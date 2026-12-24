@@ -126,6 +126,13 @@ export interface WantRead {
 	productId?: number;
 	count: number;
 	label: string;
+	/** Too vague to price ("fruit"): `want` has no kind, and the line on the list asks which one. */
+	ask?: true;
+}
+/** One of the kinds that a vague word on the list can be. */
+export interface Choice {
+	label: string;
+	want: NonNullable<ListItem['want']>;
 }
 export interface ListLine {
 	key: string;
@@ -140,6 +147,8 @@ export interface ListLine {
 	/** Cheapest way to buy it in any of the shopper's stores. */
 	pick: Buy | null;
 	size: string;
+	/** Set when the line covers quite different things: which one is it? Until then it has no price and counts nowhere. */
+	ask?: Choice[];
 }
 export interface SwapRow {
 	row: Row;

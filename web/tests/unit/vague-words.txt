@@ -1,0 +1,167 @@
+# 150 things people write on a shopping list, from vague to exact, and what a shopper expects. Written before the code was run on any of them.
+#   word | ask            the list asks which kind
+#   word | slug, slug     it just works, and is one of these kinds
+#   word | note           nothing we have a price for: a note
+# --- as vague as it gets
+fruit | ask
+vegetables | ask
+veg | ask
+veggies | ask
+fruit and veg | ask
+meat | ask
+braai meat | ask
+snacks | ask
+cleaning stuff | ask
+cleaning products | ask
+toiletries | ask
+lunchbox things | ask
+lunch box stuff | ask
+something sweet | ask
+cooldrink | ask
+cold drinks | ask
+drinks | ask
+baby stuff | ask
+braai stuff | ask
+baking stuff | ask
+breakfast | ask
+dessert | ask
+treats | ask
+medicine | ask
+tinned food | ask
+frozen food | ask
+pet food | ask
+makeup | ask
+hair products | ask
+some fruit | ask
+fresh fruit | ask
+fruit x3 | ask
+2 x snacks | ask
+# --- the same in Afrikaans, and two in isiZulu
+vrugte | ask
+groente | ask
+vleis | ask
+braaivleis | ask
+peuselhappies | ask
+skoonmaakgoed | ask
+skoonmaakmiddels | ask
+toiletware | ask
+kosblikgoed | ask
+iets soets | ask
+koeldrank | ask
+babagoed | ask
+lekkers | ask
+nagereg | ask
+ontbyt | ask
+sous | ask
+speserye | ask
+hoender | ask
+vis | ask
+inyama | ask
+inkukhu | ask
+# --- one word, several quite different things
+chicken | ask
+beef | ask
+pork | ask
+lamb | ask
+fish | ask
+sweets | ask
+sauce | ask
+spices | ask
+herbs | ask
+soup | ask
+beans | ask
+nuts | ask
+salad | ask
+berries | ask
+citrus | ask
+# --- one word, one everyday meaning
+milk | milk-fresh
+bread | bread
+rice | rice
+eggs | eggs
+sugar | sugar
+butter | butter
+cheese | cheese-cheddar, cheese-gouda
+tea | tea-black
+coffee | coffee-instant
+flour | flour
+oil | oil
+salt | salt
+pasta | pasta
+noodles | noodles-instant
+cereal | cereal
+yoghurt | yoghurt
+cream | cream-fresh
+juice | juice
+water | water
+ice cream | ice-cream
+chocolate | chocolate-slab
+chips | chips
+biscuits | biscuits
+cake | cake-ready
+soap | soap-bath
+nappies | nappies
+wipes | baby-wipes
+dog food | dog-food-dry
+cat food | cat-food-dry
+mince | beef-mince
+steak | beef-steak
+chops | lamb-chops, pork-chops
+wors | boerewors
+cold meat | cold-meat
+rolls | rolls
+curry | curry-powder
+pepper | pepper
+peppers | peppers
+frozen veg | frozen-veg-mixed
+tinned fish | pilchards, tuna-tinned
+washing powder | washing-powder
+detergent | washing-powder, washing-liquid
+vitamins | multivitamin
+lotion | body-lotion
+beer | non-alcoholic
+melk | milk-fresh
+brood | bread
+rys | rice
+eiers | eggs
+kaas | cheese-cheddar, cheese-gouda
+koffie | coffee-instant
+tee | tea-black
+koekies | biscuits
+maalvleis | beef-mince
+skyfies | chips
+ubisi | milk-fresh
+# --- exact
+apples | apples
+6 bananas | bananas
+red apples | apples
+tomatoes | tomatoes
+appels | apples
+uie | onions
+lean mince | beef-mince
+lamb chops | lamb-chops
+chicken breasts | chicken-breast
+frozen hake | fish-frozen
+baked beans | baked-beans
+tomato sauce | tomato-sauce
+fruit juice | juice
+dried fruit | dried-fruit
+fruit salad | fruit-salad
+baby food | baby-food
+milk 2l x3 | milk-fresh
+brown bread | bread
+maize meal 5kg | maize-meal
+toilet paper 9 | toilet-paper
+coke 2l | cola
+tastic rice 2kg | rice
+koo baked beans | baked-beans
+jungle oats 1kg | oats
+clover full cream milk 2l | milk-fresh
+sunlight liquid 750ml | dishwashing-liquid
+albany brown bread | bread
+five roses | tea-black
+# --- nothing we can price
+airtime | note
+flowers for gran | note
+birthday candles for mom | party-candles, candles, note
+library books | note

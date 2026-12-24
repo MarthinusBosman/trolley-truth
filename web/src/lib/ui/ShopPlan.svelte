@@ -19,7 +19,9 @@
 	const a = $derived(plan.answer);
 	const best = $derived(plan.best);
 	/** Things some store does have; the rest is listed under "None of your stores has". */
-	const all = $derived(mine.items.length - (a?.nowhere.length ?? 0));
+	const all = $derived(mine.items.length - (a?.nowhere.length ?? 0) - (a?.notes.length ?? 0));
+	/** Lines that wait for a choice ("fruit"): in no total, and said so. */
+	const open = $derived(mine.items.filter((i) => plan.line.get(i.key)?.ask));
 	const others = $derived(a?.singles.filter((p) => p !== a.best) ?? []);
 	const real = $derived(others.filter((p) => p.picks.length * 2 >= all));
 	const few = $derived(others.filter((p) => p.picks.length * 2 < all));
@@ -74,11 +76,15 @@
 	</li>
 {/snippet}
 
+{#snippet choose()}<h2>{tr().where.choose}</h2><p class="mt-1">{tr().where.chooseText(open.map((i) => i.label).join(', '))}</p>{/snippet}
+
 {#if plan.failed}
 	<div class="sheet p-5"><p>{tr().list.needPrices}</p><button class="btn btn-main mt-3" onclick={refresh}>{tr().failed.again}</button></div>
 {:else if !a}
 	<p class="mb-3 font-semibold" role="status">{tr().list.working}</p>
 	<div class="skeleton h-72" aria-hidden="true"></div>
+{:else if !best && open.length && !a.nowhere.length}
+	<div class="sheet p-5">{@render choose()}</div>
 {:else if !best}
 	<div class="sheet p-5"><h2>{tr().where.none}</h2><p class="mt-1 text-muted"><Rich text={tr().where.noneText} /></p></div>
 {:else}
@@ -107,6 +113,7 @@
 			<label class="mt-3 flex items-center gap-2 border-t border-line pt-3">{tr().where.costs}<input class="field w-20" inputmode="decimal" bind:value={trip} onclick={(e) => e.currentTarget.select()} onchange={setTrip} aria-label={tr().where.costsLabel} /></label>
 			<p class="mt-1 text-sm text-muted">{tr().where.costsNote}</p>
 		</section>
+		{#if open.length}<section class="sheet p-4">{@render choose()}</section>{/if}
 		{#if a.nowhere.length}
 			<section class="sheet p-4"><h2>{tr().where.nowhere}</h2><ul class="mt-1 list-inside list-disc">{#each a.nowhere as m (m.key)}<li>{label(m.key, m.text)}{#if m.standIn}<span class="text-muted">{tr().where.closestAt(m.standIn.name, storeName(m.standIn.store))}</span>{/if}</li>{/each}</ul></section>
 		{/if}

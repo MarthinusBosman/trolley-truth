@@ -8,6 +8,7 @@
 	import Dock from './Dock.svelte';
 	import Icon from './Icon.svelte';
 	import Needs from './Needs.svelte';
+	import Which from './Which.svelte';
 	import { aisleIcon } from './icons.ts';
 	/**
 	 * The list while you walk: sorted by aisle, big ticks, works without signal, running total.
@@ -55,6 +56,7 @@
 				{#each items as item (item.key)}
 					{const pick = $derived(picks.get(item.key))}
 					{const standIn = $derived(standIns.get(item.key))}
+					{const ask = $derived(plan.line.get(item.key)?.ask)}
 					<li>
 						<label class="flex min-h-15 items-center gap-3 py-1.5 pr-4 pl-3 {item.done ? 'bg-sunk' : ''}">
 							<input type="checkbox" class="sr-only" checked={item.done} onchange={(e) => mine.tick(item.key, e.currentTarget.checked)} />
@@ -65,11 +67,15 @@
 									{#if pick.name !== item.label}<span class="block text-[0.9375rem]">{pick.packs !== item.count && pick.packs ? `${pick.packs} x ` : ''}{pick.name}</span>{/if}
 									<Needs needs={pick.needs} class="block text-[0.9375rem]" />
 									{#if pick.apart}<span class="block text-[0.9375rem] text-muted">{tr().list.noPlain}</span>{/if}
+								{:else if ask}<!-- Below, where a tap does not tick the line. -->
 								{:else if item.want?.type === ''}<span class="block text-[0.9375rem] text-muted">{tr().shop.notePrice}</span>
 								{:else if here}<span class="block text-[0.9375rem] text-bad">{tr().shop.notSeen}</span>{#if standIn}<span class="block text-[0.9375rem] text-muted">{tr().where.closest(standIn.name, rand(standIn.cost))}</span>{/if}{/if}
 							</span>
 							{#if pick}<span class="fig text-xl">{rand(pick.cost)}</span>{/if}
 						</label>
+						{#if ask && !item.done}
+							<details class="pr-4 pl-[4.25rem]"><summary class="-mt-2 flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold underline underline-offset-3">{tr().shop.which}<Icon name="down" size={16} /></summary><div class="pb-3"><Which {item} {ask} /></div></details>
+						{/if}
 					</li>
 				{/each}
 			</ul>
