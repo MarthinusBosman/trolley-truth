@@ -48,7 +48,7 @@ const RULES: Rule[] = [
   ["cake-ready", /\bloaf\b|waffle|\bbar\b|\bslices?\b|swiss roll/i, "a loaf, waffle or slice, not a whole cake", /loaf|brood|bread|waffle|wafel|\bbar\b|slice|sny|roll|banana|brownie/i],
   ["spread-sweet", /peanut|frosting/i, "a peanut spread or frosting", /peanut|frost|icing/i],
   ["tomatoes-tinned", /pur[eé]e|passata|paste/i, "smooth purée, not pieces", /pur[eé]e|passata|paste|concentr/i],
-  ["tomato-paste", /pur[eé]e/i, "purée, thinner than paste", /pur[eé]e/i],
+  ["tomato-paste", /pur[eé]e|passata/i, "purée or passata, thinner than paste", /pur[eé]e|passata/i],
   ["viennas", /beans/i, "a tin with beans", /bean|tin/i],
   ["sausages", /ground meat|\bmince/i, "minced meat, not sausages", /ground|mince/i],
   ["pork-chops", /steak|prego|schnitzel/i, "a steak, not a chop", /steak|prego|schnitzel/i, /chop/i],

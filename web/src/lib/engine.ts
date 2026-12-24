@@ -477,7 +477,7 @@ export class Engine {
 		this.#need(kinds);
 		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that shops sell most of goes first, not the first in our list.
 		const fit = new Map(kinds.map((slug) => [slug, 0]));
-		if (kinds.length > 1 && read.types.length) for (const f of rank(read, kinds.flatMap((k) => this.look.byType.get(k) ?? []), this.#lex)) if (f.exact || f.apart) fit.set(f.product.type!, fit.get(f.product.type!)! + f.product.offers.length);
+		if (kinds.length > 1 && read.types.length) for (const f of rank(read, kinds.flatMap((k) => this.look.byType.get(k) ?? []), this.#lex)) if (f.exact) fit.set(f.product.type!, fit.get(f.product.type!)! + f.product.offers.length);
 		return [...kinds].sort((a, b) => fit.get(b)! - fit.get(a)!).flatMap((slug) => {
 			const t = this.#type.get(slug), stock = this.look.byType.get(slug);
 			if (!t || !stock) return [];
