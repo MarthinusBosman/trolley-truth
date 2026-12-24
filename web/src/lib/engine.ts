@@ -511,7 +511,7 @@ export class Engine {
 	/** "milk 2L x3" -> 3 of any milk, 2 l; a text that only fits one product's name -> that product. Null when we know neither. */
 	readWant(text: string): WantRead | null {
 		const { read, found } = this.#look(text);
-		const count = Math.min(99, read.count), want = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => says(nameWords(c), x)))); // "peas" are not the start of "pears"
+		const count = Math.min(99, read.count), want = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => nameWords(c).has(x)))); // "peas" are not the start of "pears"
 		if (want) return { want, count, label: want.text };
 		const sure = read.left.length ? found.filter((f) => f.score >= 100)[0]?.product : undefined;
 		return sure ? { productId: sure.id, count, label: sure.name } : null;

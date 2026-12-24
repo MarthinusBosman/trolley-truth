@@ -21,8 +21,8 @@ const WORDS = "maize carb keto diabetic vegan plant soya organic kid baby toddle
 const TASTES = "coated flavoured infused stuffed with garlic herb chilli spicy lemon smoked marinated bbq peri mint curry basil biltong pepper chive onion jalapeno balsamic olive sundried salmon truffle marinade earl chai beetroot caramelised miso christmas festive".split(" ").map(fold);
 /** Fruit and vegetables that were cut or cooked, or that are a small kind for a snack: at any number of titles they are not what "tomatoes" or "carrots" means. */
 const PREPARED = "baby mini snacking cherry cocktail rosa medley exotic plum peeled cut sliced slicing shredded chopped diced cube baton julienne half quarter grated frozen roasting glazed chef rainbow blemished spiral spaghetti noodle seasoned stuffed kit".split(" ").map(fold);
-/** Mixes and salads are cut by nature. */
-const MIXES = /mix|salad|other|herbs/;
+/** Mixes and salads are cut by nature, and baby leaves are the ordinary ones. */
+const MIXES = /mix|salad|other|herbs/, LEAVES = /spinach|lettuce/;
 /** Flavours proper. Where few titles name one (cola, rooibos), a flavoured one is a version of its own; where most do (yoghurt) it is not. */
 const FLAVOURS = new Set("strawberry banana vanilla peach mango blueberry raspberry cherry lemon lime orange apple grape pineapple granadilla apricot coconut caramel mint peppermint ginger honey cranberry litchi passion hazelnut toffee".split(" ").map(fold));
 const FEW_FLAVOURED = 0.35;
@@ -59,7 +59,7 @@ function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => Readon
     }
     if (!t.loose) for (const w of FOOD.has(t.aisle) ? [...WORDS, ...TASTES] : WORDS) { let c = 0; for (const p of l) if (words(p).has(w)) c++; if (c && c < RARE_WORD * l.length) s.words.add(w); }
     if (t.aisle === "Fruit & vegetables" && !t.loose && !MIXES.test(t.slug)) {
-      const name = new Set(foldAll(t.name)), prepared = PREPARED.filter((w) => !name.has(w));
+      const name = new Set(foldAll(t.name)), prepared = PREPARED.filter((w) => !name.has(w) && !(w === "baby" && LEAVES.test(t.slug)));
       if (l.filter((p) => !prepared.some((w) => words(p).has(w))).length * 2 >= ENOUGH) for (const w of prepared) s.words.add(w);
     }
     s.plain = tasty(t) && !t.loose && l.filter((p) => flavours(p, words).length).length < FEW_FLAVOURED * l.length;

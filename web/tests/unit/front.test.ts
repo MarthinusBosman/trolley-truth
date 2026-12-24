@@ -25,6 +25,21 @@ describe('the best price at each store', () => {
 	});
 });
 
+describe('a word on the list', () => {
+	const t = (slug: string, name: string, synonyms: string[]) => ({ slug, name, aisle: 'Food cupboard', synonyms, unit: 'g', attrs: {}, keyAttrs: [] });
+	const kinds = { v: 1, types: [t('beans-tinned', 'Tinned beans', ['sugar beans']), t('beans-dried', 'Dried beans', ['sugar beans']), t('pears', 'Pears', ['pears']), t('lentils', 'Lentils', ['lentils'])] } as unknown as TypesFile;
+	const row = (id: number, name: string, type: number, price: number) => [id, name, 'X', type, '', '', 1000, 1, 1, [[0, price, 0, 0, 0, 0]]];
+	const e = new Engine({ v: 1, products: [row(1, 'X Sugar Beans Tin 1kg', 0, 6000), row(2, 'X Sugar Beans 1kg', 1, 5000), row(3, 'X Pears 1kg', 2, 3000), ...[4, 5, 6].map((n) => row(n, `X${n} Split Peas 1kg`, 3, 4000 + n))] } as unknown as IndexFile, kinds, meta);
+	test('means the kind that wins the search', () => {
+		expect(e.search('sugar beans', {}, all).winner!.id).toBe(2);
+		expect(e.readWant('sugar beans')!.want!.type).toBe('beans-dried');
+	});
+	test('is never the start of another word: peas are not pears', () => {
+		expect(e.readWant('pears')!.want!.type).toBe('pears');
+		expect(e.readWant('peas')?.want?.type).not.toBe('pears');
+	});
+});
+
 describe('is it a good price today', () => {
 	const rows = [2000, 2100, 2200, 2300, 2400, 2500].map((p, i) => rice(i + 1, `R${i}`, [[i % 3, p]]));
 	test('counts how many of the same kind cost less', () => {

@@ -40,6 +40,15 @@ describe("a normal pack", () => {
   test("many small ones for little money are no bulk pack", () => expect(apart("tinned tuna", [...tins, { ...box, offers: [{ price: 4000 }] }]).size).toBe(0));
 });
 
+describe("fruit and vegetables", () => {
+  const veg = (type: string, names: string[]) => names.map((n, i) => p(n, type, 1000, 2000 + i, { unit: "g" }));
+  test("cut, small and snack kinds step back, also when there are many of them", () => {
+    const l = veg("carrots", ["Carrots 1kg", "Large Carrots 1kg", "Carrots 3kg", "Medium Carrots 500g", "Carrot Batons 300g", "Baby Carrots 350g", "Julienne Carrots 100g", "Peeled Carrots 120g", "Carrot Batons 100g"]);
+    expect([...apart("carrots", l).keys()].sort()).toEqual(["Baby Carrots 350g", "Carrot Batons 100g", "Carrot Batons 300g", "Julienne Carrots 100g", "Peeled Carrots 120g"]);
+    expect(apart("baby carrots", l).has("Baby Carrots 350g")).toBe(false);
+  });
+  test("baby leaves are ordinary spinach", () => expect(apart("spinach", veg("spinach", ["Spinach Leaf 300g", "Baby Spinach 200g", "Baby Spinach 400g", "Whole Spinach 300g", "Spinach 500g", "Swiss Chard 300g"])).size).toBe(0));
+});
 describe("flavours", () => {
   const cola = [...Array.from({ length: 8 }, (_, i) => p(`Cola ${i} 330ml`, "cola", 330, 1500)), p("Cola Cherry 330ml", "cola", 330, 900)];
   test("where few are flavoured, a flavoured one steps back", () => expect([...apart("cola", cola).keys()]).toEqual(["Cola Cherry 330ml"]));
