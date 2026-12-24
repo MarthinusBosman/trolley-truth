@@ -1,6 +1,7 @@
 /** Puts the built files on disk: checks sizes first, writes next to the target, then swaps the folders. */
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { kindFiles, startFile } from "@tt/shared/start";
 import type { IndexRow } from "@tt/shared/types";
 import { buildMeals } from "../meals/build.ts";
 import type { Built } from "./build.ts";
@@ -24,9 +25,10 @@ export function splitIndex(rows: readonly IndexRow[], limit: number): IndexRow[]
 export function toFiles(b: Built, indexLimit = MAX_FILE * 0.9): Map<string, string> {
   const f = new Map<string, string>();
   const put = (name: string, v: unknown) => f.set(name, JSON.stringify(v));
-  put("meta.json", b.meta); const [first, ...more] = splitIndex(b.index.products, indexLimit).map((products) => ({ v: 1, products }));
+  put("meta.json", b.meta); const parts = splitIndex(b.index.products, indexLimit), built = b.meta.builtAt, [first, ...more] = parts.map((products) => ({ v: 1, products }));
   const names = more.map((_, i) => `index-${i + 2}.json`);
-  put("index.json", { ...first, ...(b.index.moved ? { moved: b.index.moved } : {}), ...(names.length ? { more: names } : {}) }); more.forEach((m, i) => put(names[i]!, m));
+  put("index.json", { ...first, built, ...(b.index.moved ? { moved: b.index.moved } : {}), ...(names.length ? { more: names } : {}) }); more.forEach((m, i) => put(names[i]!, m));
+  put("start.json", startFile(parts, b.types.types, built)); for (const [slug, k] of kindFiles(parts, b.types.types, built)) put(`k/${slug}.json`, k);
   put("types.json", b.types); put("specials.json", b.specials);
   put("movers.json", b.movers); put("shrink.json", b.shrink); put("basket.json", b.basket);
   put("meals.json", buildMeals(b));
@@ -56,7 +58,7 @@ export function writeData(b: Built, dir = DATA_DIR): SizeReport {
   if (report.problems.length) throw new Error(`Export too big: ${report.problems.join("; ")}`);
   const next = `${dir}.next`, old = `${dir}.old`;
   rmSync(next, { recursive: true, force: true }); rmSync(old, { recursive: true, force: true });
-  mkdirSync(join(next, "p"), { recursive: true });
+  for (const sub of ["p", "k"]) mkdirSync(join(next, sub), { recursive: true });
   for (const [name, text] of files) writeFileSync(join(next, name), text);
   writeFileSync(join(next, ".gitignore"), existsSync(join(dir, ".gitignore")) ? readFileSync(join(dir, ".gitignore")) : GITIGNORE);
   mkdirSync(dirname(dir), { recursive: true });

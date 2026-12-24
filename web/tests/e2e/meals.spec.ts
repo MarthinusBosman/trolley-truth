@@ -139,7 +139,7 @@ test('works without signal once opened', async ({ page, context }) => {
 	await page.reload();
 	await expect(page.locator('main li').first()).toBeVisible();
 	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-files-v1')).keys()).some((k) => k.url.endsWith('/data/meals.json')))).toBe(true);
-	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(3);
+	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(4);
 	await context.setOffline(true);
 	await page.goto('/meals?m=butternut-soup');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Butternut soup');

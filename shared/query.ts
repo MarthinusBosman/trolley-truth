@@ -54,25 +54,27 @@ const FILLER = new Set(["and", "the", "a", "an", "of", "for", "with", "in", "to"
 
 /**
  * Built once from types.json. `brands` and `names` come from the product index: brands make "koo baked beans" work, names stop
- * a real word that is no kind ("stout") from being taken for a typing error.
+ * a real word that is no kind ("stout") from being taken for a typing error. A map of counted words does the same (shared/start.ts leaves out
+ * those that can't matter: anything new that reads `seen` has to look there too).
  */
-export function makeLexicon(types: readonly TaxonomyType[], brands: Iterable<string | null | undefined> = [], names: Iterable<string> = []): Lexicon {
+export function makeLexicon(types: readonly TaxonomyType[], brands: Iterable<string | null | undefined> = [], names: Iterable<string> | ReadonlyMap<string, number> = []): Lexicon {
   const lex: Lexicon = { types: new Map(types.map((t) => [t.slug, t])), names: new Phrases(), attrs: new Map(), exact: new Map(), brands: new Phrases(), vocab: new Map(), byLength: new Map(), seen: new Map() };
   const know = (ws: string[], n = 1) => { for (const w of ws) if (w.length > 1) lex.vocab.set(w, (lex.vocab.get(w) ?? 0) + n); };
   for (const t of types) {
     for (const s of new Set([...t.synonyms, t.name.toLowerCase()])) {
       const f = foldAll(s), k = f.join(" ");
-      lex.names.add(s, { slug: t.slug }); know(f);
+      lex.names.add(f, { slug: t.slug }); know(f);
       const l = lex.exact.get(k); if (l) { if (!l.includes(t.slug)) l.push(t.slug); } else lex.exact.set(k, [t.slug]);
     }
     const book = new Phrases<{ attr: string; value: string }>();
-    for (const [attr, a] of Object.entries(t.attrs)) for (const value of a.values) for (const w of new Set([value.replace(/-/g, " "), ...(a.words?.[value] ?? [])])) { book.add(w, { attr, value }); know(foldAll(w), 0.2); }
+    for (const [attr, a] of Object.entries(t.attrs)) for (const value of a.values) for (const w of new Set([value.replace(/-/g, " "), ...(a.words?.[value] ?? [])])) { const f = foldAll(w); book.add(f, { attr, value }); know(f, 0.2); }
     lex.attrs.set(t.slug, book);
   }
-  for (const b of new Set(brands)) if (b && b.length > 1) { lex.brands.add(b, b); know(foldAll(b), 0.1); }
+  for (const b of new Set(brands)) if (b && b.length > 1) { const f = foldAll(b); lex.brands.add(f, b); know(f, 0.1); }
   for (const w of lex.vocab.keys()) if (w.length >= 4 && !/\d/.test(w)) { const k = `${w[0]}${w.length}`; const l = lex.byLength.get(k); if (l) l.push(w); else lex.byLength.set(k, [w]); }
+  if (names instanceof Map) { lex.seen = names; return lex; } // counted before, in start.json
   const n = new Map<string, number>();
-  for (const name of names) for (const w of new Set(foldAll(name))) n.set(w, (n.get(w) ?? 0) + 1);
+  for (const name of names as Iterable<string>) for (const w of new Set(foldAll(name))) n.set(w, (n.get(w) ?? 0) + 1);
   for (const [w, c] of n) if (c >= 3) lex.seen.set(w, c);
   return lex;
 }

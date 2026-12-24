@@ -24,7 +24,7 @@ if (!existsSync(path.join(data, 'meta.json'))) {
 const read = async <T>(f: string) => (await Bun.file(path.join(data, f)).json()) as T;
 const [index, types, meta, basket, specials] = await Promise.all([read<IndexFile>('index.json'), read<TypesFile>('types.json'), read<Meta>('meta.json'), read<BasketFile>('basket.json'), read<SpecialRow[]>('specials.json')]);
 /** What the first visit has to fetch before a search can answer. */
-const first = ['meta.json', 'types.json', 'index.json', ...(index.more ?? [])].reduce((n, f) => n + Bun.gzipSync(readFileSync(path.join(data, f))).length, 0);
+const first = ['meta.json', 'types.json', 'start.json', 'index.json', ...(index.more ?? [])].filter((f) => existsSync(path.join(data, f))).reduce((n, f) => n + Bun.gzipSync(readFileSync(path.join(data, f))).length, 0);
 for (const f of index.more ?? []) index.products = index.products.concat((await read<IndexFile>(f)).products);
 const engine = new Engine(index, types, meta);
 const groceries = GROCERIES.flatMap((g) => groceryPage(g, engine) ?? []);

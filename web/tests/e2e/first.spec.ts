@@ -1,0 +1,109 @@
+/** The first visit: a search is answered from the start file and its own kinds, long before all prices are in. Never with a wrong best price. */
+import type { Page } from '@playwright/test';
+import { box, expect, setUp, test } from './help.ts';
+
+const best = (page: Page) => page.getByRole('main').locator('.results article').first();
+const saved = (page: Page) => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).map((k) => new URL(k.url).pathname).sort());
+/** The whole index never comes, like on a very slow phone. */
+const noIndex = (page: Page) => page.route('**/data/index*.json*', () => {});
+
+test('answers before the whole index is in, with the same best price and the same list', async ({ page, context }) => {
+	await setUp(page);
+	await noIndex(page);
+	await page.goto('/?q=whole+milk');
+	await expect(best(page)).toContainText('Best price per litre');
+	await expect(page.locator('ol > li').nth(3)).toBeVisible();
+	const list = async (p: Page) => [await best(p).innerText(), ...(await p.locator('ol > li').allInnerTexts())];
+	const early = await list(page);
+	expect((await saved(page)).length).toBe(0); // nothing half on the phone
+	await box(page).fill('eggs');
+	await expect(best(page)).toContainText('per egg');
+	const other = await context.newPage();
+	await other.clock.setFixedTime(new Date('2026-12-23T10:00:00+02:00'));
+	await other.goto('/?q=whole+milk');
+	await expect.poll(async () => (await saved(other)).length).toBe(4);
+	await other.reload(); // now from the whole index on the phone
+	await expect(other.locator('ol > li').nth(3)).toBeVisible();
+	expect(await list(other)).toEqual(early);
+});
+
+test('a brand alone waits for all prices and shows no guess', async ({ page }) => {
+	await setUp(page);
+	await noIndex(page);
+	await page.goto('/?q=bergview');
+	await expect(page.getByRole('status').filter({ hasText: 'Getting today’s prices' })).toBeVisible();
+	await page.waitForTimeout(1000);
+	await expect(page.locator('ol > li')).toHaveCount(0);
+	await box(page).fill('whole milk'); // the next search does not wait for it
+	await expect(best(page)).toContainText('Best price per litre');
+});
+
+test('a file of another build is not used: the whole index answers', async ({ page }) => {
+	await setUp(page);
+	await page.route('**/data/k/*.json*', async (r) => { const j = await (await r.fetch()).json(); await r.fulfill({ json: { ...j, built: 'yesterday', products: j.products.slice(-1) } }); });
+	await page.goto('/?q=whole+milk');
+	await expect(best(page)).toContainText('Best price per litre');
+	expect(await page.locator('ol > li').count()).toBeGreaterThan(3);
+});
+
+test('an older set of files, without the small ones, still works', async ({ page }) => {
+	await setUp(page);
+	await page.route(/\/data\/(start\.json|k\/)/, (r) => r.fulfill({ status: 404, body: 'no' }));
+	await page.goto('/?q=whole+milk');
+	await expect(best(page)).toContainText('Best price per litre');
+	await expect.poll(() => saved(page)).toContain('/data/index.json');
+});
+
+test('prices saved by the app of before (no start file) still open without signal', async ({ page, context }) => {
+	await setUp(page);
+	await page.goto('/?q=whole+milk');
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await expect.poll(async () => (await saved(page)).length).toBe(4);
+	await page.evaluate(async () => { const c = await caches.open('tt-index-v1'); for (const k of await c.keys()) if (k.url.includes('/start.json')) await c.delete(k); });
+	await context.setOffline(true);
+	await page.reload();
+	await expect(best(page)).toContainText('Best price per litre');
+	await box(page).fill('bergview');
+	await expect(page.locator('ol > li').first()).toContainText('Bergview');
+	await context.setOffline(false);
+});
+
+test('losing the signal after the first answer keeps it, and other things can be tried again', async ({ page }) => {
+	await setUp(page);
+	await page.route('**/data/index*.json*', (r) => r.abort());
+	await page.goto('/?q=whole+milk');
+	await expect(best(page)).toContainText('Best price per litre');
+	await expect(page.getByText(/You are offline/).first()).toBeVisible();
+	await expect(best(page)).toBeVisible();
+	await box(page).fill('bergview');
+	await expect(page.getByRole('alert')).toContainText('We could not load the prices');
+	await page.unroute('**/data/index*.json*');
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.locator('ol > li').first()).toContainText('Bergview');
+});
+
+test('a list with an exact product, from a link, has its prices before all prices are in', async ({ page }) => {
+	await setUp(page, {}, [{ want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' }, { productId: 1, count: 1, label: 'One product' }]);
+	await noIndex(page);
+	await page.goto('/list');
+	await expect(page.locator('.slip .leader + .fig')).toContainText(/R[1-9]/);
+	await expect(page.getByText('One product')).toHaveCount(0); // it has its real name now
+	await page.goto('/scan?id=1');
+	await expect(page.locator('main h1, main h2').first()).toBeVisible();
+	await expect(page.locator('main .fig').first()).toContainText(/R\d/);
+});
+
+test('a product page has its place among others and cheaper ones before all prices are in', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/?q=whole+milk');
+	await expect.poll(async () => (await saved(page)).length).toBe(4);
+	const href = (await page.locator('ol > li a[href^="/product"]').last().getAttribute('href'))!;
+	await page.goto(href);
+	const whole = page.getByRole('main');
+	await page.waitForTimeout(800);
+	const want = await whole.innerText();
+	await page.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); });
+	await noIndex(page);
+	await page.goto(href);
+	await expect.poll(() => whole.innerText()).toBe(want);
+});

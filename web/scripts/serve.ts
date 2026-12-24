@@ -5,7 +5,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dir, '../build');
+/** TT_BUILD: another built site, to compare two versions. */
+const root = path.resolve(process.env.TT_BUILD ?? path.join(import.meta.dir, '../build'));
 const port = Number(process.argv[2] ?? 8862);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
 
@@ -32,7 +33,7 @@ function zipped(file: string): Uint8Array<ArrayBuffer> {
 const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
 
 const server = Bun.serve({
-	port, hostname: '127.0.0.1',
+	port, hostname: process.env.TT_HOST ?? '127.0.0.1',
 	fetch(req) {
 		const p = decodeURIComponent(new URL(req.url).pathname);
 		const headers = new Headers();
@@ -57,4 +58,4 @@ const server = Bun.serve({
 		return new Response(body, { headers });
 	}
 });
-console.log(`http://127.0.0.1:${server.port}`);
+console.log(`http://${server.hostname}:${server.port}`);

@@ -39,7 +39,7 @@ test('works without signal after one visit: search, list and in the store', asyn
 	await setUp(page, {}, LIST);
 	await page.goto('/');
 	await page.evaluate(() => navigator.serviceWorker.ready);
-	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(3);
+	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(4);
 	await context.setOffline(true);
 	await page.goto('/list?view=shop');
 	await expect(page.getByText('Full cream fresh milk, 2 l')).toBeVisible();
@@ -74,11 +74,13 @@ test('new prices replace the saved ones in the background', async ({ page }) => 
 	await setUp(page);
 	await page.goto('/?q=whole+milk');
 	await expect(page.getByRole('article').first()).toBeVisible();
-	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(3);
+	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(4);
 	await page.route('**/data/meta.json', async (r) => {
 		const meta = await (await r.fetch()).json();
 		await r.fulfill({ json: { ...meta, builtAt: '2026-12-24T06:05:00+02:00', day: '2026-12-24' } });
 	});
+	// Every file says which build it belongs to; one that belongs to another is not used.
+	await page.route(/\/data\/(index|start)\.json/, async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), built: '2026-12-24T06:05:00+02:00' } }));
 	await page.clock.setFixedTime(new Date('2026-12-24T10:00:00+02:00'));
 	await page.reload();
 	await expect(page.locator('footer')).toContainText('Prices seen today, 24 Dec');

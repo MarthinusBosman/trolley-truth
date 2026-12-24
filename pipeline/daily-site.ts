@@ -55,7 +55,8 @@ export async function look(url: string, build: string, o: { get?: Get; pick?: ()
   try { theirs = JSON.parse(new TextDecoder().decode(await read(`/data/meta.json?check=${Date.now()}`))) as Meta; day = theirs.day ?? null; } catch (e) { return { state: "old", day, why: (e as Error).message }; }
   if (theirs.builtAt !== mine.builtAt) return { state: "old", day, why: `it still shows the version of ${theirs.day}` };
   const shards = readdirSync(join(build, "data/p")).filter((f) => f.endsWith(".json")), some = [0, 1, 2].map(() => shards[Math.floor(pick() * shards.length)]).filter(Boolean).map((f) => `p/${f}`);
-  const files = [...readdirSync(join(build, "data")).filter((f) => f.endsWith(".json")), ...new Set(some)];
+  const kinds = join(build, "data/k"), one = existsSync(kinds) ? readdirSync(kinds) : []; // versions of before have none
+  const files = [...readdirSync(join(build, "data")).filter((f) => f.endsWith(".json")), ...new Set(some), ...(one.length ? [`k/${one[Math.floor(pick() * one.length)]}`] : [])];
   try {
     for (const f of files) if (sha(await read(`/data/${f}?v=${encodeURIComponent(mine.builtAt)}`)) !== sha(readFileSync(join(build, "data", f)))) return { state: "broken", day, why: `data/${f} is not what we sent` };
     const page = new TextDecoder().decode(await read("/")), script = /(?:src|href)="(?:\.?\/)?(_app\/[^"]+\.js)"/.exec(page)?.[1];

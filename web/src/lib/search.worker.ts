@@ -1,11 +1,12 @@
 /**
  * Holds the search index off the main thread, so typing never stutters.
  * Start: the copy saved on this phone answers at once, then the newest prices are fetched in the background and swapped in.
+ * First visit, nothing saved: start.json and the kinds a question asks for answer it (see `Needs` in engine.ts), and the whole index follows.
  * Each build of the data is saved under its own id and the older one is removed only when the new one is complete.
  */
 /// <reference lib="webworker" />
-import type { IndexFile, Meta, TypesFile } from '@tt/shared/types';
-import { Engine } from './engine.ts';
+import type { IndexFile, KindFile, Meta, StartFile, TypesFile } from '@tt/shared/types';
+import { Engine, Needs } from './engine.ts';
 import { enWords } from './i18n/en.ts';
 import { setSource, type Words } from './i18n/now.ts';
 import type { EngineState } from './model.ts';
@@ -25,15 +26,21 @@ async function learn(lang: string): Promise<void> {
 }
 
 let current: Loaded | null = null;
+/** Questions that wait for prices, or for all of them. */
 let waiting: (() => void)[] = [];
-const post = (m: unknown) => (self as unknown as Worker).postMessage(m);
+/** Questions that are fetching their kinds right now. */
+let asking = 0;
+/** The build the page was made with, a good guess for the newest one. */
+let guess = '';
+let busy = false;
+/** What happened before the app was listening: theme.js starts this worker earlier than the app itself. */
+let missed: unknown[] | null = [];
+const post = (m: unknown) => (missed ? void missed.push(m) : (self as unknown as Worker).postMessage(m));
 const at = (file: string, id: string) => `/data/${file}?v=${encodeURIComponent(id)}`;
-/** A big index comes in several files; the first one names the others. */
-async function whole(first: IndexFile, id: string, read: (url: string) => Promise<Response>): Promise<{ index: IndexFile; urls: string[] }> {
-	const urls = (first.more ?? []).filter((f) => /^index-\d+\.json$/.test(f)).map((f) => at(f, id));
-	const rest = await Promise.all(urls.map(async (u) => (await (await read(u)).json()) as IndexFile));
-	return { index: { v: first.v, products: first.products.concat(...rest.map((r) => r.products)), moved: first.moved }, urls };
-}
+const pause = (ms = 0) => new Promise<void>((go) => setTimeout(go, ms));
+const goOn = () => { const all = waiting; waiting = []; for (const go of all) go(); };
+/** The files belong to another build than we were told: a new version went online in between. */
+class Newer extends Error {}
 
 async function openCache(): Promise<Cache | null> {
 	try {
@@ -47,15 +54,26 @@ async function get(url: string, init?: RequestInit): Promise<Response> {
 	if (!r.ok) throw new Error(`${url}: ${r.status}`);
 	return r;
 }
-function use(meta: Meta, index: IndexFile, types: TypesFile, from: EngineState['from']) {
+type Read = (url: string) => Promise<Response>;
+const json = async <T>(r: Promise<Response>) => (await (await r).json()) as T;
+
+/** Reads the whole index, puts it in an engine and makes that the current one. A first visit goes on with the engine it has. */
+async function whole(meta: Meta, read: Read, from: EngineState['from'], small?: Small): Promise<void> {
+	const id = meta.builtAt;
+	// Copies saved by an earlier version of the app have no start.json: then the words are counted here.
+	const [index, types, start] = await Promise.all([json<IndexFile>(read(at('index.json', id))), small?.types ?? json<TypesFile>(read(at('types.json', id))), small?.start ?? json<StartFile>(read(at('start.json', id))).catch(() => null)]);
 	if (index.v !== 1 || !Array.isArray(index.products)) throw new Error('index: unknown version');
-	current = { meta, engine: new Engine(index, types, meta) };
-	for (const go of waiting) go();
-	waiting = [];
-	const engine = current.engine;
-	const warm = (from: number) => setTimeout(() => {
+	if (index.built && index.built !== id) throw new Newer(id);
+	// A big index comes in several files; the first one names the others.
+	const rest = await Promise.all((index.more ?? []).filter((f) => /^index-\d+\.json$/.test(f)).map((f) => json<IndexFile>(read(at(f, id)))));
+	const rows = index.products.concat(...rest.map((r) => r.products)), same = current?.meta.builtAt === id ? current.engine : null;
+	const engine = same ?? (start?.built === id ? new Engine(null, types, meta, start) : new Engine({ v: 1, products: rows }, types, meta));
+	if (!engine.whole) for (const _ of engine.fill(rows)) await pause(); // small steps, so a search in between is answered
+	current = { meta, engine };
+	goOn();
+	const warm = (n: number) => setTimeout(() => {
 		// Small steps, so a search never waits for this.
-		const next = current?.engine === engine ? engine.warm(from) : null;
+		const next = current?.engine === engine ? engine.warm(n) : null;
 		if (next !== null) warm(next);
 	}, 30);
 	warm(0);
@@ -65,17 +83,37 @@ function use(meta: Meta, index: IndexFile, types: TypesFile, from: EngineState['
 async function fromPhone(cache: Cache | null): Promise<void> {
 	const saved = await cache?.match(LAST);
 	if (!cache || !saved) return;
-	const meta = (await saved.json()) as Meta;
-	const onPhone = async (url: string) => {
+	await whole((await saved.json()) as Meta, async (url) => {
 		const r = await cache.match(url);
 		if (!r) throw new Error(`${url} is not saved`);
 		return r;
-	};
-	const [first, types] = await Promise.all(['index.json', 'types.json'].map(async (f) => (await onPhone(at(f, meta.builtAt))).json()));
-	use(meta, (await whole(first as IndexFile, meta.builtAt, onPhone)).index, types as TypesFile, 'phone');
+	}, 'phone');
+}
+
+type Small = { types: TypesFile; start: StartFile };
+/** The two files that make it possible to read any text. */
+async function small(id: string, read: Read): Promise<Small> {
+	const [types, start] = await Promise.all([json<TypesFile>(read(at('types.json', id))), json<StartFile>(read(at('start.json', id)))]);
+	if (start.v !== 1 || start.built !== id) throw new Newer(id);
+	return { types, start };
+}
+const coming = new Map<string, Promise<void>>();
+function kind(slug: string, to: Loaded): Promise<void> {
+	const url = at(`k/${slug}.json`, to.meta.builtAt);
+	let p = coming.get(url);
+	if (!p) {
+		p = json<KindFile>(get(url, { priority: 'high' })).then((f) => {
+			if (f.v !== 1 || f.built !== to.meta.builtAt) throw new Newer(slug);
+			to.engine.add(slug, f.products);
+		}).finally(() => coming.delete(url));
+		coming.set(url, p);
+	}
+	return p;
 }
 
 async function refresh(): Promise<void> {
+	if (busy) return;
+	busy = true;
 	const cache = await openCache();
 	try {
 		if (!current) await fromPhone(cache);
@@ -83,45 +121,98 @@ async function refresh(): Promise<void> {
 		/* a damaged copy: fall through to the network */
 	}
 	try {
-		const meta = (await (await get('/data/meta.json', { cache: 'no-cache' })).json()) as Meta;
-		if (!current) post({ event: 'meta', meta });
-		if (current?.meta.builtAt !== meta.builtAt) {
-			const copies = new Map<string, Response>();
-			const fetchAndKeep = async (u: string) => {
-				const r = await get(u);
-				copies.set(u, r.clone());
-				return r;
-			};
-			const [first, types] = await Promise.all(['index.json', 'types.json'].map(async (f) => (await fetchAndKeep(at(f, meta.builtAt))).json()));
-			use(meta, (await whole(first as IndexFile, meta.builtAt, fetchAndKeep)).index, types as TypesFile, 'network');
-			if (cache) {
-				try {
-					await Promise.all([...copies].map(([u, r]) => cache.put(u, r)));
-					await cache.put(LAST, new Response(JSON.stringify(meta)));
-					for (const k of await cache.keys()) {
-						const u = new URL(k.url);
-						if (u.pathname !== LAST && !copies.has(`${u.pathname}${u.search}`)) await cache.delete(k);
-					}
-				} catch {
-					/* no room left: this visit still works */
-				}
-			}
+		for (let tries = 1; ; tries++) {
+			try { await newest(cache, tries); break; } catch (e) { if (!(e instanceof Newer) || tries > 2) throw e; }
 		}
 		post({ event: 'checked', ok: true });
 	} catch (e) {
-		post({ event: 'checked', ok: false, have: !!current, why: String(e) });
+		// With a part of the prices the screen keeps its answer; only a question that is still open has failed.
+		post({ event: 'checked', ok: false, have: !!current && !waiting.length, why: String(e) });
+	} finally {
+		busy = false;
+	}
+}
+async function newest(cache: Cache | null, tries: number): Promise<void> {
+	const copies = new Map<string, Response>(), sooner = new Map<string, Response>();
+	const keepIn = (map: Map<string, Response>): Read => async (u) => {
+		// The second time past the browser's own copy: that may be the one that does not fit.
+		const r = await get(u, { priority: u.includes('/index') ? 'low' : 'high', ...(tries > 1 ? { cache: 'reload' } : {}) });
+		map.set(u, r.clone());
+		return r;
+	};
+	const keep = keepIn(copies);
+	// Nothing on this phone: don't wait for meta.json to say which build is the newest.
+	const early = !current && guess && tries === 1 ? small(guess, keepIn(sooner)).catch(() => null) : null;
+	const meta = await json<Meta>(get('/data/meta.json', { cache: 'no-cache' }));
+	if (current?.engine.whole && current.meta.builtAt === meta.builtAt) return;
+	let two: Small | undefined;
+	if (!current?.engine.whole) {
+		if (current?.meta.builtAt !== meta.builtAt) {
+			current = null;
+			post({ event: 'meta', meta });
+		}
+		two = (guess === meta.builtAt && (await early)) || undefined;
+		if (two) for (const [u, r] of sooner) copies.set(u, r);
+		// Without these two (an older set of files) the whole index does it alone.
+		two ??= (await small(meta.builtAt, keep).catch((e) => { if (e instanceof Newer) throw e; })) ?? undefined;
+		if (two && !current) {
+			current = { meta, engine: new Engine(null, two.types, meta, two.start) };
+			goOn();
+			post({ event: 'ready', state: { meta, from: 'network', moved: [], part: true } satisfies EngineState });
+			// The question that is on the screen goes first; the rest of the prices take the line after it.
+			await pause(50);
+			for (let i = 0; asking && !waiting.length && i < 100; i++) await pause(50);
+		}
+	}
+	await whole(meta, keep, 'network', two);
+	if (!cache) return;
+	try {
+		await Promise.all([...copies].map(([u, r]) => cache.put(u, r)));
+		await cache.put(LAST, new Response(JSON.stringify(meta)));
+		for (const k of await cache.keys()) {
+			const u = new URL(k.url);
+			if (u.pathname !== LAST && !copies.has(`${u.pathname}${u.search}`)) await cache.delete(k);
+		}
+	} catch {
+		/* no room left: this visit still works */
 	}
 }
 
-self.onmessage = async (e: MessageEvent<{ id: number; fn: string; args: unknown[]; lang?: string }>) => {
+const wait = () => new Promise<void>((go) => { waiting.push(go); if (current && !busy) void refresh(); });
+/** Asks the engine, and gets it what it needs until it can answer. */
+async function answer(fn: string, args: unknown[], lang: string, waits = () => {}): Promise<unknown> {
+	for (;;) {
+		const have = current;
+		if (!have) { waits(); await wait(); continue; }
+		try {
+			speak = words[lang] ?? words.en!;
+			return (have.engine as unknown as Record<string, (...a: unknown[]) => unknown>)[fn]!(...args);
+		} catch (e) {
+			if (!(e instanceof Needs)) throw e;
+			waits();
+			if (!e.kinds) { await wait(); continue; }
+			asking++;
+			// Not there, or of another build: the whole index has it.
+			const ok = await Promise.all(e.kinds.map((k) => kind(k, have))).then(() => true, () => false).finally(() => asking--);
+			if (!ok && current === have && !have.engine.whole) await wait();
+		}
+	}
+}
+
+self.onmessage = async (e: MessageEvent<{ id: number; fn: string; args: unknown[]; lang?: string; built?: string; q?: string }>) => {
 	const { id, fn, args, lang = 'en' } = e.data;
-	if (fn === 'refresh') return void refresh();
-	if (!current) await new Promise<void>((go) => waiting.push(go));
+	if (fn === 'early') {
+		guess = e.data.built ?? '';
+		void refresh();
+		// The search in the address: get its kinds now. The app asks again, with the shopper's own stores and cards.
+		if (e.data.q) answer('search', [e.data.q, {}, { stores: [], cards: [] }, 1], 'en').catch(() => {});
+		return;
+	}
+	if (missed) { const all = missed; missed = null; all.forEach(post); }
+	if (fn === 'refresh') { guess = e.data.built ?? guess; return void refresh(); }
 	try {
 		await learn(lang).catch(() => {}); // not on this phone and no signal: English
-		speak = words[lang] ?? words.en!;
-		const engine = current!.engine as unknown as Record<string, (...a: unknown[]) => unknown>;
-		post({ id, ok: true, value: engine[fn]!(...args) });
+		post({ id, ok: true, value: await answer(fn, args, lang, () => post({ event: 'waits', id })) });
 	} catch (err) {
 		post({ id, ok: false, value: String(err) });
 	}

@@ -58,7 +58,7 @@
 		if (n.type !== 'enter' && n.to && n.to.url.pathname + n.to.url.search !== address) fromAddress(new URL(n.to.url));
 	});
 
-	let last = 0, busy = false;
+	let last = 0, turn = 0, busy = false;
 	let next: (() => void) | null = null;
 	$effect(() => {
 		const text = q.trim(), f = $state.snapshot(filters), n = limit, who = shopper();
@@ -69,13 +69,15 @@
 			answer = null;
 			return;
 		}
-		// One search at a time: on a slow phone only the newest text is worth waiting for.
+		// One search at a time: on a slow phone only the newest text is worth waiting for. One that waits for prices holds up nobody.
 		const run = () => {
 			busy = true;
-			search(text, f, who, n).then(
+			const done = () => { if (turn !== mineNow) return; busy = false; const go = next; next = null; go?.(); };
+			turn = mineNow;
+			search(text, f, who, n, done).then(
 				(a) => { if (mineNow === last) { answer = a; broken = false; } },
 				() => { if (mineNow === last) broken = true; }
-			).finally(() => { busy = false; const go = next; next = null; go?.(); });
+			).finally(done);
 		};
 		if (busy) next = run;
 		else run();
@@ -117,6 +119,14 @@
 	/** The winner has its own ticket; saying it twice only pushes the rest down. */
 	const rows = $derived(answer?.rows.filter((r) => filters.sort?.length || r.id !== answer?.winner?.id) ?? []);
 	const small = $derived(answer?.small);
+	/** The best price and the first few rows are drawn first, the rest a moment later: on a cheap phone 40 rows take half a second. */
+	const FIRST = 8;
+	let drawn = $state(FIRST);
+	$effect(() => {
+		if (rows.length <= drawn) return;
+		const t = setTimeout(() => (drawn = Infinity), 60);
+		return () => clearTimeout(t);
+	});
 </script>
 
 <Head
@@ -189,7 +199,7 @@
 			{#if answer.facets.length || filtered}<div class="mb-3"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
 			{#if rows.length}
 				<ol class="sheet">
-					{#each rows as row (row.id)}<PriceRow {row} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} showKind={answer.kinds > 1} />{/each}
+					{#each rows.slice(0, drawn) as row (row.id)}<PriceRow {row} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} showKind={answer.kinds > 1} />{/each}
 				</ol>
 			{/if}
 			{#if answer.total > answer.rows.length}<button class="btn mt-3 w-full" onclick={() => (limit += 60)}>{tr().home.more(answer.total - answer.rows.length)}</button>{/if}
