@@ -3,7 +3,7 @@
  * turn by turn, so both get the same load on this machine. The slower processor is for the page only: Chromium does not slow down workers.
  * `--memory` instead measures what the browser holds after a search, once all prices are in (Linux). 4x slower processor, slow 4G (1.6 Mbit/s, 150 ms), empty cache.
  * `--again` measures the second visit: all prices are on the phone already.
- * `--moves` also names what moved on the screen, when, and from where to where: the biggest three moves of the last try.
+ * `--moves` also names what moved on the screen, when, and from where to where: the biggest three moves of every try.
  * Prints the middle of all tries: what came over the line, first paint, when the answer is on screen, and how long the main thread was blocked
  * (the part of every task over 50 ms). Needs scripts/serve.ts, which compresses files like the real host.
  */
@@ -89,7 +89,7 @@ for (const [name, [path, useful, list]] of Object.entries(PAGES)) {
 			return [sum((e) => !e.name.includes('/data/')), sum(() => true), performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, w.useful, w.lcp, w.blocked, w.shift];
 		});
 		got.push(m);
-		if (moves && i === times - 1) for (const [v, t, what] of await page.evaluate(() => (window as unknown as { tt: { moves: [number, number, string][] } }).tt.moves.sort((a, b) => b[0] - a[0]).slice(0, 3))) if (v >= 0.005) console.log(`  ${name} ${bases.length > 1 ? 'ABCD'[b] : ''} moved ${v.toFixed(3)} at ${t} ms: ${what}`);
+		if (moves) for (const [v, t, what] of await page.evaluate(() => (window as unknown as { tt: { moves: [number, number, string][] } }).tt.moves.sort((a, b) => b[0] - a[0]).slice(0, 3))) if (v >= 0.005) console.log(`  ${name} ${bases.length > 1 ? 'ABCD'[b] : ''} moved ${v.toFixed(3)} at ${t} ms: ${what}`);
 		await ctx.close();
 	}
 	for (const [b, got] of all.entries()) {
