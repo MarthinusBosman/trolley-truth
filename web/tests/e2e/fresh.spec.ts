@@ -78,3 +78,14 @@ test('a product can be shared where the share sheet fails, and a closed sheet sa
 	await page.waitForTimeout(200);
 	expect(await copied()).toBe('');
 });
+
+test('meat by weight from a meal goes on the list in the language on the screen', async ({ page }) => {
+	await setUp(page);
+	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
+	await page.goto('/meals?m=pap-mince-gravy');
+	await page.getByRole('button', { name: /goed by my lysie$/ }).click();
+	const wants = await page.evaluate(() => (JSON.parse(localStorage.getItem('tt.list')!) as { label: string; want?: object }[]).filter((i) => i.want).map((i) => i.label));
+	expect(wants.length).toBeGreaterThan(0);
+	expect(wants.join()).toMatch(/maalvleis/i);
+	expect(wants.join()).not.toMatch(/beef|mince/i);
+});
