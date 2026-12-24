@@ -29,17 +29,15 @@ test('no English is left on any page in Afrikaans', async ({ page }) => {
 	test.setTimeout(90_000);
 	await setUp(page, {}, LIST);
 	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
-	for (const url of ['/', '/?q=whole+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk']) {
+	for (const url of ['/', '/?q=whole+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk', '/af/resepte', '/af/resepte/pap-met-kerriemaalvleis', '/af/resepte/umngqusho']) {
 		await page.goto(url);
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		const left = await page.evaluate(() => {
 			// Names of products, stores and what the shopper wrote stay as they are.
-			const texts: string[] = location.search.startsWith('?m=') ? [] : [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			const texts: string[] = [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 			while (walk.nextNode()) { const e = walk.currentNode.parentElement!; if (!e.closest('script, style, a[href^="/product?"], h1, .leader, [lang="en"], .item, option, label:has(.big-tick), .name')) texts.push(walk.currentNode.nodeValue!.trim()); }
 			for (const e of document.querySelectorAll('[aria-label], [placeholder]')) texts.push(e.getAttribute('aria-label') ?? '', e.getAttribute('placeholder') ?? '');
-			// The names of recipes are English, and the page says so.
-			const recipes = [...document.querySelectorAll('a[lang="en"]')].map((e) => e.textContent!.trim());
-			return texts.map((t) => recipes.reduce((x, r) => x.replace(r, ''), t)).filter(Boolean);
+			return texts.filter(Boolean);
 		});
 		expect(left.filter((t) => ENGLISH.test(t.replace(/Trolley Truth|open source|Open Font License|DEMO data.*|by GitHub/gi, ''))), url).toEqual([]);
 	}
@@ -82,13 +80,15 @@ test('in the shop in Afrikaans: decimal commas, "2 vir R90", and an answer in Af
 	await expect(page.getByText('Vat pak 2')).toBeVisible();
 });
 
-test('recipes are in English, and the Afrikaans page says so', async ({ page }) => {
+test('a recipe follows the switch: its name, steps and what to do the day before', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/meals?m=pap-mince-gravy');
-	await expect(page.getByText('nog net in Engels')).toHaveCount(0);
+	await expect(page.locator('ol.steps')).toContainText('Taste for salt and serve over the pap.');
 	await page.getByRole('button', { name: 'Afrikaans' }).first().click();
-	await expect(page.getByText('nog net in Engels')).toBeVisible();
-	await expect(page.locator('ol.steps')).toHaveAttribute('lang', 'en');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pap met kerriemaalvleis en aartappel');
+	await expect(page.locator('ol.steps')).toContainText('Proe of dit sout nodig het en skep dit oor die pap.');
+	await expect(page.locator('ol.steps')).not.toContainText(' the ');
+	await expect(page.getByText('net in Engels')).toHaveCount(0);
 });
 
 test('ingredients of a meal are in Afrikaans, and so is the search for a meal', async ({ page }) => {

@@ -17,7 +17,8 @@ const LIST = [
 ];
 export const PATHS = [
 	'/', '/?q=full+cream+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/shrink', '/about', '/settings', '/nope',
-	'/prices', '/prices/full-cream-milk', '/compare', '/compare/checkers-vs-pick-n-pay', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk/checkers-teenoor-pick-n-pay'
+	'/prices', '/prices/full-cream-milk', '/compare', '/compare/checkers-vs-pick-n-pay', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk/checkers-teenoor-pick-n-pay',
+	'/recipes', '/recipes/pap-mince-gravy', '/recipes/umngqusho', '/af/resepte', '/af/resepte/botterskorsiesop'
 ];
 type Found = { id: string; impact: string; help: string; nodes: { target: string[]; failureSummary: string }[] };
 const browser = await chromium.launch({ executablePath: installedChromium() });

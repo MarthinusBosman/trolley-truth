@@ -12,7 +12,7 @@ const MAX_FILES = 150;
 /** By hand, because the manifest's own list of static files would name every one of the thousands of price files. */
 const FILES = ['/theme.js', '/fonts/archivo.woff2', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
 /** The hundreds of pages made in advance are for people who come from elsewhere; they are not put on the phone. */
-const ADVANCE = /^\/(prices|compare|af|sitemap\.xml)(\/|$)/;
+const ADVANCE = /^\/(prices|compare|recipes|af|sitemap\.xml)(\/|$)/;
 const shell = [...immutable, ...prerendered].map((f) => (f.path.startsWith('/') ? f.path : `/${f.path}`)).filter((p) => !ADVANCE.test(p)).concat(FILES);
 
 sw.addEventListener('install', (e) => {

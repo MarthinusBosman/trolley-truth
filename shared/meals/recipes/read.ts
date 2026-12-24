@@ -1,6 +1,6 @@
 /** Reads the short way recipes are written: "boerewors 800g, onion 2, oil 2tbsp". A mistake stops the build with the recipe's name. */
 import { INGREDIENT } from "../ingredients.ts";
-import type { Ingredient, Kind, Main, Recipe, Use } from "../types.ts";
+import type { Both, Ingredient, Kind, Main, Recipe, Use } from "../types.ts";
 
 const CUP = 250, TBSP = 15;
 /** Grams (or ml) in one measure of this ingredient. */
@@ -19,7 +19,13 @@ export function parseUse(text: string, where = ""): Use {
   if (!per || !(n > 0)) throw new Error(`meals: ${where}: ${i.key} is not measured in ${unit}`);
   return { key: i.key, qty: Math.round(n * per * 100) / 100, as: { n, in: unit } };
 }
-/** One recipe: id, name, sort of meal, what it is built on, servings, minutes, what goes in, what to do. */
-export function r(id: string, name: string, kind: Kind, main: Main, serves: number, mins: number, uses: string, steps: string[], more: Pick<Recipe, "ahead" | "tip" | "noFood"> = {}): Recipe {
-  return { id, name, kind, main, serves, mins, ...more, uses: uses.split(",").map((u) => parseUse(u, id)), steps };
+type Name = readonly [en: string, af: string, slugAf: string];
+/**
+ * One recipe: id, name, sort of meal, what it is built on, servings, minutes, what goes in, what to do.
+ * Every text has both languages, so a step without its translation does not pass `bun run check`. The id is the address in English and
+ * `slugAf` the one in Afrikaans; people share those, so a better name later must not change them.
+ */
+export function r(id: string, [name, nameAf, slug]: Name, kind: Kind, main: Main, serves: number, mins: number, uses: string, steps: readonly Both[], { ahead, tip, noFood }: { ahead?: Both; tip?: Both; noFood?: true } = {}): Recipe {
+  const say = (l: 0 | 1) => ({ ...(ahead ? { ahead: ahead[l] } : {}), steps: steps.map((s) => s[l]), ...(tip ? { tip: tip[l] } : {}) });
+  return { id, name, kind, main, serves, mins, ...say(0), ...(noFood ? { noFood } : {}), uses: uses.split(",").map((u) => parseUse(u, id)), af: { name: nameAf, slug, ...say(1) } };
 }

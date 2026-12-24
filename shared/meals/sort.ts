@@ -1,5 +1,5 @@
 /** What a meal is and is not: the filters on the page and in the planner. Pure. */
-import type { MealIngredient, Recipe } from "./types.ts";
+import type { Main, MealIngredient, Recipe } from "./types.ts";
 
 export const FILTERS = ["cheap", "quick", "veg", "nopork", "few"] as const;
 export type Filter = (typeof FILTERS)[number];
@@ -18,11 +18,15 @@ export function passes(r: Recipe, on: ReadonlySet<Filter>, by: By, have: Readonl
     && (!on.has("nopork") || noPork(r, by)) && (!on.has("few") || toBuy(r, have) <= FEW);
 }
 const flat = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
-/** Every word must be in the name or in an ingredient: "mince cabbage" finds what you can make of those two. */
-/** `also` adds the names in the language of the page. */
+const MAIN: Record<Main, string> = { beef: "beef beesvleis", chicken: "chicken hoender", pork: "pork varkvleis", lamb: "lamb mutton lamsvleis skaapvleis", fish: "fish vis", beans: "beans bone boontjies", eggs: "eggs eiers", cheese: "cheese kaas", veg: "vegetables groente" };
+/**
+ * Every word must be in the name or in an ingredient: "mince cabbage" finds what you can make of those two. Names count in both languages,
+ * whatever the page is in; `also` gives the other name of an ingredient. Words of up to three letters must start a word: "ui" is no "suiker".
+ */
 export function matches(r: Recipe, q: string, by: By, also?: (key: string) => string): boolean {
   const words = flat(q).split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/(?:es|s)$/, "") : w));
   if (!words.length) return true;
-  const text = flat(`${r.name} ${r.main} ${r.uses.map((u) => by.get(u.key)?.name ?? "").join(" ")} ${also ? r.uses.map((u) => also(u.key)).join(" ") : ""}`);
-  return words.every((w) => text.includes(w));
+  // A file from before the recipes were translated has no `af`.
+  const text = ` ${flat(`${r.name} ${(r as Partial<Recipe>).af?.name ?? ""} ${MAIN[r.main]} ${r.uses.map((u) => `${by.get(u.key)?.name ?? ""} ${also?.(u.key) ?? ""}`).join(" ")}`).replace(/[^a-z0-9]+/g, " ")}`;
+  return words.every((w) => text.includes(w.length > 3 ? w : ` ${w}`));
 }

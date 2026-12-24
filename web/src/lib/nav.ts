@@ -19,4 +19,4 @@ export const menu = (): NavItem[] => [
 ];
 export const ON_BAR = 4;
 /** Pages made in advance have no app script, so nothing on them may need one. */
-export const noScript = (path: string): boolean => /^\/(af|prices|compare)(\/|$)/.test(path);
+export const noScript = (path: string): boolean => /^\/(af|prices|compare|recipes)(\/|$)/.test(path);

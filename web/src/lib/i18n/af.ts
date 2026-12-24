@@ -179,7 +179,7 @@ export const af: Strings = {
 	},
 	meals: {
 		title: 'Wat kan ons kook, en wat sal dit kos?', planTitle: 'Aandetes vir die week', description: 'Weeksdagresepte uit Suid-Afrikaanse kombuise, met die nuutste rakpryse: wat ’n porsie kos, wat jy by die betaalpunt betaal, en ’n week se aandetes vir jou geld.',
-		h1: 'Wat kan ons vanaand kook?', lead: 'Elke ete het twee pryse: wat een porsie gebruik, en wat jy by die betaalpunt betaal, want winkels verkoop heel pakke.', planLead: 'Sê hoeveel geld jy het en vir hoeveel mense. Jy kry die etes, een inkopielysie en die totaal by die betaalpunt.', inEnglish: 'Die resepte self is nog net in Engels.',
+		h1: 'Wat kan ons vanaand kook?', lead: 'Elke ete het twee pryse: wat een porsie gebruik, en wat jy by die betaalpunt betaal, want winkels verkoop heel pakke.', planLead: 'Sê hoeveel geld jy het en vir hoeveel mense. Jy kry die etes, een inkopielysie en die totaal by die betaalpunt.', recipe: (r) => (r as Partial<typeof r>).af ?? r, allRecipes: 'Al die resepte op een bladsy',
 		cook: { decimal: ',', names: ingredients, spoon: (kind, many) => ({ cup: 'koppie', tbsp: 'eetlepel', tsp: 'teelepel' })[kind] + (many ? 's' : '') },
 		gone: 'Ons het nie daardie ete nie, of geen winkel het nou alles daarvoor nie.', meals: 'Etes', plan: 'Beplan my week', all: 'Alle etes', minutes: (m) => minutes(m).replace(' h', ' u'),
 		filters: 'Wys net', filter: { cheap: 'Onder R20 per porsie', quick: '30 minute', veg: 'Geen vleis of vis', nopork: 'Geen varkvleis', few: '6 goed of minder om te koop' },
@@ -188,8 +188,14 @@ export const af: Strings = {
 		order: 'Volgorde', orders: { serving: 'Goedkoopste', till: 'Minste om nou te betaal', time: 'Vinnigste', protein: 'Meeste proteïen' }, count: (n) => plural(n, 'ete'), soak: 'week dit die vorige aand', toBuy: (n) => (n ? `${n} ${n === 1 ? 'ding' : 'goed'} om te koop` : 'jy het alles'),
 		aServing: 'per porsie', atTill: '**{price}** by die betaalpunt, {store}', proteinFor: (g) => `omtrent ${g} g proteïen vir R10`, noStore: 'Nie een van jou winkels het alles hiervoor nie.', more: (n) => `Wys meer (nog ${n})`,
 		none: 'Geen sulke etes nie', noneText: 'Verwyder ’n filter, of soek net een bestanddeel.', showAll: 'Wys alle etes', people: 'Mense', stepPeople: 'mense', stepSuppers: 'aandetes', suppers: 'Aandetes',
-		ahead: 'begin die vorige aand', veg: 'geen vleis of vis', shareText: (name, n, price) => `${name} vir ${n}${price ? `, omtrent ${price} per porsie` : ''}`, partUsed: 'Dit is vir die deel wat jy gebruik.', whole: (store, price) => `By ${store} betaal jy ${price} vir heel pakke.`, haveAll: 'Jy het reeds alles.',
-		noPrice: 'Nie een van jou winkels het alles hiervoor nie, so ons kan nie een prys gee nie.', goesIn: 'Bestanddele', tick: 'Merk wat jy het. Ons het reeds gemerk wat die meeste kombuise het; sout, peper en water word nie getel nie.', steps: 'So maak jy dit', dayBefore: 'Die vorige dag:',
+		ahead: 'begin die vorige aand', veg: 'geen vleis of vis', shareText: (name) => `${name}: die resep, en wat dit kos`, partUsed: 'Dit is vir die deel wat jy gebruik.', whole: (store, price) => `By ${store} betaal jy ${price} vir heel pakke.`, haveAll: 'Jy het reeds alles.',
+		noPrice: 'Nie een van jou winkels het alles hiervoor nie, so ons kan nie een prys gee nie.', goesIn: 'Bestanddele', tick: 'Merk wat jy het. Ons het reeds gemerk wat die meeste kombuise het; sout, peper en water word nie getel nie.', steps: 'So maak jy dit', dayBefore: 'Die vorige dag:', safe: 'Eet dit veilig',
+		care: {
+			done: 'Hoender, maalvleis, wors en varkvleis is gaar wanneer daar geen pienk oor is nie, ook nie by die been nie. Met ’n vleistermometer weet jy verseker: 74 °C in die dikste deel.',
+			cold: 'Hou dit in die yskas tot jy ry. Pak ’n bevrore bottel water langs dit in die kosblik, en eet dit dieselfde dag.',
+			leftovers: 'Sit oorskiet binne twee uur in die yskas en eet dit binne twee dae. Verhit warm kos weer tot dit dwarsdeur stoom.',
+			rice: 'Rys bederf gouer: sit dit binne ’n uur in die yskas, eet dit teen die volgende dag en maak dit net een keer weer warm.'
+		},
 		scaled: (n) => `Die stappe is vir ${n} mense geskryf. Pas die water in die stappe aan soos die res, en gebruik ’n pot wat groot genoeg is.`, food: 'In een porsie, min of meer', foodText: (g, kj) => `${g} g proteïen en ${kj} kJ.`, foodRand: (g) => `Dit is omtrent ${g} g proteïen vir elke R10.`,
 		foodNote: 'Uitgewerk volgens rou gewig, met die voedseltabelle van die Amerikaanse departement van landbou ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Ons kos verskil ’n bietjie, so dit is ’n riglyn, nie dieetadvies nie.', share: 'Deel hierdie ete', buyFor: (n) => `Wat om vir ${n} te koop`,
 		packsAt: 'Heel pakke by {store}', loose: (size, price) => `${size} teen ${price} per kg, `, forThe: (what) => `vir die ${what}`, noSize: ', grootte nie op die etiket nie', till: 'By die betaalpunt', haveThis: 'Jy het alles hiervoor.', lacks: (store, things) => `${store} het geen ${things} waarvoor ons ’n prys het nie.`,
@@ -202,6 +208,17 @@ export const af: Strings = {
 		inOrder: 'Kook hulle in hierdie volgorde', keep: 'Hou', keepLabel: (name) => `Hou ${name}`, swap: 'Ruil', swapLabel: (name) => `Ruil ${name} vir ’n ander ete`, spoils: 'Wat eerste bederf, kom eerste.', freeze: 'Vries die vleis vir later in die week, en haal dit die vorige aand uit.',
 		rest: 'Verander die res', another: 'Nog ’n plan', sharePlan: 'Deel hierdie plan', shareWeek: 'Etes vir die week', shared: 'In meer as een ete gebruik', inMeals: (what, n) => `${what}: ${n} etes`, left: 'Wat oorbly', leftLine: (much, what, price, days) => `${much} ${what}, ${price} werd. Gebruik dit binne ${days} dae.`,
 		noLeft: 'Byna niks wat bederf nie.', keeps: (things) => `Hou tot volgende keer: ${things}.`, buyWeek: 'Wat om vir die week te koop'
+	},
+	recipes: {
+		h1: 'Resepte en wat hulle kos', title: (n) => `${n} Suid-Afrikaanse resepte, en wat hulle kos`, all: 'Alle resepte',
+		description: (n, day) => `${n} alledaagse resepte uit Suid-Afrikaanse kombuise, elkeen met die stappe, wat om te koop${day ? ` en wat ’n porsie kos, met pryse gesien tot ${day}` : ' en wat daarin kom'}.`,
+		intro: (n, day) => `${n} alledaagse resepte.${day ? ` Die prys is vir die deel wat een porsie gebruik, by die winkel waar die hele ete die goedkoopste is. Pryse gesien tot ${day}.` : ''}`,
+		search: 'Soek volgens wat jy het', pageTitle: (name, price) => `${name}: resep${price ? `, ${price} per porsie` : ''}`,
+		costs: (serving, till, store, day) => `${serving} per porsie, ${till} by die betaalpunt by ${store}, ${day}.`, about: (time, n, things) => `${time}, vir ${n}. Met ${things} en meer.`,
+		serves: (n) => `vir ${n}`, cost: 'Wat dit kos', noPrice: 'Geen winkel wat ons volg, het vandag alles hiervoor nie, so daar is nou nie ’n prys nie.', goesIn: (n) => `Bestanddele vir ${n}`,
+		notCounted: 'Sout, peper en water word nie getel nie. Stowe en potte verskil, so neem die tye as ’n riglyn.', next: 'Kook dit', plan: 'Beplan ’n week met hierdie ete', change: 'Vir meer of minder mense',
+		changeNote: 'Daar kan jy ook merk wat jy het, jou winkel kies en alles op jou inkopielysie sit.', home: (things, price) => `Nie in hierdie totaal nie, want die meeste kombuise het dit: ${things}. As jy dit alles moet koop, kos dit ${price} meer.`,
+		anyone: 'Sonder ’n lojaliteitskaart. Jou tak s’n kan verskil.', more: 'Nog sulke etes'
 	},
 	scan: {
 		title: 'In die winkel: is dit ’n goeie prys?', description: 'Skandeer ’n strepieskode of tik die rakprys en sien dadelik of dit ’n goeie prys is, wat ander winkels vra, en watter pak regtig die goedkoopste is. Werk sonder sein.',

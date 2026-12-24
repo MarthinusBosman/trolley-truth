@@ -3,7 +3,9 @@
  * How to add a string or a language: README.md in this folder.
  * `{name}` in a text is filled in by <Rich values={...}>; `**bold**` and `[link](/address)` work there too.
  */
+import type { Care } from '@tt/shared/meals/care';
 import { minutes, type CookWords } from '@tt/shared/meals/text';
+import type { Recipe, RecipeText } from '@tt/shared/meals/types';
 import { ENGLISH } from '@tt/shared/shelf/say';
 import { plural } from './plural.ts';
 
@@ -186,10 +188,10 @@ export const en = {
 		more: (n: number) => `Show more (${n} left)`, none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices', showAll: 'Show all specials',
 		on: 'On special today', alsoOn: 'Also on special', open: 'Open one to see whether it is a good price, with and without a card.'
 	},
-	/** /meals. The recipes themselves (names, what goes in, steps) are English in every language; `inEnglish` says so. */
+	/** /meals. The recipes themselves are in shared/meals/recipes, every text in both languages; `recipe` picks the right one. */
 	meals: {
 		title: 'What can we cook, and what will it cost?', planTitle: 'Suppers for the week', description: 'Weekday recipes from South African kitchens, priced from the latest shelf prices: what a serving costs, what you pay at the till, and a week of suppers for your money.',
-		h1: 'What can we cook tonight?', lead: 'Every meal has two prices: what one serving uses, and what you pay at the till, because stores sell whole packs.', planLead: 'Say how much money you have and for how many people. You get the meals, one shopping list and the total at the till.', inEnglish: '',
+		h1: 'What can we cook tonight?', lead: 'Every meal has two prices: what one serving uses, and what you pay at the till, because stores sell whole packs.', planLead: 'Say how much money you have and for how many people. You get the meals, one shopping list and the total at the till.', recipe: (r: Recipe): RecipeText => r, allRecipes: 'All recipes on one page',
 		/** Ingredients by key, and spoons; null: as they are in the recipes. */
 		cook: null as CookWords | null,
 		gone: 'We don’t have that meal, or no store has everything for it now.', meals: 'Meals', plan: 'Plan my week', all: 'All meals', minutes,
@@ -200,8 +202,14 @@ export const en = {
 		aServing: 'a serving', atTill: '**{price}** at the till, {store}', proteinFor: (g: number) => `about ${g} g protein for R10`, noStore: 'None of your stores has everything for this.', more: (n: number) => `Show more (${n} left)`,
 		none: 'No meals like that', noneText: 'Take a filter away, or search for one ingredient.', showAll: 'Show all meals', people: 'People', stepPeople: 'people', stepSuppers: 'suppers', suppers: 'Suppers',
 		// One meal
-		ahead: 'start the night before', veg: 'no meat or fish', shareText: (name: string, n: number, price: string) => `${name} for ${n}${price ? `, about ${price} a serving` : ''}`, partUsed: 'That is for the part you use.', whole: (store: string, price: string) => `At ${store} you pay ${price} for whole packs.`, haveAll: 'You have everything already.',
-		noPrice: 'None of your stores has everything for this, so we can’t give one price.', goesIn: 'What goes in', tick: 'Tick what you have. We already ticked what most kitchens have; salt, pepper and water are not counted.', steps: 'What to do', dayBefore: 'The day before:',
+		ahead: 'start the night before', veg: 'no meat or fish', shareText: (name: string) => `${name}: the recipe, and what it costs`, partUsed: 'That is for the part you use.', whole: (store: string, price: string) => `At ${store} you pay ${price} for whole packs.`, haveAll: 'You have everything already.',
+		noPrice: 'None of your stores has everything for this, so we can’t give one price.', goesIn: 'What goes in', tick: 'Tick what you have. We already ticked what most kitchens have; salt, pepper and water are not counted.', steps: 'What to do', dayBefore: 'The day before:', safe: 'Eat it safely',
+		care: {
+			done: 'Chicken, mince, wors and pork are done when no pink is left, also at the bone. With a meat thermometer you know for sure: 74 °C in the thickest part.',
+			cold: 'Keep it in the fridge until you leave. Pack a frozen bottle of water next to it in the lunchbox, and eat it the same day.',
+			leftovers: 'Put leftovers in the fridge within two hours and eat them within two days. Heat what was hot until it steams right through.',
+			rice: 'Rice goes off sooner: into the fridge within an hour, eaten by the next day, and heated only once.'
+		} as Record<Care, string>,
 		scaled: (n: number) => `The steps are written for ${n} people. Change the water in the steps in the same way as the rest, and use a pot that fits.`, food: 'In one serving, roughly', foodText: (g: number, kj: number) => `${g} g protein and ${kj} kJ.`, foodRand: (g: number) => `That is about ${g} g protein for every R10.`,
 		foodNote: 'Worked out from raw weights with the food tables of the US Department of Agriculture ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Our food differs a little, so this is a guide, not diet advice.', share: 'Share this meal', buyFor: (n: number) => `What to buy for ${n}`,
 		// The till slip
@@ -217,6 +225,18 @@ export const en = {
 		inOrder: 'Cook them in this order', keep: 'Keep', keepLabel: (name: string) => `Keep ${name}`, swap: 'Swap', swapLabel: (name: string) => `Swap ${name} for another meal`, spoils: 'What spoils first comes first.', freeze: 'Freeze the meat for later in the week, and take it out the night before.',
 		rest: 'Change the rest', another: 'Another plan', sharePlan: 'Share this plan', shareWeek: 'Meals for the week', shared: 'Used in more than one meal', inMeals: (what: string, n: number) => `${what}: ${n} meals`, left: 'What is left over', leftLine: (much: string, what: string, price: string, days: number) => `${much} ${what}, worth ${price}. Use it within ${days} days.`,
 		noLeft: 'Almost nothing that spoils.', keeps: (things: string) => `Keeps for next time: ${things}.`, buyWeek: 'What to buy for the week'
+	},
+	/** /recipes and /recipes/<id>: every recipe on a page of its own, made in advance. */
+	recipes: {
+		h1: 'Recipes and what they cost', title: (n: number) => `${n} South African recipes, and what they cost`, all: 'All recipes',
+		description: (n: number, day: string) => `${n} everyday recipes from South African kitchens, each with the steps, what to buy${day ? ` and what a serving costs, with prices seen up to ${day}` : ' and what goes in'}.`,
+		intro: (n: number, day: string) => `${n} everyday recipes.${day ? ` The price is for the part one serving uses, at the store where the whole meal is cheapest. Prices seen up to ${day}.` : ''}`,
+		search: 'Search by what you have', pageTitle: (name: string, price: string) => `${name}: recipe${price ? `, ${price} a serving` : ''}`,
+		costs: (serving: string, till: string, store: string, day: string) => `${serving} a serving, ${till} at the till at ${store}, ${day}.`, about: (time: string, n: number, things: string) => `${time}, for ${n}. With ${things} and more.`,
+		serves: (n: number) => `for ${n}`, cost: 'What it costs', noPrice: 'No store we follow has everything for this today, so there is no price now.', goesIn: (n: number) => `What goes in, for ${n}`,
+		notCounted: 'Salt, pepper and water are not counted. Stoves and pots differ, so take the times as a guide.', next: 'Cook it', plan: 'Plan a week with this meal', change: 'For more or fewer people',
+		changeNote: 'There you can also tick what you have, choose your store and put everything on your shopping list.', home: (things: string, price: string) => `Not in this total, because most kitchens have it: ${things}. Buying all of that would cost ${price} more.`,
+		anyone: 'Without a loyalty card. Your branch can differ.', more: 'More like this'
 	},
 	/** /scan: standing in front of the shelf. `judge` are the sentences of shared/shelf/judge.ts. */
 	scan: {

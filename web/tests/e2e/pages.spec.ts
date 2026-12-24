@@ -18,7 +18,7 @@ test('a grocery page answers without any script, and agrees with the search', as
 });
 
 test('every page in the sitemap exists, is in it once, and points to itself and its twin', async ({ request }) => {
-	test.setTimeout(90_000);
+	test.setTimeout(240_000); // over 500 pages
 	const xml = await (await request.get('/sitemap.xml')).text();
 	const urls = [...xml.matchAll(/<loc>https:\/\/trolleytruth\.pages\.dev([^<]*)<\/loc>/g)].map((m) => m[1]!);
 	expect(new Set(urls).size).toBe(urls.length);
@@ -38,7 +38,7 @@ test('every page in the sitemap exists, is in it once, and points to itself and 
 });
 
 test('links on a page made in advance lead somewhere, and it has no script of its own', async ({ request }) => {
-	for (const url of ['/prices', '/prices/full-cream-milk', '/af/pryse/volroommelk']) {
+	for (const url of ['/prices', '/prices/full-cream-milk', '/af/pryse/volroommelk', '/recipes', '/recipes/pap-mince-gravy', '/af/resepte/pap-met-kerriemaalvleis', '/af/resepte/umngqusho']) {
 		const html = await (await request.get(url)).text();
 		expect([...html.matchAll(/<script(?![^>]*ld\+json)[^>]*>/g)].map((m) => m[0]), url).toEqual(['<script src="/theme.js">']);
 		for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"#]*)/g)) expect((await request.get(href!.replace(/&amp;/g, '&'))).status(), `${url} -> ${href}`).toBe(200);
@@ -51,7 +51,7 @@ test('axe finds nothing wrong, in both languages', async ({ browser, baseURL }, 
 	const axe = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 	const page = await ctx.newPage();
 	await page.clock.setFixedTime(new Date('2026-12-23T10:00:00+02:00'));
-	for (const url of ['/', '/?q=milk', '/product?id=1', '/list', '/specials', '/basket', '/shrink', '/about', '/settings', '/prices', '/prices/full-cream-milk', '/compare', '/af/pryse/volroommelk']) {
+	for (const url of ['/', '/?q=milk', '/product?id=1', '/list', '/specials', '/basket', '/shrink', '/about', '/settings', '/prices', '/prices/full-cream-milk', '/compare', '/af/pryse/volroommelk', '/recipes', '/recipes/pap-mince-gravy', '/af/resepte/umngqusho', '/meals?m=pap-mince-gravy']) {
 		await page.goto(url);
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		await page.evaluate(axe);
