@@ -3,9 +3,9 @@ import { expect, setUp, test } from './help.ts';
 const LIST = [{ want: { text: 'Full cream fresh milk, 2 l', type: 'milk-fresh', attrs: { fat: 'full-cream' }, qty: 2000, unit: 'ml' }, count: 2, label: 'Full cream fresh milk, 2 l' }];
 
 test('Tab reaches everything in order: named, in sight, marked, and never stuck', async ({ page }) => {
-	test.setTimeout(120_000);
+	test.setTimeout(180_000);
 	await setUp(page, {}, LIST);
-	for (const url of ['/', '/?q=milk', '/product?id=1', '/list', '/list?view=where', '/specials', '/basket', '/shrink', '/about', '/settings', '/prices/full-cream-milk', '/compare', '/af/pryse']) {
+	for (const url of ['/', '/?q=milk', '/product?id=1', '/list', '/list?view=where', '/specials', '/basket', '/shrink', '/about', '/settings', '/prices/full-cream-milk', '/compare', '/af/pryse', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/list?view=shop', '/recipes', '/recipes/pap-mince-gravy', '/af/resepte/umngqusho']) {
 		await page.goto(url);
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		await page.evaluate(() => { document.body.tabIndex = -1; document.body.focus(); });
@@ -42,7 +42,7 @@ test('Tab reaches everything in order: named, in sight, marked, and never stuck'
 test('the screen-reader outline: one main heading, landmarks, and tables with headings', async ({ page }) => {
 	test.setTimeout(90_000);
 	await setUp(page, {}, LIST);
-	for (const url of ['/', '/?q=milk', '/product?id=1', '/list', '/specials', '/basket', '/shrink', '/about', '/settings', '/prices', '/prices/full-cream-milk', '/compare', '/af/pryse/volroommelk']) {
+	for (const url of ['/', '/?q=milk', '/product?id=1', '/list', '/specials', '/basket', '/shrink', '/about', '/settings', '/prices', '/prices/full-cream-milk', '/compare', '/af/pryse/volroommelk', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/list?view=shop', '/recipes', '/recipes/pap-mince-gravy', '/af/resepte/umngqusho']) {
 		await page.goto(url);
 		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
 		await expect(page.getByRole('heading', { level: 1 }), url).toHaveCount(1);

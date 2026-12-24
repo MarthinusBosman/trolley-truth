@@ -145,7 +145,7 @@ export function checkSpecial(input: TruthInput): Truth {
   if (usual == null) {
     const had = before.length;
     return say("watching", start > 0 ? `We have only ${days(had)} of prices from before this special and need ${MIN_DAYS} to judge it.`
-      : t.watched > 1 ? `It was already at this price when we started watching ${days(t.watched)} ago, so we can't tell yet.`
+      : t.watched > 1 ? `It was already at this price when we started watching ${days(t.watched - 1)} ago, so we can't tell yet.`
       : "It was already on special the first time we saw it, so we can't tell yet.", null);
   }
   if (saving! >= REAL) {

@@ -11,8 +11,8 @@ import { wordsNow } from './now.ts';
 const f = () => wordsNow().strings;
 const point = (s: string) => s.replace('.', f().format.decimal);
 
-/** 2499 -> "R24.99", in Afrikaans "R24,99". */
-export const rand = (cents: number): string => point(plainRand(cents));
+/** 2499 -> "R24.99", in Afrikaans "R24,99". A line never ends inside an amount: "R1" on one line and "212.98" on the next is read as R1. */
+export const rand = (cents: number): string => point(plainRand(cents)).replaceAll(' ', '\u00a0');
 /** "1.5 l" -> "1,5 l" in Afrikaans. */
 export const sizeText = (qty: number | null | undefined, unit: Unit | null | undefined, packs = 1): string => plainSize(qty, unit, packs).replaceAll('.', f().format.decimal);
 /** A size that was made in English already. */

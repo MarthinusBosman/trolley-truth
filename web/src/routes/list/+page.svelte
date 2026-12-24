@@ -107,7 +107,7 @@
 
 <svelte:window onhashchange={readHash} />
 <Head title={tr().list.title} description={tr().list.description} path="/list" og="list" />
-<DataNote loud />
+<DataNote loud offline={view === 'shop' ? 'not' : 'too'} />
 
 {#if shared}
 	<section class="mb-6 rounded bg-label p-4 text-label-ink" aria-labelledby="got">
@@ -170,6 +170,6 @@
 {:else if view === 'where'}
 	<ShopPlan {plan} onshop={shopAt} />
 {:else}
-	<div class="max-w-2xl"><InStore {plan} ondone={finish} /></div>
+	<div class="max-w-2xl"><InStore {plan} ondone={finish} /><div class="mt-4"><DataNote loud offline="only" /></div></div>
 {/if}
 <p class="sr-only" role="status">{mounted ? tr().list.count(mine.items.length) : ''}</p>

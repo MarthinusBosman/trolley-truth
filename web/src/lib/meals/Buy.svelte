@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { rand, shortDay, sizeText } from '../i18n/format.ts';
+	import { decimals, rand, shortDay, sizeText } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
 	import { toItems } from '@tt/shared/meals/list';
@@ -17,7 +17,9 @@
 	/** A store that lacks half the things is no choice. */
 	const shown = $derived(bills.filter((b) => b.missing.length <= 3));
 	const name = (key: string) => tr().meals.cook?.names[key]?.name ?? kitchen.by.get(key)?.name ?? key;
-	const items = $derived(toItems(bill.buys, kitchen.by));
+	/** Goods by weight get a name of ours ("Beef mince, 500 g"), so that one goes on the list in the language on the screen. */
+	const named = $derived(new Map([...kitchen.by].map(([key, i]) => [key, { want: i.want, name: name(key).replace(/, met been/, '') }])));
+	const items = $derived(toItems(bill.buys, named).map((i) => (i.want ? { ...i, label: decimals(i.label), want: { ...i.want, text: decimals(i.want.text) } } : i)));
 	const seen = $derived([...new Set(bill.buys.flatMap((b) => b.lines.map((l) => l.pack.seen)))].sort());
 	const guess = $derived(bill.buys.some((b) => b.lines.some((l) => l.pack.guess)));
 	function add() {

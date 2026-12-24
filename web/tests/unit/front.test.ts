@@ -40,6 +40,28 @@ describe('a word on the list', () => {
 	});
 });
 
+describe('what people call a thing, on the list', () => {
+	const said: TypesFile = { v: 1, types: [
+		{ slug: 'maize-meal', name: 'Maize meal', aisle: 'Food cupboard', synonyms: ['maize meal', 'mealie meal', 'mielie meal'], unit: 'g', attrs: {}, keyAttrs: [] },
+		{ slug: 'crackers', name: 'Crackers', aisle: 'Snacks & sweets', synonyms: ['crackers', 'crisp bread'], unit: 'g', attrs: {}, keyAttrs: [] }
+	] };
+	const e = new Engine({ v: 1, products: [[1, 'White Star Super Maize Meal 5kg', 'White Star', 0, '', '', 5000, 1, 1, [[0, 7499, 0, 0, 0, 0]]], [2, 'Ritebrand Super Maize Meal 5kg', 'Ritebrand', 0, '', '', 5000, 1, 1, [[0, 4799, 0, 0, 0, 0]]], [3, 'Pro-Vita Wholewheat Crispbread 250g', 'Pro-Vita', 1, '', '', 250, 1, 1, [[0, 3000, 0, 0, 0, 0]]]] } as unknown as IndexFile, said, meta);
+	test('"mealie meal" is any maize meal, and not the first one we find', () => {
+		for (const text of ['mealie meal 5kg', 'mielie meal 5kg']) {
+			const w = e.readWant(text)!;
+			expect(w).toMatchObject({ label: 'Maize meal, 5 kg', want: { type: 'maize-meal', qty: 5000 } });
+			expect(e.plan([{ key: 'x', count: 1, ...w } as never], all, 0).best!.total).toBe(4799);
+		}
+		expect(e.search('mealie meal', {}, all).reading).toBe('Maize meal');
+	});
+	test('the list keeps the words that were typed, without the numbers', () => {
+		expect(e.readWant('white star maize meal 5kg')!.label).toBe('White Star maize meal, 5 kg');
+		for (const text of ['crisp bread', 'crisp bread x3', '3 x crisp bread', '2x crisp bread']) expect(e.readWant(text)!.label).toBe('Crisp bread');
+		expect(e.readWant('crisp bread 250g')!.label).toBe('Crisp bread, 250 g');
+	});
+	test('a name that shops write as one word', () => expect(e.readWant('crisp bread')).toMatchObject({ want: { type: 'crackers', words: ['crispbread'] } }));
+});
+
 describe('is it a good price today', () => {
 	const rows = [2000, 2100, 2200, 2300, 2400, 2500].map((p, i) => rice(i + 1, `R${i}`, [[i % 3, p]]));
 	test('counts how many of the same kind cost less', () => {

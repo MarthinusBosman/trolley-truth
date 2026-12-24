@@ -96,7 +96,7 @@ test('a product says whether it is a good price today, and survives a store that
 	});
 	await page.goto('/product?id=1');
 	await expect(page.getByRole('heading', { name: 'Is it a good price today?' })).toBeVisible();
-	await expect(page.getByRole('main')).toContainText(/Of \d+ kinds of full cream fresh milk at your stores/);
+	await expect(page.getByRole('main')).toContainText(/Of \d+ packs of full cream fresh milk at your stores, .* per litre\./);
 	const stores = await page.locator('.offer > div:first-child > p:first-child').allTextContents();
 	expect(new Set(stores).size).toBe(stores.length);
 });

@@ -104,7 +104,7 @@
 				<p class="mt-1">{splitWords.text}</p>
 				<details class="mt-2"><summary class="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3">{tr().where.split(rand(a.two.total))}<Icon name="down" size={18} class="turn" /></summary><div class="pt-1">{@render slip(a.two, true)}</div></details>
 			{:else}<h2 id="second" class="mt-0.5">{tr().where.best}</h2>{/if}
-			<label class="mt-3 flex items-center gap-2 border-t border-line pt-3">{tr().where.costs}<input class="field w-20" inputmode="decimal" bind:value={trip} onchange={setTrip} aria-label={tr().where.costsLabel} /></label>
+			<label class="mt-3 flex items-center gap-2 border-t border-line pt-3">{tr().where.costs}<input class="field w-20" inputmode="decimal" bind:value={trip} onclick={(e) => e.currentTarget.select()} onchange={setTrip} aria-label={tr().where.costsLabel} /></label>
 			<p class="mt-1 text-sm text-muted">{tr().where.costsNote}</p>
 		</section>
 		{#if a.nowhere.length}

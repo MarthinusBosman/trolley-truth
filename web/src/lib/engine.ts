@@ -14,6 +14,7 @@ import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '
 import type { BrandFile, IndexFile, IndexRow, KindFile, ListItem, Meta, StartFile, StoreId, TaxonomyType, TypesFile, Unit, WordFile } from '@tt/shared/types';
 import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
+import { packsFor } from './pieces.ts';
 
 const say = () => wordsNow().strings.engine;
 
@@ -472,7 +473,7 @@ export class Engine {
 	}
 
 	/** The kinds a text can mean, as something to put on the list ("any brand"). */
-	#wants(read: Query, text: string): Want[] {
+	#wants(read: Query, text: string): (Want & { count: number })[] {
 		const kinds = read.types.length ? read.types : read.left.length && !read.brand ? complete(text, this.#lex, 3).map((c) => c.slug) : [];
 		this.#need(kinds);
 		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that wins the search goes first.
@@ -484,13 +485,18 @@ export class Engine {
 			const want: Want = { text: '', type: slug, attrs };
 			if (read.types.length && read.left.length) {
 				// "strawberry" must be a flavour we know for this kind, otherwise "any brand" would promise the wrong thing.
-				if (!stock.some((c) => read.left.every((w) => nameWords(c).has(w)))) return [];
-				want.words = read.left;
+				// The search takes "mealie" for "maize" and "crisp bread" for "crispbread", so the list does too: without that, the first product with the word was put on it.
+				const one = fold(read.left.join(''));
+				if (stock.some((c) => read.left.every((w) => says(nameWords(c), w)))) want.words = read.left;
+				else if (read.left.length > 1 && stock.some((c) => nameWords(c).has(one))) want.words = [one];
+				else return [];
 			}
 			if (read.brand) want.brand = read.brand;
-			if (read.qty && read.unit) Object.assign(want, { qty: read.qty, unit: read.unit });
-			want.text = describe(t, attrs, [want.brand, ...asTyped(text, want.words ?? [], t, want.brand)].filter(Boolean).join(' '), want.qty, want.unit);
-			return [want];
+			const { count, qty, unit } = packsFor(slug, text, read);
+			if (qty && unit) Object.assign(want, { qty, unit });
+			const more = asTyped(text, want.words ?? [], t, want.brand), said = more.length && !read.corrected && !Object.values(attrs).some((v) => /\d/.test(v)) ? spoken(text) : '';
+			want.text = said ? [nice(said), packSize(sizeText(want.qty, want.unit), want.unit ?? null)].filter(Boolean).join(', ') : describe(t, attrs, [want.brand, ...more].filter(Boolean).join(' '), want.qty, want.unit);
+			return [{ ...want, count: Math.min(99, count) }];
 		});
 	}
 	/** Suggestions while typing on the list page: the kind first ("any brand"), then exact products. */
@@ -498,7 +504,7 @@ export class Engine {
 		if (text.trim().length < 2) return [];
 		const { read, found } = this.#look(text);
 		const count = Math.min(99, read.count);
-		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map((want) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
+		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map(({ count, ...want }) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
 		for (const s of out) if (s.kind === 'want' && s.want.brand && s.want.qty) s.note = say().thisBrand;
 		const only = new Set(this.#stores(who));
 		for (const f of found.slice(0, 60)) {
@@ -511,10 +517,11 @@ export class Engine {
 	/** "milk 2L x3" -> 3 of any milk, 2 l; a text that only fits one product's name -> that product. Null when we know neither. */
 	readWant(text: string): WantRead | null {
 		const { read, found } = this.#look(text);
-		const count = Math.min(99, read.count), want = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => nameWords(c).has(x)))); // "peas" are not the start of "pears"
-		if (want) return { want, count, label: want.text };
+		// "peas" are not the start of "pears"
+		const best = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => nameWords(c).has(x))));
+		if (best) { const { count, ...want } = best; return { want, count, label: want.text }; }
 		const sure = read.left.length ? found.filter((f) => f.score >= 100)[0]?.product : undefined;
-		return sure ? { productId: sure.id, count, label: sure.name } : null;
+		return sure ? { productId: sure.id, count: Math.min(99, read.count), label: sure.name } : null;
 	}
 
 	listLines(items: ListItem[], who: Shopper, kinds: readonly string[] = []): ListLine[] {
@@ -631,10 +638,13 @@ export function describe(t: TaxonomyType, attrs: Record<string, string>, variant
 	const words = [...counted, ...plain.filter(fresh).filter(once).map(valueWord), variant ?? '', typeName(t).toLowerCase()].filter(Boolean).join(' ');
 	return [words && words[0]!.toUpperCase() + words.slice(1), ...numbers, packSize(sizeText(qty, unit), unit ?? null)].filter(Boolean).join(', ');
 }
+/** What somebody typed for the list, without the numbers: "fish fingers" stays that, and does not become "Fingers crumbed fish". */
+const spoken = (text: string): string => text.replace(/(^|[\s,])[x*]?\s*\d+([.,]\d+)?\s*(ml|l|lt|lit(er|re)s?|kg|g|gr|grams?|gram|packs?|pk|pak|'?s|x|\*)?(?=$|[\s,])/giu, '$1').replace(/(^|\s)[x*](?=\s|$)/gi, '$1').replace(/[\s,]+/g, ' ').trim();
 /** Search words are cut to their stem ("prawn", "wor"); a heading shows them as typed, and leaves out what the brand or the kind says already. */
 function asTyped(text: string, stems: readonly string[], t: TaxonomyType, brand?: string | null): string[] {
 	const said = new Set(foldAll(`${t.name} ${typeName(t)} ${brand ?? ''}`)), typed = text.toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) ?? [];
-	return [...new Set(stems.filter((w) => !said.has(w)).map((w) => typed.find((x) => foldAll(x).includes(w)) ?? w))];
+	// "Mealie maize meal" says the same thing twice too.
+	return [...new Set(stems.filter((w) => !says(said, w)).map((w) => typed.find((x) => foldAll(x).includes(w)) ?? w))];
 }
 /** The value that at least this share of the list has, or null. */
 function mostly<T>(xs: (T | null)[], share: number): T | null {

@@ -139,8 +139,8 @@ export const af: Strings = {
 		typePrice: 'Tik ’n prys, byvoorbeeld 25 of 24,99', already: (price) => `Dit is reeds ${price}. Ons hou dit steeds dop.`, willTell: (price) => `Ons sal jou laat weet wanneer dit ${price} of minder is`, report: 'Rapporteer ’n fout'
 	},
 	standing: {
-		title: 'Is dit vandag ’n goeie prys?', best: (of, what) => `Ja. Van ${of} soorte ${what} by jou winkels is nie een goedkoper nie.`, good: (n, of, what) => `Ja. Van ${of} soorte ${what} by jou winkels is net ${n} goedkoper.`,
-		mid: (n, of, what) => `Van ${of} soorte ${what} by jou winkels is ${n} goedkoper.`, poor: (n, of, what) => `Nie juis nie. Van ${of} soorte ${what} by jou winkels is ${n} goedkoper.`, cheapest: (unit) => `Goedkoopste ${unit}:`,
+		title: 'Is dit vandag ’n goeie prys?', best: (of, what, unit) => `Ja. Van ${of} pakke ${what} by jou winkels is nie een ${unit} goedkoper nie.`, good: (n, of, what, unit) => `Ja. Van ${of} pakke ${what} by jou winkels is net ${n} ${unit} goedkoper.`,
+		mid: (n, of, what, unit) => `Van ${of} pakke ${what} by jou winkels is ${n} ${unit} goedkoper.`, poor: (n, of, what, unit) => `Nie juis nie. Van ${of} pakke ${what} by jou winkels is ${n} ${unit} goedkoper.`, cheapest: (unit) => `Goedkoopste ${unit}:`,
 		firstDay: (day) => `Ons het hierdie prys op ${day} vir die eerste keer gesien. Hier kom ’n prysgrafiek namate ons meer pryse sien.`
 	},
 	list: {
@@ -176,7 +176,7 @@ export const af: Strings = {
 	specials: {
 		title: 'Aanbiedings: watter is eg', description: 'Elke aanbieding wat ons kan kry, gerangskik volgens wat jy regtig spaar. Egte besparings, klein besparings en vals aanbiedings, elk met die bewyse.', h1: 'Is daardie aanbieding die moeite werd?', lead: 'Ons vergelyk elke aanbieding met die ander winkels, en met die prys van voor dit begin het.',
 		young: (day) => `Vir die tweede deel het ons 21 dae se pryse nodig, en ons het op ${day} begin.`, find: 'Soek ’n aanbieding', show: 'Wys', all: 'Alles', store: 'Winkel', allStores: 'Al my winkels', aisle: 'Afdeling', allAisles: 'Alle afdelings',
-		count: (n) => `${plural(n, 'aanbieding')} op hierdie bladsy, die grootstes`, ends: (day) => `eindig ${day}`, off: (pct) => `${pct}% af`, claims: (pct) => `${pct}% af, sê die winkel`, sign: (price) => `bordjie sê “was ${price}”`, need: (card) => `Jy het die ${card} nodig`,
+		count: (n, more) => (more ? `${plural(n, 'groot aanbieding')}, nog hieronder` : `${plural(n, 'aanbieding')} op hierdie bladsy, die grootstes`), ends: (day) => `eindig ${day}`, off: (pct) => `${pct}% af`, claims: (pct) => `${pct}% af, sê die winkel`, sign: (price) => `bordjie sê “was ${price}”`, need: (card) => `Jy het die ${card} nodig`,
 		more: (n) => `Wys meer (nog ${n})`, none: 'Geen sulke aanbiedings vandag nie', noneText: 'Dit word dalk sonder ’n aanbieding verkoop. Soek in alle pryse om te sien wie die goedkoopste is.', search: 'Soek in alle pryse', showAll: 'Wys alle aanbiedings',
 		on: 'Vandag se aanbiedings', alsoOn: 'Nog aanbiedings', open: 'Maak een oop om te sien of dit ’n goeie prys is, met en sonder ’n kaart.'
 	},

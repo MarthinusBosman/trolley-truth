@@ -71,7 +71,8 @@ describe("beaten", () => {
 
 describe("gaps and new products", () => {
   test("a new product on an opening special is only watched", () => expect(check([at(10, 3000), at(3, 2000)], { was: 3000 })).toMatchObject({ verdict: "watching", daysWatched: 11 }));
-  test("first seen while on special: we can't know", () => expect(check([at(5, 2000)], { was: 3000 }).why).toContain("already at this price when we started watching"));
+  test("first seen while on special: we can't know", () => expect(check([at(5, 2000)], { was: 3000 }).why).toContain("already at this price when we started watching 5 days ago"));
+  test("started yesterday is one day ago", () => expect(check([at(1, 2000)], { was: 3000 }).why).toContain("started watching 1 day ago"));
   test("first seen today: says so", () => expect(check([at(0, 2000)], { was: 3000 }).why).toBe("It was already on special the first time we saw it, so we can't tell yet."));
   test("days the store was not read don't count as history", () => {
     const pts = [at(30, 3000), at(3, 2400)];
