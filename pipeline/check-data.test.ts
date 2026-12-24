@@ -54,7 +54,7 @@ describe("a damaged meals.json stops the build", () => {
     ["a special that ended before today", (m) => { pack(m).ends = "2020-01-01"; }, /ends 2020/],
     ["an ingredient nobody knows", (m) => { m.recipes[0]!.uses[0]!.key = "unicorn"; }, /of "unicorn"/],
     ["an amount that is no number", (m) => { m.recipes[0]!.uses[0]!.qty = null as never; }, /null of/],
-    ["a serving dearer than all the packs", (m) => { m.recipes[0]!.base!.serving *= 100; }, /servings of/],
+    ["a serving of more than R500", (m) => { m.recipes[0]!.base!.serving = 50_100; }, /price \{.*50100/],
     ["the same recipe twice", (m) => { m.recipes.push(m.recipes[0]!); }, /twice/],
     ["no ingredients in the file", (m) => { delete (m as Partial<MealsFile>).ingredients; }, /meals.json is damaged/],
   ];

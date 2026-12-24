@@ -17,6 +17,8 @@ import { NONSENSE, ODD, oddOnes, seen, type Seen } from "./export/sanity.ts";
 export interface Report { errors: string[]; review: string[] }
 /** R20 000 for one grocery item is a misread price. */
 const TOO_DEAR = 2_000_000;
+/** Nor does one serving of a home-cooked meal cost R500. (It can cost more than its share of the till: oil and flour from the cupboard count in it.) */
+const DEAR_PLATE = 50_000;
 const DAY = /^20\d\d-[01]\d-[0-3]\d$/;
 const VERDICTS = new Set(["genuine", "fake", "weak", "beaten", "watching"]);
 const cents = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
@@ -158,9 +160,7 @@ export function checkMeals(m: MealsFile, b: Built): Report {
     for (const r of m.recipes) {
       if (!r.uses.length || !(r.serves > 0)) errors.push(`recipe ${r.id}: ${r.uses.length} ingredients for ${r.serves}`);
       for (const u of r.uses) if (!keys.has(u.key) || !(u.qty > 0)) errors.push(`recipe ${r.id}: ${u.qty} of "${u.key}"`);
-      if (r.base && (!stores.has(r.base.store) || !cents(r.base.serving) || !cents(r.base.till))) errors.push(`recipe ${r.id}: price ${JSON.stringify(r.base)}`);
-      // What a pot of it uses can't cost more than the packs it comes from.
-      if (r.base && r.base.serving * r.serves > r.base.till + r.serves) errors.push(`recipe ${r.id}: ${r.serves} servings of ${rand(r.base.serving)} from packs of ${rand(r.base.till)} together`);
+      if (r.base && (!stores.has(r.base.store) || !cents(r.base.serving) || r.base.serving > DEAR_PLATE || !(Number.isInteger(r.base.till) && r.base.till >= 0))) errors.push(`recipe ${r.id}: price ${JSON.stringify(r.base)}`);
     }
   });
   return { errors, review };
