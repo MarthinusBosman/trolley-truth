@@ -6,6 +6,7 @@ import { pickSize, possibleSizes, readSize, type Size } from "../../shared/size.
 import { DEF, TAXONOMY_VERSION } from "../../shared/taxonomy.ts";
 import type { Facts, Unit } from "../../shared/types.ts";
 import { foldAll, plain, words } from "../../shared/words.ts";
+import { SAME_THING } from "./borders.ts";
 import { type BrandBook, brandKey, readBrand } from "./brands.ts";
 import type { Told } from "./haiku.ts";
 import { readAttrs, readType, type TypeRead } from "./rules.ts";
@@ -92,6 +93,7 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["juice", "baby-food", /100%.*fruit snack/i], ["jelly-sweets", "baby-food", /100%.*fruit snack/i], ["dried-fruit", "baby-food", /100%.*fruit snack/i], ["jelly-sweets", "dried-fruit", /\bfruit snack\b/i], ["chocolate-slab", "chocolate-box", /\bwhispers\b/i],
   ["charcoal", "hair-styling", /\bgel\b|\bspray\b/i], ["supplements-other", "stomach", /mist alba/i], ["antacid", "stomach", /mist alba/i], ["yoghurt", "yoghurt-drinking", /multigrain yoghurt blend/i], ["salad-prepared", "pickles", /\bacha+r\b|\batcha+r\b/i, /salad|flavour/i],
   ["mosquito-repellent", "pet-other", /equiline/i], ["mosquito-repellent", "pet-accessories", /\bpetshop\b/i], ...["toffee", "hard-sweets", "chocolate-box", "chocolate-slab", "chocolate-bar"].map((t): [string, string, RegExp, RegExp] => [t, "jelly-sweets", /turkish delights?/i, /nougat|thins/i]),
+  ...SAME_THING.flatMap(([from, to, says, not]) => from.map((f): [string, string, RegExp, RegExp?] => [f, to, says, not])),
 ];
 const FRUIT = new Set("apples bananas oranges naartjies lemons limes grapefruit pears grapes strawberries blueberries raspberries blackberries cherries mangoes peaches nectarines plums apricots pineapple pawpaw melon kiwi granadilla litchis pomegranate figs fruit-other fruit-salad".split(" "));
 /** Fresh kinds, and where the same thing goes when the title says it is frozen. */

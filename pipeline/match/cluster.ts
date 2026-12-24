@@ -1,5 +1,5 @@
 /** Groups items into products: candidate pairs, verdicts, clusters that hold no contradiction, and ids that stay the same. Pure. */
-import { compare, type Item, learnKin, learnShops, MAX_GAP, prepare, priceGap, type Verdict } from "./compare.ts";
+import { compare, type Item, learnKin, learnShops, MAX_GAP, prepare, priceGap, twoNames, type Verdict } from "./compare.ts";
 
 export interface Pair { a: Item; b: Item; verdict: Verdict; /** how much the two titles share; the best go first */ like: number }
 
@@ -96,7 +96,7 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
       const code = !!x.barcode && x.barcode === y.barcode;
       // Prices this far apart are nearly always one can against a tray of cans with the same title.
       if (!code && priceGap(x, y) > MAX_GAP) return false;
-      if (x.store === y.store && !(x === p.a && y === p.b)) return code || (x.key === y.key && priceGap(x, y) <= 1.25);
+      if (x.store === y.store && !(x === p.a && y === p.b)) return code ? !twoNames(x, y) : (x.key === y.key && priceGap(x, y) <= 1.25);
       const v = opinion(x, y); sum += v; return v > -9;
     }));
     if (!fine || sum <= 0) continue;
