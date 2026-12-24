@@ -52,7 +52,7 @@
 		{#each p.picks as k (k.key)}
 			<li>
 				<div class="flex text-[0.9375rem] leading-snug"><span class="min-w-0">{k.grams ? `${k.grams / 1000} kg` : `${k.packs} x`} {k.name}</span><span class="leader" aria-hidden="true"></span><b class="self-end">{rand(k.cost)}</b></div>
-				<p class="text-sm leading-tight text-muted">{#if big}<Store id={k.store} />{' '}{/if}<Needs needs={k.needs} /></p>
+				<p class="text-sm leading-tight text-muted">{#if big}<Store id={k.store} />{' '}{/if}<Needs needs={k.needs} />{#if k.apart}{' '}{tr().list.noPlain}{/if}</p>
 			</li>
 		{/each}
 		{#each p.missing as m (m.key)}

@@ -16,15 +16,21 @@ export type Special = "special" | "bulk" | null;
 /** Values that make a version of its own, wherever they are not what most of the shelf is. */
 const VALUES = new Set("fat-free lactose-free gluten-free no-added-sugar sugar-free reduced decaf low-gi rye goat sheep organic kids kitten puppy senior soy hypoallergenic anti-reflux instant frilly".split(" "));
 /** The same said in the title. */
-const WORDS = "maize carb keto diabetic vegan plant soya organic kid baby toddler puppy kitten junior mini reduced lite gluten lactose sugarfree decaf travel sample".split(" ").map(fold);
+const WORDS = "maize carb keto diabetic vegan plant soya organic kid baby toddler puppy kitten junior mini reduced lite gluten lactose sugarfree decaf travel sample men protein".split(" ").map(fold);
 /** On food these are a taste of their own ("Garlic & Herb Butter"); on a shampoo they say little. */
-const TASTES = "coated flavoured infused stuffed with garlic herb chilli spicy lemon smoked marinated bbq peri mint curry basil".split(" ").map(fold);
+const TASTES = "coated flavoured infused stuffed with garlic herb chilli spicy lemon smoked marinated bbq peri mint curry basil biltong pepper chive onion jalapeno balsamic olive sundried salmon truffle marinade earl chai".split(" ").map(fold);
+/** Fruit and vegetables that were cut or cooked, or that are a small kind for a snack: at any number of titles they are not what "tomatoes" or "carrots" means. */
+const PREPARED = "baby mini snacking cherry cocktail rosa medley exotic plum peeled cut sliced slicing shredded chopped diced cube baton julienne half quarter grated frozen roasting glazed chef rainbow blemished spiral spaghetti noodle seasoned stuffed kit".split(" ").map(fold);
+/** Mixes and salads are cut by nature. */
+const MIXES = /mix|salad|other|herbs/;
 /** Flavours proper. Where few titles name one (cola, rooibos), a flavoured one is a version of its own; where most do (yoghurt) it is not. */
 const FLAVOURS = new Set("strawberry banana vanilla peach mango blueberry raspberry cherry lemon lime orange apple grape pineapple granadilla apricot coconut caramel mint peppermint ginger honey cranberry litchi passion hazelnut toffee".split(" ").map(fold));
 const FEW_FLAVOURED = 0.35;
 const FOOD = new Set(["Dairy & eggs", "Fruit & vegetables", "Meat, chicken & fish", "Deli & ready meals", "Bakery", "Frozen", "Food cupboard", "Oils, sauces & spices", "Cold drinks", "Tea & coffee", "Breakfast & spreads", "Snacks & sweets"]);
 /** Long-life kinds, and the fresh kind that the plain word means when both would do. */
 const KEEPS: Record<string, string> = { "milk-uht": "milk-fresh", "cream-uht": "cream-fresh" };
+/** The other way round: what a list may fall back on where a shop has nothing fresh. */
+export const LONG_LIFE: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(KEEPS).map(([a, b]) => [b, a]));
 
 /** Less than this share of the commonest value, or of all titles, is unusual. */
 const RARE_VALUE = 0.4, RARE_WORD = 0.2;
@@ -52,6 +58,10 @@ function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => Readon
       const top = Math.max(...n.values()); for (const [v, c] of n) if (VALUES.has(v) && c < RARE_VALUE * top) s.rare.add(`${k}=${v}`);
     }
     if (!t.loose) for (const w of FOOD.has(t.aisle) ? [...WORDS, ...TASTES] : WORDS) { let c = 0; for (const p of l) if (words(p).has(w)) c++; if (c && c < RARE_WORD * l.length) s.words.add(w); }
+    if (t.aisle === "Fruit & vegetables" && !t.loose && !MIXES.test(t.slug)) {
+      const name = new Set(foldAll(t.name)), prepared = PREPARED.filter((w) => !name.has(w));
+      if (l.filter((p) => !prepared.some((w) => words(p).has(w))).length * 2 >= ENOUGH) for (const w of prepared) s.words.add(w);
+    }
     s.plain = tasty(t) && !t.loose && l.filter((p) => flavours(p, words).length).length < FEW_FLAVOURED * l.length;
     for (const unit of ["ml", "g", "each"] as const) {
       const all = l.filter((p) => p.unit === unit && p.qty).map((p) => p.qty!).sort((a, b) => a - b), one = l.filter((p) => p.unit === unit && p.qty && (p.packs ?? 1) === 1).map((p) => p.qty!).sort((a, b) => a - b);

@@ -8,7 +8,8 @@ import type { Prompt } from "../facts/llm.ts";
 import { difference, type Item, merged } from "./compare.ts";
 
 export interface Unit { items: Item[]; stores: Set<string> }
-export interface JudgeAsk { a: Unit; b: Unit; /** What else these shops have of the brand in this size. */ others: Unit[] }
+export interface JudgeAsk { a: Unit; b: Unit; /** What else these shops have of the brand in this size. */ others: Unit[]; /** Words of one title that the other one's shop does write on something else it sells (`leftOut`). */ named?: Named[] }
+export interface Named { word: string; store: string; title: string }
 
 export const JUDGE_PER_CALL = 40;
 const OTHERS = 6;
@@ -32,7 +33,7 @@ function closest(q: JudgeAsk): Unit[] {
 export function buildJudge(l: readonly JudgeAsk[]): Prompt {
   const text = l.map((q, i) => {
     const d = difference(merged(q.a.items), merged(q.b.items)), near = closest(q);
-    return `${i + 1}. A ${shops(q.a)} ${titles(q.a)}, ${prices(q.a)}\n   B ${shops(q.b)} ${titles(q.b)}, ${prices(q.b)}\n   only A says: ${d.a.join(", ") || "-"}; only B says: ${d.b.join(", ") || "-"}\n   also on these shelves: ${near.map((u) => `${shops(u)} ${u.items[0]!.name}`).join(" | ") || "nothing like it"}`;
+    return `${i + 1}. A ${shops(q.a)} ${titles(q.a)}, ${prices(q.a)}\n   B ${shops(q.b)} ${titles(q.b)}, ${prices(q.b)}\n   only A says: ${d.a.join(", ") || "-"}; only B says: ${d.b.join(", ") || "-"}\n   also on these shelves: ${near.map((u) => `${shops(u)} ${u.items[0]!.name}`).join(" | ") || "nothing like it"}${q.named?.length ? `\n   note: ${q.named.map((x) => `${SHOP[x.store] ?? x.store} writes "${x.word}" on another one it sells, "${x.title}"`).join("; ")}` : ""}`;
   }).join("\n");
   const user = `South African shops word the title of one product in different ways. For each pair, A and B have the same brand and the same size and stand in different shops (Ch Checkers, Sh Shoprite, Pn Pick n Pay, Wo Woolworths, Cl Clicks, Di Dis-Chem). How likely is it that A and B are one and the same product, the same barcode on the pack?
 
@@ -41,7 +42,8 @@ One title is often much shorter. Ask of every word that only one of them has: do
 - It names a version: a flavour, scent, colour, strength, "Sensitive", "Light", "Zero", "Extra", "Plus", another form (spray, roll-on, cream, lotion, gel), for men, women or kids. When the other title names another version, they are two products. When the other title names no version, look at the shelves: if the brand sells several versions, the short title could be any of them, so the chance is small, unless this is the plain, original or by far best known one.
 - "also on these shelves" lists other products of the brand in this size. If one of those fits A or B better, A and B are not the same.
 - Prices of one product mostly lie within 25% of each other.
-
+${l.some((q) => q.named?.length) ? `- "note": the shop whose title lacks the word does use it on another product. If the word names a version or a range ("Cool", "Black", "Smartfit"), that shop would have written it here too, so its short title is probably the other version. If the word only describes, the note says nothing: shops are careless with such words.
+` : ""}
 Pairs with the answer from their barcodes:
 Omo Auto Washing Powder 3kg / OMO Superlift Auto Washing Powder 3kg: same
 Lil-lets Tampons 32's Regular / Lil-lets Smartfit Regular Tampons 32 Pcs: same

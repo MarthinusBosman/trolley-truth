@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { CatalogItem, CatalogOffer } from "./price.ts";
-import { lookup, optimise, packsFor, rankBasket } from "./optimise.ts";
+import { lookup, optimise, optionsFor, packsFor, rankBasket } from "./optimise.ts";
+import { TAXONOMY } from "./taxonomy.ts";
 import type { ListItem } from "./types.ts";
 
 const offer = (store: string, price: number, x: Partial<CatalogOffer> = {}): CatalogOffer => ({ store, price, perKg: false, inStock: true, stale: false, special: false, ...x });
@@ -38,6 +39,25 @@ describe("missing things are named, never hidden", () => {
   test("a store without everything is not the cheapest just for that", () => expect(r.singles.map((p) => [p.stores[0], p.total, p.ranked])).toEqual([["b", 3000, 5000], ["a", 6000, 6000]]));
   test("named, with a stand-in that is not in the total", () => { expect(r.best!.missing).toMatchObject([{ text: "bread 700", standIn: { productId: 4, cost: 1500 } }]); expect(r.nowhere.map((m) => m.text)).toEqual(["tea 100"]); });
   test("the split says what it adds", () => expect(r.two).toMatchObject({ total: 5000, adds: ["bread 700"], saving: 0, net: -500, worthIt: false }));
+});
+
+describe("a plain word on a list means the everyday thing, as in the search", () => {
+  const bread = (id: number, name: string, offers: CatalogOffer[], qty = 700, x: Partial<CatalogItem> = {}) => item(id, "bread", qty, offers, { name, attrs: { grain: "brown" }, unit: "g", ...x });
+  const loaves = "ABCDEFGH".split("").map((l, i) => bread(i + 1, `${l} Brown Bread 700g`, [offer("a", 1700 + i)])), maize = (stores: string[]) => bread(20, "Brown Maize Bread Loaf 600g", stores.map((s) => offer(s, 900)), 600);
+  const line: ListItem = { key: "k", count: 1, want: { text: "brown bread", type: "bread", attrs: { grain: "brown" } } }, types = TAXONOMY;
+  const at = (l: CatalogItem[], x: ListItem = line) => optionsFor(x, lookup(l, types), trip(["a", "b"]));
+  test("the maize loaf loses from a normal one, however cheap", () => expect(at([...loaves, maize(["a"])]).at.get("a")).toMatchObject({ productId: 1, cost: 1700 }));
+  test("a store with only the special kind still sells something, and it is marked", () => {
+    const o = at([...loaves, maize(["b"])]); expect(o.at.get("b")).toMatchObject({ productId: 20, apart: true }); expect(o.at.get("a")!.apart).toBeUndefined();
+    const r = optimise([line], lookup([...loaves, maize(["b"])], types), trip(["a", "b"])); expect(r.best!.stores).toEqual(["a"]); // R9 for another thing does not make a store the cheapest
+  });
+  test("asked for by name it is no special kind", () => expect(at([...loaves, maize(["a"])], { ...line, want: { ...line.want!, text: "brown maize bread", words: ["maize"] } }).at.get("a")).toMatchObject({ productId: 20, cost: 900 }));
+  test("nothing in the right size: the nearest pack, as a stand-in", () => { const o = at([...loaves, bread(30, "Z Brown Bread 2kg", [offer("b", 5000)], 2000)]); expect(o.at.has("b")).toBe(false); expect(o.standIns.get("b")).toMatchObject({ productId: 30, cost: 5000 }); });
+  test("fresh milk first; long-life where there is no fresh", () => {
+    const milk = (id: number, name: string, type: string, stores: string[], price: number) => item(id, type, 1000, stores.map((s) => offer(s, price)), { name, attrs: { fat: "full-cream" } });
+    const l = [..."ABCDEFGH".split("").map((x, i) => milk(i + 1, `${x} Full Cream Milk 1L`, "milk-fresh", ["a"], 1900)), milk(20, "Z Long Life Full Cream Milk 1L", "milk-uht", ["a", "b"], 1500)];
+    const o = at(l, { key: "k", count: 1, want: { text: "full cream milk", type: "milk-fresh", attrs: { fat: "full-cream" } } }); expect(o.at.get("a")).toMatchObject({ productId: 1 }); expect(o.at.get("b")).toMatchObject({ productId: 20, apart: true });
+  });
 });
 
 test("less than a rand apart: the store that has more of the list goes first", () => {

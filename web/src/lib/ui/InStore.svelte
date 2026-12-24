@@ -64,6 +64,7 @@
 								{#if pick}
 									{#if pick.name !== item.label}<span class="block text-[0.9375rem]">{pick.packs !== item.count && pick.packs ? `${pick.packs} x ` : ''}{pick.name}</span>{/if}
 									<Needs needs={pick.needs} class="block text-[0.9375rem]" />
+									{#if pick.apart}<span class="block text-[0.9375rem] text-muted">{tr().list.noPlain}</span>{/if}
 								{:else if item.want?.type === ''}<span class="block text-[0.9375rem] text-muted">{tr().shop.notePrice}</span>
 								{:else if here}<span class="block text-[0.9375rem] text-bad">{tr().shop.notSeen}</span>{#if standIn}<span class="block text-[0.9375rem] text-muted">{tr().where.closest(standIn.name, rand(standIn.cost))}</span>{/if}{/if}
 							</span>

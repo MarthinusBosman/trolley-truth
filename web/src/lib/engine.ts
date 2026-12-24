@@ -4,7 +4,7 @@
  */
 import { wordsNow } from './i18n/now.ts';
 import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
-import { lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup, type Buy } from '@tt/shared/optimise';
+import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unpackRow, type CatalogItem } from '@tt/shared/price';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { says } from '@tt/shared/search-words';
@@ -242,6 +242,7 @@ export class Engine {
 			r.unsure = f.unsure.map(unsureNote);
 			if (r.unit && mixed) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
 			fit.set(r.id, only && r.type !== only ? 2 : f.exact ? 0 : f.unsure.length || f.score < 60 ? 2 : 1);
+			if (f.apart) r.apart = f.apart;
 			if (f.apart === 'bulk') cases.add(r.id);
 			all.push(r);
 		}
@@ -474,7 +475,10 @@ export class Engine {
 	#wants(read: Query, text: string): Want[] {
 		const kinds = read.types.length ? read.types : read.left.length && !read.brand ? complete(text, this.#lex, 3).map((c) => c.slug) : [];
 		this.#need(kinds);
-		return kinds.flatMap((slug) => {
+		// "Sugar beans" are dried or in a tin, "porridge" is also in the names of oats: the kind that shops sell most of goes first, not the first in our list.
+		const fit = new Map(kinds.map((slug) => [slug, 0]));
+		if (kinds.length > 1 && read.types.length) for (const f of rank(read, kinds.flatMap((k) => this.look.byType.get(k) ?? []), this.#lex)) if (f.exact || f.apart) fit.set(f.product.type!, fit.get(f.product.type!)! + f.product.offers.length);
+		return [...kinds].sort((a, b) => fit.get(b)! - fit.get(a)!).flatMap((slug) => {
 			const t = this.#type.get(slug), stock = this.look.byType.get(slug);
 			if (!t || !stock) return [];
 			const attrs = this.#attrsFor(t, read.attrs);
@@ -519,8 +523,7 @@ export class Engine {
 		this.#needFor(items, kinds);
 		return items.map((it) => {
 			const o = optionsFor(it, this.look, trip);
-			let pick: Buy | null = null;
-			for (const p of o.at.values()) if (!pick || p.cost < pick.cost) pick = p;
+			const pick = bestBuy(o.at.values());
 			const c = it.productId !== undefined ? this.look.byId.get(it.productId) : undefined;
 			const t = this.#type.get(c?.type ?? it.want?.type ?? '');
 			const got = pick && this.look.byId.get(pick.productId);

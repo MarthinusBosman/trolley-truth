@@ -166,7 +166,8 @@ export const VERSION = new Set(foldAll(`strawberry raspberry blueberry blackberr
 /** "Assorted" is a mix; a title that names one taste or colour of chocolate instead is another box. Elsewhere it often only says that the colour may vary. */
 const MIX = new Set(["chocolate-box", "chocolate-slab", "chocolate-bar", "biscuits", "toffee", "yoghurt", "hard-sweets", "jelly-sweets"]), ONE_OF = new Set(["milk", "dark", "white"]);
 const mixed = (i: Item) => i.tokens!.includes("assorted") || i.tokens!.includes("asst");
-const single = (i: Item) => !mixed(i) && i.tokens!.some((w) => VERSION.has(w) || (ONE_OF.has(w) && i.facts.type?.startsWith("chocolate")));
+/** "Assorted Berry" and "Berry" are one box: a taste the mix names as well sets nothing apart. */
+const single = (i: Item, mix: Item) => !mixed(i) && i.tokens!.some((w) => (VERSION.has(w) && !mix.tokens!.includes(w)) || (ONE_OF.has(w) && i.facts.type?.startsWith("chocolate")));
 /** Two ranges of one brand that sound alike. */
 const RANGES: [RegExp, RegExp][] = [[/colou?r ?stay/i, /colou?r ?silk/i]];
 /** Which shops list a barcode. Filled by `learnShops`. */
@@ -225,7 +226,7 @@ export function compare(a: Item, b: Item): Verdict {
   const renewed = barcodes && gap < 1.25 && !sideBySide(a.barcode!, b.barcode!);
   if (barcodes && hard && !renewed) return no("another barcode", 0.95);
   if (d.a.some((w) => VERSION.has(w)) && d.b.some((w) => VERSION.has(w))) return no("two flavours, scents or colours");
-  if (MIX.has(a.facts.type ?? "") && MIX.has(b.facts.type ?? "") && ((mixed(a) && single(b)) || (mixed(b) && single(a)))) return no("assorted or one kind");
+  if (MIX.has(a.facts.type ?? "") && MIX.has(b.facts.type ?? "") && ((mixed(a) && single(b, a)) || (mixed(b) && single(a, b)))) return no("assorted or one kind");
   if ((a.vague && d.b.length) || (b.vague && d.a.length)) return { ...no("the title fits several products"), weak: true };
   if (c) return { v: "ask", why: c, sure: 0.3 };
   if (d.a.length && d.b.length) return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };

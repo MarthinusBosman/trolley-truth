@@ -128,7 +128,7 @@ const NOT_COUNT = "min|ply|bean|in\\b|cup\\b|rose|star|gun|spice|fruit|step|way"
 const NUMBER: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", twelve: "12", een: "1", twee: "2", drie: "3", vier: "4", vyf: "5", ses: "6" };
 /** "two milk", "half a dozen eggs" and "2 bottles of coke", in figures. */
 function spoken(s: string): string {
-  return s.replace(/^mints$/, "mint sweets") /* the herb has no plural */
+  return s.replace(/^mints$/, "mint sweets") /* the herb has no plural */.replace(/^pepper$/, "black pepper").replace(/^peppers$/, "sweet peppers") /* one is ground, the other is the vegetable */
     .replace(new RegExp(`^(one|two|three|four|five|six|twelve|een|twee|drie|vier|vyf|ses)\\s+(?!${NOT_COUNT})(?=[a-z])`), (_, w: string) => `${NUMBER[w]} `)
     .replace(/\bhalf\s+(?:a\s+)?dozen\b/g, "half dozen").replace(/\ba\s+dozen\b/g, "dozen")
     .replace(/^(\d{1,2})\s+(?:bottles?|box(?:es)?|cans?|tins?|packets?|packs?|bags?|loaves|loaf|tubs?|jars?|trays?|cartons?|heads?|bunch(?:es)?|bars?|bottels?|blikkies|blikke|pakkies|sakke|sakkies|brode)\s+(?:of\s+|van\s+)?(?=[a-z])/, "$1 x ");
@@ -265,7 +265,7 @@ const TASTY = new Set(["milk-flavoured", "milkshake-mix", "gravy", "stock", "sou
 const MEATS = new Set(["beef", "chicken", "lamb", "mutton", "vegetable", "onion", "tomato", "mushroom", "tuna", "salmon", "butternut", "minestrone", "butter"].map(fold));
 const COUNTED = new Set(["roll", "bag", "teabag", "tablet", "capsule", "piece", "wipe", "nappy", "sachet", "pod", "pad", "slice"].map(fold));
 /** Brands that are ordinary words: typed alone or with others they mean the thing, not the brand. */
-const ORDINARY = new Set(["fresh", "pure", "natural", "organic", "classic", "original", "whole", "milk", "bread", "butter", "sugar", "rice", "egg", "chicken", "beef", "coffee", "tea", "honey", "rooibos", "biltong", "water", "juice", "salt", "white", "brown", "black", "red", "green", "baby", "kid", "men", "dog", "cat", "sweet", "light", "full", "cream", "cheese", "chocolate", "banana", "apple", "orange", "lemon", "mango", "sage", "rosemary", "basil", "mint", "ginger", "garlic", "vitamin", "vitamin c", "magnesium", "comfort", "duck", "game", "spice", "canola", "coconut", "olive", "soap", "ice", "deli", "bakery", "butchery", "frozen", "essential", "vital", "glen", "lion", "royal", "today", "super", "mini", "large", "small", "gold", "silver", "star", "home", "kitchen", "health", "care", "beauty", "free", "good", "best", "simple", "real", "true", "crunchy", "smooth", "flake", "pop", "dove cotton", "cocoa", "cacao", "oat", "quinoa", "yoghurt", "maa", "pap", "braai", "score", "status", "zinc", "omega", "collagen", "sparkling", "spring", "plush", "zero", "frozen", "ultra", "active", "daily", "premium", "everyday", "herbal", "fibre", "pet", "smart", "power", "jumbo", "bamboo", "sponge", "candle", "popcorn", "pretzels", "cheese curls", "corn flakes", "crinkle cut", "granola crunch", "incontinence", "organics", "smoothies", "liver", "kitten", "clear", "cling", "pan", "tank", "bear", "crystal", "xylitol", "aspirin", "smash", "black forest", "cookies cream", "high protein", "essentials", "first aid", "long chips", "cotton", "steakhouse", "turkish", "himalayan", "mediterranean", "spray cook", "granola", "shaving foam", "pantoprazole", "originals", "nugget", "nuggets", "mum", "fry", "pond", "twist", "equal", "memory", "switch", "exotic", "exotic food", "wood", "gear", "blade", "lover", "trust", "freeze", "beyond", "smile", "brew", "top", "zip", "king", "champion", "delight", "sparkle", "peel", "refresh", "citro", "karoo", "whisper", "jolly", "chuck", "trotter", "peak", "bond", "buffalo", "rose", "price", "prices", "lekker", "pepper tree", "heavenly", "gem squash", "silicone", "impala", "eco", "tempo", "flush", "car", "tear", "jack", "day", "american", "rich", "bee", "hot ice", "one day", "double crunch", "ribeye", "pure soap", "candy can", "candy cane", "candy toy", "wheat bag", "pumice", "fluff", "happy feet", "pears", "ready to braai", "ready to cook", "chip dip", "chip and dip", "protein feed", "candy top", "medium lemon", "bump", "nosh", "genesis", "celebration", "celebrations", "revolution"].map((w) => foldAll(w).join(" ")));
+const ORDINARY = new Set(["spek", "fresh", "pure", "natural", "organic", "classic", "original", "whole", "milk", "bread", "butter", "sugar", "rice", "egg", "chicken", "beef", "coffee", "tea", "honey", "rooibos", "biltong", "water", "juice", "salt", "white", "brown", "black", "red", "green", "baby", "kid", "men", "dog", "cat", "sweet", "light", "full", "cream", "cheese", "chocolate", "banana", "apple", "orange", "lemon", "mango", "sage", "rosemary", "basil", "mint", "ginger", "garlic", "vitamin", "vitamin c", "magnesium", "comfort", "duck", "game", "spice", "canola", "coconut", "olive", "soap", "ice", "deli", "bakery", "butchery", "frozen", "essential", "vital", "glen", "lion", "royal", "today", "super", "mini", "large", "small", "gold", "silver", "star", "home", "kitchen", "health", "care", "beauty", "free", "good", "best", "simple", "real", "true", "crunchy", "smooth", "flake", "pop", "dove cotton", "cocoa", "cacao", "oat", "quinoa", "yoghurt", "maa", "pap", "braai", "score", "status", "zinc", "omega", "collagen", "sparkling", "spring", "plush", "zero", "frozen", "ultra", "active", "daily", "premium", "everyday", "herbal", "fibre", "pet", "smart", "power", "jumbo", "bamboo", "sponge", "candle", "popcorn", "pretzels", "cheese curls", "corn flakes", "crinkle cut", "granola crunch", "incontinence", "organics", "smoothies", "liver", "kitten", "clear", "cling", "pan", "tank", "bear", "crystal", "xylitol", "aspirin", "smash", "black forest", "cookies cream", "high protein", "essentials", "first aid", "long chips", "cotton", "steakhouse", "turkish", "himalayan", "mediterranean", "spray cook", "granola", "shaving foam", "pantoprazole", "originals", "nugget", "nuggets", "mum", "fry", "pond", "twist", "equal", "memory", "switch", "exotic", "exotic food", "wood", "gear", "blade", "lover", "trust", "freeze", "beyond", "smile", "brew", "top", "zip", "king", "champion", "delight", "sparkle", "peel", "refresh", "citro", "karoo", "whisper", "jolly", "chuck", "trotter", "peak", "bond", "buffalo", "rose", "price", "prices", "lekker", "pepper tree", "heavenly", "gem squash", "silicone", "impala", "eco", "tempo", "flush", "car", "tear", "jack", "day", "american", "rich", "bee", "hot ice", "one day", "double crunch", "ribeye", "pure soap", "candy can", "candy cane", "candy toy", "wheat bag", "pumice", "fluff", "happy feet", "pears", "ready to braai", "ready to cook", "chip dip", "chip and dip", "protein feed", "candy top", "medium lemon", "bump", "nosh", "genesis", "celebration", "celebrations", "revolution"].map((w) => foldAll(w).join(" ")));
 
 // ------------------------------------------------------------------ products
 
@@ -367,16 +367,27 @@ function dearer(big: Rankable, normal: readonly Rankable[]): boolean {
   for (const p of normal) if (p.unit === big.unit && p.qty) { const u = least(p) / p.qty; if (u < low) { low = u; best = p; } }
   return !!best && least(big) > 1.25 * least(best);
 }
-/** Special versions and bulk packs step back behind the everyday thing in a normal pack, as long as there is one. */
-function plainFirst<P extends Rankable>(q: Query, mine: readonly P[], out: Ranked<P>[], lex: Lexicon): void {
-  const asked = new Set(foldAll(`${q.text} ${q.corrected ?? ""} ${q.left.join(" ")}`)), sized = !!q.qty || /\b\d+ ?(?:x|s|packs?|pk)\b/i.test(q.text) || [...WANTS_BULK].some((w) => asked.has(w));
-  const apart = setApart(mine, lex.types, asked, q.attrs, sized, (p) => nameWords(p as P)); if (!apart.size) return;
-  for (const why of ["special", "bulk"] as Exclude<Special, null>[]) {
-    const back = out.filter((r) => r.exact && apart.get(r.product) === why); if (!back.length || !out.some((r) => r.exact && apart.get(r.product) !== why)) continue;
+/** What was asked for: the text (typed, or as it stands on a list), what was understood of it, and whether a size or a number was given. */
+export interface Asked { text: string; attrs: Readonly<Record<string, string>>; sized: boolean }
+/**
+ * The one rule for what a plain word means, for the search, the shopping list, the basket, the meals and the grocery pages: of the products that
+ * fit (`fit`), which are a special version or a bulk pack that nobody asked for? They step back behind the everyday thing in a normal pack, as
+ * long as there is one. `shelf` is every product of the same kinds, to see what is unusual (shared/everyday.ts).
+ */
+export function stepBack<P extends Rankable>(fit: readonly P[], shelf: readonly P[], types: ReadonlyMap<string, TaxonomyType>, a: Asked): Map<P, Exclude<Special, null>> {
+  const out = new Map<P, Exclude<Special, null>>(), words = new Set(foldAll(a.text)), apart = setApart(shelf, types, words, a.attrs, a.sized, (p) => nameWords(p as P));
+  if (apart.size) for (const why of ["special", "bulk"] as const) {
+    const left = fit.filter((p) => !out.has(p)), back = left.filter((p) => apart.get(p) === why); if (!back.length || back.length === left.length) continue;
     // Twice as many bags for the same money is simply the better buy, not a bulk pack.
-    const plain = why === "bulk" ? out.filter((r) => r.exact && !apart.get(r.product)) : [];
-    for (const r of back) { if (why === "bulk" && !dearer(r.product, plain.map((x) => x.product))) continue; r.exact = false; r.score -= 1; r.apart = why; }
+    const plain = why === "bulk" ? left.filter((p) => !apart.get(p)) : [];
+    for (const p of back) if (why === "special" || dearer(p, plain)) out.set(p, why);
   }
+  return out;
+}
+function plainFirst<P extends Rankable>(q: Query, mine: readonly P[], out: Ranked<P>[], lex: Lexicon): void {
+  const text = `${q.text} ${q.corrected ?? ""} ${q.left.join(" ")}`, words = foldAll(text), sized = !!q.qty || /\b\d+ ?(?:x|s|packs?|pk)\b/i.test(q.text) || words.some((w) => WANTS_BULK.has(w));
+  const back = stepBack(out.flatMap((r) => (r.exact ? [r.product] : [])), mine, lex.types, { text, attrs: q.attrs, sized });
+  if (back.size) for (const r of out) { const why = back.get(r.product); if (why) { r.exact = false; r.score -= 1; r.apart = why; } }
 }
 
 /** Kinds and brands that start like what is being typed, for suggestions. */

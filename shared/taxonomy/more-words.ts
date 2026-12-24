@@ -53,7 +53,7 @@ beef-offal: tripe, sheep head, trotters, varkpootjies
 chicken-offal: chicken hearts
 bacon: spekvleis
 boerewors: boerie wors, braai wors
-fish-frozen: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, snoek, sole
+fish-frozen: salmon, salmon portions, trout, mackerel, basa, cod, dorado, kob, kingklip, snoek, sole
 fish-fresh: salmon, trout, mackerel, basa, cod, dorado, kob, kingklip, sole
 fish-crumbed: fish sticks, visvingers
 pilchards: tin fish, tinfish, tinned fish, canned fish, blikkiesvis, blikvis

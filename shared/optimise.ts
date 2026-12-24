@@ -4,10 +4,11 @@
  */
 import type { BasketFile, CardId, ListItem, StoreId, TaxonomyType } from "./types.ts";
 import { priceForCount, type CatalogItem, type CatalogOffer, type Needs } from "./price.ts";
-import { nameWords } from "./query.ts";
+import { nameWords, stepBack } from "./query.ts";
 import { says } from "./search-words.ts";
 import { sizeText } from "./format.ts";
 import { oddOne } from "./odd.ts";
+import { LONG_LIFE } from "./everyday.ts";
 
 /** A pack may be up to 5% short of what was asked (a 1.9 kg bag for 2 kg)... */
 const SHORT = 0.95;
@@ -29,6 +30,8 @@ export interface Buy {
   needs: Needs;
   /** How much you get in all, in the product's unit (null when the size is unknown). */
   got: number | null;
+  /** A special version (gluten free, maize bread) that nobody asked for: this store has no plain one. Say so. */
+  apart?: true;
 }
 export interface Missing {
   key: string; text: string;
@@ -64,7 +67,7 @@ export interface Answer {
 export interface Trip { stores: readonly StoreId[]; cards: readonly CardId[]; /** Cents for each extra stop. */ tripCost: number }
 
 /** Products by type and by id, so each search only looks at its own kind. Build once, reuse. */
-export interface Lookup { byType: Map<string, CatalogItem[]>; byId: Map<number, CatalogItem>; types: Map<string, { slug: string; keyAttrs: string[]; aisle?: string }> }
+export interface Lookup { byType: Map<string, CatalogItem[]>; byId: Map<number, CatalogItem>; types: Map<string, TaxonomyType> }
 export function lookup(catalog: Iterable<CatalogItem>, types: readonly TaxonomyType[] = []): Lookup {
   const byType = new Map<string, CatalogItem[]>(), byId = new Map<number, CatalogItem>();
   for (const c of catalog) {
@@ -99,27 +102,34 @@ function line(key: string, c: CatalogItem, o: CatalogOffer, packs: number, grams
   const b = priceForCount(o, cards, packs);
   return { key, store: o.store, productId: c.id, name: c.name, packs, grams: null, cost: Math.round(b.total), needs: b.needs, got: c.qty ? c.qty * packs : null };
 }
-const better = (a: Buy | undefined, b: Buy) => !a || b.cost < a.cost || (b.cost === a.cost && ((b.got ?? 0) > (a.got ?? 0) || (b.got === a.got && b.productId < a.productId)));
+/** The plain kind first, then what costs least. */
+const better = (a: Buy | undefined, b: Buy) => !a || (a.apart !== b.apart ? !b.apart : b.cost < a.cost || (b.cost === a.cost && ((b.got ?? 0) > (a.got ?? 0) || (b.got === a.got && b.productId < a.productId))));
+/** The best of several stores for one line: a special version only when none of them has the plain kind. */
+export const bestBuy = (l: Iterable<Buy>): Buy | null => { let b: Buy | null = null; for (const p of l) if (!b || (b.apart !== p.apart ? !p.apart : p.cost < b.cost)) b = p; return b; };
 
 interface Options { key: string; text: string; at: Map<StoreId, Buy>; standIns: Map<StoreId, Buy>; assumed?: string }
 
 /** The cheapest sensible way to buy one list line at every store. */
 export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
   const at = new Map<StoreId, Buy>(), standIns = new Map<StoreId, Buy>(), allowed = new Set(trip.stores), count = Math.max(1, Math.floor(item.count) || 1);
-  const put = (m: Map<StoreId, Buy>, p: Buy) => { if (better(m.get(p.store), p)) m.set(p.store, p); };
   const each = (c: CatalogItem, f: (o: CatalogOffer) => void) => { for (const o of c.offers) if (allowed.has(o.store) && usable(o)) f(o); };
+  /** What steps back behind the everyday thing, as in the search (shared/everyday.ts). */
+  let back: ReadonlyMap<CatalogItem, unknown> = new Map();
+  const everyday = (fit: readonly CatalogItem[], shelf: readonly CatalogItem[], text: string, attrs: Record<string, string>) => { back = stepBack(fit.filter((c) => c.offers.some((o) => allowed.has(o.store) && usable(o))), shelf, l.types, { text, attrs, sized: true }); };
+  const put = (m: Map<StoreId, Buy>, c: CatalogItem, p: Buy) => { if (back.has(c)) p.apart = true; if (better(m.get(p.store), p)) m.set(p.store, p); };
 
   if (item.productId != null) {
     const c = l.byId.get(item.productId);
     if (!c) return { key: item.key, text: item.want?.text ?? "A product that is no longer listed", at, standIns };
-    each(c, (o) => put(at, line(item.key, c, o, count, null, trip.cards)));
+    each(c, (o) => put(at, c, line(item.key, c, o, count, null, trip.cards)));
     const t = c.type ? l.types.get(c.type) : undefined;
     // Stand-ins: the same kind and flavour, about the same size.
-    if (c.type && c.qty && c.unit) for (const s of l.byType.get(c.type) ?? []) {
-      if (s === c || s.unit !== c.unit || norm(s.variant) !== norm(c.variant) || !(t?.keyAttrs ?? Object.keys(c.attrs)).every((k) => s.attrs[k] === c.attrs[k])) continue;
+    const near = !c.type || !c.qty || !c.unit ? [] : (l.byType.get(c.type) ?? []).filter((s) => s !== c && s.unit === c.unit && norm(s.variant) === norm(c.variant) && (t?.keyAttrs ?? Object.keys(c.attrs)).every((k) => s.attrs[k] === c.attrs[k]));
+    if (near.length) everyday(near, l.byType.get(c.type!) ?? [], `${c.name} ${c.variant ?? ""}`, c.attrs);
+    for (const s of near) {
       each(s, (o) => {
         const k = o.perKg ? 1 : packsFor(c.qty! * count, s.qty ?? 0, count);
-        if (k && !at.has(o.store)) put(standIns, line(item.key, s, o, k, o.perKg ? c.qty! * count : null, trip.cards));
+        if (k && !at.has(o.store)) put(standIns, s, line(item.key, s, o, k, o.perKg ? c.qty! * count : null, trip.cards));
       });
     }
     return { key: item.key, text: c.name, at, standIns };
@@ -127,14 +137,19 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
 
   const w = item.want;
   if (!w) return { key: item.key, text: item.key, at, standIns };
-  const all = (l.byType.get(w.type) ?? []).filter((c) => fits(c, w, true));
+  const keeps = l.byType.get(LONG_LIFE[w.type] ?? "") ?? [], shelf = [...(l.byType.get(w.type) ?? []), ...keeps];
+  let all = shelf.filter((c) => fits(c, w, true)), fit = all.filter((c) => fits(c, w));
+  everyday(fit, shelf, `${w.text} ${w.variant ?? ""} ${w.brand ?? ""} ${w.words?.join(" ") ?? ""}`, w.attrs);
+  // Long-life milk only stands in for fresh milk; it is never the plain kind.
+  if (keeps.length) { const ok = (c: CatalogItem) => c.type === w.type || back.has(c); all = all.filter(ok); fit = fit.filter(ok); }
+  const exact = new Set(fit);
   let { qty, unit } = w, assumed: string | undefined; const open = !qty || !unit; let over = OVER;
   if (!qty || !unit) {
     // No size asked: use the size most shops sell, so a tiny pack can't win just by being tiny.
-    const sold = all.filter((c) => fits(c, w)).flatMap((c) => (c.qty && c.unit ? c.offers.filter((o) => allowed.has(o.store) && usable(o)).map((o) => ({ q: o.perKg ? 1000 : c.qty!, u: c.unit! })) : []));
+    const sold = fit.filter((c) => !back.has(c)).flatMap((c) => (c.qty && c.unit ? c.offers.filter((o) => allowed.has(o.store) && usable(o)).map((o) => ({ q: o.perKg ? 1000 : c.qty!, u: c.unit! })) : []));
     const units = sold.map((s) => s.u), main = [...new Set(units)].sort((a, b) => units.filter((u) => u === b).length - units.filter((u) => u === a).length)[0];
     if (!main) { // no title says how much is in it (foil): the cheapest one, and we say that we don't know
-      for (const c of all) each(c, (o) => { if (!o.perKg && fits(c, w)) put(at, line(item.key, c, o, count, null, trip.cards)); });
+      for (const c of all) each(c, (o) => { if (!o.perKg && exact.has(c)) put(at, c, line(item.key, c, o, count, null, trip.cards)); });
       return { key: item.key, text: w.text, at, standIns, assumed: at.size ? "any size" : undefined };
     }
     const sizes = sold.filter((s) => s.u === main).map((s) => s.q).sort((a, b) => a - b);
@@ -146,20 +161,32 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
   const need = qty * count;
   for (const c of all) {
     if (!c.qty || c.unit !== unit) { if (!(c.offers.some((o) => o.perKg) && unit === "g")) continue; }
-    const right = fits(c, w);
+    const right = exact.has(c);
     each(c, (o) => {
-      if (o.perKg) { if (unit === "g") put(right ? at : standIns, line(item.key, c, o, 1, need, trip.cards)); return; }
+      if (o.perKg) { if (unit === "g") put(right ? at : standIns, c, line(item.key, c, o, 1, need, trip.cards)); return; }
       if (!c.qty || c.unit !== unit) return;
       if (open && qty! > 1) { // no size asked: "bread x4" is four loaves of about the usual size, not the grams of four
         const r = c.qty / qty!, usual = r >= USUAL[0] && r <= USUAL[1];
-        if (usual || (right && r >= 0.5 && r <= 2)) put(right && usual ? at : standIns, line(item.key, c, o, count, null, trip.cards));
+        if (usual || (right && r >= 0.5 && r <= 2)) put(right && usual ? at : standIns, c, line(item.key, c, o, count, null, trip.cards));
         return;
       }
       const k = packsFor(need, c.qty, count, SHORT, over);
-      if (k) put(right ? at : standIns, line(item.key, c, o, k, null, trip.cards));
-      else { const near = packsFor(need, c.qty, count, 0.6, 2); if (near && right) put(standIns, line(item.key, c, o, near, null, trip.cards)); }
+      if (k) put(right ? at : standIns, c, line(item.key, c, o, k, null, trip.cards));
+      else { const near = packsFor(need, c.qty, count, 0.6, 2); if (near && right) put(standIns, c, line(item.key, c, o, near, null, trip.cards)); }
     });
   }
+  // A store with nothing in the right size still has something: the pack nearest to it, plain before special. And where the plain kind is there in
+  // another size, "only a special one here" would not be true: then the plain pack is the nearest thing.
+  const nearest = new Map<StoreId, { p: Buy; far: number }>();
+  for (const c of fit) if (c.qty && c.unit === unit) each(c, (o) => {
+    if (o.perKg) return;
+    const far = Math.abs(Math.log((open ? c.qty! * count : c.qty!) / need)), had = nearest.get(o.store), apart = back.has(c); if (had && (!!had.p.apart !== apart ? apart : had.far < far)) return;
+    const p = line(item.key, c, o, open ? count : Math.max(1, Math.round(need / c.qty!)), null, trip.cards); if (apart) p.apart = true;
+    if (!had || !!had.p.apart !== apart || far < had.far || better(had.p, p)) nearest.set(o.store, { p, far });
+  });
+  // Lentil cakes in the right size are further from "cake" than a cake in another size.
+  const stray = (p: Buy) => { const c = l.byId.get(p.productId)!; return !exact.has(c) && !!oddOne(c.type, c.name, w.text); };
+  for (const [s, { p }] of nearest) { if (at.get(s)?.apart && !p.apart) at.delete(s); const had = standIns.get(s); if (!at.has(s) && (!had || stray(had) || (had.apart && !p.apart))) standIns.set(s, p); }
   for (const s of at.keys()) standIns.delete(s);
   return { key: item.key, text: w.text, at, standIns, assumed };
 }
@@ -168,13 +195,14 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
 export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answer {
   const stores = [...new Set(trip.stores)], opts = list.filter((i) => !i.done).map((i) => optionsFor(i, l, trip));
   const nowhere: Missing[] = [], some: Options[] = [], assumed: Record<string, string> = {};
-  const cheapest = (m: Map<StoreId, Buy>, among: readonly StoreId[]) => { let b: Buy | undefined; for (const s of among) { const p = m.get(s); if (p && (!b || p.cost < b.cost)) b = p; } return b ?? null; };
+  const cheapest = (m: Map<StoreId, Buy>, among: readonly StoreId[]) => bestBuy(among.flatMap((s) => m.get(s) ?? []));
   for (const o of opts) {
     if (o.assumed) assumed[o.key] = o.assumed;
     if (o.at.size) some.push(o); else nowhere.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, stores) });
   }
   // cost[line][store]; a missing item counts at its highest price, so lacking something never makes a store look cheap.
-  const cost = some.map((o) => stores.map((s) => o.at.get(s)?.cost ?? Infinity));
+  // Nor does having only a special version: that counts for no less than the plain kind costs at the cheapest other store.
+  const cost = some.map((o) => { const buys = [...o.at.values()], plain = buys.filter((p) => !p.apart).map((p) => p.cost), floor = plain.length ? Math.min(...plain) : 0; return stores.map((s) => { const p = o.at.get(s); return !p ? Infinity : p.apart ? Math.max(p.cost, floor) : p.cost; }); });
   const worst = cost.map((c) => Math.max(...c.filter(Number.isFinite)));
   const score = (set: readonly number[]) => {
     let sum = 0, gaps = 0;

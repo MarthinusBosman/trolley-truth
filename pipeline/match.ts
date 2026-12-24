@@ -16,7 +16,7 @@ import { candidatePairs, cluster, type Cluster, keepIds, toldPairs } from "./mat
 import { goodBarcode, type Item, learnKin, prepare, priceGap } from "./match/compare.ts";
 import { fixSizes } from "./match/sizes.ts";
 import { buildJudge } from "./match/judge.ts";
-import { ambiguous, buildPicks, buildShelves, calls, doubtful, judgeAsks, judgeCalls, type Kept, lineKey, Memory, pickCalls, questions, readJudged, readPicks, readShelves, shaky, shelves, type Unit } from "./match/shelves.ts";
+import { ambiguous, buildPicks, buildShelves, calls, doubtful, judgeAsks, judgeCalls, type Kept, lineKey, Memory, pickCalls, questions, rangeAsks, ranges, readJudged, readPicks, readShelves, shaky, shelves, type Unit } from "./match/shelves.ts";
 
 const ROUND = 24, ROUNDS = 3;
 
@@ -44,12 +44,12 @@ export function namer(book: BrandBook, items: Item[]): (i: Item) => string[] {
 }
 
 export function loadMemory(db: Database): Memory {
-  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' OR title_key LIKE 'pair:judge:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
+  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' OR title_key LIKE 'pair:judge:%' OR title_key LIKE 'pair:range:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
   for (const r of db.query("SELECT title_key AS k FROM facts WHERE title_key LIKE 'pair:%' AND title_key LIKE '% <> %' AND json LIKE '%true%' ORDER BY title_key").all() as { k: string }[]) { const [a, b] = r.k.slice(5).split(" <> "); if (a && b) m.addPair(a, b); }
   return m;
 }
 /** Sends the questions in rounds and keeps the answers as they arrive, in the memory and in the database. */
-async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "judge", all: Q[][], build: (q: Q[]) => Prompt, read: (rows: unknown[] | null, q: Q[]) => Kept[] | null, memory: Memory, ask: Asker, usage: Usage, log: (s: string) => void): Promise<void> {
+async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "judge" | "range", all: Q[][], build: (q: Q[]) => Prompt, read: (rows: unknown[] | null, q: Q[]) => Kept[] | null, memory: Memory, ask: Asker, usage: Usage, log: (s: string) => void): Promise<void> {
   const put = db.query("INSERT OR REPLACE INTO facts(title_key, json, source, version, at) VALUES(?,?,'haiku',?,?)");
   for (let i = 0; i < all.length; i += ROUND) {
     const round = all.slice(i, i + ROUND);
@@ -67,6 +67,7 @@ export async function group(db: Database, items: Item[], book: BrandBook, o: { a
   const usage = o.usage ?? { calls: 0, failed: 0, in: 0, out: 0 };
   log(`${items.length} groceries, ${pairs.length} pairs looked at, ${rough.length} products by barcode and rules`);
   // The first round works on what barcodes and rules joined. Later rounds see the bigger groups, and ask about those that were never compared.
+  const sold = ranges(items);
   let groups = rough, asked = 0, near = new Map<Unit, Unit[]>();
   const unit = new Map<number, Unit>(), doubt = new Map<Unit, Map<Unit, boolean>>();
   const unclear = (a: Item, b: Item) => { const x = unit.get(a.id), y = unit.get(b.id); if (!x || !y || x === y) return false; const m = doubt.get(x) ?? doubt.set(x, new Map()).get(x)!; if (!m.has(y)) m.set(y, ambiguous(x, y, near)); return m.get(y)!; };
@@ -83,6 +84,10 @@ export async function group(db: Database, items: Item[], book: BrandBook, o: { a
     const seen = shelves(groups, names, memory), checks = [...doubtful(seen.near, memory), ...shaky(seen.units, partsOf(rough, seen.units), seen.mates, memory)];
     log(`${checks.length} pairs for the judge`);
     if (o.ask && checks.length) { await askAll(db, "judge", judgeCalls(judgeAsks(checks, seen.mates)), buildJudge, readJudged, memory, o.ask, usage, log); asked += checks.length; groups = join(); }
+    // And once more what was joined although the shop with the shorter title writes the missing word on something else it sells.
+    const after = shelves(groups, names, memory), wide = rangeAsks(after.units, partsOf(rough, after.units), sold, after.mates, memory);
+    log(`${wide.length} pairs to look at with the rest of the range`);
+    if (o.ask && wide.length) { await askAll(db, "range", judgeCalls(wide), buildJudge, readJudged, memory, o.ask, usage, log); asked += wide.length; groups = join(); }
     if (asked === before) break;
   }
   return { groups, near, pairs: pairs.length, asked };

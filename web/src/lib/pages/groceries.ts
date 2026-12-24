@@ -55,7 +55,7 @@ export const GROCERIES: Grocery[] = [
 	{ slug: 'baked-beans', q: 'baked beans', name: 'baked beans', af: { slug: 'boontjies-in-tamatiesous', name: 'boontjies in tamatiesous' } },
 	{ slug: 'chickpeas', q: 'tinned chickpeas', name: 'tinned chickpeas', af: { slug: 'kekerertjies', name: 'blikkies-kekerertjies' } },
 	{ slug: 'tinned-tomatoes', q: 'tinned tomatoes', name: 'tinned tomatoes', af: { slug: 'blikkies-tamaties', name: 'blikkies-tamaties' }, not: /onion|mix|braai/i },
-	{ slug: 'tomato-paste', q: 'tomato paste', name: 'tomato paste and puree', af: { slug: 'tamatiepasta', name: 'tamatiepasta en -puree' } },
+	{ slug: 'tomato-paste', q: 'tomato paste', name: 'tomato paste', af: { slug: 'tamatiepasta', name: 'tamatiepasta' } },
 	{ slug: 'tinned-sweetcorn', q: 'tinned sweetcorn', name: 'tinned sweetcorn', af: { slug: 'blikkies-mielies', name: 'blikkies-suikermielies' } },
 	{ slug: 'tinned-tuna', q: 'tinned tuna', name: 'tinned tuna', af: { slug: 'blikkies-tuna', name: 'blikkies-tuna' } },
 	{ slug: 'tinned-pilchards', q: 'tinned pilchards', name: 'tinned pilchards', af: { slug: 'blikkies-pilchards', name: 'blikkies-pilchards' } },
