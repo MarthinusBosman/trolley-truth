@@ -24,7 +24,7 @@ class Data {
 	stores = $derived<StoreMeta[]>(this.meta?.stores ?? FRONT?.stores ?? []);
 	/** Changes when new prices are swapped in, so screens ask again. */
 	build = $derived(this.meta?.builtAt ?? '');
-	today = $state(browser ? localDay() : '2000-01-01');
+	today = $state(browser ? localDay() : (FRONT?.day ?? '2000-01-01')); // made in advance: dates without a year, as they will be on the phone
 	/** The day the files were made for. */
 	day = $derived(this.meta?.day ?? FRONT?.day ?? this.today);
 	/** How many days old the prices on screen are. */
