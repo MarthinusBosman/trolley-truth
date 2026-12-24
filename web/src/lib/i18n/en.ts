@@ -188,8 +188,8 @@ export const en = {
 	specials: {
 		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence.', h1: 'Is that special any good?', lead: 'We compare each special with the other stores, and with the price before it started.',
 		young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`, find: 'Find a special', show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
-		/** `some`: a name was typed, so these are not "the biggest" of anything. */
-		count: (n: number, some: boolean) => (some ? plural(n, 'special') : `${plural(n, 'special')} on this page, the biggest ones`), ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says “was ${price}”`, need: (card: string) => `You need the ${card}`,
+		/** `more`: a name was typed and smaller specials with it follow under this list. Never a bare number: this file has the biggest ones only. */
+		count: (n: number, more: boolean) => (more ? `${plural(n, 'big special')}, more below` : `${plural(n, 'special')} on this page, the biggest ones`), ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says “was ${price}”`, need: (card: string) => `You need the ${card}`,
 		more: (n: number) => `Show more (${n} left)`, none: 'No specials like that today', noneText: 'It may be sold without a special. Search all prices to see who is cheapest.', search: 'Search all prices', showAll: 'Show all specials',
 		on: 'On special today', alsoOn: 'Also on special', open: 'Open one to see whether it is a good price, with and without a card.'
 	},

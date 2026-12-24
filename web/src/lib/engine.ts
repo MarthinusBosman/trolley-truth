@@ -14,6 +14,7 @@ import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '
 import type { BrandFile, IndexFile, IndexRow, KindFile, ListItem, Meta, StartFile, StoreId, TaxonomyType, TypesFile, Unit, WordFile } from '@tt/shared/types';
 import type { Answer, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
+import { packsFor } from './pieces.ts';
 
 const say = () => wordsNow().strings.engine;
 
@@ -471,7 +472,7 @@ export class Engine {
 	}
 
 	/** The kinds a text can mean, as something to put on the list ("any brand"). */
-	#wants(read: Query, text: string): Want[] {
+	#wants(read: Query, text: string): (Want & { count: number })[] {
 		const kinds = read.types.length ? read.types : read.left.length && !read.brand ? complete(text, this.#lex, 3).map((c) => c.slug) : [];
 		this.#need(kinds);
 		return kinds.flatMap((slug) => {
@@ -488,9 +489,10 @@ export class Engine {
 				else return [];
 			}
 			if (read.brand) want.brand = read.brand;
-			if (read.qty && read.unit) Object.assign(want, { qty: read.qty, unit: read.unit });
+			const { count, qty, unit } = packsFor(slug, text, read);
+			if (qty && unit) Object.assign(want, { qty, unit });
 			want.text = describe(t, attrs, [want.brand, ...asTyped(text, want.words ?? [], t, want.brand)].filter(Boolean).join(' '), want.qty, want.unit);
-			return [want];
+			return [{ ...want, count: Math.min(99, count) }];
 		});
 	}
 	/** Suggestions while typing on the list page: the kind first ("any brand"), then exact products. */
@@ -498,7 +500,7 @@ export class Engine {
 		if (text.trim().length < 2) return [];
 		const { read, found } = this.#look(text);
 		const count = Math.min(99, read.count);
-		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map((want) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
+		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map(({ count, ...want }) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
 		for (const s of out) if (s.kind === 'want' && s.want.brand && s.want.qty) s.note = say().thisBrand;
 		const only = new Set(this.#stores(who));
 		for (const f of found.slice(0, 60)) {
@@ -511,10 +513,10 @@ export class Engine {
 	/** "milk 2L x3" -> 3 of any milk, 2 l; a text that only fits one product's name -> that product. Null when we know neither. */
 	readWant(text: string): WantRead | null {
 		const { read, found } = this.#look(text);
-		const count = Math.min(99, read.count), want = this.#wants(read, text)[0];
-		if (want) return { want, count, label: want.text };
+		const best = this.#wants(read, text)[0];
+		if (best) { const { count, ...want } = best; return { want, count, label: want.text }; }
 		const sure = read.left.length ? found.filter((f) => f.score >= 100)[0]?.product : undefined;
-		return sure ? { productId: sure.id, count, label: sure.name } : null;
+		return sure ? { productId: sure.id, count: Math.min(99, read.count), label: sure.name } : null;
 	}
 
 	listLines(items: ListItem[], who: Shopper, kinds: readonly string[] = []): ListLine[] {

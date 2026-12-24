@@ -44,16 +44,21 @@ test('the cost of a second stop is replaced too', async ({ page }) => {
 	await expect(trip).toHaveValue('45');
 });
 
-test('specials that were searched for are not called the biggest ones', async ({ page }) => {
+test('a search in the specials says that smaller ones follow, and leads to every price', async ({ page }) => {
 	await setUp(page);
+	// Keep one special for milk in the file of the biggest ones; the others are found in all prices.
+	await page.route('**/data/specials.json*', async (r) => {
+		const all = (await (await r.fetch()).json()) as { name: string }[], milk = all.filter((s) => /milk/i.test(s.name));
+		await r.fulfill({ json: [...all.filter((s) => !/milk/i.test(s.name)), ...milk.slice(0, 1)] });
+	});
 	await page.goto('/specials');
-	const count = page.getByRole('main').getByRole('status').filter({ hasText: /\d+ specials?/ });
-	await expect(count).toContainText('the biggest ones');
-	const name = (await page.locator('main ol li a').first().innerText()).split(' ')[0]!;
-	await page.getByRole('searchbox').fill(name);
-	await expect(page).toHaveURL(/q=/);
-	await expect(count).toBeVisible();
-	await expect(count).not.toContainText('the biggest ones');
+	const count = page.getByRole('main').getByRole('status').filter({ hasText: /\d+ (big )?specials?/ });
+	await expect(count).toContainText('on this page, the biggest ones');
+	await page.getByRole('searchbox').fill('milk');
+	await expect(page.getByRole('heading', { name: 'Also on special' })).toBeVisible();
+	await expect(count).toHaveText('1 big special, more below');
+	await page.getByRole('link', { name: 'Search all prices' }).click();
+	await expect(page).toHaveURL(/\/\?q=milk/);
 });
 
 test('a product can be shared where the share sheet fails, and a closed sheet says nothing', async ({ page }) => {
