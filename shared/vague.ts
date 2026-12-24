@@ -17,13 +17,15 @@ export interface Choice { id: string; type: string; attrs: Record<string, string
  */
 const COMMON = `
 fruit, fresh fruit, fruits, vrugte, vars vrugte: bananas apples oranges grapes mangoes peaches naartjies pears avocado pineapple
-vegetables, veg, fresh vegetables, fresh veg, greens, groente, groentes, vars groente: potatoes onions tomatoes carrots cabbage frozen-veg-mixed butternut spinach broccoli
+vegetables, veg, fresh vegetables, fresh veg, groente, groentes, vars groente: potatoes onions tomatoes carrots cabbage frozen-veg-mixed butternut spinach broccoli
 fruit and veg, fruit and vegetables, veg and fruit, fresh produce, vrugte en groente, groente en vrugte: bananas apples potatoes onions tomatoes carrots cabbage oranges
+greens, green vegetables, groen groente: spinach broccoli cabbage green-beans lettuce baby-marrow
 citrus, citrus fruit, sitrus, sitrusvrugte: oranges lemons naartjies limes grapefruit
 salad, salads, salad stuff, slaai, slaaie, slaaigoed: lettuce salad-prepared tomatoes cucumber avocado salad-dressing
 meat, fresh meat, meats, vleis, vars vleis, inyama, nama: beef-mince chicken-portions beef-stew boerewors pork-chops beef-steak lamb-chops
 braai meat, meat for the braai, meat for braai, braaivleis, braai vleis, vleis vir die braai, inyama yokosa: boerewors lamb-chops beef-steak pork-chops chicken-portions sosaties
 beef, beesvleis, bees, inyama yenkomo, nama ya kgomo: beef-mince beef-stew beef-steak beef-roast burgers
+chicken meat, hoendervleis: chicken-portions chicken-breast chicken-whole chicken-drumstick chicken-thigh chicken-wings
 fish, vis, ufishi, inhlanzi, intlanzi, tlhapi, hlapi: fish-frozen pilchards tuna-tinned fish-crumbed fish-fresh fish-smoked
 snacks, snack, snack stuff, something to snack, munchies, nibbles, peuselhappies, peuselgoed, happies, versnaperings, southappies: chips biscuits popcorn nuts@nut=peanuts crackers chocolate-slab biltong
 something sweet, sweet stuff, sweet things, treats, sweet treats, iets soets, soetgoed, soetigheid, soethappies, bederfies: chocolate-slab biscuits jelly-sweets ice-cream cake-ready marshmallows
@@ -66,6 +68,8 @@ const STUFF = new Set("thing stuff product item goods goody goed goeters produkt
 const SILENT = new Set("some any a an the of my our more few nice good cheap please x bietjie paar die van vir om nog".split(" ").map(fold));
 /** Only in front, with a number or "of": "2 packets snacks" and "a bag of sweets", but a baby bottle and a packet of soup are things of their own. */
 const PACK = /^(?:an? |(\d+) ?(?:x )?)?(?:pack|packet|bag|box|tray|bottle|can|tin|pak|pakkie|sak|sakkie|kas)(?:s|es|ke|kies)? (of |van )?(?=\S)/;
+/** Who or when it is for says nothing about which: "fruit for the kids". What it is for can ("veggies for soup"). */
+const WHOM = /\s(?:for|vir)\s(?:the |die |my |ons )?(?:kids|children|family|house|week|weekend|month|school|work|us|me|everyone|kinders|gesin|huis|naweek|maand|skool|werk|almal)$/;
 /** What is left of a text to look up: how many, how much and in what pack says nothing about which. "2 x snacks" and "some snacks" are "snack". */
 function core(text: string): string {
   const bare = text.trim().toLowerCase().replace(PACK, (all, n, of) => (n || of ? "" : all)).replace(/(^|\s)x?\s?\d+(?:[.,]\d+)?\s?(?:kg|g|ml|l|x)?(?=[\s,]|$)/g, " ");
@@ -90,7 +94,7 @@ export const OFFERED: ReadonlySet<Choice> = new Set([...BOOK.values()].flat());
  * `sold` how many products a kind has. Kinds that nobody sells now are left to the caller, who knows the shopper's stores.
  */
 export function choicesFor(text: string, q: Pick<Query, "types" | "attrs" | "brand" | "left" | "unit" | "corrected">, sold: (kind: string) => number): readonly Choice[] | null {
-  const known = BOOK.get(core(text)) ?? (q.corrected ? BOOK.get(core(q.corrected)) : undefined);
+  const known = BOOK.get(core(text)) ?? BOOK.get(core(text.trim().toLowerCase().replace(WHOM, ""))) ?? (q.corrected ? BOOK.get(core(q.corrected)) : undefined);
   if (known) { const l = known.filter((c) => sold(c.type) > 0); return l.length > 1 ? l : null; }
   // "Chicken 8 piece" says more than "chicken"; "chicken 2kg" does not.
   if (q.brand || q.left.length || q.unit === "each" || Object.keys(q.attrs).length || q.types.some((t) => OBVIOUS.has(t))) return null;

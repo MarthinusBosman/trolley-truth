@@ -19,8 +19,8 @@
 	const here = $derived(plan.atBest.get(item.key));
 	const pick = $derived(here ?? line?.pick);
 	/** The word covers quite different things ("fruit"): no price until one is chosen. */
-	const ask = $derived(line?.ask);
-	const note = $derived(item.want?.type === '' || !!ask);
+	const ask = $derived(item.done ? undefined : line?.ask);
+	const note = $derived(item.want?.type === '' || !!line?.ask);
 	let row = $state<HTMLLIElement>();
 	async function chosen() {
 		await tick();

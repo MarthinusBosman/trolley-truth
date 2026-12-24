@@ -561,7 +561,8 @@ export class Engine {
 		// "peas" are not the start of "pears"
 		const best = this.#wants(read, text).find((w) => read.types.length || this.look.byType.get(w.type)!.some((c) => read.left.every((x) => nameWords(c).has(x))));
 		if (best) { const { count, ...want } = best; return { want, count, label: want.text }; }
-		const sure = read.left.length ? found.filter((f) => f.score >= 100)[0]?.product : undefined;
+		// "Supper" is no typing error for the one product called "Super".
+		const sure = read.left.length && !read.corrected ? found.filter((f) => f.score >= 100)[0]?.product : undefined;
 		return sure ? { productId: sure.id, count: Math.min(99, read.count), label: sure.name } : null;
 	}
 

@@ -21,7 +21,7 @@
 	/** Things some store does have; the rest is listed under "None of your stores has". */
 	const all = $derived(mine.items.length - (a?.nowhere.length ?? 0) - (a?.notes.length ?? 0));
 	/** Lines that wait for a choice ("fruit"): in no total, and said so. */
-	const open = $derived(mine.items.filter((i) => plan.line.get(i.key)?.ask));
+	const open = $derived(mine.items.filter((i) => !i.done && plan.line.get(i.key)?.ask));
 	const others = $derived(a?.singles.filter((p) => p !== a.best) ?? []);
 	const real = $derived(others.filter((p) => p.picks.length * 2 >= all));
 	const few = $derived(others.filter((p) => p.picks.length * 2 < all));
