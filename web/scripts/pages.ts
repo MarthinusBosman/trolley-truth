@@ -10,9 +10,10 @@ import type { MealsFile } from '@tt/shared/meals/types';
 import type { BasketFile, IndexFile, Meta, SpecialRow, TypesFile } from '@tt/shared/types';
 import { Engine } from '../src/lib/engine.ts';
 import type { FrontData } from '../src/lib/front.ts';
+import { frontStaples } from '../src/lib/front-made.ts';
 import { GROCERIES } from '../src/lib/pages/groceries.ts';
-import { recipesMade, type RecipeMade } from '../src/lib/meals/made.ts';
-import { groceryPage, NOBODY, pairPages } from '../src/lib/pages/make.ts';
+import { recipesAhead, type RecipeMade } from '../src/lib/meals/made.ts';
+import { groceryMade, pairsMade } from '../src/lib/pages/make.ts';
 import type { Made } from '../src/lib/pages/types.ts';
 import { pickTraps } from '../src/lib/traps.ts';
 
@@ -22,7 +23,7 @@ const write = (name: string, v: Made | FrontData | RecipeMade[] | null) => write
 if (!existsSync(path.join(data, 'meta.json'))) {
 	write('pages.json', { day: '', historyFrom: '', groceries: [], pairs: [] });
 	write('front.json', null);
-	write('recipes.json', recipesMade(RECIPES, null, []));
+	write('recipes.json', recipesAhead(RECIPES, null, []));
 	console.warn(`No prices in ${path.relative(web, data)}: no grocery pages this time.`);
 	process.exit(0);
 }
@@ -32,15 +33,15 @@ const [index, types, meta, basket, specials] = await Promise.all([read<IndexFile
 const first = ['meta.json', 'types.json', 'start.json', 'index.json', ...(index.more ?? [])].filter((f) => existsSync(path.join(data, f))).reduce((n, f) => n + Bun.gzipSync(readFileSync(path.join(data, f))).length, 0);
 for (const f of index.more ?? []) index.products = index.products.concat((await read<IndexFile>(f)).products);
 const engine = new Engine(index, types, meta);
-const groceries = GROCERIES.flatMap((g) => groceryPage(g, engine) ?? []);
-const pairs = pairPages(engine, groceries, basket);
+const groceries = GROCERIES.flatMap((g) => groceryMade(g, engine) ?? []);
+const pairs = pairsMade(engine, groceries, basket);
 /** These pages say "prices seen up to": the last day a store was read, not the day the files were made. */
 const seen = meta.stores.map((s) => s.lastDay ?? '').sort().at(-1) || meta.day;
-write('pages.json', { day: seen, historyFrom: meta.historyFrom, groceries, pairs });
+write('pages.json', { day: seen, built: meta.day, historyFrom: meta.historyFrom, groceries, pairs });
 // The same engine as the search, so the front page can never say something else than a search does.
-const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: engine.staples(NOBODY).map(({ row: _, ...x }) => x), traps: pickTraps(specials, engine.aisles()) };
+const front: FrontData = { day: meta.day, builtAt: meta.builtAt, historyFrom: meta.historyFrom, stores: meta.stores, mb: first / 1e6, staples: frontStaples(engine), traps: pickTraps(specials, engine.aisles()) };
 write('front.json', front);
-const recipes = recipesMade(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id));
+const recipes = recipesAhead(RECIPES, existsSync(path.join(data, 'meals.json')) ? await read<MealsFile>('meals.json') : null, meta.stores.filter((s) => s.ok).map((s) => s.id));
 write('recipes.json', recipes);
 const bare = recipes.filter((r) => !r.price).map((r) => r.id);
 const missing = GROCERIES.filter((g) => !groceries.some((p) => p.slug === g.slug)).map((g) => g.slug);

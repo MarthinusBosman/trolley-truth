@@ -57,7 +57,7 @@ test("two stores: only the same product in stock at both, and no page for a hand
   const o = (store: string, price: number, x = {}) => ({ store, price, perKg: false, inStock: true, stale: false, special: false, ...x });
   const stores = [{ id: "b", name: "Bee", ok: true }, { id: "a", name: "Ay & Co", ok: true }];
   const items = [...Array.from({ length: 600 }, (_, i) => ({ type: "milk-fresh", offers: [o("a", 1000), o("b", i < 400 ? 2000 : i < 500 ? 500 : 1000)] })), { type: "milk-fresh", offers: [o("a", 1), o("b", 2, { stale: true })] }, { type: "milk-fresh", offers: [o("a", 1), o("b", 2, { inStock: false })] }, { type: "milk-fresh", offers: [o("a", 1)] }];
-  const e = { meta: { stores }, types: [{ slug: "milk-fresh", aisle: "Dairy & eggs" }], items } as unknown as Engine;
+  const e = { meta: { stores }, types: [{ slug: "milk-fresh", aisle: "Dairy & eggs" }], items, endOf: () => null } as unknown as Engine;
   const pages = Array.from({ length: 10 }, () => groceryPage(milk, engine(usual()))!);
   expect(pairPages(e, pages, null)).toMatchObject([{ slug: "ay-co-vs-bee", a: "a", b: "b", shared: 600, aCheaper: 400, bCheaper: 100, same: 100, gap: 0.5, basket: null }]);
   expect(pairPages(e, pages.slice(1), null)).toEqual([]);

@@ -1,6 +1,8 @@
 /** What scripts/pages.ts works out for the page of every recipe: the price today and where it comes from. Pure; runs before a build. Money in cents. */
 import { foodOf, needsOf, Till, usualCupboard, type FoodValue } from '@tt/shared/meals/price';
 import type { MealsFile, Recipe } from '@tt/shared/meals/types';
+import { addDays } from '@tt/shared/format';
+import { AHEAD, mealsOn, type Later } from '../later.ts';
 
 export interface PackLine {
 	/** Product number, for the link into the app. */
@@ -37,7 +39,20 @@ export interface RecipePrice {
 	from: string;
 	to: string;
 }
-export interface RecipeMade { id: string; price: RecipePrice | null; food: FoodValue | null }
+export interface RecipeMade { id: string; price: RecipePrice | null; food: FoodValue | null; /** The price once a special in it has ended; null when no store has everything then. */ later?: Later<RecipePrice | null>[] }
+
+/** What every recipe costs today, and what on the days after a special ends. */
+export function recipesAhead(recipes: readonly Recipe[], file: MealsFile | null, stores: readonly string[]): RecipeMade[] {
+	const now = recipesMade(recipes, file, stores);
+	if (!file) return now;
+	const ends = new Set(file.ingredients.flatMap((i) => [i.packs, i.later ?? {}].flatMap((x) => Object.values(x).flat().flatMap((p) => p.ends ?? []))));
+	const last = now.map((m) => JSON.stringify(m.price)), later = now.map((): Later<RecipePrice | null>[] => []);
+	for (let n = 1; n <= AHEAD; n++) {
+		const from = addDays(file.day, n);
+		if (ends.has(addDays(from, -1))) recipesMade(recipes, mealsOn(file, from), stores).forEach((m, i) => { const s = JSON.stringify(m.price); if (s !== last[i]) later[i]!.push({ from, is: m.price }); last[i] = s; });
+	}
+	return now.map((m, i) => ({ ...m, ...(later[i]!.length ? { later: later[i]! } : {}) }));
+}
 
 /**
  * For someone without cards, with the usual cupboard, for as many people as the recipe is written for. A recipe that no store has everything

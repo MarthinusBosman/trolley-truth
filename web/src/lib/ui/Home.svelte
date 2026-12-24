@@ -7,6 +7,7 @@
 	import type { MoverRow, SpecialRow } from '@tt/shared/types';
 	import { data, movers, rowsById, shopper, specials, staples } from '../data.svelte.ts';
 	import { FRONT, type FrontTag } from '../front.ts';
+	import { running, staplesOn } from '../later.ts';
 	import type { Row } from '../model.ts';
 	import { mine } from '../store.svelte.ts';
 	import Answer from './Answer.svelte';
@@ -17,23 +18,26 @@
 	import StorePicker from './StorePicker.svelte';
 	/** The front page: one real answer in full, the other everyday things in short, and what we caught on special. */
 	let live = $state.raw<FrontTag[] | null>(null);
-	let best = $state.raw<SpecialRow[]>([]);
+	let real = $state.raw<SpecialRow[]>([]);
 	let drops = $state.raw<MoverRow[]>([]);
 	let alertRows = $state.raw<Row[]>([]);
 	let mounted = $state(false);
 	let picking = $state(false);
 	onMount(() => (mounted = true));
 	const ok = (s: string) => !mine.prefs.stores.length || mine.prefs.stores.includes(s);
+	/** The page itself is of the day the site was built; only the phone knows which day it is now. */
+	const now = $derived(mounted ? data.now : (FRONT?.day ?? ''));
 	/** Until the search is ready: the prices that came with the page, at the shopper's own stores. Not when they are old, unless there is nothing else. */
-	const early = $derived(FRONT && (!mounted || data.status === 'failed' || daysBetween(FRONT.day, data.today) <= 2) ? FRONT.staples.flatMap((x) => { const stores = mounted ? x.stores.filter((s) => ok(s.offer.store)) : x.stores; return stores.length ? [{ ...x, stores, unitPrice: (stores[0]!.offer.unitPrice ?? 0) * x.factor }] : []; }) : null);
+	const early = $derived(FRONT && (!mounted || data.status === 'failed' || daysBetween(FRONT.day, data.today) <= 2) ? staplesOn(FRONT.staples, now).flatMap((x) => { const stores = mounted ? x.stores.filter((s) => ok(s.offer.store)) : x.stores; return stores.length ? [{ ...x, stores, unitPrice: (stores[0]!.offer.unitPrice ?? 0) * x.factor }] : []; }) : null);
 	const tags = $derived(live ?? early);
 	const hero = $derived(tags?.find((x) => x.stores.length > 1) ?? tags?.[0]);
 	const day = $derived(live && data.meta ? data.meta.day : (FRONT?.day ?? ''));
 	const nameOf = (x: FrontTag) => tr().front.staples[x.q] ?? x.name;
 	/** Of the day the site was built; with newer prices on the phone they may be over. */
-	const traps = $derived((FRONT && (!live || data.meta?.day === FRONT.day) ? FRONT.traps : []).filter((x) => !mounted || ok(x.store)).slice(0, 3));
+	const traps = $derived(running(FRONT && (!live || data.meta?.day === FRONT.day) ? FRONT.traps : [], now).filter((x) => !mounted || ok(x.store)).slice(0, 3));
 	const hits = $derived(alertRows.flatMap((r) => { const a = mine.alerts.find((x) => x.id === r.id), o = r.offers[0]; return a && o && o.inStock && !o.stale && o.each <= a.below ? [{ r, o, a }] : []; }));
 	const regulars = $derived(mine.regulars.filter((r) => r.times > 1 && !mine.items.some((i) => i.key === r.item.key)).sort((a, b) => b.times - a.times).slice(0, 6));
+	const best = $derived(running(real, data.now).slice(0, 4));
 	const todo = $derived(mounted ? mine.items.filter((i) => !i.done).length : 0);
 
 	$effect(() => {
@@ -43,7 +47,7 @@
 		if (ids.length) rowsById(ids, who).then((r) => (alertRows = r)).catch(() => {});
 		// In the first weeks no special can be called real and no price has moved, so there is nothing to fetch.
 		if (data.young) return;
-		specials().then((s) => (best = s.filter((x) => ok(x.store) && x.truth.verdict === 'genuine' && (!x.card || who.cards.includes(x.card))).slice(0, 4))).catch(() => {});
+		specials().then((s) => (real = s.filter((x) => ok(x.store) && x.truth.verdict === 'genuine' && (!x.card || who.cards.includes(x.card))))).catch(() => {});
 		movers().then((m) => (drops = m.filter((x) => ok(x.store) && x.to < x.from).sort((a, b) => a.pct - b.pct).slice(0, 4))).catch(() => {});
 	});
 </script>
@@ -96,7 +100,7 @@
 					{#each tags.filter((x) => x !== hero) as x (x.q)}
 						<li class="border-b border-line last:border-0">
 							<a href="/?q={encodeURIComponent(x.q)}" class="thing">
-								<span class="min-w-0 leading-tight"><b class="block">{nameOf(x)}</b><span class="text-[0.9375rem]"><Store id={x.stores[0]!.offer.store} /> <Needs needs={x.stores[0]!.offer.needs} class="text-sm !font-normal text-muted" /></span></span>
+								<span class="min-w-0 leading-tight"><b class="block">{nameOf(x)}</b><span class="text-[0.9375rem]"><Store id={x.stores[0]!.offer.store} /> <Needs needs={x.stores[0]!.offer.needs} class="text-sm !font-normal text-muted" />{#if x.stores[0]!.offer.onSpecial && x.stores[0]!.offer.until}<span class="text-sm text-muted">{' '}· {tr().product.ends(shortDay(x.stores[0]!.offer.until, day))}</span>{/if}</span></span>
 								<span class="text-right"><Price cents={x.unitPrice} class="text-[1.75rem] leading-none" /><span class="block text-sm leading-tight text-muted">{unitName(x.unitLabel)}</span></span>
 							</a>
 						</li>
@@ -126,7 +130,7 @@
 					{#each traps as s (s.id + s.store)}
 						<li><a href="/product?id={s.id}" class="thing">
 							<span class="min-w-0 leading-snug"><b class="block font-[650]">{s.name}</b><span class="block text-[0.9375rem]">{tr().evidence(s.truth.why)}</span></span>
-							<span class="self-start text-right"><Price cents={s.price} class="text-[1.75rem] leading-none" /><span class="block text-sm"><Store id={s.store} /></span></span>
+							<span class="self-start text-right"><Price cents={s.price} class="text-[1.75rem] leading-none" /><span class="block text-sm"><Store id={s.store} /></span>{#if s.ends}<span class="block text-sm text-muted">{tr().product.ends(shortDay(s.ends, day || s.ends))}</span>{/if}</span>
 						</a></li>
 					{/each}
 				</ul>

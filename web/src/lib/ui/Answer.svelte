@@ -39,6 +39,7 @@
 			<p class="mt-1 text-[0.9375rem] leading-snug">
 				<b>{rand(top.offer.each)}</b>{#if top.offer.needs.buy && top.offer.needs.buy > 1}{' '}{tr().row.each}{/if} {top.offer.perKg ? unitName('per kg') : forSize(top.size)}
 				<Needs needs={top.offer.needs} />
+				{#if top.offer.onSpecial && top.offer.until}<span class="whitespace-nowrap">· {tr().product.ends(shortDay(top.offer.until, data.today))}</span>{/if}
 				{#if count > 1 && !top.offer.needs.buy && !top.offer.perKg}<span class="font-semibold whitespace-nowrap">· {tr().home.forCount(rand(top.offer.each * count), count)}</span>{/if}
 				{#if top.offer.seen}<span class="whitespace-nowrap text-muted">· {tr().row.seen(shortDay(top.offer.seen))}</span>{/if}
 			</p>
@@ -52,7 +53,7 @@
 					<a href="/product?id={s.id}" class="other">
 						<span class="min-w-0">
 							<span class="block leading-tight"><Store id={s.offer.store} strong /></span>
-							<span class="detail">{s.name}, {rand(s.offer.each)}{#if s.offer.seen && s.offer.seen !== day}, {tr().row.seen(shortDay(s.offer.seen))}{/if} <Needs needs={s.offer.needs} /></span>
+							<span class="detail">{s.name}, {rand(s.offer.each)}{#if s.offer.seen && s.offer.seen !== day}, {tr().row.seen(shortDay(s.offer.seen))}{/if} <Needs needs={s.offer.needs} />{#if s.offer.onSpecial && s.offer.until}, {tr().product.ends(shortDay(s.offer.until, data.today))}{/if}</span>
 						</span>
 						<span class="text-right"><Price cents={unit(s)} class="text-[1.625rem] leading-none" /><span class="block text-sm leading-tight text-muted">{extra(s) > 0 ? tr().answer.more(rand(extra(s))) : tr().answer.same}</span></span>
 					</a>

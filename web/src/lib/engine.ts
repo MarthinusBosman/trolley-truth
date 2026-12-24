@@ -5,7 +5,7 @@
 import { wordsNow } from './i18n/now.ts';
 import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
 import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
-import { lowestEach, unitPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
+import { lowestEach, unitPrice, unpackPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
 import { addDays, daysBetween } from '@tt/shared/format';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { ALONE, INSTEAD, PROPER, says, SOFT } from '@tt/shared/search-words';
@@ -13,7 +13,7 @@ import { fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
 import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '@tt/shared/start';
-import { FLAG_NORMAL, type BrandFile, type IndexFile, type IndexRow, type KindFile, type ListItem, type Meta, type StartFile, type StoreId, type TaxonomyType, type TypesFile, type Unit, type WordFile } from '@tt/shared/types';
+import { FLAG_NORMAL, type BrandFile, type IndexFile, type IndexPrice, type IndexRow, type KindFile, type ListItem, type Meta, type StartFile, type StoreId, type TaxonomyType, type TypesFile, type Unit, type WordFile } from '@tt/shared/types';
 import type { Answer, AskPrice, Choice, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
 import { packsFor } from './pieces.ts';
@@ -97,6 +97,8 @@ export class Engine {
 	#lex: Lexicon;
 	/** Prices with a special that ends: its last day, counted from the day of the files, and whether `price` is what it normally costs. */
 	#ends = new Map<CatalogOffer, { last: number; normal: boolean }>();
+	/** Of a product that one store lists twice: the prices in turn, each until the special in it ends. */
+	#turns = new Map<CatalogOffer, IndexPrice[]>();
 	/** The day it is for the shopper, counted from the day of the files. */
 	#day = 0;
 	/** The kinds a text on the list can be, when it is too vague to price. */
@@ -124,6 +126,10 @@ export class Engine {
 		if (start && !lex) books.set(start, (lex = makeLexicon(types.types, start.brands, readWords(start))));
 		this.#lex = lex ?? makeLexicon(types.types, new Set(this.#rows.map((r) => r[2])), this.#rows.map((r) => r[1]));
 	}
+	/** Which day it is for whoever reads `items`; a question about prices says so itself. */
+	at(today: string): void { this.#now({ stores: [], cards: [], today }); }
+	/** The last day of the special in this price, also when that day is over. */
+	endOf(o: CatalogOffer): string | null { const e = this.#ends.get(o); return e ? addDays(this.meta.day, e.last) : null; }
 	/** Every product, in index order. */
 	get items(): CatalogItem[] {
 		if (!this.whole) throw new Needs(null);
@@ -135,10 +141,25 @@ export class Engine {
 		r[9].forEach((p, i) => {
 			if (p[6] === undefined) return;
 			const o = c.offers[i]!;
+			if (p[7]) {
+				const all = [p];
+				for (let n = p[7]; n; n = n[7]!) all.push(n);
+				this.#turns.set(o, all);
+				this.#turn(o, all);
+				return;
+			}
 			this.#ends.set(o, { last: p[6], normal: !!(p[5] & FLAG_NORMAL) });
 			o.stale = p[6] < this.#day;
 		});
 		return c;
+	}
+	/** Which of its prices counts on this day; when all are over, the first one, as the export does. */
+	#turn(o: CatalogOffer, all: readonly IndexPrice[]): void {
+		const p = all.find((x) => x[6] === undefined || x[6] >= this.#day) ?? all[0]!;
+		Object.assign(o, unpackPrice(p, this.meta.stores));
+		if (p[6] === undefined) { this.#ends.delete(o); return; }
+		this.#ends.set(o, { last: p[6], normal: !!(p[5] & FLAG_NORMAL) });
+		o.stale = p[6] < this.#day;
 	}
 	/**
 	 * A special is over the day after its last day, also while the newest files are of yesterday or older. A clock that is behind the files is wrong, so
@@ -148,6 +169,7 @@ export class Engine {
 		const day = who.today ? Math.max(0, daysBetween(this.meta.day, who.today) || 0) : this.#day;
 		if (day === this.#day) return;
 		this.#day = day;
+		for (const [o, all] of this.#turns) this.#turn(o, all);
 		for (const [o, e] of this.#ends) o.stale = e.last < day;
 		this.#priced.clear();
 	}
@@ -206,7 +228,7 @@ export class Engine {
 		yield;
 		for (const [k, list] of kinds) this.#sold.set(k, list.length);
 		this.#rows = rows;
-		this.#open.clear(); this.#ends.clear(); this.#priced.clear();
+		this.#open.clear(); this.#ends.clear(); this.#turns.clear(); this.#priced.clear();
 		this.#kinds.clear(); this.#ids.clear(); this.#brands.clear(); this.#words.clear();
 		this.#kinds.make = (kind) => kinds.get(kind)?.map((i) => this.#item(i));
 		this.#ids.make = (id) => { const i = ids.get(id); return i === undefined ? undefined : this.#item(i); };
@@ -230,14 +252,14 @@ export class Engine {
 		const qty = long ?? (holds ? 1 : c.qty), unit = long || holds ? 'each' : c.unit;
 		for (const o of c.offers) {
 			if (!only.has(o.store)) continue;
-			const e = o.stale ? this.#ends.get(o) : undefined;
+			const last = this.#ends.get(o), e = o.stale ? last : undefined;
 			// What ended was a card price or a multi-buy: then the price for anyone is the normal one, and we saw it.
 			const b = lowestEach(e?.normal ? { price: o.price, perKg: o.perKg } : o, who.cards);
 			offers.push({
-				...(e ? { ended: addDays(this.meta.day, e.last), ...(e.normal ? { normal: true as const } : {}) } : {}),
+				...(e ? { ended: addDays(this.meta.day, e.last), ...(e.normal ? { normal: true as const } : {}) } : last && !o.stale ? { until: addDays(this.meta.day, last.last) } : {}),
 				store: o.store, each: b.each, shelf: o.price, needs: b.needs, unitPrice: unitPrice(b.each, qty, unit, o.perKg),
 				// The price shown is the special one: "2 for R90" says nothing about the price of one.
-				special: o.special && !e, onSpecial: o.special && !e && (!!b.needs.buy || !!b.needs.card || !(o.cardPrice || o.deal)), stale: o.stale, inStock: o.inStock, perKg: o.perKg, seen: this.#seen.get(o.store) ?? null
+				special: o.special && !e, onSpecial: o.special && !e && (!!b.needs.buy || !!b.needs.card || !(o.cardPrice || o.deal) || (!!last && !last.normal)), stale: o.stale, inStock: o.inStock, perKg: o.perKg, seen: this.#seen.get(o.store) ?? null
 			});
 		}
 		if (!offers.length) return null;
@@ -688,18 +710,17 @@ export class Engine {
 			const pick = bestBuy(o.at.values());
 			const c = it.productId !== undefined ? this.look.byId.get(it.productId) : undefined;
 			const t = this.#type.get(c?.type ?? it.want?.type ?? '');
-			const got = pick && this.look.byId.get(pick.productId), over = c && !pick ? this.#over(c, trip.stores) : null;
+			const got = pick && this.look.byId.get(pick.productId), over = c ? this.#over(c, trip.stores) : [];
 			return {
 				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? say().took(o.assumed === 'any size' ? null : decimals(o.assumed)) : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
-				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : '', ...(over ? { ended: over } : {})
+				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : '', ...(over.length ? { over, ...(pick ? {} : { ended: over[0]! }) } : {})
 			};
 		});
 	}
-	/** Sold at one of these stores, only without a price we know: a special that has ended. The newest one. */
-	#over(c: CatalogItem, stores: readonly string[]): NonNullable<ListLine['ended']> | null {
+	/** The stores that sell it without a price we know, because the special has ended. The newest one first. */
+	#over(c: CatalogItem, stores: readonly string[]): NonNullable<ListLine['over']> {
 		const all = c.offers.flatMap((o) => { const e = o.stale && o.inStock && stores.includes(o.store) ? this.#ends.get(o) : undefined; return e ? [{ store: o.store, last: e.last }] : []; });
-		const top = all.sort((a, b) => b.last - a.last)[0];
-		return top ? { store: top.store, day: addDays(this.meta.day, top.last) } : null;
+		return all.sort((a, b) => b.last - a.last).map((o) => ({ store: o.store, day: addDays(this.meta.day, o.last) }));
 	}
 	#anyBrand(c: CatalogItem, t: TaxonomyType): Want {
 		const attrs = Object.fromEntries(t.keyAttrs.flatMap((k) => (c.attrs[k] ? [[k, c.attrs[k]!]] : [])));

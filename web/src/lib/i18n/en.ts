@@ -58,10 +58,15 @@ export const en = {
 		groceriesIntro: (day: string) => `The lowest price per litre, kilogram or item that we saw up to ${day}, over all brands and sizes. Tap a name for the best price at each store.`,
 		item: 'Grocery', store: 'Store',
 		title: (name: string, day: string) => `Cheapest ${name} in South Africa, ${day}`, h1: (name: string) => `Cheapest ${name} in South Africa`,
-		description: (price: string, unit: string, store: string, product: string, n: number, day: string) => `${price} ${unit} at ${store}: ${product}. We compared ${n} products up to ${day}. See the best price at each store and per pack size.`,
+		description: (price: string, unit: string, store: string, until: string, product: string, n: number, day: string) => `${price} ${unit} at ${store}${until ? ` until ${until}` : ''}: ${product}. We compared ${n} products up to ${day}. See the best price at each store and per pack size.`,
 		intro: (n: number, stores: number, day: string) => `We compared ${plural(n, 'product')} in ${plural(stores, 'store')}. Prices seen up to ${day}.`,
 		best: (unit: string) => `Best price ${unit}`, middle: (price: string, unit: string) => `Half of all the products we compared cost ${price} ${unit} or more.`,
-		perStore: 'The best price at each store', product: 'Product', pay: 'You pay', unit: 'Unit price', buy: (n: number) => `each, if you buy ${n}`, special: 'on special',
+		perStore: 'The best price at each store', product: 'Product', pay: 'You pay', unit: 'Unit price', buy: (n: number) => `each, if you buy ${n}`, special: 'on special', until: (day: string) => `special until ${day}`,
+		/** On a page of an earlier day, once a special on it is over. */
+		ended: (day: string) => `A special on this page ended on ${day}. We have not seen the new price yet, so here are the best of the other prices.`,
+		pairUntil: (day: string) => `This count holds until ${day}, when specials end.`,
+		pairEnded: (day: string) => `Specials on this page ended on ${day}. We left those prices out and counted again.`, pairTooFew: (day: string) => `Specials ended on ${day}, and too few prices are left to compare these two stores on this page.`,
+		tooFew: (day: string) => `So many of these prices went with specials that ended on ${day} that we can’t compare fairly on this page. Look for newer prices:`,
 		sizes: 'Does a bigger pack cost less?', sizeYes: (big: string, small: string, pct: number, unit: string) => `Yes. ${cap(unit)}, the best price for ${big} is the lowest of all sizes, and ${pct}% lower than for ${small}.`,
 		sizeNo: (small: string, big: string, pct: number, unit: string) => `No. ${cap(unit)}, the best price for ${small} is the lowest of all sizes. For ${big} you pay ${pct}% more.`,
 		sizeMiddle: (best: string, big: string, pct: number, unit: string) => `Not always. ${cap(unit)}, the best price for ${best} is the lowest of all sizes. For ${big} you pay ${pct}% more.`,
@@ -193,7 +198,7 @@ export const en = {
 		noText: (a: string, b: string, saving: string, trip: string) => `Going to both ${a} and ${b} saves only ${saving}, and the extra trip costs you ${trip}.`,
 		notHere: 'Not here:', closest: (name: string, price: string) => `Closest: ${name}, ${price}`, notInTotal: '(not in the total)', none: 'No prices for this list yet', noneText: 'None of your stores has these items. Try plainer words, or add more stores under [My stores](/settings).',
 		oneStop: 'Cheapest in one stop', what: 'What to buy', forSome: (price: string, have: number, all: number) => (have === all ? `${price} for everything` : `${price} for ${have} of ${all}`), few: (n: number) => (n === 1 ? '1 store has less than half of your list' : `${n} stores have less than half of your list`),
-		more: (price: string) => `${price} more`, aboutMore: (price: string) => `about ${price} more`, same: 'costs the same', aboutSame: 'about the same', shopAt: (store: string) => `Shop this list at ${store}`, nowhere: 'None of your stores has',
+		more: (price: string) => `${price} more`, aboutMore: (price: string) => `about ${price} more`, same: 'costs the same', aboutSame: 'about the same', shopAt: (store: string) => `Shop this list at ${store}`, nowhere: 'None of your stores has', over: 'No price right now', overHere: (day: string) => `Special ended on ${day}, price not known:`,
 		closestAt: (name: string, store: string) => `, closest is ${name} at ${store}`, worth: 'Is a second stop worth it?', split: (price: string) => `What to buy where, ${price} in all`, best: 'No, one store has the best of everything',
 		choose: 'Still to choose', chooseText: (names: string) => `Not in any total yet: ${names}. Choose which one on your list.`,
 		costs: 'An extra stop costs me R', costsLabel: 'Cost of an extra stop in rand', costsNote: 'Petrol and your time. Change it to what it is worth to you.', missing: (n: number, names: string) => `${n === 1 ? 'Not here' : `${n} not here`}${names ? `: ${names}` : ''}`,
@@ -259,7 +264,8 @@ export const en = {
 		serves: (n: number) => `for ${n}`, cost: 'What it costs', noPrice: 'No store we follow has everything for this today, so there is no price now.', goesIn: (n: number) => `What goes in, for ${n}`,
 		notCounted: 'Salt, pepper and water are not counted. Stoves and pots differ, so take the times as a guide.', next: 'Cook it', plan: 'Plan a week with this meal', change: 'For more or fewer people',
 		changeNote: 'There you can also tick what you have, choose your store and put everything on your shopping list.', home: (things: string, price: string) => `Not in this total, because most kitchens have it: ${things}. Buying all of that would cost ${price} more.`,
-		anyone: 'Without a loyalty card. Your branch can differ.', more: 'More like this'
+		anyone: 'Without a loyalty card. Your branch can differ.', more: 'More like this', until: (day: string) => `This holds until ${day}, when a special ends.`,
+		ended: (day: string) => `A special ended on ${day} and we have not seen the new price yet, so this is with the other prices.`, upTo: (day: string) => `until ${day}`, noneLeft: (day: string) => `A special ended on ${day} and we have not seen the new price yet, so there is no price now.`
 	},
 	/** /scan: standing in front of the shelf. `judge` are the sentences of shared/shelf/judge.ts. */
 	scan: {

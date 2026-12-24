@@ -20,6 +20,8 @@ export interface RowOffer {
 	seen: string | null;
 	/** The special we saw had this as its last day, and we have not been back since: today's price is not known. Always with `stale`. */
 	ended?: string;
+	/** The last day of the special that goes with this price, also when only its card price or multi-buy ends. Left out when there is none or it is over. */
+	until?: string;
 	/** Next to `ended`: `each` is the normal price, seen while the special (a card price or a multi-buy) was on. Without it `each` is the price of the special itself. */
 	normal?: true;
 }
@@ -165,6 +167,8 @@ export interface ListLine {
 	size: string;
 	/** No store has a price for this product now, because the special we saw there has ended. */
 	ended?: { store: StoreId; day: string };
+	/** Every store of the shopper where the special on this product has ended and we have not seen the new price. */
+	over?: { store: StoreId; day: string }[];
 	/** Set when the line covers quite different things: which one is it? Until then it has no price and counts nowhere. */
 	ask?: Choice[];
 }

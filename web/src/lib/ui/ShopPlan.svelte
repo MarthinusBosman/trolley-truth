@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { rand } from '../i18n/format.ts';
-	import { refresh, storeName } from '../data.svelte.ts';
+	import { rand, shortDay } from '../i18n/format.ts';
+	import { data, refresh, storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
 	import type { ListPlan } from '../listplan.svelte.ts';
@@ -22,6 +22,10 @@
 	const all = $derived(mine.items.length - (a?.nowhere.length ?? 0) - (a?.notes.length ?? 0));
 	/** Lines that wait for a choice ("fruit"): in no total, and said so. */
 	const open = $derived(mine.items.filter((i) => !i.done && plan.line.get(i.key)?.ask));
+	/** Sold at a store, but the special we saw there is over: another thing than "none of your stores has it". */
+	const over = $derived(a?.nowhere.filter((m) => plan.line.get(m.key)?.ended) ?? []);
+	const gone = $derived(a?.nowhere.filter((m) => !plan.line.get(m.key)?.ended) ?? []);
+	const endedAt = (key: string, store: string) => plan.line.get(key)?.over?.find((o) => o.store === store)?.day;
 	const others = $derived(a?.singles.filter((p) => p !== a.best) ?? []);
 	const real = $derived(others.filter((p) => p.picks.length * 2 >= all));
 	const few = $derived(others.filter((p) => p.picks.length * 2 < all));
@@ -58,7 +62,8 @@
 			</li>
 		{/each}
 		{#each p.missing as m (m.key)}
-			<li class="text-[0.9375rem] leading-snug"><b class="text-bad">{tr().where.notHere}</b> {label(m.key, m.text)}{#if m.standIn}<span class="block text-sm text-muted">{tr().where.closest(m.standIn.name, rand(m.standIn.cost))} {tr().where.notInTotal}</span>{/if}</li>
+			{const ended = $derived(p.stores.map((s) => endedAt(m.key, s)).find(Boolean))}
+			<li class="text-[0.9375rem] leading-snug"><b class={ended ? 'text-warn' : 'text-bad'}>{ended ? tr().where.overHere(shortDay(ended, data.today)) : tr().where.notHere}</b> {label(m.key, m.text)}{#if m.standIn}<span class="block text-sm text-muted">{tr().where.closest(m.standIn.name, rand(m.standIn.cost))} {tr().where.notInTotal}</span>{/if}</li>
 		{/each}
 	</ul>
 {/snippet}
@@ -76,6 +81,7 @@
 	</li>
 {/snippet}
 
+{#snippet unknown()}<h2>{tr().where.over}</h2><ul class="mt-1 list-inside list-disc">{#each over as m (m.key)}{const e = $derived(plan.line.get(m.key)!.ended!)}<li>{label(m.key, m.text)}<span class="block text-muted">{tr().fresh.endedAt(shortDay(e.day, data.today), storeName(e.store))}</span></li>{/each}</ul>{/snippet}
 {#snippet choose()}<h2>{tr().where.choose}</h2><p class="mt-1">{tr().where.chooseText(open.map((i) => i.label).join(', '))}</p>{/snippet}
 
 {#if plan.failed}
@@ -85,6 +91,8 @@
 	<div class="skeleton h-72" aria-hidden="true"></div>
 {:else if !best && open.length && !a.nowhere.length}
 	<div class="sheet p-5">{@render choose()}</div>
+{:else if !best && over.length && !gone.length}
+	<div class="sheet p-5">{@render unknown()}</div>
 {:else if !best}
 	<div class="sheet p-5"><h2>{tr().where.none}</h2><p class="mt-1 text-muted"><Rich text={tr().where.noneText} /></p></div>
 {:else}
@@ -114,8 +122,9 @@
 			<p class="mt-1 text-sm text-muted">{tr().where.costsNote}</p>
 		</section>
 		{#if open.length}<section class="sheet p-4">{@render choose()}</section>{/if}
-		{#if a.nowhere.length}
-			<section class="sheet p-4"><h2>{tr().where.nowhere}</h2><ul class="mt-1 list-inside list-disc">{#each a.nowhere as m (m.key)}<li>{label(m.key, m.text)}{#if m.standIn}<span class="text-muted">{tr().where.closestAt(m.standIn.name, storeName(m.standIn.store))}</span>{/if}</li>{/each}</ul></section>
+		{#if over.length}<section class="sheet p-4">{@render unknown()}</section>{/if}
+		{#if gone.length}
+			<section class="sheet p-4"><h2>{tr().where.nowhere}</h2><ul class="mt-1 list-inside list-disc">{#each gone as m (m.key)}<li>{label(m.key, m.text)}{#if m.standIn}<span class="text-muted">{tr().where.closestAt(m.standIn.name, storeName(m.standIn.store))}</span>{/if}</li>{/each}</ul></section>
 		{/if}
 	</div>
 {/if}
