@@ -4,7 +4,7 @@
  */
 import { Database } from "bun:sqlite";
 import { afterAll, afterEach, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Meta, ProductDetail } from "../shared/types.ts";
@@ -58,9 +58,11 @@ for (const stage of STAGES) test.if(all || ["crawl", "build", "deploy"].includes
   for (const wait of [0, 60]) {
     fresh().at(D);
     if (stage === "crawl") s.world({ faults: {}, stopAt: "clicks/3/1" }); if (stage === "build" && wait) s.put("web/build-fault", "halt"); if (stage === "deploy" && wait) s.put("deploy-fault", "halt");
+    // Packing these few files takes a moment, so without a stop the day could be over before the plug is out.
+    if (stage === "keep") { s.put("bin/tar", "#!/bin/sh\ntouch packing\nexec sleep 600\n"); chmodSync(join(s.root, "bin/tar"), 0o755); }
     const before = rows(), at = `== ${stage === "live" ? "deploy" : stage} `;
     let since = 0;
-    const text = await s.cut(() => { const l = s.log(D); if (!l.includes(at) || (stage === "crawl" && !l.includes("AT THE STOP")) || (wait && ["build", "deploy"].includes(stage) && !l.includes("AT THE STOP"))) return false; since ||= Date.now(); return Date.now() - since >= wait; });
+    const text = await s.cut(() => { const l = s.log(D); if (!l.includes(at) || (stage === "crawl" && !l.includes("AT THE STOP")) || (wait && ["build", "deploy"].includes(stage) && !l.includes("AT THE STOP")) || (wait && stage === "keep" && !s.has("packing"))) return false; since ||= Date.now(); return Date.now() - since >= wait; }, stage === "keep" ? { PATH: `${join(s.root, "bin")}:${process.env.PATH}` } : {});
     expect(text).toContain(`Trolley Truth ${D}: STOPPED while`); expect(text).toContain("switched off"); plain(text);
     expect([dayAfter(2), D]).toContain(allTrue().day);
     expect(rows()).toBeGreaterThanOrEqual(before);
