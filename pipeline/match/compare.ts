@@ -180,9 +180,15 @@ const RANGES: [RegExp, RegExp][] = [
   [/\boriginals\b/i, /\bdeep\b/i],
   [/\bgirls?\b/i, /\bblue\b|\bboys?\b/i],
 ];
-/** A toothpaste that calls itself the original or regular one isn't the whitening one. */
-const WHITE = /whiten/i, PLAIN = /\boriginal\b|\bregular\b/i;
-const ranges = (a: Item, b: Item): boolean => (a.facts.type === "toothpaste" && b.facts.type === "toothpaste" ? [...RANGES, [WHITE, PLAIN] as const] : RANGES).some(([x, y]) => { const ax = x.test(a.name), ay = y.test(a.name), bx = x.test(b.name), by = y.test(b.name); return (ax && !ay && by && !bx) || (ay && !ax && bx && !by); });
+/**
+ * Only within one kind. A toothpaste that calls itself the original or regular one isn't the whitening one. Body lotion comes in a bottle and body cream
+ * in a tub, often both of 400 ml; "Hand & Body Lotion" and gels are left out, because shops use both words for those.
+ */
+const KIND_RANGES: Record<string, [RegExp, RegExp]> = {
+  toothpaste: [/whiten/i, /\boriginal\b|\bregular\b/i],
+  "body-lotion": [/(?<!hand (?:&|and) body )\blotion\b/i, /^(?!.*\bgel\b).*\bcr[eè]me?\b|^(?!.*\bgel\b).*\bcream\b/i],
+};
+const ranges = (a: Item, b: Item): boolean => [...RANGES, ...(a.facts.type && a.facts.type === b.facts.type && KIND_RANGES[a.facts.type] ? [KIND_RANGES[a.facts.type]!] : [])].some(([x, y]) => { const ax = x.test(a.name), ay = y.test(a.name), bx = x.test(b.name), by = y.test(b.name); return (ax && !ay && by && !bx) || (ay && !ax && bx && !by); });
 /** Which shops list a barcode. Filled by `learnShops`. */
 const LISTED = new Map<string, Set<string>>();
 export function learnShops(items: readonly Item[]): void { LISTED.clear(); for (const i of items) if (i.barcode) (LISTED.get(i.barcode) ?? LISTED.set(i.barcode, new Set()).get(i.barcode)!).add(i.store); }

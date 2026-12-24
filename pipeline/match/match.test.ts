@@ -149,6 +149,7 @@ test("versions whose words look like filler stay apart, in either order", () => 
     [["checkers", "Colgate Sensitive Pro-Relief + Gum Care Fluoride Toothpaste 75ml", "Colgate"], ["clicks", "Colgate Sensitive Pro-Relief Fluoride Toothpaste 75ml", "Colgate"]],
     [["woolworths", "Nivea Men Sensitive Post Shave Balm 100 ml", "Nivea"], ["pnp", "Nivea Men Post Shave Balm Sensitive Cool 100ml", "Nivea"]],
     [["woolworths", "Nivea Men Originals Moisturising Shaving Gel 200 ml", "Nivea"], ["clicks", "Nivea Men Shaving Gel Deep 200ml", "Nivea"]],
+    [["checkers", "Ingram's Men Moisture Max Triple Glycerine Body Lotion 400ml", "Ingram's"], ["pnp", "Ingram's Men Moisture Max Body Cream 400ml", "Ingram's"]],
     [["clicks", "Nuby Suction Bowl And Spoon Set Blue", "Nuby"], ["dischem", "Nuby Suction Bowl & Spoon Set Girl", "Nuby"]],
   ];
   for (const [a, b] of apart) expect([a[1], ...both(a, b)]).toEqual([a[1], "different", "different"]);
@@ -157,6 +158,7 @@ test("those rules leave right joins alone", () => {
   const fine: [Side, Side][] = [
     [["clicks", "Alula Gold Starter Formula Stage 1 200ml", "Alula"], ["pnp", "Alula Gold No.1 Ready To Feed Formula 200ml", "Alula"]],
     [["clicks", "Closeup Whitening Gel Toothpaste Menthol Fresh 125g", "Closeup"], ["pnp", "Closeup Toothpaste Menthol Fresh 125g", "Closeup"]],
+    [["checkers", "NIVEA Soft Hand & Body Lotion 75ml", "Nivea"], ["clicks", "Nivea Soft Body Cream 75ml", "Nivea"]],
     [["clicks", "Nivea Men Sensitive Cooling Post Shave Balm 100ml", "Nivea"], ["pnp", "Nivea Men Post Shave Balm Sensitive Cool 100ml", "Nivea"]],
   ];
   for (const [a, b] of fine) expect([a[1], ...both(a, b).map((v) => v === "different")]).toEqual([a[1], false, false]);
