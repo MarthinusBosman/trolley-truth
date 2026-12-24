@@ -1,0 +1,107 @@
+# Set 9: 100 more hurried searches, written after the causes of set 8 were fixed and before this set was run: does the fix hold for words it has not seen?
+# --- half words
+aspar | asparagus
+choc milk 1l | milk-flavoured | ^/choc/i
+raspb jam | jam | ^/raspb/i
+cinnam | spice-single | ^/cinnamon/i
+tooth br | toothbrush
+condit | conditioner
+dishw tablets | dishwasher
+marg 1kg | margarine butter-spread | #1000g
+cust powder | custard-powder
+veg stock | stock | ^/veg/i
+sw potato | sweet-potatoes
+mayon | mayonnaise
+detol soap | soap-bath | =/dettol/i
+hand sanit | hand-sanitiser
+pot salad | salad-prepared | ^/potato/i
+bak powder | baking-powder | ^/baking/i
+cream chees | cheese-cream
+biltn | biltong
+insta coffee | coffee-instant
+worcest sauce | soy-sauce | ^/worcester/i
+# --- a brand and a thing
+jungle energy bar | cereal-bar | =/jungle/i
+lancewood cream cheese | cheese-cream | =/lancewood/i
+fattis macaroni | pasta | =/fatti/i ^/macaroni/i
+mrs balls original | chutney | =/balls/i
+colgate herbal | toothpaste | =/colgate/i
+dettol liquid 750ml | antiseptic disinfectant | =/dettol/i
+sunlight bath soap | soap-bath | =/sunlight/i
+five roses 100 | tea-black | =/five roses/i #100each
+tastic basmati | rice | =/tastic/i ^/basmati/i
+rainbow chicken pieces | chicken-portions | =/rainbow/i
+fair cape yogurt 1kg | yoghurt | =/fair cape/i #1000g
+purity 4 months | baby-food baby-cereal | =/purity/i
+nestle milo 500 | hot-chocolate | =/milo/i #500g
+dove roll on | deodorant | =/dove/i
+all gold beans | baked-beans beans-tinned | =/all gold/i
+handy andy 1.5l | all-purpose-cleaner | =/handy andy/i #1500ml
+mccain peas | frozen-peas | =/mccain/i
+royal baking powder | baking-powder | =/royal/i
+willards chips | chips corn-snacks | =/willard/i
+pampers size 3 pants | nappies | =/pampers/i
+# --- more than one thing
+tea sugar milk | - | parts
+eggs, bacon, bread | - | parts
+aartappels en uie | - | parts
+rys en vleis | - | parts
+soap & shampoo | - | parts
+flour yeast sugar | - | parts
+carrots/potatoes | - | parts
+coke and chips | - | parts
+bread n milk | - | parts
+kaas en ham | - | parts
+rice oil | - | parts
+fish and chips | - | parts
+bacon and egg pie | pies ready-meal | told
+salt and vinegar crisps | chips | =/vinegar/i
+peanut butter and jam | - | parts
+# --- sizes
+maize meal 2.5 | maize-meal | #2500g
+rice 5 kg | rice | #5000g
+juice 5l | juice juice-concentrate | #5000ml
+long life milk 1l x 6 | milk-uht | ^/6/
+jik 1.5l | bleach | =/jik/i #1500ml
+eggs x 18 | eggs | #18each
+tuna 170g x4 | tuna-tinned | #170g x4
+12 rolls toilet paper | toilet-paper | #12each
+butter 250 | butter | #250g
+mince 1 kg | beef-mince
+wipes 80s | baby-wipes | #80each
+bread 700g x2 | bread | #700g x2
+dog food 8 kg | dog-food-dry | #8000g
+coffee 200g | coffee-instant coffee-ground | #200g
+bleach 5 litre | bleach | #5000ml
+# --- Afrikaans and mixed
+suikervrye koeldrank | cola soft-drink | =/zero|sugar.?free|light|no sugar|diet/i
+gerookte viennas | viennas | =/smoked/i
+gesoute grondboontjies | nuts | ^/peanut/i
+bevrore hoender | - | =/chicken/i
+rooi appels | apples | ^/red/i
+groen druiwe | grapes | ^/green|white/i
+vrylopende eiers | eggs | ^/free.?range/i
+gerasperde kaas | cheese-cheddar cheese-mozzarella cheese-gouda cheese-other | =/grated/i
+droe perskes | dried-fruit | ^/peach/i
+skoon lap | cloths
+melk poeier 500g | milk-powder milk-blend | #500g
+bruin suiker 2.5kg | sugar | ^/brown/i
+wit asyn | vinegar | ^/white/i
+grondbone rou | nuts | ^/peanut/i
+tamatie pasta | tomato-paste
+hoender stukke 2kg | chicken-portions | #2000g
+varktjoppies | pork-chops
+lae vet melk | milk-fresh milk-uht | ^/low.?fat/i
+wors 1kg | boerewors
+skottelgoed seep | dishwashing-liquid
+# --- vague, or a thing nobody has
+iets vir die braai | - | asks
+kids lunch | - | asks
+goedkoop vleis | - | asks
+drankies vir die partytjie | - | asks
+cleaning products cheap | - | asks
+frozen meat | - | mixed
+truffle oil | - | =/truffle/i
+venison | game-meat
+nettles | - | told
+lychees | litchis | told

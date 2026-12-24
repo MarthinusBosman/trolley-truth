@@ -7,7 +7,7 @@ import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitName, unit
 import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unpackRow, type CatalogItem } from '@tt/shared/price';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
-import { says } from '@tt/shared/search-words';
+import { ALONE, INSTEAD, PROPER, says, SOFT } from '@tt/shared/search-words';
 import { fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
@@ -143,7 +143,7 @@ export class Engine {
 	#any(q: Query): CatalogItem[] {
 		if (this.whole) return this.items;
 		// "3 x 2l" of no kind: whether anybody sells such a pack, only the whole index can tell (see `settle`).
-		if (!this.#cuts || (q.packs > 1 && q.qty)) throw new Needs(null);
+		if (!this.#cuts || ((q.packs > 1 || q.count >= 6) && q.qty)) throw new Needs(null);
 		if (q.brand) {
 			const have = this.#brands.get(q.brand), n = brandFileOf(q.brand), file = `b/${n}`;
 			// A brand that is not in its file should not happen; asking for that file for ever would be worse than waiting for the rest.
@@ -271,7 +271,7 @@ export class Engine {
 		const rows = all.filter((r) => passes(r)).flatMap((r) => inStores(r) ?? []);
 		// "Chocolate" is a slab before it is a jelly bar, as on the list: what everybody means goes first, where these stores have it.
 		if (read.types.length > 1 && !open && !read.brand && !read.left.length && !Object.keys(read.attrs).length) {
-			const meant = new Set(read.types.filter((t) => OBVIOUS.has(t)));
+			const meant = new Set(read.types.filter((t) => OBVIOUS.has(t) && t !== 'milk-fresh')); // long-life milk steps back already (shared/everyday.ts)
 			if (rows.some((r) => meant.has(r.type ?? '') && fit.get(r.id) === 0 && r.unit && usable(r.offers[0]!))) for (const r of rows) if (!meant.has(r.type ?? '') && fit.get(r.id) === 0) fit.set(r.id, 1);
 		}
 		// Bags of ice go by weight and slush by volume: the unit of what fits best counts for the list.
@@ -426,13 +426,26 @@ export class Engine {
 		const half = this.#half(text, first);
 		if (half) return half;
 		const read = settle(first, among(first.types)), found = rank(read, among(read.types, read), this.#lex), none = { missing: [] as string[], parts: [] };
-		if (found.length) {
+		// "milk bread": both are things, and no bread is made with milk.
+		const both = this.#together(text, first, among(first.types));
+		if (both.length) return { read, found: [], missing: [], parts: both };
+		// "nestle kitkat 4 finger": some shops leave out the maker, and the name of the product says enough.
+		if (read.brand && !found.some((f) => f.exact) && [...first.named, ...read.left].some((w) => PROPER.has(w) && !foldAll(read.brand!).includes(w))) {
+			const anyone: Query = { ...read, brand: null }, more = rank(anyone, among(read.types), this.#lex);
+			if (more.some((f) => f.exact)) return { read: anyone, found: more, ...none };
+		}
+		// "simba ghost pops": a word that no such product has. The bottom of this says so, instead of being unsure of everything.
+		const said = foldAll(text), own = read.brand && found.length ? found.map((f) => f.product) : among(read.types);
+		const stray = read.types.length && found.length && !found.some((f) => f.exact) && read.left.some((w) => !own.some((c) => mentions(c, w, said)));
+		if (found.length && !stray) {
 			// "lays salt and vinegar": others make it, Lay's does not. Show what Lay's has and say so.
 			const lost = read.brand ? first.named.filter((w) => !read.left.includes(w)) : [];
 			if (lost.length && among(read.types).some((c) => first.named.every((w) => says(nameWords(c), w)))) return { read, found, missing: lost, parts: [] };
 			// "sunlight 2kg": of all things with that name, the ones in that size.
 			const sized = !read.types.length && read.qty ? found.filter((f) => f.score % 100 >= 20 || f.score === 120) : [];
-			return { read, found: sized.length ? sized : found, ...none };
+			// "durian" was read as Durban: a repair that names no kind is only a guess.
+			const guess = !read.types.length && !read.brand && first.corrected ? foldAll(text).filter((w) => !first.corrected!.split(' ').includes(w) && !INSTEAD.some(([from]) => from.includes(w))) : [];
+			return { read, found: sized.length ? sized : found, missing: guess, parts: [] };
 		}
 		const parts = this.#parts(text);
 		if (parts.length) return { read, found: [], missing: [], parts };
@@ -463,12 +476,14 @@ export class Engine {
 			if (kin) { const one: Query = { ...wide, types: [kin], left: read.left }; return { read: one, found: rank(one, among([kin]), this.#lex), ...none }; }
 		}
 		// "blitz firelighters": nobody has Blitz, so show the others and say so.
-		const has = (w: string) => kinds.some((c) => says(nameWords(c), w));
-		const missing = [...(read.brand && !rank({ ...read, left: [], attrs: {} }, kinds, this.#lex).length ? [read.brand] : []), ...read.left.filter((w) => !has(w))];
-		const rest: Query = { ...read, brand: missing.includes(read.brand ?? '') ? null : read.brand, left: read.left.filter(has) };
+		const has = (w: string) => own.some((c) => mentions(c, w, said));
+		// "nestle cremora": it is there, only the shop leaves out the maker.
+		const known = read.left.some((w) => PROPER.has(w) && has(w));
+		const missing = [...(read.brand && !known && !rank({ ...read, left: [], attrs: {} }, kinds, this.#lex).length ? [read.brand] : []), ...read.left.filter((w) => !has(w))];
+		const rest: Query = { ...read, brand: known || missing.includes(read.brand ?? '') ? null : read.brand, left: read.left.filter(has) };
 		let more = rank(rest, kinds, this.#lex);
 		if (!more.length) more = rank({ ...rest, attrs: {} }, kinds, this.#lex);
-		return { read: rest, found: more, missing, parts: [], never: first.own && read.left.some((w) => missing.includes(w)) };
+		return { read: rest, found: more, missing: missing.filter((w) => !SOFT.has(w)), parts: [], never: first.own && read.left.some((w) => missing.includes(w)) };
 	}
 	/** While someone types: "washing po" is already washing powder, not everything with "washing" in its name. */
 	#half(text: string, read: Query): Look | null {
@@ -480,9 +495,20 @@ export class Engine {
 		const guess: Query = { ...read, types: [start.slug], left: [], named: [], brand: null }, found = rank(guess, this.look.byType.get(start.slug) ?? [], this.#lex);
 		return found.length ? { read: guess, found, missing: [], parts: [] } : null;
 	}
+	/** "milk bread eggs" and "wors en rolls": every word (or everything between two "and"s) names a thing of its own, and no product is all of them. */
+	#together(text: string, read: Query, mine: readonly CatalogItem[]): string[] {
+		const typed = text.toLowerCase().match(/[\p{L}'’-]+/gu) ?? [], said = parseQuery(text, this.#lex);
+		if (read.qty || read.brand && typed.length < 3 || typed.length < 2 || typed.length > 8 || this.#lex.exact.has(foldAll(text).join(' ')) || said.corrected) return [];
+		const things = (l: string[]) => { const kinds = l.map((p) => { const q = parseQuery(p, this.#lex); return this.#lex.exact.has(foldAll(p).join(' ')) && !q.left.length ? q.types : []; }); return l.length > 1 && kinds.every((k) => k.length) && kinds.every((k, i) => kinds.every((o, j) => i === j || !o.some((x) => k.includes(x)))); };
+		const apart = text.split(AND).map((p) => p.trim()).filter(Boolean);
+		if (apart.length > 1) return things(apart) ? apart : [];
+		// Without an "and" only staples that never describe another thing: "chicken pie" and "lemon soap" are one.
+		if (this.#lex.names.find(foldAll(text)).some((h) => h.len > 1) || !typed.every((w) => ALONE.has(fold(w))) || !things(typed)) return [];
+		return mine.some((c) => foldAll(text).every((w) => says(nameWords(c), w))) ? [] : typed;
+	}
 	/** "milk and bread" is two searches. */
 	#parts(text: string): string[] {
-		const parts = text.split(/\s*(?:,|\+|&|;|\band\b|\ben\b|\bplus\b)\s*/i).map((p) => p.trim()).filter((p) => p.length > 1);
+		const parts = text.split(AND).map((p) => p.trim()).filter((p) => p.length > 1);
 		return parts.length > 1 && parts.length < 9 && parts.every((p) => parseQuery(p, this.#lex).types.length) ? parts : [];
 	}
 	/** Heading for the results: what we understood, or null when it is only words in a name. */
@@ -699,6 +725,9 @@ export class Engine {
 	}
 }
 
+const AND = /\s*(?:,|\+|&|;|(?<!\d)\/|\band\b|\ben\b|\bn\b|\bplus\b)\s*/i;
+/** Does a product say this word, also as a part of two written as one ("sweet corn", "Sweetcorn")? */
+const mentions = (c: CatalogItem, w: string, all: readonly string[]): boolean => { const n = nameWords(c), i = all.indexOf(w); return says(n, w) || (i > 0 && n.has(fold(all[i - 1]! + w))) || (i >= 0 && i + 1 < all.length && n.has(fold(w + all[i + 1]!))); };
 const fits = (c: { attrs: Record<string, string> }, p: { attrs: Record<string, string> }) => Object.entries(c.attrs).every(([k, v]) => p.attrs[k] === v);
 interface Look { /** What was asked is a thing of its own that nobody has ("persimmon"): the rest of its shelf is no answer, so it gets no best price. */ never?: boolean; read: Query; found: Ranked<CatalogItem>[]; /** Words typed that no product has. */ missing: string[]; /** The searches in it, when it asks for more than one thing. */ parts: string[] }
 
