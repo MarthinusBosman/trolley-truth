@@ -77,10 +77,10 @@ export function unitPrice(cents: number, qty: number | null | undefined, unit: U
 }
 
 export interface UnitShow { /** Multiply a unitPrice() by this. */ factor: number; label: string }
-/** [pattern on the type slug, what one of it is called]. First match wins. */
+/** [type slug, what one of it is called]. First match wins. Whole slugs: "laundry" also fits a bag of pegs, and "tea" a steak. */
 const NOUNS: [RegExp, string][] = [
-  [/toilet-paper|toilet-roll|paper-towel|roller-towel|kitchen-towel/, "roll"], [/egg/, "egg"], [/napp(y|ies)|diaper/, "nappy"], [/tea/, "bag"],
-  [/laundry|washing-powder|washing-(liquid|capsule)|detergent/, "wash"], [/dishwasher/, "tablet"], [/wipe/, "wipe"], [/bin-bag|refuse/, "bag"],
+  [/^(?:toilet-paper|kitchen-towel)$/, "roll"], [/^eggs/, "egg"], [/^nappies$/, "nappy"], [/^(?:tea-.*|refuse-bags|food-bags|oven-bags)$/, "bag"],
+  [/^washing-(?:powder|liquid)$/, "wash"], [/^dishwasher$/, "tablet"], [/wipe|^moist-toilet-tissue$/, "wipe"],
 ];
 /**
  * How to show unit prices for a list: per 100 g / 100 ml when most packs are small (up to 250), otherwise per kg / litre.

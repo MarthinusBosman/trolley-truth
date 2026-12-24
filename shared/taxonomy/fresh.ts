@@ -15,17 +15,17 @@ milk-condensed|Condensed milk|g|condensed milk, sweetened condensed milk, konden
 milk-evaporated|Evaporated milk|g|evaporated milk, ingedampte melk, ideal milk, unsweetened evaporated milk|||hint:evaporated
 milk-flavoured|Flavoured milk|ml|flavoured milk, chocolate milk, strawberry milk, milkshake, milk shake, steri stumpie, steri stumpi, geurmelk, sjokolademelk, dairy shake, banana milk, flavoured dairy drink, iced milk|||hint:super m,first choice milkshake,chocolate flavoured milk,flavoured low fat milk,milk drink not:powder,syrup,slab,chocolate bar,biscuits,mix
 milk-plant|Plant milk|ml|soya milk, soy milk, almond milk, oat milk, rice milk, macadamia milk, cashew milk, plant milk, dairy free milk, non dairy milk, vegan milk, sojamelk, almond drink, oat drink, soya drink, soy drink, coconut milk drink, amandelmelk, plant based milk|dairy free|base* noSugar|not:powder,chocolate slab,cream,infant,formula
-maas|Maas (amasi)|ml|maas, amasi, inkomazi, sour milk, suurmelk, cultured milk, dikmelk|||vat0
+maas|Maas (amasi)|g|maas, amasi, inkomazi, sour milk, suurmelk, cultured milk, dikmelk|||vat0
 buttermilk|Buttermilk|ml|buttermilk, karringmelk|||not:rusks,rusk,scone,powder,mix,ranch,muffin,chicken,pancake,biscuits,dressing
 kefir|Kefir|ml|kefir, kefir milk|||
 cream-fresh|Fresh cream|ml|fresh cream, whipping cream, vars room, pouring cream, thick cream, double cream, slagroom, single cream, whip cream|cream, room|lactose|not:yoghurt,yogurt,sour,biscuits,cheese,face,hand,body,soup,cake,uht,long life,spray,aerosol,custard,doughnut,filled,scone,shaving,ice
 cream-uht|Long-life cream|ml|long life cream, uht cream, uht whipping cream, langlewe room, cooking cream, cream uht, creme cuisine|cream, room||not:milk
 cream-dessert|Tinned dessert cream|g|dessert cream, tinned cream, sterilised cream, thick cream tinned|cream||hint:nestle dessert cream
-cream-spray|Spray cream|ml|spray cream, whipped cream spray, aerosol cream, whipped cream, whipped cream aerosol|cream||not:body,shaving
+cream-spray|Spray cream|g|spray cream, whipped cream spray, aerosol cream, whipped cream, whipped cream aerosol|cream||not:body,shaving
 cream-sour|Sour cream|ml|sour cream, suurroom, creme fraiche|||not:chips,crisps,onion,pringles,popcorn,dip,snack,flavour,flavoured,crackers
 creamer|Coffee creamer|g|coffee creamer, creamer, tea creamer, whitener, cremora, coffee whitener, non dairy creamer, ellis brown|||hint:tea and coffee creamer not:gripe
 yoghurt|Yoghurt|g|yoghurt, yogurt, jogurt, joghurt, fruit yoghurt, plain yoghurt, greek yoghurt, double cream yoghurt, strawberry yoghurt|dairy snack|fat:yoghurt* taste* greek*|hint:nutriday,yogi sip tub,smooth yoghurt,yoghurt multipack,yog,yo gurt not:coated,rice cakes,drinking,drink,peanuts,raisins,bar,biscuits,dairy free,plant,coconut,dressing,shampoo,muesli bar,pretzels,cranberries,sip,frozen
-yoghurt-drinking|Drinking yoghurt|ml|drinking yoghurt, yoghurt drink, drinking yogurt, drinkjogurt, yogi sip, yogisip, yoghurt sip, yoghurt smoothie|yoghurt drink||hint:drink yoghurt,sipping yoghurt,actimel
+yoghurt-drinking|Drinking yoghurt|g|drinking yoghurt, yoghurt drink, drinking yogurt, drinkjogurt, yogi sip, yogisip, yoghurt sip, yoghurt smoothie|yoghurt drink||hint:drink yoghurt,sipping yoghurt,actimel
 yoghurt-plant|Dairy-free yoghurt|g|dairy free yoghurt, coconut yoghurt, vegan yoghurt, plant based yoghurt, soya yoghurt|dairy free|taste|
 custard-ready|Ready-made custard|ml|custard, ready made custard, vla, ultra mel, long life custard, vanilla custard, uht custard|||not:powder,biscuits,tart,slice,creams,cream biscuits,doughnut,baby
 dairy-dessert|Dairy dessert pots|g|dairy dessert, chocolate mousse, mousse dessert, creme caramel, panna cotta, dessert pot, chocolate dessert, rice pudding, milky dessert|dessert||hint:danette,ultramel dessert,danone dessert not:hair,face,body
@@ -72,10 +72,10 @@ peaches|Peaches|g|peach, peaches, perskes, perske, cling peaches|||vat0 weak
 nectarines|Nectarines|g|nectarine, nectarines, nektarien|||vat0 weak
 plums|Plums|g|plum, plums, pruime, pruim|||vat0 weak
 apricots|Apricots|g|apricot, apricots, appelkose, appelkoos|||vat0 weak
-pineapple|Pineapple|g|pineapple, pineapples, pynappel, queen pineapple|||vat0 weak
-pawpaw|Pawpaw|g|pawpaw, papaya, papaja, paw paw|||vat0 weak
+pineapple|Pineapple|each|pineapple, pineapples, pynappel, queen pineapple|||vat0 weak
+pawpaw|Pawpaw|each|pawpaw, papaya, papaja, paw paw|||vat0 weak
 watermelon|Watermelon|g|watermelon, waatlemoen|||vat0 weak
-melon|Melon|g|spanspek, sweet melon, sweetmelon, honeydew, melon, cantaloupe, winter melon, melons|||vat0 weak
+melon|Melon|each|spanspek, sweet melon, sweetmelon, honeydew, melon, cantaloupe, winter melon, melons|||vat0 weak
 kiwi|Kiwi fruit|g|kiwi, kiwis, kiwi fruit, kiwifruit|||vat0 weak not:polish,shoe
 avocado|Avocados|each|avocado, avocados, avo, avos, avo's, avokado, hass avocado, ripe and ready avocado|||vat0 weak
 granadilla|Granadillas|g|granadilla, passion fruit, granadillas, passionfruit, grenadella|||vat0 weak

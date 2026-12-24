@@ -17,6 +17,8 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
     .replace(/(\d+)\s+(?:chew(?:y|able)?|vag(?:inal)?|film[\s-]coated|dispersible|sublingual|slow[\s-]release)\s+(tab\w*|caps?\w*|suppositor\w*)/gi, "$1 $2");
   s = s.replace(/(\d)\.\s+(\d+\s*(?:kg|l)\b)/gi, "$1.$2"); // "1. 75kg"
   s = s.replace(/(\d\s*mg)(\d+\s*ml\b)/gi, "$1/$2").replace(/\b(\d+)'?s\s*-\s*(?=\1\s*x\s*\d)/gi, " ").replace(/\bfizzies\b/gi, "effervescents"); // "12.5mg5ml", "4's - 4x64"
+  if (type === "toothbrush") s = s.replace(/\b([2-9]|1[0-2])\s+(?:(?:replacement|refill|brush|toothbrush)\s+)*heads\b/gi, "$1 pack"); // "Precision Clean 4 Brush Heads"
+  if (type === "nail-care" && /\b(?:manicure|pedicure|nail(?: care)?) set\b/i.test(s)) s = s.replace(/\b\d+[\s-]*(?:pieces?|pcs?|packs?)\b/gi, " "); // one set, however many scissors are in it
   if (type === "tissues") s = s.replace(/\b(\d{1,3})\s+sheets\b/gi, "$1 tissues"); // "200 Sheets 4 Pack" is 800 tissues, not 4
   if (type === "mops-brooms") s = s.replace(/\b(\d+)\s*x\s*\d+\s*sheets\b/gi, "$1 pack"); // two lint rollers
   if (type === "health-devices") s = s.replace(/\b(\d+)\s+(?:needles|syringes)\b/gi, "$1 pack").replace(/(\bsyr\b.*)\s-\s(\d{2,3})\s*$/i, "$1 $2 pack");
@@ -29,7 +31,7 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
   if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
   if (type === "foil" || type === "cling-wrap") s = s.replace(/\b(\d{1,3}\s*m\s*x\s*[2-4]\d0)\s*m\b/i, "$1mm"); // "5m x 300m": as wide as a drawer, not 300 metres long
   if (type === "milk-evaporated") s = s.replace(/(\d) ?ml\b/gi, "$1g"); // one tin, printed as 380 g and as 380 ml
-  if (type === "laundry-tools") s = s.replace(/\bpegs\s+(\d{2,3})\s*$/i, "pegs $1 pack"); // "Wooden Pegs 24"
+  if (type === "laundry-tools") s = s.replace(/\bpegs\s+(?:(?:plastic|wooden)\s+)?(\d{2,3})\s*$/i, "pegs $1 pack"); // "Wooden Pegs 24", "Pegs Plastic 20"
   if (type === "nappies") s = s.replace(/\(?\s*\d+(?:\s*-\s*\d+)?\s*\+?\s*kg(?:\s*(?:and up|\+))?\s*\)?/gi, " ");
   if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x|pads?|(?:panty)?liners?|tampons?|nappies|pants|diapers|tab(?:let)?s?|caps(?:ules)?|condoms?|wipes|razors?|blades?|cartridges?|sticks?|strips|plasters|rolls?|bags|pieces?|units?|ea)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
   if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");

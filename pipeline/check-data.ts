@@ -4,19 +4,21 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { median, rand } from "@tt/shared/format";
-import { unitPrice } from "@tt/shared/price";
+import { rand } from "@tt/shared/format";
+import type { MealsFile } from "@tt/shared/meals/types";
 import { Barcodes } from "@tt/shared/shelf/barcode";
 import { PRODUCT_SHARDS, type IndexFile, type Offer, type ProductDetail } from "@tt/shared/types";
 import type { Built } from "./export/build.ts";
 import { DATA_DIR } from "./export/write.ts";
 import { exportStores } from "./config.ts";
 import { SAMPLE_STORES, STORES } from "./export/stores.ts";
-import { NONSENSE, ODD } from "./export/sanity.ts";
+import { NONSENSE, ODD, oddOnes, seen, type Seen } from "./export/sanity.ts";
 
 export interface Report { errors: string[]; review: string[] }
 /** R20 000 for one grocery item is a misread price. */
 const TOO_DEAR = 2_000_000;
+/** Nor does one serving of a home-cooked meal cost R500. (It can cost more than its share of the till: oil and flour from the cupboard count in it.) */
+const DEAR_PLATE = 50_000;
 const DAY = /^20\d\d-[01]\d-[0-3]\d$/;
 const VERDICTS = new Set(["genuine", "fake", "weak", "beaten", "watching"]);
 const cents = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
@@ -36,7 +38,7 @@ export function checkBuilt(b: Built): Report {
     if (d.id !== +k || d.id % PRODUCT_SHARDS !== n) errors.push(`product ${k} is in the wrong file p/${n}.json`);
     details.set(d.id, d);
   }
-  const units = new Map<string, { u: number; what: string }[]>();
+  const units: Seen[] = [];
   for (const d of details.values()) {
     const what = `#${d.id} ${d.name}`;
     if (!d.name.trim()) errors.push(`${what}: no name`);
@@ -47,15 +49,13 @@ export function checkBuilt(b: Built): Report {
     if (new Set(d.offers.map((o) => o.store)).size > 1 && hi > lo * 2.5) review.push(`${what}: ${rand(lo)} to ${rand(hi)} for "the same" product, wrong match?`);
     for (const o of d.offers) {
       checkOffer(o, `${what} (${o.store})`, ids, errors, review);
-      const u = unitPrice(o.price, d.qty, d.unit, o.perKg), k = `${d.type}|${o.perKg ? "g" : d.unit}`;
-      if (d.type && u != null) (units.get(k) ?? units.set(k, []).get(k)!).push({ u, what: `${what} (${o.store})` });
+      const u = seen(d, o.store, o.price, o.perKg); if (u) units.push(u);
     }
   }
-  for (const [k, list] of units) {
-    if (list.length < 8) continue;
-    const mid = median(list.map((x) => x.u));
-    for (const x of list) { const t = Math.max(x.u / mid, mid / x.u); if (t >= NONSENSE) errors.push(`${x.what}: ${rand(x.u)} per unit, ${t.toFixed(0)}x off the middle of ${k.split("|")[0]} (${rand(mid)})`); else if (t >= ODD) review.push(`${x.what}: ${rand(x.u)} per unit, ${t.toFixed(1)}x off the middle of ${k.split("|")[0]}`); }
-  }
+  // The exporter's own check, a little looser: what stops the build here is something the exporter didn't see.
+  const nonsense = new Set<string>(), at = (x: { productId: number; store: string; unitPrice: number }) => `${x.productId} ${x.store} ${x.unitPrice}`;
+  for (const x of oddOnes(units, NONSENSE)) { nonsense.add(at(x)); errors.push(`#${x.productId} ${x.name} (${x.store}): ${rand(x.unitPrice)} per unit, ${x.times.toFixed(0)}x off the middle of ${x.type} (${rand(x.normal)})`); }
+  for (const x of oddOnes(units, ODD)) if (!nonsense.has(at(x))) review.push(`#${x.productId} ${x.name} (${x.store}): ${rand(x.unitPrice)} per unit, ${x.times.toFixed(1)}x off the middle of ${x.type}`);
   // Every pointer between files must land somewhere.
   if (b.index.products.length !== details.size) errors.push(`index has ${b.index.products.length} products, the product files ${details.size}`);
   for (const r of b.index.products) {
@@ -70,8 +70,8 @@ export function checkBuilt(b: Built): Report {
     if (s.savePct > 70) review.push(`#${s.id} ${s.name} (${s.store}): ${s.savePct}% off, too good to be true?`);
   }
   for (const m of [...b.movers, ...b.shrink]) if (m.id != null && !details.has(m.id)) errors.push(`${"pct" in m ? "mover" : "shrink row"} ${m.id} has no product file`);
-  for (const d of b.basket.days) for (const [s, x] of Object.entries(d.stores)) if (!ids.has(s) || x.items.length !== b.basket.staples.length || !Number.isFinite(x.total)) errors.push(`basket ${d.day} ${s} is broken`);
-  for (const s of b.basket.staples) if (!typeSlugs.has(s.type)) errors.push(`staple "${s.name}": unknown type "${s.type}"`);
+  safely("basket.json", errors, () => checkBasket(b, ids, typeSlugs, errors, review));
+  safely("usual.json", errors, () => checkUsual(b, typeSlugs, errors, review));
   if (b.barcodes) {
     try {
       const lost = new Barcodes(b.barcodes).ids().filter((id) => !details.has(id));
@@ -79,8 +79,90 @@ export function checkBuilt(b: Built): Report {
       if (!b.barcodes.n) review.push("no barcodes: scanning a pack will find nothing");
     } catch (e) { errors.push((e as Error).message); }
   }
-  const last = b.basket.days.at(-1);
-  if (last) b.basket.staples.forEach((s, i) => { if (Object.values(last.stores).every((x) => x.items[i] == null)) review.push(`staple "${s.name}": no store has it`); });
+  return { errors, review };
+}
+
+/** A file with a part missing must stop the build with its name, not with "undefined is not an object". */
+function safely(file: string, errors: string[], check: () => void) {
+  try { check(); } catch (e) { errors.push(`${file} is damaged: ${(e as Error).message}`); }
+}
+const UNITS = new Set<unknown>(["ml", "g", "each"]);
+
+/** The same basics at every store. The total must be what its parts add up to, or the ranking of the stores is wrong. */
+function checkBasket(b: Built, stores: Set<string>, types: Set<string>, errors: string[], review: string[]) {
+  const { staples, days } = b.basket, later = (b.basket as { later?: typeof days }).later ?? [];
+  if (!staples.length) errors.push("basket: no staples");
+  if (new Set(staples.map((s) => s.key)).size !== staples.length) errors.push("basket: a staple is in it twice");
+  for (const s of staples) {
+    if (!types.has(s.type)) errors.push(`staple "${s.name}": unknown type "${s.type}"`);
+    if (!(s.qty > 0) || !UNITS.has(s.unit)) errors.push(`staple "${s.name}": bad size ${s.qty} ${s.unit}`);
+  }
+  [...days, ...later].forEach((d, i, all) => {
+    if (!DAY.test(d.day) || (i > 0 && d.day <= all[i - 1]!.day)) errors.push(`basket: day "${d.day}" is out of order`);
+    if (i < days.length && d.day > b.meta.day) errors.push(`basket: day ${d.day} is after the day of the data`);
+    for (const [s, x] of Object.entries(d.stores)) {
+      const known = x.items.filter((c) => c != null);
+      if (!stores.has(s) || x.items.length !== staples.length || !known.every(cents) || x.missing !== x.items.length - known.length || x.total !== known.reduce<number>((a, c) => a + c!, 0)) errors.push(`basket ${d.day} ${s} is broken`);
+    }
+  });
+  const last = days.at(-1);
+  if (!last) review.push("basket: no days");
+  else staples.forEach((s, i) => { if (Object.values(last.stores).every((x) => x.items[i] == null)) review.push(`staple "${s.name}": no store has it`); });
+}
+
+/** What a kind normally costs. The page says "R12 more than usual" from it, so a wrong one is worse than none. */
+function checkUsual(b: Built, types: Set<string>, errors: string[], review: string[]) {
+  const u = b.usual;
+  if (!u !== !b.meta.usual) errors.push(u ? "usual.json is there, but meta.json doesn't say so" : "meta.json says there is a usual.json, but it is missing");
+  if (!u) return;
+  if (u.v !== 1 || !DAY.test(u.from) || u.from > b.meta.day) errors.push(`usual.json: version ${u.v}, from "${u.from}"`);
+  if (u.built !== b.meta.builtAt) errors.push(`usual.json was made at ${u.built}, the rest at ${b.meta.builtAt}`);
+  if (!Object.keys(u.kinds).length) errors.push("usual.json has no kinds");
+  for (const [slug, rows] of Object.entries(u.kinds)) {
+    if (!types.has(slug)) errors.push(`usual.json: unknown type "${slug}"`);
+    if (!rows.length || new Set(rows.map((r) => `${r[1]}${r[0]}`)).size !== rows.length) errors.push(`usual.json: ${slug} is empty or has a row twice`);
+    for (const [attrs, unit, sizes] of rows) {
+      if (![0, 1, 2].includes(unit) || !sizes.length) errors.push(`usual.json: ${slug} ${attrs}: bad unit ${unit} or no sizes`);
+      for (const [band, usual, now, count] of sizes) {
+        const what = `usual.json: ${slug} ${attrs || "(all)"}, size step ${band}`;
+        if ((band !== null && !Number.isInteger(band)) || !cents(usual) || !cents(now) || !cents(count)) { errors.push(`${what}: ${JSON.stringify([usual, now, count])}`); continue; }
+        // The middle of several shops' prices does not do this in two months; a lost or doubled factor of ten does.
+        const times = Math.max(usual / now, now / usual);
+        if (times >= 8) errors.push(`${what}: usually ${rand(usual)}, now ${rand(now)}`); else if (times > 2) review.push(`${what}: usually ${rand(usual)}, now ${rand(now)}`);
+      }
+    }
+  }
+}
+
+/** The recipes and what their ingredients cost: every pack must be a product we sell a price for, at that price. */
+export function checkMeals(m: MealsFile, b: Built): Report {
+  const errors: string[] = [], review: string[] = [], stores = new Set(b.meta.stores.map((s) => s.id)), types = new Set(b.types.types.map((t) => t.slug));
+  safely("meals.json", errors, () => {
+    if (m.v !== 1 || m.day !== b.meta.day) errors.push(`meals.json: version ${m.v} of ${m.day}, the data is of ${b.meta.day}`);
+    if (!m.recipes.length || !m.ingredients.length) errors.push(`meals.json has ${m.recipes.length} recipes and ${m.ingredients.length} ingredients`);
+    const keys = new Set(m.ingredients.map((i) => i.key)), ids = new Set(m.recipes.map((r) => r.id));
+    if (keys.size !== m.ingredients.length || ids.size !== m.recipes.length) errors.push("meals.json: an ingredient or a recipe is in it twice");
+    for (const i of m.ingredients) {
+      const sold = Object.values(i.packs).some((l) => l.length);
+      // The demo has few kinds, so there an ingredient can be of a kind it doesn't know; then nothing may be sold as it.
+      if (!UNITS.has(i.unit) || (sold && !types.has(i.want.type))) errors.push(`meals.json: ${i.key}: unit ${i.unit}, type "${i.want.type}"`);
+      if (!sold) review.push(`meals.json: no store has ${i.key}`);
+      for (const [list, ahead] of [[i.packs, false], [i.later ?? {}, true]] as const) for (const [store, packs] of Object.entries(list)) for (const p of packs) {
+        const what = `meals.json: ${i.key}, ${p.name} (${store})`, offers = b.shards.get(p.id % PRODUCT_SHARDS)?.[p.id]?.offers.filter((o) => o.store === store) ?? [];
+        if (!stores.has(store)) errors.push(`${what}: unknown store`);
+        else if (!offers.some((o) => o.price === p.price)) errors.push(`${what}: ${p.price} cents, but the product file says ${offers.map((o) => o.price).join(", ") || "nothing"}`);
+        if (!(p.size > 0 && Number.isFinite(p.size)) || !cents(p.price)) errors.push(`${what}: size ${p.size}, price ${p.price}`);
+        if (p.cardPrice != null && (!cents(p.cardPrice) || p.cardPrice >= p.price)) errors.push(`${what}: card price ${p.cardPrice}`);
+        if (p.deal && (!cents(p.deal.total) || p.deal.n < 1 || p.deal.total >= p.price * p.deal.n)) errors.push(`${what}: deal ${JSON.stringify(p.deal)}`);
+        if ((p.ends !== undefined && !(DAY.test(p.ends) && p.ends >= m.day)) || (ahead ? !(p.from && DAY.test(p.from) && p.from > m.day) : p.from !== undefined)) errors.push(`${what}: from ${p.from}, ends ${p.ends}`);
+      }
+    }
+    for (const r of m.recipes) {
+      if (!r.uses.length || !(r.serves > 0)) errors.push(`recipe ${r.id}: ${r.uses.length} ingredients for ${r.serves}`);
+      for (const u of r.uses) if (!keys.has(u.key) || !(u.qty > 0)) errors.push(`recipe ${r.id}: ${u.qty} of "${u.key}"`);
+      if (r.base && (!stores.has(r.base.store) || !cents(r.base.serving) || r.base.serving > DEAR_PLATE || !(Number.isInteger(r.base.till) && r.base.till >= 0))) errors.push(`recipe ${r.id}: price ${JSON.stringify(r.base)}`);
+    }
+  });
   return { errors, review };
 }
 
@@ -133,13 +215,18 @@ export function compare(before: Built, after: Built, wanted: readonly string[]):
   return out;
 }
 
+function readJson(dir: string, f: string) {
+  try { return JSON.parse(readFileSync(join(dir, f), "utf8")); } catch (e) { throw new Error(`${f} can't be read: ${(e as Error).message}`); }
+}
+/** The recipes with their prices, as the exporter wrote them. */
+export const readMeals = (dir = DATA_DIR): MealsFile => readJson(dir, "meals.json");
 /** Reads the exported folder back. */
 export function readBuilt(dir = DATA_DIR): Built {
-  const j = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+  const j = (f: string) => readJson(dir, f);
   const shards = new Map(readdirSync(join(dir, "p")).filter((f) => f.endsWith(".json")).map((f) => [parseInt(f), j(`p/${f}`)] as [number, Record<string, ProductDetail>]));
   const { more = [], ...index } = j("index.json") as IndexFile;
   for (const f of more) index.products.push(...(j(f) as IndexFile).products);
-  return { meta: j("meta.json"), index, types: j("types.json"), specials: j("specials.json"), movers: j("movers.json"), shrink: j("shrink.json"), basket: j("basket.json"), shards, ...(existsSync(join(dir, "barcodes.json")) ? { barcodes: j("barcodes.json") } : {}) };
+  return { meta: j("meta.json"), index, types: j("types.json"), specials: j("specials.json"), movers: j("movers.json"), shrink: j("shrink.json"), basket: j("basket.json"), shards, ...(existsSync(join(dir, "barcodes.json")) ? { barcodes: j("barcodes.json") } : {}), ...(existsSync(join(dir, "usual.json")) ? { usual: j("usual.json") } : {}) };
 }
 
 export function summary(b: Built, r: Report): string {
@@ -152,7 +239,12 @@ export function summary(b: Built, r: Report): string {
 }
 
 if (import.meta.main) {
-  const all = process.argv.includes("--all"), args = process.argv.slice(2), at = args.indexOf("--against"), against = at < 0 ? null : args.splice(at, 2)[1] ?? null, dir = args.find((a) => !a.startsWith("--")), b = readBuilt(dir), r = checkBuilt(b);
+  const all = process.argv.includes("--all"), args = process.argv.slice(2), at = args.indexOf("--against"), against = at < 0 ? null : args.splice(at, 2)[1] ?? null, dir = args.find((a) => !a.startsWith("--"));
+  let b: Built, r: Report;
+  try {
+    b = readBuilt(dir); r = checkBuilt(b);
+    const m = checkMeals(readMeals(dir), b); r.errors.push(...m.errors); r.review.push(...m.review);
+  } catch (e) { console.log(`ERROR ${(e as Error).message}`); process.exit(1); }
   if (against && existsSync(join(against, "meta.json"))) {
     let before: Built | null = null;
     try { before = readBuilt(against); } catch (e) { console.log(`look: the earlier data can't be read, so nothing to compare with (${(e as Error).message})`); }
