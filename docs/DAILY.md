@@ -22,6 +22,8 @@ Every step has a time limit, and the whole day has one of 4.5 hours.
 `work/daily/last.txt` is one plain message. It is written before every step as "STOPPED while ...", so it is also right after a power cut.
 Messages that need a look have `STOPPED`, `Note:` or `Not read lately` in them. Numbers and times are in `work/daily/<day>.txt`, everything else in
 `work/logs/daily-<day>.log`. The site's `data/meta.json` has a public line in `status`: `{ "ok": true, "text": "24 December: we read ..." }`.
+The website says the same in the shopper's language, from the same facts per store: `lastDay`, and `missed` when the last visit brought no prices or only a
+part of the list (`shared/fresh.ts`). Up to four days without a visit is normal and shows nothing but the date.
 
 ## Safe copies of the database
 In `TT_SAFE_DIR`, or else `~/.local/share/trolley-truth/<name of the repository folder>`: the last 14 days and the first of every month for a year. A copy only counts after it was

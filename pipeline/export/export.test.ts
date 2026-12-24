@@ -194,7 +194,7 @@ describe("from the database", () => {
   test("a smaller size under the same code is noticed only when the title changed", async () => {
     const db = new Database(file), next = addDays(DEMO_DAY, 1), p = src.products.find((x) => x.qty === 2000 && src.items.some((i) => i.productId === x.id && i.store === "pnp"))!, i = src.items.find((x) => x.productId === p.id && x.store === "pnp")!;
     const go = () => exportData({ db: file, out: join(tmp, "shrunk"), day: next, types: src.types, stores: src.stores.map((x) => x.id) });
-    db.run("UPDATE items SET last_seen = ? WHERE id = ?", [next, i.id]); db.run("INSERT INTO runs VALUES ('pnp', ?, '', '', 1, 500, NULL)", [next]);
+    db.run("UPDATE items SET last_seen = ? WHERE id = ?", [next, i.id]); db.run("INSERT INTO runs VALUES ('pnp', ?, '', '', 1, 500, NULL, 'complete')", [next]);
     db.run("UPDATE products SET json = json_set(json, '$.qty', 1800) WHERE id = ?", [p.id]);
     expect((await go()).built.shrink).toHaveLength(3);
     db.run("UPDATE items SET name = 'Now smaller 1.8kg' WHERE id = ?", [i.id]);

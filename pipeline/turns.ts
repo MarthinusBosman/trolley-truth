@@ -7,8 +7,7 @@ import { dayNum, daysBetween } from "../shared/format.ts";
 import { lastRun } from "./db.ts";
 
 export const READ_EVERY_DAYS = 3;
-/** Prices older than this are marked as old on the site: one missed turn plus the day it is made up. */
-export const STALE_AFTER_DAYS = 4;
+export { STALE_AFTER_DAYS } from "../shared/fresh.ts";
 /** A store that blocked us or was overloaded is left alone this long. */
 export const REST_DAYS = 7;
 const TURN: Record<string, number> = { pnp: 0, clicks: 0, checkers: 1, dischem: 1, shoprite: 2, woolworths: 2, "wellness-warehouse": 2 };

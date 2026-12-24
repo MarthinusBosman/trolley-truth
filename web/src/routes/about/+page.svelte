@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { dayYear, shortDay } from '#lib/i18n/format.ts';
-	import { data } from '#lib/data.svelte.ts';
-	import { FRONT } from '#lib/front.ts';
+	import { data, late, storeNote } from '#lib/data.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -9,7 +8,7 @@
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
 	import type { Verdict as V } from '@tt/shared/types';
 	const n = (x: number) => String(x).replace(/\B(?=(\d{3})+$)/g, ' ');
-	const since = $derived(data.meta?.historyFrom ?? FRONT?.historyFrom ?? '');
+	const newest = $derived(data.stores.filter((s) => s.lastDay && s.lastDay === data.seen).map((s) => s.name).join(', '));
 </script>
 
 <Head title={tr().about.title} description={tr().about.description} path="/about" og="about" />
@@ -22,9 +21,10 @@
 	{#if data.stores.length}
 		<ul class="sheet not-prose my-4 divide-y divide-line">
 			{#each data.stores as s (s.id)}
-				<li class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5"><Store id={s.id} /><span class="text-[0.9375rem] text-muted">{tr().about.products(n(s.items))} · {s.lastDay ? tr().row.seen(shortDay(s.lastDay, data.today)) : tr().about.notRead}</span>{#if !s.ok && s.note}<span class="w-full text-[0.9375rem] text-warn">{s.note}</span>{/if}</li>
+				<li class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 py-2.5"><Store id={s.id} /><span class="text-[0.9375rem] text-muted max-sm:w-full">{tr().about.products(n(s.items))} · {s.lastDay ? tr().row.seen(shortDay(s.lastDay, data.today)) : tr().about.notRead}</span>{#if storeNote(s)}<span class={['w-full text-[0.9375rem]', late(s) ? 'text-warn' : 'text-muted']}>{storeNote(s)}</span>{/if}</li>
 			{/each}
 		</ul>
+		{#if newest}<p class="mb-4">{tr().fresh.read(shortDay(data.seen, data.today), newest)}{#if !data.stores.some(late)}{' '}{tr().fresh.all}{/if}</p>{/if}
 	{/if}
 	<p>{tr().about.online}</p>
 
@@ -36,7 +36,7 @@
 	<dl>
 		{#each Object.entries(VERDICTS) as [v, x] (v)}<dt><Verdict verdict={v as V} /></dt><dd>{x.help}</dd>{/each}
 	</dl>
-	{#if since}<p>{tr().about.since(dayYear(since))}</p>{/if}
+	{#if data.since}<p>{tr().about.since(dayYear(data.since))}</p>{/if}
 
 	<h2>{tr().about.wrong}</h2>
 	<p>{tr().about.wrongText}</p>

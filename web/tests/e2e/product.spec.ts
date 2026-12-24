@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, setUp, test } from './help.ts';
 
 test('a product shows a price per store, its history and the proof for a special', async ({ page }) => {
@@ -107,4 +108,44 @@ test('basket and shrinking packs have real content', async ({ page }) => {
 	await expect(page.getByRole('table')).toContainText('Maize meal');
 	await page.goto('/shrink');
 	await expect(page.getByRole('main')).toContainText(/\+\d+%/);
+});
+
+/** What a store's own trouble looks like is made here from the demo data; in it OK Foods was last read five days ago and Shoprite's list came in short. */
+type Offer = { store: string; seen: string; promoEnds: string | null; name: string };
+/** Changes the summary and every product file on the way in. */
+const change = async (page: Page, store: (s: { id: string; lastDay: string }) => object, offer: (o: Offer) => object = () => ({})) => {
+	await page.route('**/data/meta.json', async (r) => { const m = await (await r.fetch()).json(); await r.fulfill({ json: { ...m, stores: m.stores.map((s: { id: string; lastDay: string }) => ({ ...s, ...store(s) })) } }); });
+	await page.route('**/data/p/*.json*', async (r) => { const j = (await (await r.fetch()).json()) as Record<string, { offers: Offer[] }>; await r.fulfill({ json: Object.fromEntries(Object.entries(j).map(([k, d]) => [k, { ...d, offers: d.offers.map((o) => ({ ...o, ...offer(o) })) }])) }); });
+};
+const offerOf = (page: Page, store: string) => page.locator('.offer').filter({ hasText: store });
+
+test('a store that was read on time says nothing, whatever day its turn was', async ({ page }) => {
+	await setUp(page);
+	await change(page, (s) => (s.id === 'okfoods' ? {} : { lastDay: '2026-12-20', missed: undefined }), (o) => (o.store === 'okfoods' ? {} : { seen: '2026-12-20', promoEnds: null }));
+	await page.goto('/product?id=12');
+	await expect(offerOf(page, 'Checkers')).toContainText('seen 20 Dec');
+	await expect(offerOf(page, 'Checkers')).not.toContainText(/may have changed|could not|not in the list/);
+	await page.goto('/about');
+	await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Checkers' })).toContainText('seen 20 Dec');
+	await expect(page.getByRole('main')).not.toContainText(/could not read/);
+});
+
+test('late, missed and short: said next to that store only', async ({ page }) => {
+	await setUp(page);
+	await change(page, (s) => (s.id === 'checkers' ? { lastDay: '2026-12-21', missed: { day: '2026-12-23', got: 'nothing' } } : s.id === 'pnp' ? { lastDay: '2026-12-10', ok: false } : {}),
+		(o) => (o.store === 'checkers' ? { seen: '2026-12-21', promoEnds: null } : o.store === 'pnp' ? { seen: '2026-12-10', promoEnds: null } : o.store === 'shoprite' ? { seen: '2026-12-21', promoEnds: null } : {}));
+	await page.goto('/product?id=12');
+	await expect(offerOf(page, 'Checkers')).toContainText('We tried again on 23 Dec, but could not read this store. Its prices are from 21 Dec.');
+	await expect(offerOf(page, 'Pick n Pay')).toContainText('We have not been able to read this store since 10 Dec, so its prices may have changed.');
+	await expect(offerOf(page, 'Shoprite')).toContainText('seen 21 Dec, not in the list we got on 23 Dec');
+	await expect(offerOf(page, 'Woolworths')).not.toContainText(/not/);
+	// Not the cheapest, however low: we don't know that it still holds.
+	await expect(page.locator('.offer.first')).not.toContainText(/Pick n Pay|Shoprite/);
+	await page.goto('/about');
+	const row = (s: string) => page.getByRole('main').getByRole('listitem').filter({ hasText: s });
+	await expect(row('Shoprite')).toContainText('On 23 Dec we did not get its whole list.');
+	await expect(row('OK Foods')).toContainText('since 18 Dec');
+	await expect(page.locator('footer')).toContainText('Prices seen from 21 Dec to 23 Dec. Not read lately: Pick n Pay, OK Foods.');
+	await page.goto('/?q=whole+milk');
+	await expect(page.locator('.results article').first()).toContainText(/Not read lately, so left out: .*OK Foods \(18 Dec\)/);
 });

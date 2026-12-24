@@ -83,6 +83,8 @@ export interface Truth {
 export interface StoreMeta {
   id: StoreId; name: string; colour: string; items: number; lastDay: string | null; ok: boolean; note: string;
   cards: { id: CardId; name: string }[];
+  /** The newest visit, when it brought less than the whole list: some products missing, or no prices at all. Left out when all is well, also when it was not this store's turn. */
+  missed?: { day: string; got: "part" | "nothing" };
 }
 /** data/meta.json */
 export interface Meta { builtAt: string; day: string; historyFrom: string; stores: StoreMeta[]; counts: { items: number; products: number; specials: number };
@@ -107,9 +109,15 @@ export interface IndexFile { v: 1; products: IndexRow[]; more?: string[]; moved?
  * data/start.json, for the first search on a new phone: every brand in index order, words that stand in several titles ("word count" per line)
  * and how many products each kind has (by number in types.json). With it and the kind files asked for, a search gives the answer the whole index gives.
  */
-export interface StartFile { v: 1; built: string; brands: string[]; words: string; kinds: number[] }
-/** data/k/<slug of the kind>.json: all rows of that kind, in index order. */
+export interface StartFile { v: 1; built: string; brands: string[]; words: string; kinds: number[];
+  /** Where index-2.json, ... begin: [weight, id] of their first product (shared/start.ts), so that kinds put together stand in index order. */
+  cuts?: [number, number][] }
+/** data/k/<slug of the kind>.json: all rows of that kind, in index order. k/unknown.json: those we know no kind of. */
 export interface KindFile { v: 1; built: string; products: IndexRow[] }
+/** data/b/<number>.json, for a search that names only a brand: every product a few brands answer with, in index order. `brands`: name in start.json, places in `products`. */
+export interface BrandFile { v: 1; built: string; products: IndexRow[]; brands: [string, number[]][] }
+/** data/w/<number>.json, for a search on words in a name: "word 3,17" per line, the kinds (by number in types.json, -1 unknown) that have a product with that word. */
+export interface WordFile { v: 1; built: string; words: string }
 /** data/types.json */
 export interface TypesFile { v: 1; types: TaxonomyType[] }
 

@@ -16,6 +16,9 @@ export function words(s: string): string[] {
 const KEEP = new Set(["swiss", "brandless", "hummus", "couscous", "asparagus", "citrus", "schweppes", "plus", "gas", "molasses", "always", "series", "species", "cookies", "smarties", "peas", "swiss"]);
 /** Folds simple English plurals (and a few spellings) so "tomatoes" = "tomato". Used on both sides, so only being the same matters. */
 export function fold(w: string): string {
+  // Only words on -s and -e are ever cut (KEEP has no others), and most words are neither: a phone folds a few hundred thousand of them.
+  const z = w.charCodeAt(w.length - 1);
+  if (z !== 115 && z !== 101) return SPELL.get(w) ?? w;
   let f = cut.get(w);
   if (f === undefined) { if (cut.size > 50_000) cut.clear(); cut.set(w, (f = foldNew(w))); }
   return f;
@@ -23,7 +26,7 @@ export function fold(w: string): string {
 /** Titles say the same few thousand words again and again. */
 const cut = new Map<string, string>();
 function foldNew(w: string): string {
-  const s = SPELL[w];
+  const s = SPELL.get(w);
   if (s) return s;
   if (w.length < 4 || /\d/.test(w)) return w;
   if (KEEP.has(w)) return w === "peas" ? "pea" : w === "cookies" ? "cooky" : w;
@@ -35,7 +38,7 @@ function foldNew(w: string): string {
   return w;
 }
 /** Different spellings and store shorthand for one word. */
-const SPELL: Record<string, string> = {
+const SPELL = new Map(Object.entries({
   yogurt: "yoghurt", yoghurts: "yoghurt", yogurts: "yoghurt", chili: "chilli", chillies: "chilli", chilies: "chilli", flavored: "flavoured", flav: "flavoured", flavour: "flavour",
   moisturizer: "moisturiser", moisturizing: "moisturising", sanitizer: "sanitiser", colour: "colour", color: "colour", colors: "colour", grey: "grey", gray: "grey",
   choc: "chocolate", chocs: "chocolate", veg: "vegetable", veggie: "vegetable", veggies: "vegetable", strawb: "strawberry", strwbry: "strawberry",
@@ -43,7 +46,7 @@ const SPELL: Record<string, string> = {
   portugese: "portuguese", chkn: "chicken", chix: "chicken", tom: "tomato", fibre: "fibre", fiber: "fibre", leaves: "leaf", knives: "knife", loaves: "loaf", halves: "half", mielies: "mielie",
   tomatoe: "tomato", potatoe: "potato", sachets: "sachet", tbags: "teabag", nappies: "nappy", nappys: "nappy", diapers: "diaper", detergents: "detergent", serviette: "serviette", servettes: "serviette",
   lge: "large", lrg: "large", med: "medium", sml: "small", xlarge: "xl", xtra: "extra", ex: "extra", n: "and", en: "and", met: "with",
-};
+}));
 export const foldAll = (s: string): string[] => words(s).map(fold);
 
 /** Edit distance with swaps of neighbours counted as one; stops early above `max`. */

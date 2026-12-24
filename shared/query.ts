@@ -301,7 +301,7 @@ const startsWith = (text: string, want: string, whole = squashed(text)): boolean
   let so = ""; for (const w of words(text)) { so += w; if (so.length >= want.length) return so === want || so === `${want}s`; }
   return false;
 };
-const sameBrand = (want: string, p: Rankable) => { const w = squashed(want), b = p.brand ? squashed(p.brand) : ""; return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w, headOf(p)); };
+export const sameBrand = (want: string, p: Rankable) => { const w = squashed(want), b = p.brand ? squashed(p.brand) : ""; return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w, headOf(p)); };
 
 /** Does the title have all these words, also written as one ("fishcakes")? */
 const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) => says(n, x)) || (w.length > 1 && n.has(fold(w.join(""))));

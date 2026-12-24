@@ -1,11 +1,11 @@
 /**
  * Holds the search index off the main thread, so typing never stutters.
  * Start: the copy saved on this phone answers at once, then the newest prices are fetched in the background and swapped in.
- * First visit, nothing saved: start.json and the kinds a question asks for answer it (see `Needs` in engine.ts), and the whole index follows.
+ * First visit, nothing saved: start.json and the files a question asks for (kinds, a brand, words) answer it (see `Needs` in engine.ts), and the whole index follows.
  * Each build of the data is saved under its own id and the older one is removed only when the new one is complete.
  */
 /// <reference lib="webworker" />
-import type { IndexFile, KindFile, Meta, StartFile, TypesFile } from '@tt/shared/types';
+import type { BrandFile, IndexFile, KindFile, Meta, StartFile, TypesFile, WordFile } from '@tt/shared/types';
 import { Engine, Needs } from './engine.ts';
 import { enWords } from './i18n/en.ts';
 import { setSource, type Words } from './i18n/now.ts';
@@ -28,7 +28,7 @@ async function learn(lang: string): Promise<void> {
 let current: Loaded | null = null;
 /** Questions that wait for prices, or for all of them. */
 let waiting: (() => void)[] = [];
-/** Questions that are fetching their kinds right now. */
+/** Questions that are fetching their files right now. */
 let asking = 0;
 /** The build the page was made with, a good guess for the newest one. */
 let guess = '';
@@ -98,13 +98,13 @@ async function small(id: string, read: Read): Promise<Small> {
 	return { types, start };
 }
 const coming = new Map<string, Promise<void>>();
-function kind(slug: string, to: Loaded): Promise<void> {
-	const url = at(`k/${slug}.json`, to.meta.builtAt);
+function part(name: string, to: Loaded): Promise<void> {
+	const url = at(`${name}.json`, to.meta.builtAt);
 	let p = coming.get(url);
 	if (!p) {
-		p = json<KindFile>(get(url, { priority: 'high' })).then((f) => {
-			if (f.v !== 1 || f.built !== to.meta.builtAt) throw new Newer(slug);
-			to.engine.add(slug, f.products);
+		p = json<KindFile | BrandFile | WordFile>(get(url, { priority: 'high' })).then((f) => {
+			if (f.v !== 1 || f.built !== to.meta.builtAt) throw new Newer(name);
+			to.engine.take(name, f);
 		}).finally(() => coming.delete(url));
 		coming.set(url, p);
 	}
@@ -190,10 +190,10 @@ async function answer(fn: string, args: unknown[], lang: string, waits = () => {
 		} catch (e) {
 			if (!(e instanceof Needs)) throw e;
 			waits();
-			if (!e.kinds) { await wait(); continue; }
+			if (!e.files) { await wait(); continue; }
 			asking++;
 			// Not there, or of another build: the whole index has it.
-			const ok = await Promise.all(e.kinds.map((k) => kind(k, have))).then(() => true, () => false).finally(() => asking--);
+			const ok = await Promise.all(e.files.map((f) => part(f, have))).then(() => true, () => false).finally(() => asking--);
 			if (!ok && current === have && !have.engine.whole) await wait();
 		}
 	}
@@ -204,7 +204,7 @@ self.onmessage = async (e: MessageEvent<{ id: number; fn: string; args: unknown[
 	if (fn === 'early') {
 		guess = e.data.built ?? '';
 		void refresh();
-		// The search in the address: get its kinds now. The app asks again, with the shopper's own stores and cards.
+		// The search in the address: get its files now. The app asks again, with the shopper's own stores and cards.
 		if (e.data.q) answer('search', [e.data.q, {}, { stores: [], cards: [] }, 1], 'en').catch(() => {});
 		return;
 	}
