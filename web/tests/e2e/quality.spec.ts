@@ -77,7 +77,7 @@ test('new prices replace the saved ones in the background', async ({ page }) => 
 	await expect.poll(() => page.evaluate(async () => (await (await caches.open('tt-index-v1')).keys()).length)).toBe(4);
 	await page.route('**/data/meta.json', async (r) => {
 		const meta = await (await r.fetch()).json();
-		await r.fulfill({ json: { ...meta, builtAt: '2026-12-24T06:05:00+02:00', day: '2026-12-24' } });
+		await r.fulfill({ json: { ...meta, builtAt: '2026-12-24T06:05:00+02:00', day: '2026-12-24', stores: meta.stores.map((s: object) => ({ ...s, lastDay: '2026-12-24' })) } });
 	});
 	// Every file says which build it belongs to; one that belongs to another is not used.
 	await page.route(/\/data\/(index|start)\.json/, async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), built: '2026-12-24T06:05:00+02:00' } }));

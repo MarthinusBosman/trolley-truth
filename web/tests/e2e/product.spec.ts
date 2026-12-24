@@ -72,6 +72,20 @@ test('a special that is not in the short list of big ones is still found by name
 	await expect(page.getByRole('heading', { name: 'Is the special real?' })).toBeVisible();
 });
 
+for (const [from, field] of [['/specials', 'Find a special'], ['/', 'What do you want the best price for?']] as const)
+	test(`a tap right after typing on ${from} still opens the product, also on a slow line`, async ({ page }) => {
+		await setUp(page);
+		await page.goto(from);
+		await page.getByRole('searchbox', { name: field }).fill('milk');
+		await expect(page.locator('main a[href^="/product?id="]').first()).toBeVisible();
+		// The product page takes a second to come. The address of this page is due to change before that.
+		await page.route('**/_app/**', async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); await r.continue(); });
+		await page.getByRole('searchbox', { name: field }).fill('full cream milk');
+		await page.locator('main a[href^="/product?id="]').first().click();
+		await expect(page).toHaveURL(/\/product\?id=/);
+		await expect(page.getByRole('heading', { name: 'Is it a good price today?' })).toBeVisible();
+	});
+
 test('a product says whether it is a good price today, and survives a store that lists it twice', async ({ page }) => {
 	await setUp(page);
 	await page.route('**/data/p/1.json*', async (r) => {

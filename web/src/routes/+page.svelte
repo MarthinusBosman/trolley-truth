@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import { decimals, rand } from '#lib/i18n/format.ts';
 	import { lang, tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
@@ -82,13 +82,16 @@
 		if (busy) next = run;
 		else run();
 	});
+	/** Somebody tapped a link: a late change of the address would cancel that and leave them here. */
+	let leaving = false;
+	beforeNavigate(({ to }) => { leaving = !!to && to.url.pathname !== '/'; });
 	let wait: ReturnType<typeof setTimeout>;
 	$effect(() => {
 		const to = address;
 		if (!ready) return;
 		clearTimeout(wait);
 		wait = setTimeout(() => untrack(() => {
-			if (location.pathname === '/' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true });
+			if (!leaving && location.pathname === '/' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true });
 		}), 350);
 		return () => clearTimeout(wait);
 	});

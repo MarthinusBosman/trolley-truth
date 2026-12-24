@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { aisleName, dayYear, rand, shortDay, unitName } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
@@ -27,6 +27,9 @@
 	let q = $state('');
 	let limit = $state(50);
 	let mounted = $state(false);
+	/** Somebody tapped a link: a late change of the address would cancel that and leave them here. */
+	let leaving = false;
+	beforeNavigate(({ to }) => { leaving = !!to && to.url.pathname !== '/specials'; });
 	onMount(() => {
 		const p = new URL(location.href).searchParams;
 		const v = p.get('verdict');
@@ -53,7 +56,7 @@
 		if (!mounted) return;
 		const p = new URLSearchParams(Object.entries({ verdict, store, aisle, q: q.trim() }).filter(([, v]) => v));
 		const to = p.size ? `/specials?${p}` : '/specials';
-		const wait = setTimeout(() => { if (location.pathname === '/specials' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true }); }, 200);
+		const wait = setTimeout(() => { if (!leaving && location.pathname === '/specials' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true }); }, 200);
 		return () => clearTimeout(wait);
 	});
 	const who = $derived(shopper());

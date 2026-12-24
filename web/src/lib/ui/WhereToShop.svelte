@@ -57,7 +57,7 @@
 {:else if !best}
 	<div class="sheet p-5"><h2>{tr().where.none}</h2><p class="mt-1 text-muted"><Rich text={tr().where.noneText} /></p></div>
 {:else}
-	<div class="grid items-start gap-6 md:grid-cols-2">
+	<div class="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
 		<section aria-labelledby="one-store">
 			<div class="slip p-4 pb-7">
 				<h2 id="one-store">{tr().where.oneStop}</h2>
@@ -71,7 +71,7 @@
 				<button class="btn btn-label mt-4 w-full" onclick={() => onshop(best.stores[0]!)}>{tr().where.shopAt(storeName(best.stores[0]!))}</button>
 			</div>
 		</section>
-		<div class="grid gap-6">
+		<div class="grid grid-cols-1 gap-6">
 			{#if a.nowhere.length}
 				<section class="sheet p-4"><h2>{tr().where.nowhere}</h2><ul class="mt-1 list-inside list-disc">{#each a.nowhere as m (m.key)}<li>{label(m.key, m.text)}{#if m.standIn}<span class="text-muted">{tr().where.closestAt(m.standIn.name, storeName(m.standIn.store))}</span>{/if}</li>{/each}</ul></section>
 			{/if}
