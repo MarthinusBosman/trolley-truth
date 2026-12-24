@@ -122,7 +122,7 @@ const offerOf = (page: Page, store: string) => page.locator('.offer').filter({ h
 test('a store that was read on time says nothing, whatever day its turn was', async ({ page }) => {
 	await setUp(page);
 	await change(page, (s) => (s.id === 'okfoods' ? {} : { lastDay: '2026-12-20', missed: undefined }), (o) => (o.store === 'okfoods' ? {} : { seen: '2026-12-20', promoEnds: null }));
-	await page.goto('/product?id=1');
+	await page.goto('/product?id=12');
 	await expect(offerOf(page, 'Checkers')).toContainText('seen 20 Dec');
 	await expect(offerOf(page, 'Checkers')).not.toContainText(/may have changed|could not|not in the list/);
 	await page.goto('/about');
@@ -134,7 +134,7 @@ test('late, missed and short: said next to that store only', async ({ page }) =>
 	await setUp(page);
 	await change(page, (s) => (s.id === 'checkers' ? { lastDay: '2026-12-21', missed: { day: '2026-12-23', got: 'nothing' } } : s.id === 'pnp' ? { lastDay: '2026-12-10', ok: false } : {}),
 		(o) => (o.store === 'checkers' ? { seen: '2026-12-21', promoEnds: null } : o.store === 'pnp' ? { seen: '2026-12-10', promoEnds: null } : o.store === 'shoprite' ? { seen: '2026-12-21', promoEnds: null } : {}));
-	await page.goto('/product?id=1');
+	await page.goto('/product?id=12');
 	await expect(offerOf(page, 'Checkers')).toContainText('We tried again on 23 Dec, but could not read this store. Its prices are from 21 Dec.');
 	await expect(offerOf(page, 'Pick n Pay')).toContainText('We have not been able to read this store since 10 Dec, so its prices may have changed.');
 	await expect(offerOf(page, 'Shoprite')).toContainText('seen 21 Dec, not in the list we got on 23 Dec');

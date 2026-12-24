@@ -30,7 +30,7 @@ test('answers before the whole index is in, with the same best price and the sam
 test('a brand alone, or words in a name, answer before the whole index is in, the same as after it', async ({ page, context }) => {
 	await setUp(page);
 	const list = async (p: Page, q: string) => { await p.goto(`/?q=${encodeURIComponent(q)}`); await expect(p.locator('ol > li').first()).toBeVisible(); await p.waitForTimeout(400); return p.locator('ol > li').allInnerTexts(); };
-	const other = await context.newPage(), searches = ['bergview', 'bergview 2l', 'karoo gold family'];
+	const other = await context.newPage(), searches = ['bergview', 'bergview 2l', 'veld', 'umfula strawberry'];
 	await other.clock.setFixedTime(new Date('2026-12-23T10:00:00+02:00'));
 	await other.goto('/');
 	await expect.poll(async () => (await saved(other)).length).toBe(4);
