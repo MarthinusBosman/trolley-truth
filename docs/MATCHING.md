@@ -19,6 +19,7 @@ Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for ab
 - Never when one is a house brand of another shop, when the sizes differ, or when the brands differ. Checkers and Shoprite share house brands by barcode, and unbranded things by the very same title. What Woolworths lists as Woolworths is its own, also when the title starts with a word that is a brand elsewhere ("Canola Oil"), except for a few outside brands.
 - Sizes less than one gram or millilitre apart, one with a fraction, are one size (48 g and 48.5 g).
 - An equal barcode joins them if the sizes agree. Some shops reuse a barcode for different things, so a barcode alone is not trusted.
+- **One barcode under two names** (`pipeline/match/disputed.ts`). Medicine, vitamins and baby food are never joined on a barcode when the titles contradict each other in strength, stage, form or name within the brand, and their sizes are never corrected from it. For other kinds the barcode loses when the titles name two flavours, when one is scented and the other isn't, or when the two names are on a short checked list. A title that its shop uses for several barcodes was copied and says nothing, so outside medicine and baby food the barcode wins there.
 - Otherwise every word that only one title has must be explained by the kind, an agreed attribute or a filler word. If not, Haiku is asked (`pipeline/match/shelves.ts`), in three looks:
   1. **Shelf:** all titles of one brand and size together, from all shops. Only then can one see whether a short title fits one product or five.
   2. **Pick:** for each product, which of the others is it? Asked from both sides.
@@ -33,6 +34,8 @@ Without `TT_LLM_CMD` everything runs on rules alone: kinds are then right for ab
 - A group never holds two different listings of one shop.
 - **Sizes are checked against each other** (`pipeline/match/sizes.ts`). One barcode with two sizes at about one price: the title that stands alone is wrong. The same words and size at three times the price: that is a tray, and its size is left open. "6 x 100g" for the price of one 100 g box is one box.
 - Product ids stay the same from day to day (`keepIds`).
+- **One product, one kind** (`pipeline/facts/borders.ts`): when shops file the same thing under two kinds (Umatie as baby food and as a ready meal), a short list says which one it is.
+- **Impossible prices per unit** (`pipeline/export/sanity.ts`): a size is dropped when the price per unit is 8 times off the middle of its kind. A kind can hold things that don't cost the same (boxes of exam gloves and a pair of household gloves), so a price that is normal for its own part of the kind keeps its size, up to 9 times off. `check-data.ts` stops the build at 10 times off the whole kind, which is why there is an upper limit.
 
 ## How good is it?
 
@@ -110,6 +113,7 @@ bun pipeline/gold/searches.ts --set 1,2,3,4 [--show] [--only text]
 bun pipeline/gold/risky.ts OUT.json --count 175              # joins where a mistake would hurt; then risky-label.ts
 bun pipeline/gold/odd-words.ts OUT.json [--care]             # joins with a word that another shop leaves out
 bun pipeline/gold/risky-again.ts risky-read.json --errors    # the 3 575 joins read: which wrong ones are still there?
+bun pipeline/gold/risky-again.ts extra-read.json --errors    # 2 630 more, with a harmless-looking extra word
 bun pipeline/gold/known.ts [--all]                           # the best known groceries: one product in every shop?
 ```
 
@@ -117,7 +121,7 @@ bun pipeline/gold/known.ts [--all]                           # the best known gr
 
 - Short titles ("Pantene Conditioner 400ml") fit several products and are mostly left alone. That is right, but it is a good part of what is missed.
 - One title says a word more ("Essentials", "Granules", "Dairy Milk") and Haiku can't tell whether it names another version. Joining these more freely brought wrong links in faster than right ones.
-- One barcode under two different names ("Huggies Gold" at one shop, "Huggies Extra Care" at two others) is joined, because the shops' numbers agree and we can't see who is wrong. These are most of the wrong joins that are left.
+- One barcode under two different names is joined when the difference is not on the checked list in `disputed.ts` and the kind is no medicine or baby food: the shops' numbers agree and we can't see who is wrong.
 - Wrong links are mostly a plain title joined to one version ("Rooibos 20's" and "Rooibos Chai 20 Pack"), or razors whose ranges sound alike.
 - Borders between kinds: smoothies (juice or yoghurt), yoghurt sold as a drink without saying so, trifles, traditional remedies, tiny bottles of scented oil.
 - A multipack whose title does not say so is only caught when another shop, or another listing, has the single one.
