@@ -55,7 +55,6 @@ const LIST: [RegExp, RegExp][] = [
   [/\bairy soft long\b/i, /\bcotton soft normal\b/i],
   [/\bcoconut oil\b/i, /\bvitamin e hair oil\b/i],
   [/\bblue\b/i, /\bpink\b/i],
-  [/\blavender\b/i, /\beaucalyptus\b|\beucalyptus\b/i],
   [/\bplay strawberry\b/i, /\bplay feel\b/i],
   [/\boat ?milk barista\b/i, /\boat milk 1 ?l\b/i],
 ];
