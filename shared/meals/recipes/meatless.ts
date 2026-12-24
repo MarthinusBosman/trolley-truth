@@ -106,7 +106,7 @@ export const MEATLESS: Recipe[] = [
     RICE,
     ["Fry the chopped onion in the oil, then the garlic, ginger and curry powder.", "Braai die gekapte ui in die olie, en dan die knoffel, gemmer en kerriepoeier."],
     ["Add the tomatoes, coconut milk, drained chickpeas and a teaspoon of salt. Simmer for 15 minutes.", "Voeg die tamaties, klappermelk, gedreineerde kekerertjies en ’n teelepel sout by. Laat dit 15 minute prut."],
-    ["Stir in the chopped spinach until it wilts and serve on the rice.", "Roer die gekapte spinasie in tot dit pap is en skep dit oor die rys."],
+    ["Stir in the chopped spinach until it wilts and serve on the rice.", "Roer die gekapte spinasie in tot dit verlep is en skep dit oor die rys."],
   ]),
   r("butternut-chickpea-stew", ["Butternut and chickpea stew", "Botterskorsie-en-kekerertjiebredie", "botterskorsie-en-kekerertjiebredie"], "supper", "beans", 4, 45, "butternut 1, chickpeas 1, onion 1, garlic 3, tomato-tin 1, cumin 2tsp, cinnamon 0.5tsp, paprika 1tsp, stock-veg 1, couscous 250g, oil 2tbsp", [
     ["Fry the chopped onion in the oil. Add the garlic and spices.", "Braai die gekapte ui in die olie. Voeg die knoffel en speserye by."],
@@ -157,7 +157,7 @@ export const MEATLESS: Recipe[] = [
   r("pap-morogo", ["Pap with spinach and peanut sauce", "Pap met spinasie en grondboontjiesous", "pap-met-spinasie-en-grondboontjiesous"], "supper", "veg", 4, 45, "maize-meal 400g, spinach 400g, onion 1, tomato 2, peanut-butter 4tbsp, chilli-flakes 0.5tsp, oil 1tbsp", [
     PAP_400,
     ["Fry the chopped onion in the oil, add the chopped tomatoes and chilli and cook until soft.", "Braai die gekapte ui in die olie, voeg die gekapte tamaties en brandrissie by en kook dit tot dit sag is."],
-    ["Add the chopped spinach (or real morogo when you can get it) and let it wilt.", "Voeg die gekapte spinasie by (of regte morogo as jy dit kan kry) en kook dit tot dit pap is."],
+    ["Add the chopped spinach (or real morogo when you can get it) and let it wilt.", "Voeg die gekapte spinasie by (of regte morogo as jy dit kan kry) en kook dit tot dit verlep is."],
     ["Thin the peanut butter with half a cup of hot water, stir it in with some salt and cook for 5 minutes. Serve on the pap.", "Verdun die grondboontjiebotter met ’n halwe koppie kookwater, roer dit met ’n bietjie sout in en kook dit 5 minute. Skep dit oor die pap."],
   ]),
   r("phuthu-maas", ["Phuthu and maas", "Krummelpap en maas", "krummelpap-en-maas"], "supper", "veg", 4, 45, "maize-meal 500g, maas 1000ml, margarine 20g", [
@@ -184,7 +184,7 @@ export const MEATLESS: Recipe[] = [
   ]),
   r("spinach-feta-pasta", ["Spinach and feta pasta", "Pasta met spinasie en feta", "pasta-met-spinasie-en-feta"], "supper", "cheese", 4, 25, "macaroni 400g, spinach 300g, feta 150g, garlic 3, lemon 1, chilli-flakes 0.5tsp, oil 3tbsp", [
     ["Boil the pasta in salted water and keep a cup of the water.", "Kook die pasta in soutwater en hou ’n koppie van die water."],
-    ["Fry the garlic and chilli gently in the oil. Add the chopped spinach until it wilts.", "Braai die knoffel en brandrissie saggies in die olie. Voeg die gekapte spinasie by tot dit pap is."],
+    ["Fry the garlic and chilli gently in the oil. Add the chopped spinach until it wilts.", "Braai die knoffel en brandrissie saggies in die olie. Voeg die gekapte spinasie by en kook dit tot dit verlep is."],
     ["Add the pasta, crumbled feta, lemon juice and some of the water. Toss until it is saucy.", "Voeg die pasta, gekrummelde fetakaas, suurlemoensap en ’n bietjie van die water by. Meng dit tot dit lekker sousig is."],
   ]),
   r("tomato-garlic-spaghetti", ["Spaghetti with tomato and garlic", "Spaghetti met tamatie en knoffel", "spaghetti-met-tamatie-en-knoffel"], "supper", "veg", 4, 30, "spaghetti 400g, tomato-tin 2, onion 1, garlic 5, sugar 1tsp, mixed-herbs 2tsp, cheddar 60g, oil 3tbsp", [
@@ -231,7 +231,7 @@ export const MEATLESS: Recipe[] = [
   r("mushroom-barley", ["Mushroom barley", "Gars met sampioene", "gars-met-sampioene"], "supper", "veg", 4, 60, "barley 300g, mushroom 300g, onion 1, garlic 3, stock-veg 2, spinach 150g, cheddar 60g, mixed-herbs 1tsp, margarine 30g", [
     ["Fry the chopped onion and mushrooms in the margarine until brown. Add the garlic and barley and stir for a minute.", "Braai die gekapte ui en sampioene in die margarien tot dit bruin is. Voeg die knoffel en gars by en roer dit ’n minuut lank."],
     ["Add the stock cubes, herbs and 1.3 litres of hot water. Simmer for 40 minutes, stirring now and then, until soft and creamy.", "Voeg die aftrekselblokkies, kruie en 1,3 liter kookwater by. Laat dit 40 minute prut tot dit sag en romerig is en roer nou en dan."],
-    ["Stir in the chopped spinach until it wilts, then the grated cheese.", "Roer die gekapte spinasie in tot dit pap is, en dan die gerasperde kaas."],
+    ["Stir in the chopped spinach until it wilts, then the grated cheese.", "Roer die gekapte spinasie in tot dit verlep is, en dan die gerasperde kaas."],
   ]),
   r("spinach-pancakes", ["Savoury pancakes with spinach and cheese", "Soutpannekoek met spinasie en kaas", "soutpannekoek-met-spinasie-en-kaas"], "supper", "cheese", 4, 60, "flour 200g, eggs 2, milk 450ml, vinegar 1tbsp, oil 4tbsp, spinach 300g, cottage-cheese 250g, cheddar 100g, onion 1", [
     ["Whisk the flour, eggs, milk, vinegar, 2 tablespoons of the oil and a pinch of salt. Let it rest for 15 minutes.", "Klits die meel, eiers, melk, asyn, 2 eetlepels van die olie en ’n knippie sout. Laat dit 15 minute staan."],
