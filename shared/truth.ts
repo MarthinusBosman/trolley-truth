@@ -185,7 +185,7 @@ export function checkSpecial(input: TruthInput): Truth {
     return say("weak", `The usual price was ${rand(usual!)}, so you save only ${rand(usual! - now)} (${off >= 0.045 ? "just under 5%" : pct(off)}).`, usual);
   }
 
-  if (input.packSince && had < MIN_DAYS && input.points.length && input.points[0]!.day < input.packSince) return say("watching", `The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`, null);
+  if (input.packSince && had < MIN_DAYS && points[0]!.day === input.packSince) return say("watching", `The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`, null);
   if (start === 0) {
     return say("watching", t.watched <= 1 ? "It was already on special the first time we saw it, so we can't tell yet."
       : `It was already at this price when we started watching ${days(n - 1)} ago, so we can't tell yet.`, null);

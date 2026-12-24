@@ -12,6 +12,7 @@ import {
 } from "@tt/shared/types";
 import { buildBasket } from "../basket.ts";
 import { goodBarcode } from "../match/compare.ts";
+import { onlyThisPack, packDays } from "../history/packs.ts";
 import { findShrink } from "../shrink.ts";
 import type { Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 
@@ -40,7 +41,7 @@ export function readRow(r: SrcRow, itemCard: string | null): { cardPrice: number
   return { cardPrice, card, deal: p.deal };
 }
 
-function toPoints(item: SrcItem): Point[] {
+export function toPoints(item: SrcItem): Point[] {
   return item.rows.map((r) => {
     const x = readRow(r, item.card), o = { price: r.price, was: r.was, cardPrice: x.cardPrice, card: x.card, deal: x.deal };
     const b = storeBest(o);
@@ -60,7 +61,8 @@ function toHistory(points: Point[]): [string, number, number][] {
   return out;
 }
 
-export function build(src: Source): Built {
+export function build(all: Source): Built {
+  const src = onlyThisPack(all), packs = packDays(all);
   const storeNo = new Map(src.stores.map((s, i) => [s.id, i]));
   const typeNo = new Map(src.types.map((t, i) => [t.slug, i]));
   const products = new Map(src.products.map((p) => [p.id, p]));
@@ -98,7 +100,7 @@ export function build(src: Source): Built {
     lives.sort((a, b) => cheapest(a.offer) - cheapest(b.offer) || storeNo.get(a.item.store)! - storeNo.get(b.item.store)!);
     for (const l of lives) if (isSpecial(l.offer)) {
       l.offer.truth = checkSpecial({
-        points: l.points, seen: l.item.lastSeen, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null,
+        points: l.points, seen: l.item.lastSeen, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null, dealCard: !!l.offer.deal?.card, packSince: packs.get(l.item.id) ?? null,
         others: lives.filter((o) => o.item.store !== l.item.store && !o.stale && o.offer.inStock !== false && !isSpecial(o.offer) && o.offer.perKg === l.offer.perKg)
           .map((o) => ({ store: names.get(o.item.store)!, price: o.offer.price })),
       });
@@ -136,7 +138,7 @@ export function build(src: Source): Built {
     index: { v: 1, products: index, ...(moved.length ? { moved } : {}) }, types: { v: 1, types: src.types }, shards,
     specials: specials.filter((s) => { const k = `${s.store} ${s.truth.verdict}`, n = (listed.get(k) ?? 0) + 1; listed.set(k, n); return n <= MAX_SPECIALS[s.truth.verdict]; }),
     movers: [...movers.filter((m) => m.pct > 0).slice(0, half), ...movers.filter((m) => m.pct < 0).slice(0, half)],
-    shrink: findShrink(src), basket: buildBasket(src), barcodes: packBarcodes(barcodes),
+    shrink: findShrink(all), basket: buildBasket(src), barcodes: packBarcodes(barcodes),
   };
 }
 
