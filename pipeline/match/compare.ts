@@ -6,6 +6,7 @@ import { DEF } from "../../shared/taxonomy.ts";
 import { distance, fold, foldAll, words } from "../../shared/words.ts";
 import { brandKey } from "../facts/brands.ts";
 import type { FullFacts } from "../facts/decide.ts";
+import { CARE, careClash, listed } from "./disputed.ts";
 
 export interface Item {
   id: number; store: string; name: string; key: string; facts: FullFacts; perKg: boolean; price: number | null;
@@ -111,7 +112,7 @@ const clash = (a: FullFacts, b: FullFacts): string | null => {
   return null;
 };
 /** "+" scented, "-" unscented, "" says nothing. */
-const scent = (s: string): string => (/\bun-?(?:scented|perfumed|fragranced)|\b(?:fragrance|frag|scent|perfume)[\s-]*free|\bnon-?scented|\bno (?:scent|fragrance)/i.test(s) ? "-" : /\bscented|\bfragranced|\bperfumed/i.test(s) ? "+" : "");
+const scent = (s: string): string => (/\bun-?(?:scented|perfumed|fragranced)|\buncesnted|\b(?:fragrance|frag|scent|perfume)[\s-]*free|\bnon[- ]?scented|\bno (?:scent|fragrance)/i.test(s) ? "-" : /\bscented|\bfragranced|\bperfumed/i.test(s) ? "+" : "");
 /** A 300 ml can and a 300 ml bottle of one drink are two products, often with two prices. */
 const vessel = (s: string): string => (/\bcans?\b|\btins?\b/i.test(s) ? "can" : /\bbottles?\b|\bbuddy\b/i.test(s) ? "bottle" : "");
 /** "48g" is how another shop writes "48.5g": less than one apart, one of them with a fraction, and next to nothing on the whole. */
@@ -228,6 +229,18 @@ const OTHER_VERSION: ((i: Item) => boolean | null)[] = [
 const cells = (i: Item): string[] => (i.name.match(/\b(?:cr|lr|sr|br)? ?(?:1[26]\d\d|20[12356]\d|24[35]\d|44|41|43|54)\b/gi) ?? []).map((x) => x.replace(/\D/g, ""));
 const otherCell = (a: Item, b: Item): boolean => { if (!a.facts.type?.includes("batter") || a.facts.type !== b.facts.type) return false; const x = cells(a), y = cells(b); return !!x.length && !!y.length && !x.some((c) => y.includes(c)); };
 const otherVersion = (a: Item, b: Item) => otherCell(a, b) || OTHER_VERSION.some((says) => { const x = says(a), y = says(b); return x !== null && y !== null && x !== y; });
+const careful = (i: Item) => !!i.facts.type && CARE.has(i.facts.type);
+const COLOURS = new Set(foldAll("red blue green black white pink purple yellow brown gold silver grey beige navy"));
+/** Do the titles of one barcode contradict each other? See disputed.ts. */
+export function twoNames(a: Item, b: Item): string | null {
+  if (a.name === b.name) return null;
+  if (careful(a) || careful(b)) return careClash(a.name, b.name);
+  if (a.vague || b.vague) return null; // a copied title says nothing
+  if (scent(a.name) && scent(b.name) && scent(a.name) !== scent(b.name)) return "scented or not";
+  const d = difference(a, b), taste = (l: string[]) => l.some((w) => VERSION.has(w) && !COLOURS.has(w));
+  if (taste(d.a) && taste(d.b)) return "two flavours";
+  return listed(a.name, b.name) ? "on the checked list" : null;
+}
 export function compare(a: Item, b: Item): Verdict {
   const no = (why: string, sure = 1): Verdict => ({ v: "different", why, sure });
   const barcodes = a.barcode && b.barcode, equal = !!barcodes && a.barcode === b.barcode;
@@ -240,6 +253,7 @@ export function compare(a: Item, b: Item): Verdict {
   }
   const gap = priceGap(a, b);
   if (equal) {
+    const why = twoNames(a, b); if (why) return no(`one barcode, two names: ${why}`);
     // Another kind AND not one word in common ("Halls Cherry Lozenges", "Halls Extra Strong Mints"): shops do mix up barcodes.
     if (a.facts.type !== b.facts.type && !a.tokens!.some((w) => b.tokens!.some((x) => near(w, x)))) return { v: "ask", why: "same barcode, nothing else in common", sure: 0.5 };
     if (!sized) return gap > 1.6 ? { v: "ask", why: "same barcode, one size unknown, prices far apart", sure: 0.5 } : { v: "same", why: "barcode", sure: 0.96 };

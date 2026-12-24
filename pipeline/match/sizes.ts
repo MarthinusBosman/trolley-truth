@@ -6,6 +6,7 @@
 import { median } from "../../shared/format.ts";
 import { DEF } from "../../shared/taxonomy.ts";
 import { difference, type Item } from "./compare.ts";
+import { CARE } from "./disputed.ts";
 
 export interface SizeFix { item: Item; from: string; to: string | null; why: string }
 
@@ -29,13 +30,14 @@ export function fixSizes(items: readonly Item[]): SizeFix[] {
   const fix = (i: Item, qty: number | null, packs: number, why: string) => { fixes.push({ item: i, from: show(i.facts.qty, i.facts.unit), to: qty ? show(qty, i.facts.unit) : null, why }); set(i, qty, packs, why); };
   const alike = (a: Item, b: Item) => { const d = difference(a, b); return !d.a.length && !d.b.length; };
 
-  // One barcode, about one price, two sizes: one of the titles is wrong. Most shops win; at a draw the smaller size, because that never
-  // makes a false bargain. Two exceptions: "1.25g" for 1.25 kg, and "one item" that only stands for a title without a number.
+  // One barcode, about one price, two sizes: one of the titles is wrong. Most shops win; at a draw the smaller size, because that
+  // never makes a false bargain. Two exceptions: "1.25g" for 1.25 kg, and "one item" that only stands for a title without a number.
+  // Not for medicine and baby milk: there two sizes under one barcode stay two products (disputed.ts).
   for (const g of groups((i) => (i.barcode && usable(i) ? `${i.barcode}|${i.facts.unit}` : null)).values()) {
     if (new Set(g.map((i) => i.facts.qty)).size < 2) continue;
     const votes = (i: Item) => new Set(g.filter((x) => ratio(x.facts.qty!, i.facts.qty!) < 1.1).map((x) => x.store)).size, vague = (i: Item) => i.facts.unit === "each" && i.facts.qty === 1;
     const best = [...g].sort((a, b) => Number(vague(a)) - Number(vague(b)) || votes(b) - votes(a) || (ratio(a.facts.qty!, b.facts.qty!) > 900 ? b.facts.qty! - a.facts.qty! : a.facts.qty! - b.facts.qty!) || a.id - b.id)[0]!;
-    for (const i of g) if (i.store !== best.store && i.facts.type === best.facts.type && ratio(i.facts.qty!, best.facts.qty!) >= OTHER_PACK && ratio(i.price!, best.price!) <= SAME_PRICE)
+    for (const i of g) if (i.store !== best.store && !CARE.has(i.facts.type!) && i.facts.type === best.facts.type && ratio(i.facts.qty!, best.facts.qty!) >= OTHER_PACK && ratio(i.price!, best.price!) <= SAME_PRICE)
       fix(i, best.facts.qty!, best.facts.packs, `the same barcode is ${show(best.facts.qty, i.facts.unit)} at ${best.store}`);
   }
   // The same product by its words and size, but a price from another world: a tray under the title of one can, or a "6 x" that is one.
