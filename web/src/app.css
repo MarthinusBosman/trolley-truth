@@ -282,6 +282,12 @@
 		line-height: 0.95;
 		letter-spacing: -0.005em;
 	}
+	/* On a phone the front page's question just does not fit on one line; without this it does until the real letters arrive. */
+	@media (max-width: 479.98px) {
+		.shout {
+			max-width: 7.5em;
+		}
+	}
 	/* Condensed heavy figures, as printed on shelf labels. */
 	.fig {
 		font-stretch: 68%;
