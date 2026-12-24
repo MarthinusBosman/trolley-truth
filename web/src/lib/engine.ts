@@ -5,14 +5,15 @@
 import { wordsNow } from './i18n/now.ts';
 import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
 import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
-import { lowestEach, unitPrice, unpackRow, type CatalogItem } from '@tt/shared/price';
+import { lowestEach, unitPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
+import { addDays, daysBetween } from '@tt/shared/format';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { says } from '@tt/shared/search-words';
 import { fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
 import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '@tt/shared/start';
-import type { BrandFile, IndexFile, IndexRow, KindFile, ListItem, Meta, StartFile, StoreId, TaxonomyType, TypesFile, Unit, WordFile } from '@tt/shared/types';
+import { FLAG_NORMAL, type BrandFile, type IndexFile, type IndexRow, type KindFile, type ListItem, type Meta, type StartFile, type StoreId, type TaxonomyType, type TypesFile, type Unit, type WordFile } from '@tt/shared/types';
 import type { Answer, Choice, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
 import { nice } from './words.ts';
 import { packsFor } from './pieces.ts';
@@ -94,6 +95,10 @@ export class Engine {
 	#seen = new Map<string, string | null>();
 	#allStores: string[];
 	#lex: Lexicon;
+	/** Prices with a special that ends: its last day, counted from the day of the files, and whether `price` is what it normally costs. */
+	#ends = new Map<CatalogOffer, { last: number; normal: boolean }>();
+	/** The day it is for the shopper, counted from the day of the files. */
+	#day = 0;
 	/** The kinds a text on the list can be, when it is too vague to price. */
 	#open = new Map<string, readonly Open[] | null>();
 
@@ -122,7 +127,27 @@ export class Engine {
 		if (!this.whole) throw new Needs(null);
 		return this.#rows.map((_, i) => this.#item(i));
 	}
-	#item(i: number): CatalogItem { return (this.#items[i] ??= unpackRow(this.#rows[i]!, this.meta.stores, this.types)); }
+	#item(i: number): CatalogItem { return (this.#items[i] ??= this.#read(this.#rows[i]!)); }
+	#read(r: IndexRow): CatalogItem {
+		const c = unpackRow(r, this.meta.stores, this.types);
+		r[9].forEach((p, i) => {
+			if (p[6] === undefined) return;
+			const o = c.offers[i]!;
+			this.#ends.set(o, { last: p[6], normal: !!(p[5] & FLAG_NORMAL) });
+			o.stale = p[6] < this.#day;
+		});
+		return c;
+	}
+	/**
+	 * A special is over the day after its last day, also while the newest files are of yesterday or older. A clock that is behind the files is wrong, so
+	 * the day of the files is the least it can be. Going back a day works too: the clock may have been put right.
+	 */
+	#now(who: Shopper): void {
+		const day = who.today ? Math.max(0, daysBetween(this.meta.day, who.today) || 0) : this.#day;
+		if (day === this.#day) return;
+		this.#day = day;
+		for (const [o, e] of this.#ends) o.stale = e.last < day;
+	}
 	get whole(): boolean { return this.#kinds.whole; }
 	/** One of the files it asked for: all products of a kind, those of some brands, or the kinds that have some words. */
 	take(name: string, file: KindFile | BrandFile | WordFile): void {
@@ -131,7 +156,7 @@ export class Engine {
 		this.#taken.add(name);
 		if ('words' in file) { this.#words.set(Number(which), readKinds(file)); return; }
 		if (folder === 'k' && this.#kinds.has(which)) return;
-		const items = file.products.map((r) => unpackRow(r, this.meta.stores, this.types));
+		const items = file.products.map((r) => this.#read(r));
 		for (const c of items) this.#ids.set(c.id, c);
 		if ('brands' in file) for (const [brand, at] of file.brands) this.#brands.set(brand, at.map((i) => items[i]!));
 		else this.#kinds.set(which, items);
@@ -178,7 +203,7 @@ export class Engine {
 		yield;
 		for (const [k, list] of kinds) this.#sold.set(k, list.length);
 		this.#rows = rows;
-		this.#open.clear();
+		this.#open.clear(); this.#ends.clear();
 		this.#kinds.clear(); this.#ids.clear(); this.#brands.clear(); this.#words.clear();
 		this.#kinds.make = (kind) => kinds.get(kind)?.map((i) => this.#item(i));
 		this.#ids.make = (id) => { const i = ids.get(id); return i === undefined ? undefined : this.#item(i); };
@@ -202,11 +227,14 @@ export class Engine {
 		const qty = long ?? (holds ? 1 : c.qty), unit = long || holds ? 'each' : c.unit;
 		for (const o of c.offers) {
 			if (!only.has(o.store)) continue;
-			const b = lowestEach(o, who.cards);
+			const e = o.stale ? this.#ends.get(o) : undefined;
+			// What ended was a card price or a multi-buy: then the price for anyone is the normal one, and we saw it.
+			const b = lowestEach(e?.normal ? { price: o.price, perKg: o.perKg } : o, who.cards);
 			offers.push({
+				...(e ? { ended: addDays(this.meta.day, e.last), ...(e.normal ? { normal: true as const } : {}) } : {}),
 				store: o.store, each: b.each, shelf: o.price, needs: b.needs, unitPrice: unitPrice(b.each, qty, unit, o.perKg),
 				// The price shown is the special one: "2 for R90" says nothing about the price of one.
-				special: o.special, onSpecial: o.special && (!!b.needs.buy || !!b.needs.card || !(o.cardPrice || o.deal)), stale: o.stale, inStock: o.inStock, perKg: o.perKg, seen: this.#seen.get(o.store) ?? null
+				special: o.special && !e, onSpecial: o.special && !e && (!!b.needs.buy || !!b.needs.card || !(o.cardPrice || o.deal)), stale: o.stale, inStock: o.inStock, perKg: o.perKg, seen: this.#seen.get(o.store) ?? null
 			});
 		}
 		if (!offers.length) return null;
@@ -224,6 +252,7 @@ export class Engine {
 	}
 
 	rowsById(ids: number[], who: Shopper, kinds: readonly string[] = []): Row[] {
+		this.#now(who);
 		this.#need(kinds);
 		const only = new Set(this.#stores(who));
 		return ids.flatMap((id) => {
@@ -235,6 +264,7 @@ export class Engine {
 
 	search(q: string, filters: Filters, who: Shopper, limit = 40): Answer {
 		const t0 = performance.now();
+		this.#now(who);
 		const { read, found, missing: gone, parts } = this.#look(q);
 		const missing = gone.map((w) => (q.match(/[\p{L}\p{N}'’-]+/gu) ?? []).find((t) => foldAll(t).includes(w)) ?? w);
 		const mine = new Set(this.#stores(who));
@@ -535,6 +565,7 @@ export class Engine {
 	}
 	/** Suggestions while typing on the list page: the kind first ("any brand"), then exact products. */
 	suggest(text: string, who: Shopper, limit = 7): Suggestion[] {
+		this.#now(who);
 		if (text.trim().length < 2) return [];
 		const open = this.#vague(text);
 		if (open) { const { count } = parseQuery(text.slice(0, 200), this.#lex); return this.#choices(text, open, who).slice(0, limit).map(({ want }) => ({ kind: 'want', text: want.text, want, count: Math.min(99, count), note: say().anyBrand })); }
@@ -546,7 +577,8 @@ export class Engine {
 		for (const f of found.slice(0, 60)) {
 			if (out.length >= limit) break;
 			const r = this.#row(f.product, who, only);
-			if (r) out.push({ kind: 'product', text: r.name, id: r.id, count, note: say().from(rand(r.offers[0]!.each)) });
+			const o = r?.offers[0];
+			if (r && o) out.push({ kind: 'product', text: r.name, id: r.id, count, note: o.ended && !o.normal ? '' : say().from(rand(o.each)) });
 		}
 		return out;
 	}
@@ -567,6 +599,7 @@ export class Engine {
 	}
 
 	listLines(items: ListItem[], who: Shopper, kinds: readonly string[] = []): ListLine[] {
+		this.#now(who);
 		const trip = { stores: this.#stores(who), cards: who.cards, tripCost: 0 };
 		this.#needFor(items, kinds);
 		return items.map((it) => {
@@ -580,12 +613,18 @@ export class Engine {
 			const pick = bestBuy(o.at.values());
 			const c = it.productId !== undefined ? this.look.byId.get(it.productId) : undefined;
 			const t = this.#type.get(c?.type ?? it.want?.type ?? '');
-			const got = pick && this.look.byId.get(pick.productId);
+			const got = pick && this.look.byId.get(pick.productId), over = c && !pick ? this.#over(c, trip.stores) : null;
 			return {
 				key: it.key, known: !!c, title: c?.name ?? it.want?.text ?? o.text, detail: o.assumed ? say().took(o.assumed === 'any size' ? null : decimals(o.assumed)) : '', aisle: t?.aisle ?? 'Other', vat0: !!(c ?? got)?.vat0,
-				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : ''
+				any: c && t ? this.#anyBrand(c, t) : null, pick, size: got ? this.#size(got.qty, got.unit, got.packs) : '', ...(over ? { ended: over } : {})
 			};
 		});
+	}
+	/** Sold at one of these stores, only without a price we know: a special that has ended. The newest one. */
+	#over(c: CatalogItem, stores: readonly string[]): NonNullable<ListLine['ended']> | null {
+		const all = c.offers.flatMap((o) => { const e = o.stale && o.inStock && stores.includes(o.store) ? this.#ends.get(o) : undefined; return e ? [{ store: o.store, last: e.last }] : []; });
+		const top = all.sort((a, b) => b.last - a.last)[0];
+		return top ? { store: top.store, day: addDays(this.meta.day, top.last) } : null;
 	}
 	#anyBrand(c: CatalogItem, t: TaxonomyType): Want {
 		const attrs = Object.fromEntries(t.keyAttrs.flatMap((k) => (c.attrs[k] ? [[k, c.attrs[k]!]] : [])));
@@ -602,6 +641,7 @@ export class Engine {
 	}
 
 	plan(items: ListItem[], who: Shopper, tripCost: number, kinds: readonly string[] = []): ShopAnswer {
+		this.#now(who);
 		this.#needFor(items, kinds);
 		// What still has to be chosen has no price at any store.
 		const list = items.map((i) => (this.#asks(i) ? { ...i, want: { text: i.want!.text, type: '', attrs: {} } } : i));
@@ -610,6 +650,7 @@ export class Engine {
 
 	/** `kinds` (here and below): of the products asked for by number, when the screen knows them. It saves waiting for the whole index. */
 	swaps(id: number, who: Shopper, kinds: readonly string[] = []): SwapRow[] {
+		this.#now(who);
 		this.#need(kinds);
 		const c = this.look.byId.get(id);
 		if (!c?.type) return [];
@@ -623,6 +664,7 @@ export class Engine {
 
 	/** Is this a good price today? Needs no history: it counts how many of the same kind cost less per litre, kilogram or item. */
 	standing(id: number, who: Shopper, kinds: readonly string[] = []): Standing | null {
+		this.#now(who);
 		this.#need(kinds);
 		const c = this.look.byId.get(id), t = this.#type.get(c?.type ?? '');
 		if (!c?.unit || !t || t.loose) return null;
@@ -655,6 +697,7 @@ export class Engine {
 
 	/** Today's best unit price for everyday things, for the front page. */
 	staples(who: Shopper): StapleTag[] {
+		this.#now(who);
 		this.#need(FRONT.flatMap((q) => parseQuery(q, this.#lex).types));
 		return FRONT.flatMap((q) => {
 			const a = this.search(q, {}, who, 1);

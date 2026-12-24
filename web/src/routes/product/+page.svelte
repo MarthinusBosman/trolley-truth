@@ -9,7 +9,7 @@
 	import { cheapestYet } from '@tt/shared/trend';
 	import { oldPrice, type Old } from '@tt/shared/fresh';
 	import { lowestEach, unitPrice } from '@tt/shared/price';
-	import type { Offer, ProductDetail } from '@tt/shared/types';
+	import { sawNormal, type Offer, type ProductDetail } from '@tt/shared/types';
 	import { data, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
 	import { share } from '#lib/meals/share.ts';
@@ -63,19 +63,26 @@
 		rowsById([want], { stores: [], cards: [] }).then((r) => { if (id === want) kind = r[0] ?? null; }).catch(() => {});
 	});
 
-	type Line = { o: Offer; best: ReturnType<typeof lowestEach>; unit: number | null; old: Old | null; /** The store itself is late. */ note: string };
+	type Line = { o: Offer; best: ReturnType<typeof lowestEach>; unit: number | null; old: Old | null; /** False when the special we saw is over and its price says nothing about today. */ known: boolean; /** The store itself is late. */ note: string };
 	const lines = $derived.by((): Line[] => {
 		if (!p || !data.meta) return [];
 		const who = shopper(), d = p, day = data.meta.day, stores = new Map(data.stores.map((s) => [s.id, s]));
 		const sorted = d.offers
 			.filter((o) => !who.stores.length || who.stores.includes(o.store))
-			.map((o) => { const best = lowestEach(o, who.cards), s = stores.get(o.store); return { o, best, unit: unitPrice(best.each, d.qty, d.unit, o.perKg), old: oldPrice(o, day, s?.lastDay), note: s ? storeNote(s, false) : '' }; })
-			.sort((a, b) => Number(!!a.old || a.o.inStock === false) - Number(!!b.old || b.o.inStock === false) || a.best.each - b.best.each);
+			.map((o): Line => {
+				const s = stores.get(o.store), old = oldPrice(o, day, s?.lastDay) ?? (o.promoEnds && o.promoEnds < data.now && o.seen <= o.promoEnds ? 'ended' : null);
+				// A card price or a multi-buy that is over leaves the normal price, which we saw next to it.
+				const normal = old === 'ended' && sawNormal(o), known = old !== 'ended' || normal, best = lowestEach(normal ? { price: o.price, perKg: o.perKg } : o, who.cards);
+				return { o, best, unit: known ? unitPrice(best.each, d.qty, d.unit, o.perKg) : null, old, known, note: s ? storeNote(s, false) : '' };
+			})
+			.sort((a, b) => Number(!!a.old || a.o.inStock === false) - Number(!!b.old || b.o.inStock === false) || Number(b.known) - Number(a.known) || a.best.each - b.best.each);
 		return oncePerStore(sorted);
 	});
 	const lastRead = (id: string) => shortDay(data.stores.find((s) => s.id === id)?.lastDay ?? data.day, data.today);
 	const elsewhere = $derived(p ? new Set(p.offers.map((o) => o.store)).size - lines.length : 0);
 	const top = $derived(lines[0]);
+	/** The best price that holds today. */
+	const now = $derived(top && !top.old ? top.best.each : null);
 	const show = $derived(p?.unit ? unitShow(p.unit, [p.qty ?? 0], p.type) : { factor: 1, label: '' });
 	const sizeOf = (d: ProductDetail) => { const s = sizeText(d.qty, d.unit, d.packs); return packSize(s, d.unit); };
 	const size = $derived(p?.qty && p.unit ? sizeOf(p) : '');
@@ -84,7 +91,7 @@
 		const { cheaper, of, what, unitLabel } = place, part = cheaper / of, s = tr().standing;
 		return cheaper === 0 ? s.best(of, what, unitLabel) : part <= 0.15 ? s.good(cheaper, of, what, unitLabel) : part <= 0.5 ? s.mid(cheaper, of, what, unitLabel) : s.poor(cheaper, of, what, unitLabel);
 	});
-	const checks = $derived(lines.filter((l) => l.o.truth));
+	const checks = $derived(lines.filter((l) => l.o.truth && l.old !== 'ended'));
 	const hasCard = (o: Offer) => !o.card || shopper().cards.includes(o.card);
 	/** The history as this shopper would have paid it: a card price only with the card. */
 	const paid = (o: Offer): Offer['history'] => (hasCard(o) ? o.history : o.history.map(([day, price]) => [day, price, price]));
@@ -98,14 +105,14 @@
 	const firstDay = $derived(series.every((s) => s.points.length === 1 && s.points[0]![0] === s.until));
 	const chartWords = $derived(series.map((s) => { const v = s.points.map((x) => x[1]); return tr().product.historyOf(s.name, rand(v.at(-1)!), rand(Math.min(...v)), rand(Math.max(...v))); }).join('. '));
 	const alert = $derived(mine.alerts.find((a) => a.id === id));
-	const suggestion = $derived(top ? Math.floor((top.best.each * 0.9) / 100) : 0);
+	const suggestion = $derived(now ? Math.floor((now * 0.9) / 100) : 0);
 
 	function setAlert(e: SubmitEvent) {
 		e.preventDefault();
 		const n = Math.round(Number(below.replace(/^r/i, '').replace(/\s/g, '').replace(',', '.')) * 100);
 		if (!p || !(n > 0)) { say(tr().product.typePrice); return; }
 		mine.setAlert({ id: p.id, name: p.name, below: n, since: data.today });
-		say(top && top.best.each <= n ? tr().product.already(rand(top.best.each)) : tr().product.willTell(rand(n)));
+		say(now && now <= n ? tr().product.already(rand(now)) : tr().product.willTell(rand(n)));
 		below = '';
 	}
 	const report = $derived.by(() => {
@@ -118,7 +125,7 @@
 	const safe = (u: string) => (u.startsWith('https://') ? u : undefined);
 </script>
 
-<Head title={p ? tr().product.titleFor(p.name) : tr().product.title} description={p && top ? tr().product.descriptionFor(p.name, rand(top.best.each), storeName(top.o.store)) : tr().product.description} path="/product" og="product" hidden />
+<Head title={p ? tr().product.titleFor(p.name) : tr().product.title} description={p && top && now ? tr().product.descriptionFor(p.name, rand(now), storeName(top.o.store)) : tr().product.description} path="/product" og="product" hidden />
 <DataNote loud />
 
 {#if data.status === 'failed' || stage === 'failed'}
@@ -145,21 +152,26 @@
 			<h2 id="stores" class="sr-only">{tr().product.perStore}</h2>
 			<ul class="grid gap-[3px]">
 				{#each lines as l (l.o.store)}
-					{const first = $derived(l.best.each === top!.best.each && !l.old && l.o.inStock !== false)}
+					{const first = $derived(l.best.each === now && !l.old && l.o.inStock !== false)}
 					<li class={['offer', { first }]}>
 						<div class="min-w-0">
 							<p class="text-lg leading-tight"><Store id={l.o.store} strong /></p>
 							<p class="mt-0.5 text-[0.9375rem] leading-snug">
-								<Needs needs={l.best.needs} />
-								{#if l.best.each < l.o.price}<span class="block opacity-80">{tr().product.normally(rand(l.o.price))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
-								{#if l.o.cardPrice && l.o.card && l.o.cardPrice < l.best.each}<span class="block opacity-80">{rand(l.o.cardPrice)} <Needs needs={{ card: l.o.card, buy: null }} class="font-normal" /></span>{/if}
-								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old === 'gone'}, {tr().fresh.gone(lastRead(l.o.store))}{:else if l.old && !l.note}, {tr().product.changed}{/if}{#if l.o.promoEnds}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
+								{#if l.old === 'ended'}
+									<b class="block">{tr().fresh.ended(shortDay(l.o.promoEnds!, data.today))}</b>
+									{#if l.known}<span class="block opacity-80">{tr().fresh.normal}</span>{:else if l.o.truth?.usual}<span class="block opacity-80">{tr().product.normally(rand(l.o.truth.usual))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
+								{:else}<Needs needs={l.best.needs} />{/if}
+								{#if l.old !== 'ended' && l.best.each < l.o.price}<span class="block opacity-80">{tr().product.normally(rand(l.o.price))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
+								{#if l.old !== 'ended' && l.o.cardPrice && l.o.card && l.o.cardPrice < l.best.each}<span class="block opacity-80">{rand(l.o.cardPrice)} <Needs needs={{ card: l.o.card, buy: null }} class="font-normal" /></span>{/if}
+								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old === 'gone'}, {tr().fresh.gone(lastRead(l.o.store))}{:else if l.old && l.old !== 'ended' && !l.note}, {tr().product.changed}{/if}{#if l.o.promoEnds && l.old !== 'ended'}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
 								{#if l.note}<span class="block opacity-80">{l.note}</span>{/if}
 								{#if l.o.inStock === false}<b class="block">{tr().row.out}</b>{/if}
 							</p>
 						</div>
 						<div class="text-right">
-							{#if l.unit !== null}
+							{#if !l.known}
+								<p class="max-w-24 text-sm leading-tight font-semibold">{tr().fresh.unknown}</p>
+							{:else if l.unit !== null}
 								<p class="text-[2.25rem] leading-none"><Price cents={l.unit * show.factor} raised={first} /></p>
 								<p class="text-sm font-semibold">{l.o.perKg ? unitName('per kg') : show.label}</p>
 								{#if !l.o.perKg && size !== tr().size.one}<p class="mt-1 text-[0.9375rem] leading-tight">{rand(l.best.each)} {size ? forSize(size) : tr().row.each}</p>{/if}
@@ -239,7 +251,7 @@
 							<button class="btn mt-3" onclick={() => mine.dropAlert(alert.id)}><Icon name="bin" size={18} />{tr().product.stop}</button>
 						{:else}
 							<form onsubmit={setAlert} class="flex items-end gap-2">
-								<label class="flex-1 font-semibold">{tr().product.price}<input class="field mt-1" inputmode="decimal" bind:value={below} placeholder={String(suggestion)} autocomplete="off" /></label>
+								<label class="flex-1 font-semibold">{tr().product.price}<input class="field mt-1" inputmode="decimal" bind:value={below} placeholder={suggestion ? String(suggestion) : ''} autocomplete="off" /></label>
 								<button class="btn btn-main"><Icon name="bell" size={18} />{tr().product.watch}</button>
 							</form>
 							<p class="mt-2 text-sm text-muted">{tr().product.alertNote}</p>

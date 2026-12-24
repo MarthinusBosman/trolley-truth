@@ -93,9 +93,17 @@ export interface Meta { builtAt: string; day: string; historyFrom: string; store
   /** data/usual.json is there. Left out while no price has been watched for 21 days. */
   usual?: true }
 
-/** One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags]. */
-export type IndexPrice = [number, number, number, number, number, number];
+/**
+ * One price in the index: [storeIndex in meta.stores, price, cardPrice|0, dealN|0, dealTotal|0, flags, ends?].
+ * `ends`, only on a price with a special that has a last day: that day, counted from `day` in meta.json (0 = the special ends today). Below 0 it had
+ * ended when the files were made, and FLAG_STALE is set too. From the day after it, the price of the product is not known until the next visit.
+ */
+export type IndexPrice = [store: number, price: number, cardPrice: number, dealN: number, dealTotal: number, flags: number, ends?: number];
 export const FLAG_SPECIAL = 1, FLAG_OUT_OF_STOCK = 2, FLAG_PER_KG = 4, FLAG_STALE = 8;
+/** Only next to `ends` (16 is taken, see price.ts): what ends is a card price or a multi-buy, and `price` is the normal price we saw next to it. */
+export const FLAG_NORMAL = 32;
+/** The price for anyone, buying one, is the normal one: only a lower card price or a multi-buy goes with the special. */
+export const sawNormal = (o: { was?: number | null; cardPrice?: number | null; deal?: object | null }): boolean => !o.was && !!(o.cardPrice || o.deal);
 
 /** data/index.json: { v: 1, products: IndexRow[] }. Rows without a size have qty 0. */
 export type IndexRow = [

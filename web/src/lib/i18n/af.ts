@@ -113,6 +113,8 @@ export const af: Strings = {
 		old: (day) => `Ons kon hierdie winkel sedert ${day} nie lees nie, so sy pryse het dalk verander.`, never: 'Ons kon hierdie winkel nog nie lees nie.',
 		nothing: (tried, day) => `Ons het op ${tried} weer probeer, maar kon nie hierdie winkel lees nie. Sy pryse is van ${day}.`,
 		part: (day) => `Op ${day} het ons nie sy hele lys gekry nie. ’n Produk wat ons gemis het, wys ’n ouer prys en word nooit die goedkoopste genoem nie.`,
+		ended: (day) => `Aanbieding het op ${day} geëindig, nuwe prys nog nie gesien nie.`, normal: 'Dit is die gewone prys, soos ons dit tydens die aanbieding gesien het.', unknown: 'Prys onbekend',
+		endedAt: (day, store) => `Die aanbieding by ${store} het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie.`,
 		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`
 	},
 	failed: {

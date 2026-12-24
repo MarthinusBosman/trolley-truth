@@ -18,6 +18,10 @@ export interface RowOffer {
 	perKg: boolean;
 	/** The day this store was last checked. */
 	seen: string | null;
+	/** The special we saw had this as its last day, and we have not been back since: today's price is not known. Always with `stale`. */
+	ended?: string;
+	/** Next to `ended`: `each` is the normal price, seen while the special (a card price or a multi-buy) was on. Without it `each` is the price of the special itself. */
+	normal?: true;
 }
 export interface Row {
 	id: number;
@@ -80,6 +84,8 @@ export type Filters = Record<string, string[]>;
 export interface Shopper {
 	stores: StoreId[];
 	cards: CardId[];
+	/** The day it is, so that a special that has ended no longer counts. Filled in by data.svelte.ts; without it, the day of the files. */
+	today?: string;
 }
 export interface Answer {
 	q: string;
@@ -147,6 +153,8 @@ export interface ListLine {
 	/** Cheapest way to buy it in any of the shopper's stores. */
 	pick: Buy | null;
 	size: string;
+	/** No store has a price for this product now, because the special we saw there has ended. */
+	ended?: { store: StoreId; day: string };
 	/** Set when the line covers quite different things: which one is it? Until then it has no price and counts nowhere. */
 	ask?: Choice[];
 }

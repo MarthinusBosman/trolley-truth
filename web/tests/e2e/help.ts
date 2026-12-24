@@ -16,6 +16,8 @@ export const test = base.extend<{ quiet: void }>({
 			context.on('page', watch);
 			context.on('request', (r) => { if (!r.url().startsWith(`http://127.0.0.1:${process.env.TT_PORT ?? 8862}/`) && !/^(data|blob):/.test(r.url())) bad.push(`outside request: ${r.url()}`); });
 			await page.clock.setFixedTime(new Date(DAY));
+			// The app asks our own site for the time when the phone names another day than the files. Here the made-up day is the right one.
+			await context.route('**/theme.js', (r) => (r.request().method() === 'HEAD' ? r.abort() : r.fallback()));
 			await use();
 			if (info.status === info.expectedStatus) expect(bad).toEqual([]);
 		},

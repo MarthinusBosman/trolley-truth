@@ -123,6 +123,8 @@ export const en = {
 		old: (day: string) => `We have not been able to read this store since ${day}, so its prices may have changed.`, never: 'We have not managed to read this store yet.',
 		nothing: (tried: string, day: string) => `We tried again on ${tried}, but could not read this store. Its prices are from ${day}.`,
 		part: (day: string) => `On ${day} we did not get its whole list. A product we missed shows an older price and is never called the cheapest.`,
+		ended: (day: string) => `Special ended on ${day}, new price not seen yet.`, normal: 'This is the normal price, as we saw it during the special.', unknown: 'Price not known',
+		endedAt: (day: string, store: string) => `The special at ${store} ended on ${day}. We have not seen the new price yet.`,
 		gone: (day: string) => `not in the list we got on ${day}`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`
 	},
 	failed: {
