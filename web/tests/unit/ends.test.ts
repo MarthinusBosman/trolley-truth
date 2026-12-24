@@ -28,7 +28,7 @@ function stores(day = DEMO_DAY): Source {
 	};
 }
 const engineOf = (s: Source) => { const b = build(s); return new Engine(b.index, b.types, b.meta); };
-const who: Shopper = { stores: [], cards: [] }, SEARCHES = ['full cream milk', 'bread', 'rice', 'maize meal', 'sugar 2kg', 'cooking oil', 'eggs', 'chicken', 'coffee', 'umfula', 'toothpaste', 'nappies'];
+const who: Shopper = { stores: [], cards: [] }, SEARCHES = ['full cream milk', 'bread', 'rice', 'maize meal', 'sugar 2kg', 'cooking oil', 'eggs', 'chicken', 'coffee', 'umfula', 'toothpaste', 'nappies', 'fruit', 'meat'];
 const list = (e: Engine): ListItem[] => [...SEARCHES.slice(0, 8).flatMap((q, i) => { const w = e.readWant(q); return w?.want ? [{ key: `w${i}`, want: w.want, count: 1 + (i % 3) }] : []; }), ...e.items.filter((_, i) => i % 40 === 0).map((c) => ({ key: `p${c.id}`, productId: c.id, count: 1 }))];
 /** Everything the phone can be asked; how long it took is no part of the answer. */
 function answers(e: Engine, me: Shopper): string {
@@ -47,6 +47,11 @@ describe('search, list, swaps', () => {
 		}
 		// The clock was a few days ahead and is put right: the specials are back.
 		expect(answers(phone, { ...who, today: DEMO_DAY }) === first).toBe(true);
+	});
+	test('the buttons of a vague word lose an ended special too', () => {
+		const phone = engineOf(stores()), prices = (e: Engine, today?: string) => JSON.stringify(['fruit', 'meat', 'chicken'].map((q) => e.search(q, {}, { ...who, today }).ask.map((c) => [c.label, c.offer.store, c.offer.unitPrice, c.q])));
+		expect(JSON.parse(prices(phone)).flat().length).toBeGreaterThan(2); // the demo stores do have something to ask about
+		for (const n of [0, 1, 2, 3]) { const today = addDays(DEMO_DAY, n); expect(prices(phone, today)).toBe(prices(engineOf({ ...stores(), day: today }))); }
 	});
 	test('a first visit, with only the small files, gives the same answers after midnight', () => {
 		const b = build(stores()), parts = [b.index.products], start = startFile(parts, b.types.types, 'x'), files = new Map<string, KindFile | BrandFile | WordFile>([...[...kindFiles(parts, b.types.types, 'x')].map(([k, f]) => [`k/${k}`, f] as const), ...[...brandFiles(parts, 'x')].map(([k, f]) => [`b/${k}`, f] as const), ...[...wordFiles(parts, 'x')].map(([k, f]) => [`w/${k}`, f] as const)]);

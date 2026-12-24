@@ -5,6 +5,80 @@
  * UNSURE: words in those languages that no dictionary or leaflet we could read confirms; they work, but a speaker should look at them.
  */
 const MORE = `
+milk-plant: plantmelk
+milk-flavoured: gegeurde melk
+creamer: koffieverromer
+cheese-goat: bokkaas
+cheese-processed: geprosesseerde kaas
+blackberries: swartbessies
+litchis: lietsjies
+pomegranate: granate, granaat
+ginger: gemmerwortel
+beef-stew: beesstowevleis, stowevleis
+beef-steak: kruisskyf, lendeskyf
+beef-roast: beesbraadstuk
+lamb-stew: skaapstowevleis, lamstowevleis
+pork-roast: varkbraadstuk
+seafood: seekos
+fish-frozen: bevrore stokvis
+fish-smoked: gerookte vis
+frozen-fruit: bevrore vrugte
+frozen-corn: bevrore mielies
+frozen-green-beans: bevrore groenbone
+ice-cream-novelty: yslollies, yslollie
+sushi: soesji
+cake-ready: bruintjies, sjokoladebruintjies
+baking-mix: bakmengsel
+grains: koeskoes
+beans-tinned: kekerertjies, blikkieskekerertjies
+lentils: spliterte
+tomatoes-tinned: blikkiestamaties
+peas-tinned: blikkiesertjies
+soup-powder: pakkiesop
+stock: aftrekselblokkies
+gravy: vleissous
+cooking-spray: kookspuit
+chocolate-slab: sjokoladeblokke, melksjokolade
+sparkling-juice: vonkelsap
+water: vonkelwater
+water-flavoured: gegeurde water, vitamienwater
+juice-concentrate: aanmaakkoeldrank, kwas
+drink-powder: drankpoeier
+crackers: soutkoekies
+corn-snacks: mielieskyfies
+popcorn: springmieliepitte
+toffee: toffies, noga
+lollipops: suigstokkies
+curry-paste: kerriepasta
+baby-formula: babaformule
+baby-gear: bababottels
+nappy-cream: doekuitslagroom, boudjieroom
+tissues: snesies
+conditioner: haaropknapper, opknapper
+mouthwash: mondspoelmiddel
+body-wash: lyfwas
+bath-additives: badskuim
+sunscreen: sonskerm
+shaving-cream: skeerskuim
+cotton-wool: wattestokkies
+relaxer: haarverslapper
+face-wash: gesigwas
+makeup-face: onderlaag, verbloemer
+makeup-eyes: oogomlyner
+nasal-chest: neussproei
+plasters: verbande
+cat-litter: katsand
+dog-treats: hondehappies
+dog-food-wet: nat hondekos
+cat-food-wet: nat katkos
+mops-brooms: moppe
+mosquito-repellent: muskietweerder
+firelighters: vuuraanstekers
+plates-disposable: weggooiborde
+cups-disposable: weggooibekers
+scented-candles: geurkerse
+disinfectant: ontsmettingsmiddel
+non-alcoholic: alkoholvrye bier, alkoholvrye wyn
 cake-ready: cupcakes, cupcake
 fruit-tinned: tinned fruit salad
 insect-spray: ant poison, ant killer, ant spray
