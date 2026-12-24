@@ -79,3 +79,9 @@ test("a fragrance mist for body and hair is not an air freshener", () => {
   const told = { grocery: true, type: "deodorant", brand: null, variant: null, attrs: {}, qty: null, unit: null } as unknown as Parameters<typeof decide>[2];
   expect(decide({ store: "clicks", name: "Lentheric I Love Caramel Vanilla Body And Hair Fragrance Mist 100ml", brand: "Lentheric", category: [] }, new Book(), told).type).toBe("deodorant");
 });
+
+test("foil of 5 m by 300 mm is no 300 m long, also when the page says 300m", () => {
+  const flat = (name: string) => decide({ store: "clicks", name, brand: null, category: [] }, new BrandBook([])).dims;
+  expect(flat("Payless Light Foil Refill 5m x 300m")).toBe("5mx300mm"); expect(flat("Payless Light Foil Refill 5m x 300mm")).toBe("5mx300mm");
+  expect(flat("Densons Versafilm Cling Wrap 300mm x 300m")).toBe("300mmx300m");
+});

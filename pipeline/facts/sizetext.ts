@@ -19,6 +19,7 @@ export function sizeText(name: string, type: string | null, unit: Unit | null): 
   s = s.replace(/\b360(?:°|\s*(?:degrees?|cup|sippy|trainer|miracle))/gi, " ").replace(/\b([a-z])(\d+\s*(?:l|g|ml)\b)/gi, (m, a: string) => (/[qbckdex]/i.test(a) ? " " : m)); // a 360 cup; "Q10l" is not ten litres
   if (type === "plasters" || type === "bath-accessories" || type === "cloths") s = s.replace(/\b\d{1,3}\s*x\s*\d{1,3}(?:\s*c?m?)?\s*$/i, " "); // "Anchor 38x72", "Mat 69x39c"
   if (/ferrero|raffaell?o|kinder/i.test(s)) s = s.replace(/\bT(\d{1,2})\b/, "$1 pack");
+  if (type === "foil" || type === "cling-wrap") s = s.replace(/\b(\d{1,3}\s*m\s*x\s*[2-4]\d0)\s*m\b/i, "$1mm"); // "5m x 300m": as wide as a drawer, not 300 metres long
   if (type === "nappies") s = s.replace(/\(?\s*\d+(?:\s*-\s*\d+)?\s*\+?\s*kg(?:\s*(?:and up|\+))?\s*\)?/gi, " ");
   if (unit === "each" && !/\d\s*(?:'?s|pk|pc?s?|packs?|x|pads?|(?:panty)?liners?|tampons?|nappies|pants|diapers|tab(?:let)?s?|caps(?:ules)?|condoms?|wipes|razors?|blades?|cartridges?|sticks?|strips|plasters|rolls?|bags|pieces?|units?|ea)\b/i.test(s)) s = s.replace(/\b(?:twin|duo|double)[\s-]*packs?\b/i, "2 pack");
   if (unit === "ml") s = s.replace(/(?<![\d.,x])\b(\d{3})\s*m\s*$/i, "$1ml");

@@ -183,6 +183,8 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     if (two.length > 5 && (lex.vocab.get(two) ?? 0) >= 1 && !lex.exact.has(`${fixed[i]} ${fixed[i + 1]}`)) { t.push(two); i++; } else t.push(fixed[i]!);
   }
   if (t.join(" ") !== raw.join(" ")) q.corrected = t.join(" ");
+  // "fruit salad tin" is tinned fruit salad.
+  if (/^(?:tin|can)$/.test(t.at(-1) ?? "") && lex.exact.has([fold("tinned"), ...t.slice(0, -1)].join(" "))) t.unshift(fold("tinned"), ...t.splice(0).slice(0, -1));
   // "spice for chicken" is chicken spice, "shampoo for dogs" dog shampoo; "icing for cakes" is no cake.
   const f = t.findIndex((w, i) => i > 0 && i < t.length - 1 && (w === "for" || w === "vir")), turned = f > 0 ? [...t.slice(f + 1), ...t.slice(0, f)] : [];
   if (turned.length && lex.exact.has(turned.join(" "))) t.splice(0, t.length, ...turned);

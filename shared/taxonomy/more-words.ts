@@ -5,6 +5,10 @@
  * UNSURE: words in those languages that no dictionary or leaflet we could read confirms; they work, but a speaker should look at them.
  */
 const MORE = `
+cake-ready: cupcakes, cupcake
+fruit-tinned: tinned fruit salad
+insect-spray: ant poison, ant killer, ant spray
+pest-traps: ant poison, ant killer, ant bait
 chocolate-box: boxed chocolates, boxed chocolate, chocolate box
 spice-single: ginger powder, cinnamon powder, turmeric powder, cumin powder, coriander powder, paprika powder
 soup-tinned: tinned soup
@@ -310,6 +314,7 @@ pain-tablets: amaphilisi ekhanda
 `;
 /** Names that lead a shopper wrong: the kind has them for titles, a search is better off with the plain words. */
 const LESS = `
+muffins: cupcakes, cupcake
 bagels: koeksisters, vetkoek, koeksister
 doughnuts: vetkoek, koeksisters, koeksister
 tarts-puddings: koeksisters, koeksister

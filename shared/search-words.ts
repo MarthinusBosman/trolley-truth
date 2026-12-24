@@ -12,7 +12,7 @@ const key = (s: string) => foldAll(s).join(" ");
  * ("tripe", "puff pastry", "french polony") must be in the title, as long as at least one product has it.
  */
 export const WHOLE_KIND = new Set(lines(`
-  lunch bags, lunch bag, boxed chocolates, cooldrink, cooldrinks, colddrink, cold drink, koeldrank, baby food, baby jars, pap, pap meal, maize flour, dish soap, dishwashing soap, washing up liquid, dishwasher liquid, tin fish, squash, bum cream, dog treats, washing gel, washing pods, washing capsules, rubber gloves, dishcloth, earbuds,
+  indigestion, indigestion tablets, lunch bags, lunch bag, boxed chocolates, cooldrink, cooldrinks, colddrink, cold drink, koeldrank, baby food, baby jars, pap, pap meal, maize flour, dish soap, dishwashing soap, washing up liquid, dishwasher liquid, tin fish, squash, bum cream, dog treats, washing gel, washing pods, washing capsules, rubber gloves, dishcloth, earbuds,
   brick margarine, braai wors, boerie wors, braai meat, stew meat, beef stew, bush tea, coffee powder, bath bar, toilet soap, greenbar, peanut spread, boiled sweets, ice blocks, cake premix, fowl food, fly spray, pain killers, pot scourers, pastry sheets, frozen fries, slap tjips,
   uht milk, uht, longlife milk, long life milk, powdered milk, instant milk powder, flavoured dairy drink, dairy free milk, tea creamer, coffee creamer, yoghurt drink, drinking yoghurt, dairy fruit mix, dairy juice,
   dairy fruit juice, fruit and dairy, dairy butter, hen eggs, paw paw, spanspek, sweet melon, sweetmelon, melon, fresh fruit mix, garlic cloves, butternut squash, sweetcorn cobs, corn on the cob, mealies, mielies, green mealies, fresh vegetable mix, vegetable mix,
@@ -40,7 +40,7 @@ export const WHOLE_KIND = new Set(lines(`
 
 /** Shops write the same thing in different ways; a title with one of these answers a search for another. */
 const SAME = `
-  roti rotis, bun roll rolle, donut doughnut, mayo mayonnaise, haloumi halloumi, tumeric turmeric borrie, bicarb bicarbonate, soy soya, pod capsule cap, tissue toilet, flapjack pancake crumpet, sprinkle vermicelli vermicilli hundred, samoosa samosa, chamomile camomile,
+  roti rotis, slice sliced, bun roll rolle, donut doughnut, mayo mayonnaise, haloumi halloumi, tumeric turmeric borrie, bicarb bicarbonate, soy soya, pod capsule cap, tissue toilet, flapjack pancake crumpet, sprinkle vermicelli vermicilli hundred, samoosa samosa, chamomile camomile,
   courgette marrow, water brine, spice seasoning, diaper nappy brief, rasher bacon, sour suur, prawn shrimp, facecloth washcloth, pacifier dummy soother, bubble foam, cornflour cornstarch maizena, jalapeno jalapenos, popsicle lolly, worcester worcestershire holbrook holbrookes lazenby, achaar atchar achar, peri-peri periperi, mealie maize mielie corn,
   braaiwors wors boerewors, bobotie bobotie, smokies russian, griller grill cheesegriller, tablet tab, icing icing, kernel kernal, mac macaroni, coriander dhania danya, biryani breyani biriyani, castor caster, cooldrink colddrink, purifier sanitiser, wood hout log
 `;
