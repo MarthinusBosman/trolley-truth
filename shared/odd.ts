@@ -47,7 +47,7 @@ const RULES: Rule[] = [
   ["fish-smoked", /\bin (?:\w+ )?oil\b|\btin\b/i, "in a tin", /\btin|blik|\boil|olie/i],
   ["fish-fresh", /sashimi|smoked/i, "for sushi or smoked", /sashimi|sushi|smoke|rook/i],
   ["cake-ready", /lentil|veggie cake|potato (?:& ?|and )?(?:lentil |cake)|cookie dough/i, "a vegetable cake or dough, not cake", /lentil|veg|potato|dough/i],
-  ["cake-ready", /\bloaf\b|waffle|\bbar\b|\bslices?\b|swiss roll/i, "a loaf, waffle or slice, not a whole cake", /loaf|brood|bread|waffle|wafel|\bbar\b|slice|sny|roll|banana|brownie/i],
+  ["cake-ready", /\bloaf\b|waffle|\bbar\b|\bslices?\b|swiss roll|\bmini\b|\bmug\b|cup ?cake|brownie|blondie|meringue|pavlova|lamington|swirl|\bsponge cake \d\dg/i, "a loaf, slice or small bake, not a whole cake", /loaf|brood|bread|waffle|wafel|\bbar\b|slice|sny|roll|banana|brownie|blondie|mini|mug|cup ?cake|kolwyntjie|meringue|pavlova|lamington|ystervark|swirl|choc|sjok|tinkies|twinkie/i],
   ["spread-sweet", /peanut|frosting/i, "a peanut spread or frosting", /peanut|frost|icing/i],
   ["tomatoes-tinned", /pur[eé]e|passata|paste/i, "smooth purée, not pieces", /pur[eé]e|passata|paste|concentr/i],
   ["tomato-paste", /pur[eé]e|passata/i, "purée or passata, thinner than paste", /pur[eé]e|passata/i],
