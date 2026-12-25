@@ -66,10 +66,12 @@ test('share gives the address of the recipe, in the language of the page; old li
 });
 
 test('the preview for WhatsApp: name, price with its day, and a picture of its own', async ({ request }) => {
-	for (const [url, title, picture] of [['/recipes/pap-mince-gravy', /^Pap with curried mince and potato: recipe, R\d+\.\d\d a serving/, 'en-pap-mince-gravy'], ['/af/resepte/pap-met-kerriemaalvleis', /^Pap met kerriemaalvleis en aartappel: resep, R\d+,\d\d per porsie/, 'af-pap-mince-gravy']] as const) {
+	for (const [url, title, costs, picture] of [['/recipes/pap-mince-gravy', /^Pap with curried mince and potato: recipe/, /^R\d+\.\d\d a serving, .*27 December 2026/, 'en-pap-mince-gravy'], ['/af/resepte/pap-met-kerriemaalvleis', /^Pap met kerriemaalvleis en aartappel: resep/, /^R\d+,\d\d per porsie, .*27 Desember 2026/, 'af-pap-mince-gravy']] as const) {
 		const html = await (await request.get(url)).text(), og = (p: string) => new RegExp(`property="og:${p}" content="([^"]*)"`).exec(html)![1]!;
 		expect(og('title')).toMatch(title);
-		expect(og('description')).toMatch(/2026/);
+		// A special in this one ends on the 27th: the title has no room to say that, so it gives no price; the text gives both.
+		expect(og('title')).not.toMatch(/R\d/);
+		expect(og('description')).toMatch(costs);
 		expect(og('url')).toBe(SITE + url);
 		expect(og('image')).toBe(`${SITE}/og/r/${picture}.png`);
 		const png = await request.get(new URL(og('image')).pathname);

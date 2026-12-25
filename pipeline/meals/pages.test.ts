@@ -40,8 +40,8 @@ test("the usual price: only when the file is there, close to today's, in both la
   expect(usual.length).toBeGreaterThan(0);
   for (const p of usual) { expect(p.usual!.from).toBe(b.usual!.from); expect(p.usual!.serving / p.serving > 0.6 && p.usual!.serving / p.serving < 1.6).toBe(true); }
   const rand = (c: number) => `R${c}`;
-  expect(en.meals.usualLine(1800, 1500, "23 Dec 2026", rand)).toBe("Usually about R1800 a serving, by what these kinds of food have cost since 23 Dec 2026.");
-  expect(en.meals.usualLine(1510, 1500, "23 Dec 2026", rand)).toMatch(/^That is about the usual price,/);
+  expect(en.meals.usualLine(1800, 1500, "23 Dec 2026", rand)).toBe("Usually about R1800 a serving, judging by the prices of these kinds of food since 23 Dec 2026.");
+  expect(en.meals.usualLine(1510, 1500, "23 Dec 2026", rand)).toMatch(/^About the usual price for a serving,/);
   expect(af.meals.usualLine(1800, 1500, "23 Des 2026", rand)).toMatch(/^Gewoonlik omtrent R1800 per porsie,/);
 });
 test("structured data: a time only when it is the whole time, a cost only when there is a price", () => {

@@ -54,12 +54,15 @@ test('a phone whose clock runs ahead sees the page of today', async ({ page, con
 	await expect(page.locator('main section').first()).toContainText('special until 27 Dec 2026');
 });
 
-test('the front page before the prices are in shows nothing that is over', async ({ page }) => {
+test('the front page when newer prices cannot be fetched shows nothing that is over', async ({ page }) => {
 	await setUp(page);
 	await page.route('**/data/**', () => {}); // never answers
 	await page.goto('/');
 	await expect(page.getByRole('main')).toContainText('special ends 27 Dec');
 	await page.clock.setFixedTime(LATER);
+	// Prices of five days ago are only shown when there is nothing else, so here the files fail instead of being slow.
+	await page.unroute('**/data/**');
+	await page.route('**/data/**', (r) => r.abort());
 	await page.reload();
 	await expect(page.getByRole('region', { name: 'Everyday things today' }).getByRole('listitem').first()).toBeVisible();
 	await expect(page.getByRole('main')).not.toContainText('special ends 27 Dec');
