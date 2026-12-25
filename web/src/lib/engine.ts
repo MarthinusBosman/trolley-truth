@@ -8,8 +8,8 @@ import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type 
 import { lowestEach, unitPrice, unpackPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
 import { addDays, daysBetween } from '@tt/shared/format';
 import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
-import { ALONE, INSTEAD, PROPER, says, SOFT } from '@tt/shared/search-words';
-import { fold, foldAll } from '@tt/shared/words';
+import { ALONE, bare, DESCRIBES, halves, INSTEAD, PROPER, says, SOFT, sound, SOUNDS } from '@tt/shared/search-words';
+import { distance, fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
 import { compared } from '@tt/shared/taxonomy/compare';
@@ -102,6 +102,10 @@ export class Engine {
 	#day = 0;
 	/** The kinds a text on the list can be, when it is too vague to price. */
 	#open = new Map<string, readonly Open[] | null>();
+	/** What a typed text asks for, once it is cleared of the store, the special and words written as they sound. */
+	#clear = new Map<string, { text: string; store: string | null }>();
+	/** Names and brands by their sound, for a text that finds nothing. Made when first needed. */
+	#sounds: Map<string, string[]> | null = null;
 	/** The buttons of a vague search. Each is a search of its own, so a filter or "show more" should not work them out again. */
 	#priced = new Map<string, AskPrice[]>();
 
@@ -288,10 +292,10 @@ export class Engine {
 	search(q: string, filters: Filters, who: Shopper, limit = 40): Answer {
 		const t0 = performance.now();
 		this.#now(who);
-		const open = this.#vague(q), { read, found, missing: gone, parts, never } = open ? this.#wide(q, open) : this.#look(q);
+		const open = this.#vague(q), from = this.#meant(q).store, { read, found, missing: gone, parts, never } = open ? this.#wide(q, open) : this.#look(q);
 		/** Choosing one kind in the filter is an answer too. */
 		const asks = !!open && filters.type?.length !== 1;
-		const missing = gone.map((w) => (q.match(/[\p{L}\p{N}'’-]+/gu) ?? []).find((t) => foldAll(t).includes(w)) ?? w);
+		const missing = [...new Set(gone.map((w) => (q.match(/[\p{L}\p{N}'’-]+/gu) ?? []).find((t) => foldAll(t).includes(w)) ?? (never ? q.trim() : w)))];
 		const mine = new Set(this.#stores(who));
 		const all: Row[] = [];
 		/** 0 = exactly what was asked, 1 = the right thing in another size, 2 = we are not sure it is the right thing. */
@@ -315,7 +319,10 @@ export class Engine {
 			}
 			return true;
 		};
-		const storeSet = filters.store?.length ? new Set(filters.store.filter((s) => mine.has(s))) : mine;
+		// "Milk shoprite": the prices of that store, where it sells it.
+		const there = !filters.store?.length && from && mine.has(from) && all.some((r) => r.offers.some((o) => o.store === from && usable(o))) ? from : null;
+		const shop = there && this.meta.stores.find((s) => s.id === there)?.name;
+		const storeSet = filters.store?.length ? new Set(filters.store.filter((s) => mine.has(s))) : there ? new Set([there]) : mine;
 		const inStores = (r: Row): Row | null => {
 			if (storeSet === mine) return r;
 			const offers = r.offers.filter((o) => storeSet.has(o.store));
@@ -328,9 +335,9 @@ export class Engine {
 			if (rows.some((r) => meant.has(r.type ?? '') && fit.get(r.id) === 0 && r.unit && usable(r.offers[0]!))) for (const r of rows) if (!meant.has(r.type ?? '') && fit.get(r.id) === 0) fit.set(r.id, 1);
 		}
 		// Bags of ice go by weight and slush by volume: the unit of what fits best counts for the list.
-		const sold = rows.filter((r) => r.unit && usable(r.offers[0]!)), from = sold.length ? sold : rows.filter((r) => r.unit);
-		const best = Math.min(...from.map((r) => fit.get(r.id)!));
-		const units = from.filter((r) => fit.get(r.id) === best).map((r) => r.unit).filter((u): u is Unit => !!u);
+		const sold = rows.filter((r) => r.unit && usable(r.offers[0]!)), priced = sold.length ? sold : rows.filter((r) => r.unit);
+		const best = Math.min(...priced.map((r) => fit.get(r.id)!));
+		const units = priced.filter((r) => fit.get(r.id) === best).map((r) => r.unit).filter((u): u is Unit => !!u);
 		const main = mode(units), long = rows.filter((r) => r.long).length * 2 > rows.length;
 		// One unit per list: litres can't be ranked against kilograms.
 		const comparable = (r: Row) => r.unit === main && !!r.long === long && r.offers[0]!.unitPrice !== null;
@@ -357,7 +364,7 @@ export class Engine {
 		const bulk = (winner && sure.find((r) => cases.has(r.id) && r.offers[0]!.unitPrice! <= 0.9 * winner.offers[0]!.unitPrice!)) || null;
 		const cardWinner = winner && !byShelf ? this.#withCards(ranked.filter((r) => comparable(r) && fit.get(r.id)! === fit.get(winner.id)), winner, who, storeSet) : null;
 		return {
-			q, count: Math.min(99, read.count), missing, ask: asks ? this.#prices(q, open!, who) : [], parts, cardWinner, reading: this.#title(read), otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, bulk, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
+			q, count: Math.min(99, read.count), missing, ask: asks ? this.#prices(this.#meant(q).text, open!, there ? { ...who, stores: [there] } : who).map((c) => (shop ? { ...c, q: `${c.q} ${shop}` } : c)) : [], parts, cardWinner, reading: [this.#title(read), shop].filter(Boolean).join(', ') || null, otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, bulk, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
 			...(winner ? perStore(sure.filter((r) => fit.get(r.id) === fit.get(winner.id))) : { stores: [], dear: [] }),
 			rows: rows.slice(0, limit), total: rows.length, facets: this.#facets(all, main, passes, inStores, filters, mine),
 			tryThese: rows.length ? [] : parts.length ? parts : this.#near(q, who), ms: Math.round((performance.now() - t0) * 10) / 10
@@ -365,7 +372,8 @@ export class Engine {
 	}
 
 	/** "Fruit" in the search: the products of the kinds it can be, in that order. */
-	#wide(text: string, open: readonly Open[]): Look {
+	#wide(typed: string, open: readonly Open[]): Look {
+		const text = this.#meant(typed).text;
 		const read: Query = { ...parseQuery(text.slice(0, 200), this.#lex), types: [...new Set(open.map((c) => c.type))], attrs: {}, brand: null, left: [], named: [], packs: 1 };
 		this.#need(read.types);
 		const found = rank(read, read.types.flatMap((t) => this.look.byType.get(t) ?? []), this.#lex);
@@ -484,11 +492,56 @@ export class Engine {
 	 */
 	#look(typed: string): Look {
 		// Nobody types more than this; a pasted page would keep the search busy for a second or more.
-		const text = typed.slice(0, 200);
+		const text = this.#meant(typed).text, seen = this.#lookAs(text);
+		if (seen.found.length || seen.parts.length || seen.read.types.length) return seen;
+		// "eco styler gel": a word that a few titles have was taken for an error of a commoner one. Then it is meant as it is.
+		if (seen.read.corrected) {
+			const said: Query = { ...seen.read, brand: null, left: foldAll(text).filter((w) => !/^\d/.test(w)), corrected: null }, found = said.left.length ? rank(said, this.#any(said), this.#lex) : [];
+			if (found.length) return { read: said, found, missing: [], parts: [] };
+		}
+		const heard = this.#heard(text), again = heard ? this.#lookAs(heard) : null;
+		return again?.found.length && !again.missing.length && !again.read.left.some((w) => !again.found.some((f) => says(nameWords(f.product), w))) && again.read.types.length ? again : seen;
+	}
+	/** The thing a text asks for, and the store it is asked from. */
+	#meant(typed: string): { text: string; store: string | null } {
+		const had = this.#clear.get(typed);
+		if (had) return had;
+		const { text, store } = bare(typed.slice(0, 200)), known = (w: string) => this.#lex.vocab.has(w) || this.#lex.seen.has(w);
+		// "Kaaswors" is cheese and sausage in one word.
+		const apart = text.replace(/[\p{L}'’-]{6,}/gu, (w) => (foldAll(w).some(known) || INSTEAD.some(([from]) => from.length === 1 && from[0] === fold(w.toLowerCase())) ? w : (halves(w) ?? w)));
+		// "Kornflakes": the first letter is wrong too, and a word that starts the same is not what is meant.
+		const right = this.#heard(apart, true) ?? apart;
+		// "Stake", "tomato source": only when it makes no sense as it is, and all sense when read as it sounds.
+		const heard = right.replace(/[a-z]+/gi, (w) => SOUNDS.get(w.toLowerCase()) ?? w);
+		let out = right;
+		if (heard !== right) { const a = parseQuery(right, this.#lex), b = parseQuery(heard, this.#lex); if (b.types.length && !b.left.length && (!a.types.length || a.left.length || (a.brand && !b.brand))) out = heard; }
+		if (this.#clear.size > 500) this.#clear.clear();
+		const made = { text: out, store };
+		this.#clear.set(typed, made);
+		return made;
+	}
+	/** "Collyflower" and "colget": words nobody knows, read as the name or brand that sounds the same. Null when there is none. */
+	#heard(text: string, other = false): string | null {
+		const book = (this.#sounds ??= (() => { const m = new Map<string, string[]>(); for (const w of this.#lex.vocab.keys()) if (w.length > 4 && !/\d/.test(w)) { const k = sound(w); m.set(k, [...(m.get(k) ?? []), w]); } return m; })());
+		let changed = false;
+		const out = text.replace(/[\p{L}]+/gu, (typed) => {
+			const w = foldAll(typed)[0] ?? '';
+			if (w.length < 5 || (other && !/^[ckqsz]/.test(w)) || this.#lex.vocab.has(w) || this.#lex.seen.has(w) || DESCRIBES.has(w) || INSTEAD.some(([from]) => from.includes(w))) return typed;
+			const key = sound(w), like = key.length > 2 ? (book.get(key) ?? []).filter((v) => (!other || (v[0] !== w[0] && this.#lex.exact.has(v))) && distance(w, v, 3) <= (w.length > (other ? 8 : 6) ? 3 : 2)) : [];
+			const best = like.sort((a, b) => Number(this.#lex.exact.has(b)) - Number(this.#lex.exact.has(a)) || distance(w, a, 3) - distance(w, b, 3) || (this.#lex.vocab.get(b) ?? 0) - (this.#lex.vocab.get(a) ?? 0))[0];
+			if (best) changed = true;
+			return best ?? typed;
+		});
+		return changed ? out : null;
+	}
+	#lookAs(text: string): Look {
 		const first = parseQuery(text, this.#lex), among = (types: string[], q: Query = first) => { this.#need(types); return types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(q); };
 		const half = this.#half(text, first);
 		if (half) return half;
-		const read = settle(first, among(first.types)), found = rank(read, among(read.types, read), this.#lex), none = { missing: [] as string[], parts: [] };
+		const settled = settle(first, among(first.types)), hits = rank(settled, among(settled.types, settled), this.#lex);
+		// "Fresh orange juice": when nothing called fresh is for sale now, orange juice is the answer.
+		const hard = settled.left.filter((w) => !SOFT.has(w)), bend = settled.types.length > 0 && hard.length < settled.left.length && hits.some((f) => f.exact) && !hits.some((f) => f.exact && f.product.offers.some((o) => o.inStock && !o.stale));
+		const read = bend ? { ...settled, left: hard } : settled, found = bend ? rank(read, among(read.types), this.#lex) : hits, none = { missing: [] as string[], parts: [] };
 		// "milk bread": both are things, and no bread is made with milk.
 		const both = this.#together(text, first, among(first.types));
 		if (both.length) return { read, found: [], missing: [], parts: both };
@@ -508,7 +561,7 @@ export class Engine {
 			const sized = !read.types.length && read.qty ? found.filter((f) => f.score % 100 >= 20 || f.score === 120) : [];
 			// "durian" was read as Durban: a repair that names no kind is only a guess.
 			const guess = !read.types.length && !read.brand && first.corrected ? foldAll(text).filter((w) => !first.corrected!.split(' ').includes(w) && !INSTEAD.some(([from]) => from.includes(w))) : [];
-			return { read, found: sized.length ? sized : found, missing: guess, parts: [] };
+			return { read, found: sized.length ? sized : found, missing: guess, parts: [], ...(guess.length ? { never: true } : {}) };
 		}
 		const parts = this.#parts(text);
 		if (parts.length) return { read, found: [], missing: [], parts };
@@ -637,7 +690,7 @@ export class Engine {
 		let open = this.#open.get(text);
 		if (open === undefined) {
 			if (this.#open.size > 500) this.#open.clear();
-			this.#open.set(text, (open = choicesFor(text, parseQuery(text.slice(0, 200), this.#lex), (kind) => this.#sold.get(kind) ?? 0)));
+			this.#open.set(text, (open = choicesFor(this.#meant(text).text, parseQuery(this.#meant(text).text, this.#lex), (kind) => this.#sold.get(kind) ?? 0)));
 		}
 		return open;
 	}

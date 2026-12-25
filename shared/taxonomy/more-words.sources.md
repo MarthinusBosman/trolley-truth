@@ -1,12 +1,14 @@
 # Where the search words come from
 
-The search box knows 360 words in isiZulu, isiXhosa, Sesotho and Setswana. Each stands in at least one source below. Checked on 24 December 2026 by looking the word up in the source; no mother-tongue speaker has read the list yet. When you add a word to `OTHER` in `more-words.ts`, add its row here (a test checks this).
+The search box knows 362 words in isiZulu, isiXhosa, Sesotho and Setswana. Each stands in at least one source below. Checked on 24 December 2026 by looking the word up in the source; no mother-tongue speaker has read the list yet. When you add a word to `OTHER` in `more-words.ts`, add its row here (a test checks this).
 
 ## Words
 
 | Word | Language | Means | Source |
 |---|---|---|---|
 | ubisi | isiZulu | milk | wikt, pc-zu |
+| uphuthu | isiZulu | crumbly maize pap | esar |
+| umphokoqo | isiXhosa | crumbly maize pap | esar |
 | ubisi | isiXhosa | milk | wikt, xh-siya |
 | lebese | Sesotho | milk | wikt, buk |
 | mashi | Setswana | milk | pc-tn, tn-lc |
@@ -451,6 +453,34 @@ Still in the search, because a shopper may type them, but no source we could rea
 | ukudla kwenja | dog-food-dry | only on machine-translated pages |
 | amaphedi | pads | only on machine-translated pages |
 | amaphilisi ekhanda | pain-tablets | only a video title |
+| insipho yokuwasha | washing-powder | web pages in isiZulu use it, no dictionary read |
+| isepha yokuvasa | washing-powder | not looked up in a dictionary |
+| sesepa sa ho hlatswa | washing-powder | web pages in Sesotho use it, no dictionary read |
+| insipho yezitsha | dishwashing-liquid | not looked up in a dictionary |
+| isepha yezitya | dishwashing-liquid | not looked up in a dictionary |
+| sesepa sa dijana | dishwashing-liquid | not looked up in a dictionary |
+| insipho yokugeza | soap-bath | not looked up in a dictionary |
+| isepha yokuhlamba | soap-bath | not looked up in a dictionary |
+| sesepa sa ho hlapa | soap-bath | web pages in Sesotho use it, no dictionary read |
+| ubisi lwengane | baby-formula | not looked up in a dictionary |
+| ubisi lwezingane | baby-formula | not looked up in a dictionary |
+| ubisi losana | baby-formula | not looked up in a dictionary |
+| lebese la bana | baby-formula | not looked up in a dictionary |
+| lebese la lesea | baby-formula | not looked up in a dictionary |
+| ukudla kwezinja | dog-food-dry | not looked up in a dictionary |
+| ukutya kwenja | dog-food-dry | not looked up in a dictionary |
+| dijo tsa ntja | dog-food-dry | not looked up in a dictionary |
+| phofo ya bohobe | flour | not looked up in a dictionary |
+| phofo ya koro | flour | not looked up in a dictionary |
+| oli ya ho pheha | oil | not looked up in a dictionary |
+| itiye lerooibos | tea-rooibos | not looked up in a dictionary |
+| iti yerooibos | tea-rooibos | not looked up in a dictionary |
+| tee ya rooibos | tea-rooibos | not looked up in a dictionary |
+| maotwana a kgoho | chicken-offal | not looked up in a dictionary |
+| amanqina enkukhu | chicken-offal | not looked up in a dictionary |
+| nama ya kgoho | chicken-portions | not looked up in a dictionary |
+| nama ya kgogo | chicken-portions | not looked up in a dictionary |
+| inyama yenkuku | chicken-portions | not looked up in a dictionary |
 
 ## Taken out
 
@@ -492,6 +522,7 @@ Still in the search, because a shopper may type them, but no source we could rea
 | st-hefssa24 | [Heart Failure Society of SA, winter 2024, Sesotho](https://www.hefssa.org/images/uploads/HeFSSA_Nutritional_Update_Winter_2024_Sesotho.pdf) |
 | tn-hefssa | [Heart Failure Society of SA, spring 2022, Setswana](https://www.hefssa.org/images/uploads/HeFFSA_Nutrition_Newsletter_Spring_2022_Setswana_Combined_.pdf) |
 | tn-hefssa24 | [Heart Failure Society of SA, winter 2024, Setswana](https://www.hefssa.org/images/uploads/HeFSSA_Nutritional_Update_Winter_2024_Setswana.pdf) |
+| esar | [Easy South African Recipes, uphuthu (umphokoqo)](https://easysouthafricanrecipes.com/main-dishes/uphuthu-umphokoqo/) |
 | zu-toobi | [Toobi, food and market words in Zulu](https://toobi.africa/en/food-and-market-words-in-zulu/) |
 | xh-toobi | [Toobi, food and market words in Xhosa](https://toobi.africa/en/food-and-market-words-in-xhosa/) |
 | xh-siya | [Siyafunda isiXhosa, word list](https://siyafundaisixhosa.wordpress.com/) |
