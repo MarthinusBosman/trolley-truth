@@ -43,18 +43,20 @@ export const forSize = (size: string): string => (!size ? '' : size.startsWith(f
 const capital = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 /** "full-cream" -> "Full cream" */
 const nice = (slug: string): string => capital(slug.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`).replace(/[_-]+/g, ' ').trim());
-const LABELS: Record<string, string> = { fat: 'Fat', size: 'Kind of size', grain: 'Grain', kind: 'Kind', thing: 'Kind', ply: 'Ply', pack: 'Pack' };
+const LABELS: Record<string, string> = { fat: 'Fat', size: 'Kind of size', grain: 'Grain', kind: 'Kind', thing: 'Kind', against: 'What it treats', ply: 'Ply', pack: 'Pack' };
+/** Values that need more than their hyphens taken out. */
+const VALUES: Record<string, string> = { 'fleas-ticks': 'fleas and ticks', line: 'washing line' };
 
 /** "Fresh milk" */
 export const typeName = (t: Pick<TaxonomyType, 'slug' | 'name'>): string => wordsNow().kinds?.types[t.slug] ?? t.name;
 /** "breadColour" -> "Bread colour" */
 export const attrLabel = (key: string): string => wordsNow().kinds?.attrs[key] ?? LABELS[key] ?? nice(key);
 /** "full-cream" -> "full cream", as it stands in a sentence. */
-export const valueWord = (value: string): string => wordsNow().kinds?.values[value] ?? value.replace(/-/g, ' ');
-export const valueName = (value: string): string => { const own = wordsNow().kinds?.values[value]; return own ? capital(own) : nice(value); };
+export const valueWord = (value: string): string => wordsNow().kinds?.values[value] ?? VALUES[value] ?? value.replace(/-/g, ' ');
+export const valueName = (value: string): string => { const own = wordsNow().kinds?.values[value] ?? VALUES[value]; return own ? capital(own) : nice(value); };
 /** "fat not stated", "bones": why a product is never called the cheapest. */
 export function unsureNote(note: string): string {
 	const k = wordsNow().kinds, m = /^(\w+) not stated$/.exec(note);
-	if (!k) return nice(note);
+	if (!k) return m && /^(?:against|thing)$/.test(m[1]!) ? f().engine.notStated(attrLabel(m[1]!)) : nice(note);
 	return capital(m ? f().engine.notStated(attrLabel(m[1]!).toLowerCase()) : (k.unsure[note] ?? note));
 }

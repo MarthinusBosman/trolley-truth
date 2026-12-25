@@ -106,7 +106,7 @@ export const kinds: Kinds = {
 		'pet-grooming': 'Troeteldiersjampoe en -versorging', 'pet-accessories': 'Speelgoed, beddens en toebehore vir troeteldiere', 'puppy-pads': 'Hondjiematjies en mis-sakkies'
 	},
 	attrs: {
-		thing: 'Soort', against: 'Teen', fat: 'Vet', lactose: 'Laktose', base: 'Basis', noSugar: 'Suiker', taste: 'Smaak', greek: 'Styl', form: 'Vorm', strength: 'Sterkte', salt: 'Sout', eggSize: 'Eiergrootte',
+		thing: 'Soort', against: 'Waarteen', fat: 'Vet', lactose: 'Laktose', base: 'Basis', noSugar: 'Suiker', taste: 'Smaak', greek: 'Styl', form: 'Vorm', strength: 'Sterkte', salt: 'Sout', eggSize: 'Eiergrootte',
 		farming: 'Boerdery', apple: 'Appelsoort', grape: 'Druifsoort', potato: 'Aartappelsoort', onion: 'Uiesoort', tomato: 'Tamatiesoort', lettuce: 'Slaaisoort', pepper: 'Rissiekleur',
 		state: 'Toestand', seasoned: 'Gegeur', bone: 'Been', part: 'Deel', mince: 'Maalvleis', cut: 'Snit', meat: 'Vleis', fish: 'Vis', seafood: 'Seekos', breadColour: 'Broodsoort',
 		gluten: 'Gluten', rollColour: 'Broodjiesoort', flour: 'Meelsoort', maize: 'Mieliemeelsoort', sugarType: 'Suikersoort', kind: 'Soort', rice: 'Ryssoort', pasta: 'Pastasoort',
@@ -189,7 +189,7 @@ export const kinds: Kinds = {
 		benzine: 'bensien', sponge: 'spons', scourer: 'skuurspons', 'steel-wool': 'staalwol', eraser: 'uitveër', microfibre: 'mikrovesel', dishcloth: 'vadoek', 'sponge-cloth': 'sponslap',
 		'floor-cloth': 'vloerlap', duster: 'stoflap', 'tea-towel': 'teedoek', mop: 'mop', 'mop-refill': 'mophervulling', broom: 'besem', bucket: 'emmer', 'toilet-brush': 'toiletborsel',
 		'dish-brush': 'skottelgoedborsel', 'scrubbing-brush': 'skropborsel', dustpan: 'skoppie', squeegee: 'waterwisser', plunger: 'dreinpomp', 'lint-roller': 'pluisroller',
-		worms: 'wurms', 'fleas-ticks': 'vlooie en bosluise', line: 'wasgoeddraad', pegs: 'wasgoedpennetjies', hangers: 'klerehangers', basket: 'mandjie', 'ironing-board': 'strykplank', 'drying-rack': 'droograk', comb: 'kam', clips: 'haarknippies', bands: 'haarbande', bonnet: 'mus', rollers: 'krullers', extensions: 'haarverlengings', scissors: 'skêr',
+		'fleas-ticks': 'vlooie en bosluise', line: 'wasgoeddraad', pegs: 'wasgoedpennetjies', hangers: 'klerehangers', basket: 'wasgoedmandjie', 'ironing-board': 'strykplank', 'drying-rack': 'droograk', comb: 'kam', clips: 'haarknippies', bands: 'haarbande', bonnet: 'mus', rollers: 'krullers', extensions: 'haarverlengings', scissors: 'skêr',
 		'spray-bottle': 'spuitbottel', reusable: 'herbruikbare', coils: 'spirale', mats: 'matjies', candle: 'kers', device: 'toestel', net: 'net', 'wax-wrap': 'waspapier',
 		'baking-paper': 'bakpapier', cases: 'vormpies', 'air-fryer': 'lugbraaier', mat: 'mat', household: 'huishoudelike', tealights: 'teeliggies', pillar: 'pilaar', dinner: 'tafel',
 		candles: 'kerse', balloons: 'ballonne', hats: 'hoede', banner: 'banier', sparklers: 'vonkstokkies', matches: 'vuurhoutjies', lighter: 'aansteker', gas: 'gas', plates: 'borde',

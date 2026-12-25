@@ -29,7 +29,7 @@ test('in Afrikaans, for a recipe and in the lists', async ({ page }) => {
 	await expect(page.getByRole('main')).toContainText('27 Desember 2026 geëindig');
 	await page.goto('/recipes/pap-mince-gravy');
 	await expect(page.getByRole('main')).toContainText('A special ended on 27 December 2026');
-	await expect(page.getByRole('main')).not.toContainText('This holds until');
+	await expect(page.getByRole('main')).not.toContainText('A special in these prices ends on 27 December');
 	for (const list of ['/prices', '/recipes', '/compare']) {
 		await page.goto(list);
 		await expect(page.locator('template[data-from="2026-12-28"]')).toHaveCount(0);
