@@ -1,0 +1,278 @@
+# Set 10: 250 searches of a South African December and January: school, holiday, braai, baby, pets, cleaning, chemist, dear and cheap food, eight languages.
+# None of them is in an older set. The right answer was written down before the first run. Same format as searches-1.txt; `told` = nobody has it, and we say so.
+
+# --- January: back to school
+juice boxes 200ml | juice dairy-juice | #200ml
+mini cheddars | crackers biscuits corn-snacks | =/cheddar/i
+simba variety pack | chips corn-snacks | =/simba/i
+yogi sip strawberry | yoghurt-drinking | ^/strawb/i
+fruit bars | cereal-bar dried-fruit | =/fruit|berry|apricot|date/i
+sandwich ham | ham
+sliced polony | polony | ^/slice/i
+brown rolls | rolls | ^/brown|whole/i
+kids water bottle | kitchen-storage baby-gear
+black school shoe polish | shoe-polish | ^/black/i
+exercise books | - | told
+glue stick | - | told
+pencils | - | told
+kosblik | kitchen-storage
+hand sanitiser 50ml | hand-sanitiser | #50ml
+lice shampoo | - | =/lice|nit/i
+oats so easy | oats porridge | =/so.?easy/i
+otees | cereal | =/otees/i
+strawberry pops | cereal | =/strawb/i
+froot loops | cereal | =/loops/i
+cheese wedges | cheese-processed | =/wedge/i
+niknaks multipack | corn-snacks | =/nik.?nak/i
+capri sun | juice juice-concentrate | =/capri/i
+tinkies | cake-ready | =/tinki/i
+zoo biscuits | biscuits | =/zoo/i
+
+# --- school holidays and hot days
+ice pops | ice-cream-novelty | !/cream/i
+suckers | lollipops
+microwave popcorn butter | popcorn | ^/microwave/i
+milkshake powder | milkshake-mix drink-powder
+after sun lotion | body-lotion sunscreen | =/after.?sun/i
+kids sunscreen 50 | sunscreen | ^/kid|child|baby|junior/i
+swim nappies | nappies | ^/swim/i
+peaceful sleep | mosquito-repellent | =/peaceful/i
+tabard | mosquito-repellent | =/tabard/i
+paper plates 50 | plates-disposable | #50each
+ice cubes 2kg | ice | #2000g
+sun lotion factor 30 | sunscreen | =/30/
+flapjack mix | baking-mix | ^/flapjack|pancake|crumpet/i
+oros 5 liter | juice-concentrate | =/oros/i #5000ml
+drink o pop | drink-powder | =/drink.?o.?pop/i
+jolly jammers | biscuits | =/jammer/i
+astros | - | =/astros/i
+playing cards | - | told
+bompies | ice-cream-novelty | told
+orley whip | cream-dessert cream-spray cream-fresh cream-uht dessert-topping | =/orley/i
+
+# --- the braai
+grabouw boerewors | boerewors | =/grabouw/i
+lamb loin chops | lamb-chops | ^/loin/i
+pork neck steak | pork-chops pork-roast pork-rashers | ^/neck/i
+brisket | beef-stew beef-roast beef-other | =/brisket/i
+ribeye | beef-steak | =/rib.?eye/i
+chuck | beef-stew beef-steak beef-roast | ^/chuck/i
+peri peri chicken | @chicken chicken-cooked chicken-crumbed ready-meal | =/peri/i
+espetada | sosaties beef-steak beef-other chicken-kebab | =/espetada/i
+skewer sticks | straws-skewers | =/skewer|sosatie|kebab/i
+braai tongs | - | told
+bag of charcoal | charcoal | =/charcoal/i
+kameeldoring | charcoal | =/kameel|camel/i
+fire lighter gel | firelighters
+spatchcock chicken | chicken-whole | ^/spatchcock|flat/i
+jimmys sauce | braai-sauce marinade | =/jimm/i
+monkey gland sauce | braai-sauce marinade cook-in-sauce packet-sauce | =/monkey/i
+three bean salad | salad-prepared beans-tinned veg-tinned | =/bean/i
+lamb rib | lamb-chops lamb-stew lamb-roast | ^/rib/i
+wors and pap | - | parts
+
+# --- baby
+huggies gold size 3 | nappies | =/huggies/i
+pampers premium care size 2 | nappies | =/premium/i
+nappies size 6 cheap | nappies
+water wipes | baby-wipes | =/water/i
+nan optipro 2 | baby-formula | =/nan/i
+isomil | baby-formula | =/isomil/i
+rice cereal for baby | baby-cereal | ^/rice/i
+teething gel | - | =/teeth/i
+telament | - | =/telament/i
+breast pads | baby-gear pads | =/breast/i
+baby bottle brush | baby-gear mops-brooms | =/brush/i
+bottle teats | baby-gear | =/teat/i
+fissan paste | nappy-cream | =/fissan/i
+johnsons baby oil | - | =/johnson.*oil/i
+surgical spirits | antiseptic | =/surgical/i
+
+# --- pets
+dog food 25kg cheap | dog-food-dry | #25000g
+puppy food 8kg | dog-food-dry | ^/puppy|pup/i #8000g
+catmor | cat-food-dry cat-food-wet | =/catmor/i
+dogmor 20kg | dog-food-dry | =/dogmor/i
+clumping cat litter | cat-litter | ^/clump/i
+fish food | pet-other | =/fish|goldfish|koi/i
+rabbit food | pet-other | =/rabbit/i
+dog dewormer | tick-flea | =/worm/i
+dog collar | pet-accessories tick-flea | =/collar/i
+dentastix | dog-treats | =/denta/i
+hondekos 5kg | dog-food-dry | #5000g
+
+# --- cleaning and the house
+omo hand washing powder 2kg | washing-powder | =/omo/i #2000g
+auto washing liquid 3l | washing-liquid | #3000ml
+vanish powder 1kg | stain-remover | =/vanish/i #1000g
+jeyes fluid | disinfectant drain-cleaner | =/jeyes/i
+caustic soda | drain-cleaner | =/caustic/i
+mr muscle oven | kitchen-degreaser | =/mr.? ?muscle/i
+cobra polish | floor-cleaner furniture-polish | =/cobra/i
+duck toilet | toilet-cleaner | =/duck/i
+scrubbing brush | mops-brooms sponges-scourers | =/brush/i
+scotch brite | sponges-scourers cloths | =/scotch/i
+feather duster | mops-brooms cloths | =/dust/i
+black refuse bags 20 | refuse-bags | #20each
+toilet paper 1 ply 48 | toilet-paper | ^/1.?ply/i #48each
+airwick refill | air-freshener-refill | =/air.?wick/i
+candles for loadshedding | candles
+rechargeable globe | light-bulbs | =/recharg|emergency/i
+paraffin | solvents firelighters | =/paraffin/i
+roach killer | insect-spray pest-traps | =/roach|crawl/i
+fabric softener 5l | fabric-softener | #5000ml
+pegs | laundry-tools | =/peg/i
+glad wrap | cling-wrap | =/glad/i
+tupperware | kitchen-storage
+q tips | cotton-wool
+prestik | - | told
+tippex | - | told
+
+# --- chemist and bathroom
+panado syrup | pain-tablets | =/panado/i ^/syrup/i
+myprodol | pain-tablets | =/myprodol/i
+corenza c | flu-remedy | =/corenza/i
+linctagon | - | =/linctagon/i
+imodium | stomach | =/imodium/i
+buscopan | - | =/buscopan/i
+citro soda | antacid | =/citro/i
+vicks vapor rub | nasal-chest | =/vicks/i ^/rub/i
+iliadin | nasal-chest | =/iliadin/i
+calamine lotion | skin-medicine | =/calamine/i
+athletes foot cream | skin-medicine
+pregnancy test | health-devices | =/pregnan/i
+paw paw ointment | petroleum-jelly lip-balm skin-medicine body-lotion face-cream | =/paw/i
+zinc tablets | minerals | =/zinc/i
+vitamin b12 | vitamin-single | =/b.?12/i
+ear drops | eye-ear | =/ear/i
+contact lens solution | eye-ear | =/lens|solution/i
+gentian violet | antiseptic skin-medicine | =/gentian/i
+scotts emulsion | omega-oils | =/scott/i
+lewensessens | - | =/lewens/i
+lil lets | tampons | =/lil/i
+veet | - | =/veet/i
+dark and lovely relaxer | relaxer | =/dark/i
+eco styler gel | hair-styling | =/eco/i
+shower to shower | talc deodorant | =/shower.to.shower/i
+blue seal vaseline | petroleum-jelly | =/vaseline/i
+bio oil | - | =/bio.?oil/i
+lip ice | lip-balm | =/lip.?ice/i
+
+# --- dear and cheap food
+arborio rice | rice | =/arborio|risotto/i
+sushi rice | rice | =/sushi/i
+saffron | spice-single | =/saffron/i
+manuka honey | honey | =/manuka/i
+wagyu | - | =/wagyu/i
+sourdough bread | bread | =/sourdough/i
+ciabatta | rolls bread baguette | =/ciabatta/i
+prosciutto | cold-meat ham | =/prosciutto/i
+camembert | cheese-soft-ripened | =/camembert/i
+gluten free pasta | pasta | =/gluten/i
+barista oat milk | milk-plant | =/barista/i ^/oat/i
+tofu | meat-free | =/tofu/i
+kombucha | - | =/kombucha/i
+pine nuts | nuts vegetarian-dry | =/pine/i
+soup bones | beef-other beef-stew beef-offal | =/bone/i
+chicken necks | chicken-offal chicken-portions | =/neck/i
+chicken polony 1kg | polony | ^/chicken/i #1000g
+ritebrand maize meal | maize-meal | =/ritebrand/i
+ideal milk | milk-evaporated | =/ideal/i
+holsum | - | =/holsum/i
+sago | - | =/sago|tapioca/i
+fray bentos | - | =/fray/i
+pecks anchovette | spread-savoury fish-tinned | =/anchov/i
+cheapest washing powder | washing-powder
+specials on nappies | nappies
+bread at checkers | bread
+milk shoprite | milk-fresh milk-uht
+chicken wings pick n pay | chicken-wings
+
+# --- names from one part of the country
+durban masala | curry-powder spice-single | =/durban/i
+mother in law masala | curry-powder spice-single | =/mother/i
+garam masala | curry-powder spice-single | =/garam/i
+chilli bite mix | baking-mix | =/chill?i.?bite|bhaji/i
+gatsby | - | told
+bunny chow | - | told
+waterblommetjies | - | told
+madumbi | - | told
+mabele meal 2kg | sorghum | #2000g
+banana mageu | mageu | ^/banana/i
+ting | sorghum maize-meal mageu | told
+
+# --- isiZulu, isiXhosa, Sesotho in the kitchen
+ushukela 2.5kg | sugar | #2500g
+isinkwa esinsundu | bread | ^/brown/i
+amaqanda 30 | eggs | #30each
+uphuthu | maize-meal
+amagwinya | rolls doughnuts baking-mix bagels | told
+umqombothi | sorghum | told
+impuphu 10kg | maize-meal | #10000g
+itiye lerooibos | tea-rooibos
+insipho yokuwasha | washing-powder laundry-bar washing-liquid
+insipho yezitsha | dishwashing-liquid
+ukudla kwezinja | dog-food-dry
+ubisi lwengane | baby-formula
+iswekile emdaka | sugar | ^/brown/i
+umphokoqo | maize-meal
+inyama yehagu | @pork
+isepha yokuvasa | washing-powder laundry-bar soap-bath
+nama ya kgoho | @chicken
+phofo ya bohobe | flour
+oli ya ho pheha | oil
+maotwana a kgoho | chicken-offal | =/feet/i
+dijo tsa ntja | dog-food-dry
+sesepa sa ho hlapa | soap-bath body-wash
+lebese la bana | baby-formula
+mala | beef-offal | =/tripe/i
+
+# --- Afrikaans
+beestong | beef-offal beef-other cold-meat | =/tongue/i
+groenvyekonfyt | jam | =/fig/i
+moerkoffie | coffee-ground
+mebos | dried-fruit jelly-sweets hard-sweets | told
+hoendernekkies | chicken-offal chicken-portions | =/neck/i
+vadoek | cloths | =/dish|kitchen|tea/i
+wasmiddel | washing-powder washing-liquid
+hoofpynpoeiers | pain-tablets | ^/powder/i
+pleisters | plasters | ^/plaster/i
+tandepasta vir kinders | toothpaste | ^/kid|child|junior|jnr|year/i
+streepspek | bacon | ^/streaky/i
+skenkel | beef-stew beef-other lamb-roast lamb-stew | =/shin|shank/i
+kaaswors | boerewors sausages russians viennas | =/chees/i
+vars lemoensap | juice | ^/orange/i
+aartappelmeel | flour custard-powder | =/potato/i
+sagte botter | butter-spread butter margarine
+speserye vir hoender | spice-single seasoning spice-braai | =/chicken/i
+
+# --- spelled wrong
+tomatoe paste | tomato-paste
+sphagetti | pasta | ^/spag/i
+cinnimon | spice-single | ^/cinnamon/i
+desicated coconut | baking-extras | ^/coconut/i
+serial | cereal
+weetbics | cereal | =/weet/i
+marshmellows | marshmallows
+buiscuits | biscuits
+sanatary pads | pads
+collyflower | cauliflower
+zuchini | baby-marrow
+chilly sauce | chilli-sauce
+flower 2.5kg | flour | #2500g
+stake | beef-steak
+vaselin | petroleum-jelly | =/vaseline/i
+pinapple juice | juice juice-concentrate | ^/pineapple/i
+rasberries | raspberries
+colget | toothpaste | =/colgate/i
+
+# --- sizes
+coke 1l | cola | =/coca|coke/i #1000ml
+cooking oil 4l | oil | #4000ml
+nescafe 100g | coffee-instant cappuccino | =/nescafe/i #100g
+rice 25kg | rice | #25000g
+2 litre coke x 2 | cola | =/coca|coke/i #2000ml x2
+1/2 dozen eggs | eggs | #6each
+0.5l water | water | #500ml
+bread flour 5kg | flour | =/bread/i #5000g
+vegetable oil 5 litres | oil | #5000ml
