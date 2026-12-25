@@ -31,4 +31,8 @@ export function compared(p: Sized): { qty: number | null; unit: Unit | null } {
 /** Creams and sauces: one shop writes 400 g where another writes 400 ml, and it is about the same amount. No powders, which are another thing than the ready drink. */
 export const G_IS_ML: ReadonlySet<string> = new Set(("maas yoghurt yoghurt-drinking custard-ready buttermilk cream-fresh cream-sour mayonnaise tomato-sauce salad-dressing chilli-sauce soy-sauce braai-sauce condiment chutney mustard pasta-sauce cook-in-sauce " +
   "shampoo conditioner hair-oil relaxer hair-styling hair-treatment toothpaste body-lotion aqueous-cream hand-cream baby-lotion nappy-cream petroleum-jelly baby-jelly sunscreen muscle-rub").split(" "));
+/** One tin, printed as 380 g and as 380 ml: pipeline/facts/sizetext.ts keeps these in grams, so a size somebody types, saved or shared in ml means grams too.
+ * `shelf`: the products there are. Files that a phone kept from before still have some in ml; then nothing changes. */
+export const inGrams = <U extends Unit | null | undefined>(type: string | null | undefined, unit: U, shelf: readonly { type: string | null; unit: Unit | null }[] = []): U | "g" =>
+  (unit === "ml" && type === "milk-evaporated" && !shelf.some((p) => p.type === type && p.unit === "ml") ? "g" : unit);
 export const THING_KINDS: readonly string[] = Object.keys(THINGS);
