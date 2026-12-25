@@ -47,4 +47,6 @@ export const SAME_THING: [from: string[], to: string, says: RegExp, not?: RegExp
   [["dried-fruit"], "chocolate-box", /\btumbles\b/i],
   [["cloths"], "bath-accessories", /\bbath (?:sheet|towel)\b/i],
   [["deodorant"], "air-freshener", /\bpillow mist\b/i],
+  [["glass-cleaner"], "mops-brooms", /\bgood grips\b|\bsqueegee\b/i],
+  [["omega-oils"], "supplements-other", /\bco-?enzyme\b|\bco-?q\s?-?10\b|\bq10\b/i, /omega|fish|krill|salmon/i],
 ];

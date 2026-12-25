@@ -11,6 +11,7 @@ import { SAME_THING } from "./borders.ts";
 import { type BrandBook, brandKey, readBrand } from "./brands.ts";
 import type { Told } from "./haiku.ts";
 import { readAttrs, readType, type TypeRead } from "./rules.ts";
+import { doseText, onRemedyShelf } from "./remedies.ts";
 import { sizeText } from "./sizetext.ts";
 
 export interface Title { store: string; name: string; brand: string | null; category: string[]; sizeText?: string | null; perKg?: boolean }
@@ -134,7 +135,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     else if (tie !== undefined && tie !== null) { source = "haiku"; type = tie === "none" ? null : tie; confidence = tie === told.type || tie === rule.type ? 0.88 : 0.7; grocery = type ? true : told.grocery; }
     else { source = "haiku"; type = told.type; confidence = told.type ? (rule.confidence > 0.85 ? 0.7 : 0.85) : 0.6; }
   }
-  const settled = shelf(settle(type, t.name), t.category), was = type; type = settled;
+  const settled = onRemedyShelf(shelf(settle(type, t.name), t.category), t.name, t.category), was = type; type = settled;
   const { brand: known, house } = readBrand(book, t.store, t.name, t.brand);
   let brand = known;
   if ((!brand || (brand === "Woolworths" && !t.brand)) && told?.brand && told.brand.length > 1 && plain(t.name).startsWith(plain(told.brand)) && brandKey(told.brand) !== "woolworths") brand = book.canon(told.brand);
@@ -157,7 +158,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
   if (attrs["nappySize"] && /\d\s*(?:-|to)\s*\d+\s*(?:y|j)/i.test(t.name)) delete attrs["nappySize"]; // "4-7 years" is an age
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
-  const read = readSize(sizeText(t.name, type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
+  const read = readSize(sizeText(doseText(t.name, type), type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
   const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) && !(WHOLE.has(type) && PIECE.test(t.name)) && !(type === "avocado" && /\b(?:bag|box|punnet|pack|tray)\b/i.test(t.name)) };
   let size: Size | null = pickSize(read, d?.unit ?? null, o), sizeDoubt = size?.doubt ?? read.doubt;
   if (size?.doubt && told?.qty && told.unit) {
