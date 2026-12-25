@@ -3,7 +3,7 @@
  * Prices, unit prices, splits and swaps come from shared/; nothing here does its own price maths.
  */
 import { wordsNow } from './i18n/now.ts';
-import { attrLabel, decimals, packSize, rand, sizeText, typeName, unitName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
+import { attrLabel, decimals, packSize, rand, sizeText, thingName, typeName, unitName, unitShow, unsureNote, valueName, valueWord } from './i18n/format.ts';
 import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unpackPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
 import { addDays, daysBetween } from '@tt/shared/format';
@@ -819,6 +819,8 @@ function perStore(rows: Row[]): { stores: StoreBest[]; dear: StoreId[] } {
 	const near = (s: StoreBest) => s.offer.unitPrice! <= 2 * all[0]!.offer.unitPrice!;
 	return { stores: all.filter(near), dear: all.filter((s) => !near(s)).map((s) => s.offer.store) };
 }
+/** Attributes whose values are things, not descriptions. */
+const NAMES = new Set(['kind', 'thing', 'nut', 'seafood', 'spice', 'fish', 'fruit', 'cut']);
 export function describe(t: TaxonomyType, attrs: Record<string, string>, variant?: string | null, qty?: number | null, unit?: Unit | null): string {
 	// "full cream milk", but "nappies, nappy size 4".
 	const pairs = Object.entries(attrs), plain = pairs.filter(([, v]) => !/^\d/.test(v)).map(([, v]) => v);
@@ -826,7 +828,10 @@ export function describe(t: TaxonomyType, attrs: Record<string, string>, variant
 	// "Toilet cleaner", not "liquid toilet cleaner and blocks cleaner": a word the name has already is not said twice.
 	const name = t.name.toLowerCase(), fresh = (v: string) => !v.toLowerCase().split('-').every((w) => name.includes(w.slice(0, 5)));
 	const once = (v: string) => { const said = foldAll(variant ?? ''); return !said.length || !foldAll(v.replace(/-/g, ' ')).every((w) => said.includes(w)); }; // "prawns prawn seafood"
-	const words = [...counted, ...plain.filter(fresh).filter(once).map(valueWord), variant ?? '', typeName(t).toLowerCase()].filter(Boolean).join(' ');
+	// "Flea and tick treatment" and "foot cream" are whole names: with the name of the shelf behind them the heading would say it twice.
+	const starts = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4)), shelf = new Set([...starts(name), ...starts(typeName(t))]);
+	const thing = pairs.map(([, v]) => v).find((v) => thingName(t.slug, v)) ?? pairs.find(([k, v]) => NAMES.has(k) && fresh(v) && starts(valueWord(v)).some((w) => shelf.has(w)))?.[1];
+	const words = [...counted, ...plain.filter((v) => v !== thing && fresh(v)).filter(once).map(valueWord), variant ?? '', thing ? (thingName(t.slug, thing) ?? valueWord(thing)) : typeName(t).toLowerCase()].filter(Boolean).join(' ');
 	return [words && words[0]!.toUpperCase() + words.slice(1), ...numbers, packSize(sizeText(qty, unit), unit ?? null)].filter(Boolean).join(', ');
 }
 /** What somebody typed for the list, without the numbers: "fish fingers" stays that, and does not become "Fingers crumbed fish". */

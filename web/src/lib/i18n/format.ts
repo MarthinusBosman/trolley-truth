@@ -47,6 +47,30 @@ const LABELS: Record<string, string> = { fat: 'Fat', size: 'Kind of size', grain
 /** Values that need more than their hyphens taken out. */
 const VALUES: Record<string, string> = { 'fleas-ticks': 'fleas and ticks', line: 'washing line' };
 
+/** Shelves that are a list of things: the thing asked for by its own name, not "Fleas and ticks tick, flea and worm treatment". */
+export const THINGS: Record<string, Record<string, string>> = {
+	'tick-flea': { 'worms': 'worm treatment', 'fleas-ticks': 'flea and tick treatment' },
+	'laundry-tools': { 'pegs': 'pegs', 'hangers': 'clothes hangers', 'basket': 'laundry basket', 'ironing-board': 'ironing board', 'lint-roller': 'lint roller', 'drying-rack': 'drying rack', 'line': 'washing line', 'bag': 'laundry bag' },
+	'mops-brooms': { 'mop': 'mop', 'mop-refill': 'mop refill', 'broom': 'broom', 'bucket': 'bucket', 'toilet-brush': 'toilet brush', 'dish-brush': 'dish brush', 'scrubbing-brush': 'scrubbing brush', 'dustpan': 'dustpan', 'squeegee': 'squeegee', 'plunger': 'plunger', 'lint-roller': 'lint roller', 'spray-bottle': 'spray bottle', 'handle': 'broom or mop handle' },
+	'hair-accessories': { 'brush': 'hairbrush', 'comb': 'comb', 'clips': 'hair clips', 'bands': 'hair bands', 'bonnet': 'hair bonnet', 'rollers': 'hair rollers', 'extensions': 'hair extensions', 'scissors': 'hair scissors' },
+	'nail-care': { 'polish': 'nail polish', 'remover': 'nail polish remover', 'false-nails': 'false nails', 'treatment': 'nail treatment', 'glue': 'nail glue', 'top-coat': 'nail top coat', 'cuticle': 'cuticle care', 'tools': 'nail tools' },
+	'chilli-sauce': { 'sweet-chilli': 'sweet chilli sauce', 'peri-peri': 'peri-peri sauce', 'hot': 'hot sauce', 'chilli-garlic': 'chilli and garlic sauce', 'paste': 'chilli paste' },
+	'snack-mix': { 'yoghurt-coated': 'yoghurt coated snacks', 'chocolate-coated': 'chocolate coated snacks' },
+	'garlic-paste': { 'garlic': 'crushed garlic', 'ginger': 'crushed ginger', 'garlic-ginger': 'crushed garlic and ginger', 'garlic-chilli': 'crushed garlic and chilli', 'chilli': 'crushed chilli' },
+	'beans-tinned': { 'four-bean': 'tinned four bean mix' },
+	'beans-dried': { 'four-bean': 'dried four bean mix' },
+	'braai-sauce': { 'bbq': 'barbecue sauce' },
+	'toothpaste': { 'gum-care': 'gum care toothpaste' },
+	'chips': { 'potato': 'potato chips' },
+	'dog-food-dry': { 'puppy': 'dry puppy food' },
+	'dog-food-wet': { 'puppy': 'wet puppy food' },
+	'kitchen-degreaser': { 'hob': 'hob cleaner' },
+	'insect-spray': { 'multi': 'insect spray for all insects' },
+	'health-devices': { 'hiv-test': 'test for HIV' }
+};
+/** The whole name of one sort on such a shelf; null where kind and value simply go together ("full cream fresh milk"). */
+export const thingName = (type: string, value: string): string | null => { const k = wordsNow().kinds; return (k ? k.things : THINGS)[type]?.[value] ?? null; };
+
 /** "Fresh milk" */
 export const typeName = (t: Pick<TaxonomyType, 'slug' | 'name'>): string => wordsNow().kinds?.types[t.slug] ?? t.name;
 /** "breadColour" -> "Bread colour" */

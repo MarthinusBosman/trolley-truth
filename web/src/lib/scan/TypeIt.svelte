@@ -38,7 +38,7 @@
 			options = wants.map((w) => {
 				// "sugar 2 kg" says the size too; it goes in its own box.
 				const tail = w.qty && w.unit ? `, ${packSize(sizeText(w.qty, w.unit), w.unit)}` : '';
-				return { type: w.type, attrs: w.attrs, text: tail && w.text.endsWith(tail) ? w.text.slice(0, -tail.length) : w.text };
+				return { type: w.type, attrs: w.attrs, find: q, text: tail && w.text.endsWith(tail) ? w.text.slice(0, -tail.length) : w.text };
 			});
 			const w = wants[0];
 			if (w?.qty && w.unit && !size) size = sizeText(w.qty, w.unit);
@@ -109,7 +109,7 @@
 	</dl>
 	{#if data.young && answer.middle && !usual}<p class="mt-2 text-[0.9375rem] text-muted">{tr().scan.young}</p>{/if}
 	<div class="mt-4 flex flex-wrap gap-2">
-		<a class="btn" href="/?q={encodeURIComponent(kind.text)}">{tr().scan.seeAll}</a>
+		<a class="btn" href="/?q={encodeURIComponent(kind.find ?? kind.text)}">{tr().scan.seeAll}</a>
 		<button class="btn" onclick={() => oncompare({ kind: what, price, size })}>{tr().scan.nextTo}</button>
 	</div>
 {/if}

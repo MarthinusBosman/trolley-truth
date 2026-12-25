@@ -227,6 +227,27 @@ export const kinds: Kinds = {
 		calcium: 'kalsium', iron: 'yster', potassium: 'kalium', chromium: 'chroom', 'calcium-magnesium': 'kalsium en magnesium', iodine: 'jodium', flying: 'vlieënde', crawling: 'kruipende',
 		multi: 'alle insekte', standard: 'standaard', 'heavy-duty': 'ekstra sterk', neutral: 'neutrale', navy: 'vlootblou', dog: 'hond', cat: 'kat', 'peppermint-crisp': 'Peppermint Crisp'
 	},
+	/** The same keys as THINGS in format.ts. */
+	things: {
+		'tick-flea': { 'worms': 'wurmmiddel', 'fleas-ticks': 'vlooi- en bosluismiddel' },
+		'laundry-tools': { 'pegs': 'wasgoedpennetjies', 'hangers': 'klerehangers', 'basket': 'wasgoedmandjie', 'ironing-board': 'strykplank', 'lint-roller': 'pluisroller', 'drying-rack': 'droograk', 'line': 'wasgoeddraad', 'bag': 'wasgoedsak' },
+		'mops-brooms': { 'mop': 'mop', 'mop-refill': 'mophervulling', 'broom': 'besem', 'bucket': 'emmer', 'toilet-brush': 'toiletborsel', 'dish-brush': 'skottelgoedborsel', 'scrubbing-brush': 'skropborsel', 'dustpan': 'skoppie', 'squeegee': 'waterwisser', 'plunger': 'dreinpomp', 'lint-roller': 'pluisroller', 'spray-bottle': 'spuitbottel', 'handle': 'besem- of mopsteel' },
+		'hair-accessories': { 'brush': 'haarborsel', 'comb': 'kam', 'clips': 'haarknippies', 'bands': 'haarbande', 'bonnet': 'haarmus', 'rollers': 'haarkrullers', 'extensions': 'haarverlengings', 'scissors': 'haarskêr' },
+		'nail-care': { 'polish': 'naellak', 'remover': 'naellakverwyderaar', 'false-nails': 'vals naels', 'treatment': 'naelbehandeling', 'glue': 'naelgom', 'top-coat': 'bolaag vir naels', 'cuticle': 'naelriemsorg', 'tools': 'naelgereedskap' },
+		'chilli-sauce': { 'sweet-chilli': 'soet brandrissiesous', 'peri-peri': 'peri-peri-sous', 'hot': 'sterk sous', 'chilli-garlic': 'brandrissie-en-knoffelsous', 'paste': 'brandrissiepasta' },
+		'snack-mix': { 'yoghurt-coated': 'happies met ’n jogurtlaag', 'chocolate-coated': 'happies met ’n sjokoladelaag' },
+		'garlic-paste': { 'garlic': 'fyn knoffel', 'ginger': 'fyn gemmer', 'garlic-ginger': 'fyn knoffel en gemmer', 'garlic-chilli': 'fyn knoffel en brandrissie', 'chilli': 'fyn brandrissie' },
+		'beans-tinned': { 'four-bean': 'vierboonmengsel in ’n blik' },
+		'beans-dried': { 'four-bean': 'droë vierboonmengsel' },
+		'braai-sauce': { 'bbq': 'braaisous' },
+		'toothpaste': { 'gum-care': 'tandepasta vir die tandvleis' },
+		'chips': { 'potato': 'aartappelskyfies' },
+		'dog-food-dry': { 'puppy': 'droë kos vir klein hondjies' },
+		'dog-food-wet': { 'puppy': 'nat kos vir klein hondjies' },
+		'kitchen-degreaser': { 'hob': 'stoofplaatskoonmaker' },
+		'insect-spray': { 'multi': 'doder vir alle insekte' },
+		'health-devices': { 'hiv-test': 'toets vir MIV' }
+	},
 	/** Why a product is not quite the thing (shared/odd.ts). */
 	unsure: {
 		'another sort than you asked for': 'ander soort as wat jy gevra het',
