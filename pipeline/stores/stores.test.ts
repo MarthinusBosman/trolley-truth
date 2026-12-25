@@ -24,6 +24,10 @@ describe("Checkers and Shoprite", () => {
     expect(by(items, /Nulaid/)).toMatchObject({ cardPrice: 10999 });
   });
   test("an old price the site does not show is not a was-price", () => expect(by(items, /First Choice/)).toMatchObject({ price: 3499, was: null }));
+  test("all barcodes of a listing, without a store's own numbers", () => {
+    const d = load("checkers.json"); d.products = [d.products[0]]; d.products[0].barcodes = ["2034180000008", "6009819910436", "6001299000270", "6009819910436"];
+    expect(parseShoprite(d, "checkers", "https://www.checkers.co.za")[0]).toMatchObject({ barcode: "6009819910436", barcodes: ["6009819910436", "6001299000270"] });
+  });
   test("per kilogram", () => expect(by(items, /Per kg/i)).toMatchObject({ perKg: true, sizeText: "per kg" }));
   test("alcohol is dropped", () => expect(items.some((i) => /wine/i.test(i.name))).toBe(false));
   test("an offer for everyone changes the price itself", () => {

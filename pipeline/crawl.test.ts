@@ -52,6 +52,24 @@ describe("price history", () => {
   });
 });
 
+describe("a listing with several barcodes", () => {
+  const A = "6003678925020", B = "6009819910436", C = "6001299000270";
+  const put = (d: typeof db, store: string, day: string, more: Partial<StoreItem>) => applyItems(d, store as never, day, [{ ...item("onions", 1999, more), store }], true);
+  const code = (d: typeof db, store = "s") => (d.query("SELECT barcode b FROM items WHERE store = ?").get(store) as { b: string | null }).b;
+  test("keeps the one it had when the store gives them in another order", () => {
+    const d = openDb(":memory:"); put(d, "s", "2026-12-23", { barcode: A, barcodes: [A, B] }); expect(code(d)).toBe(A);
+    put(d, "s", "2026-12-25", { barcode: B, barcodes: [B, A] }); expect(code(d)).toBe(A);
+    put(d, "s", "2026-12-28", { barcode: B, barcodes: [B, C] }); expect(code(d)).toBe(B); // the store dropped it, and nobody else has it
+    put(d, "s", "2026-12-31", { barcode: null }); expect(code(d)).toBe(B);
+  });
+  test("prefers the one another store has, or the two are not compared any more", () => {
+    const d = openDb(":memory:"); put(d, "t", "2026-12-23", { barcode: A });
+    put(d, "s", "2026-12-23", { barcode: B, barcodes: [B, A] }); expect(code(d)).toBe(A);
+    put(d, "s", "2026-12-25", { barcode: B }); expect(code(d)).toBe(A); // only the newest code, under the same name
+    put(d, "s", "2026-12-28", { barcode: C, name: "Onions 2kg" }); expect(code(d)).toBe(C); // another pack
+  });
+});
+
 describe("guard", () => {
   const many = (count: number, price: number) => Array.from({ length: count }, (_, i) => item(`i${i}`, price));
   beforeEach(() => {
