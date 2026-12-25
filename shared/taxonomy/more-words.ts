@@ -223,6 +223,18 @@ incontinence: adult nappies, adult diapers, volwasse doeke
 chicken-crumbed: crumbed chicken, chicken burgers, hoender nuggets
 chocolate-box: smarties box, easter egg, paaseiers
 chilli-sauce: nandos, peri-peri, chilli sauce, blitsous
+beef-stew: chuck, bolo
+beef-steak: chuck
+chicken-whole: peri peri chicken, peri-peri chicken
+chicken-cooked: peri peri chicken, peri-peri chicken
+chicken-portions: peri peri chicken, peri-peri chicken
+chicken-wings: peri peri wings, peri-peri wings
+baby-cereal: baby rice, baby rice cereal, rice cereal baby, baby cereal rice
+beef-offal: tongue
+solvents: lamp paraffin
+seasoning: chilli bite mix, chilli bites mix, bhajia mix, bhaji mix, dhaltjie mix
+spice-braai: chilli bite mix, chilli bites mix, bhajia mix, bhaji mix, dhaltjie mix
+cloths: vadoek, vadoeke, vaatdoek, dish towel, tea towel
 `;
 const OTHER = `
 milk-fresh: ubisi, lebese, mashi
@@ -241,7 +253,7 @@ cheese-gouda: ushizi, itshizi, kase, tshisi
 sugar: ushukela, iswekile, tswekere, sukiri
 salt: usawoti, itswayi, ityuwa, letswai
 rice: ilayisi, irayisi, raese, reisi
-maize-meal: impuphu, umgubo wombona, phofo, phofo ya poone, bupi, phaletshe
+maize-meal: uphuthu, umphokoqo, impuphu, umgubo wombona, phofo, phofo ya poone, bupi, phaletshe
 sorghum: amabele, mabele, amazimba
 flour: ufulawa, umgubo, iflawa, folouru
 samp: isitambu, umngqusho, setampo
@@ -388,6 +400,20 @@ body-lotion: amafutha omzimba, amafutha
 dog-food-dry: ukudla kwenja
 pads: amaphedi
 pain-tablets: amaphilisi ekhanda
+washing-powder: insipho yokuwasha, isepha yokuvasa, sesepa sa ho hlatswa
+laundry-bar: insipho yokuwasha, isepha yokuvasa, sesepa sa ho hlatswa
+dishwashing-liquid: insipho yezitsha, isepha yezitya, sesepa sa dijana
+soap-bath: insipho yokugeza, isepha yokuhlamba, sesepa sa ho hlapa
+baby-formula: ubisi lwengane, ubisi lwezingane, ubisi losana, lebese la bana, lebese la lesea
+dog-food-dry: ukudla kwezinja, ukutya kwenja, dijo tsa ntja
+flour: phofo ya bohobe, phofo ya koro
+oil: oli ya ho pheha
+tea-rooibos: itiye lerooibos, iti yerooibos, tee ya rooibos
+chicken-offal: maotwana a kgoho, amanqina enkukhu
+chicken-portions: nama ya kgoho, nama ya kgogo, inyama yenkuku
+chicken-whole: nama ya kgoho, nama ya kgogo, inyama yenkuku
+chicken-breast: nama ya kgoho, nama ya kgogo, inyama yenkuku
+chicken-drumstick: nama ya kgoho, nama ya kgogo, inyama yenkuku
 `;
 /** Names that lead a shopper wrong: the kind has them for titles, a search is better off with the plain words. */
 const LESS = `
@@ -403,6 +429,7 @@ body-lotion: nivea
 dog-treats: pedigree
 dog-food-dry: pedigree, husky
 all-purpose-cleaner: domestos
+talc: athlete's foot, athletes foot cream
 `;
 const read = (...lists: string[]) => {
   const all = new Map<string, string[]>();
