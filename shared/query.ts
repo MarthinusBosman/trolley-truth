@@ -9,7 +9,7 @@
 import { setApart, type Special, WANTS_BULK } from "./everyday.ts";
 import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
-import { inGrams } from "./taxonomy/compare.ts";
+import { inGrams, sameUnit } from "./taxonomy/compare.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
 import { DESCRIBES, INSTEAD, NARROW, OWN, PROPER, says, WHOLE_KIND } from "./search-words.ts";
 import { distance, fold, foldAll, Phrases, plain, words } from "./words.ts";
@@ -171,8 +171,11 @@ function telling(phrase: string[], t: TaxonomyType, lex: Lexicon): string[] {
 
 /** Kinds that hold clearly different things under one name; the word typed must be in the title. */
 const SPECIFIC = new Set(["salad-prepared", "lentils", "rolls"]);
-/** Sold by the kilogram at one shop and the litre at the next, and about as heavy as water. */
-const LITRE_IS_KILO = new Set(["maas", "yoghurt", "yoghurt-drinking", "custard-ready", "buttermilk", "cream-sour", "mayonnaise", "tomato-sauce"]);
+/** A tin of 410 g is the tin of 415 g to anyone who shops: this near to the size asked is as good, when nobody has the size itself. */
+const NEAR = 0.05;
+export const nearly = (size: number | null, asked: number): boolean => !!size && Math.abs(size / asked - 1) <= NEAR;
+/** What to say about the rest of the shelf when nobody has the sort that was asked for (words in Afrikaans: web/src/lib/i18n/kinds.af.ts). */
+export const OTHER_SORT = "another sort than you asked for";
 type Hit<T> = { at: number; len: number; value: T };
 const covers = (h: { at: number; len: number }, i: number) => i >= h.at && i < h.at + h.len;
 
@@ -290,11 +293,11 @@ const TASTY = new Set(["milk-flavoured", "milkshake-mix", "gravy", "stock", "sou
 const MEATS = new Set(["beef", "chicken", "lamb", "mutton", "vegetable", "onion", "tomato", "mushroom", "tuna", "salmon", "butternut", "minestrone", "butter"].map(fold));
 const COUNTED = new Set(["roll", "bag", "teabag", "tablet", "capsule", "piece", "wipe", "nappy", "sachet", "pod", "pad", "slice"].map(fold));
 /** Brands that are ordinary words: typed alone or with others they mean the thing, not the brand. */
-const ORDINARY = new Set(["spek", "fresh", "pure", "natural", "organic", "classic", "original", "whole", "milk", "bread", "butter", "sugar", "rice", "egg", "chicken", "beef", "coffee", "tea", "honey", "rooibos", "biltong", "water", "juice", "salt", "white", "brown", "black", "red", "green", "baby", "kid", "men", "dog", "cat", "sweet", "light", "full", "cream", "cheese", "chocolate", "banana", "apple", "orange", "lemon", "mango", "sage", "rosemary", "basil", "mint", "ginger", "garlic", "vitamin", "vitamin c", "magnesium", "comfort", "duck", "game", "spice", "canola", "coconut", "olive", "soap", "ice", "deli", "bakery", "butchery", "frozen", "essential", "vital", "glen", "lion", "royal", "today", "super", "mini", "large", "small", "gold", "silver", "star", "home", "kitchen", "health", "care", "beauty", "free", "good", "best", "simple", "real", "true", "crunchy", "smooth", "flake", "pop", "dove cotton", "cocoa", "cacao", "oat", "quinoa", "yoghurt", "maa", "pap", "braai", "score", "status", "zinc", "omega", "collagen", "sparkling", "spring", "plush", "zero", "frozen", "ultra", "active", "daily", "premium", "everyday", "herbal", "fibre", "pet", "smart", "power", "jumbo", "bamboo", "sponge", "candle", "popcorn", "pretzels", "cheese curls", "corn flakes", "crinkle cut", "granola crunch", "incontinence", "organics", "smoothies", "liver", "kitten", "clear", "cling", "pan", "tank", "bear", "crystal", "xylitol", "aspirin", "smash", "black forest", "cookies cream", "high protein", "essentials", "first aid", "long chips", "cotton", "steakhouse", "turkish", "himalayan", "mediterranean", "spray cook", "granola", "shaving foam", "pantoprazole", "originals", "nugget", "nuggets", "mum", "fry", "pond", "twist", "equal", "memory", "switch", "exotic", "exotic food", "wood", "gear", "blade", "lover", "trust", "freeze", "beyond", "smile", "brew", "top", "zip", "king", "champion", "delight", "sparkle", "peel", "refresh", "citro", "karoo", "whisper", "jolly", "chuck", "trotter", "peak", "bond", "buffalo", "rose", "price", "prices", "lekker", "pepper tree", "heavenly", "gem squash", "silicone", "impala", "eco", "tempo", "flush", "car", "tear", "jack", "day", "american", "rich", "bee", "hot ice", "one day", "double crunch", "ribeye", "pure soap", "candy can", "candy cane", "candy toy", "wheat bag", "pumice", "fluff", "happy feet", "pears", "ready to braai", "ready to cook", "chip dip", "chip and dip", "protein feed", "candy top", "medium lemon", "bump", "nosh", "genesis", "celebration", "celebrations", "revolution"].map((w) => foldAll(w).join(" ")));
+const ORDINARY = new Set(["spek", "kiwi", "fresh", "pure", "natural", "organic", "classic", "original", "whole", "milk", "bread", "butter", "sugar", "rice", "egg", "chicken", "beef", "coffee", "tea", "honey", "rooibos", "biltong", "water", "juice", "salt", "white", "brown", "black", "red", "green", "baby", "kid", "men", "dog", "cat", "sweet", "light", "full", "cream", "cheese", "chocolate", "banana", "apple", "orange", "lemon", "mango", "sage", "rosemary", "basil", "mint", "ginger", "garlic", "vitamin", "vitamin c", "magnesium", "comfort", "duck", "game", "spice", "canola", "coconut", "olive", "soap", "ice", "deli", "bakery", "butchery", "frozen", "essential", "vital", "glen", "lion", "royal", "today", "super", "mini", "large", "small", "gold", "silver", "star", "home", "kitchen", "health", "care", "beauty", "free", "good", "best", "simple", "real", "true", "crunchy", "smooth", "flake", "pop", "dove cotton", "cocoa", "cacao", "oat", "quinoa", "yoghurt", "maa", "pap", "braai", "score", "status", "zinc", "omega", "collagen", "sparkling", "spring", "plush", "zero", "frozen", "ultra", "active", "daily", "premium", "everyday", "herbal", "fibre", "pet", "smart", "power", "jumbo", "bamboo", "sponge", "candle", "popcorn", "pretzels", "cheese curls", "corn flakes", "crinkle cut", "granola crunch", "incontinence", "organics", "smoothies", "liver", "kitten", "clear", "cling", "pan", "tank", "bear", "crystal", "xylitol", "aspirin", "smash", "black forest", "cookies cream", "high protein", "essentials", "first aid", "long chips", "cotton", "steakhouse", "turkish", "himalayan", "mediterranean", "spray cook", "granola", "shaving foam", "pantoprazole", "originals", "nugget", "nuggets", "mum", "fry", "pond", "twist", "equal", "memory", "switch", "exotic", "exotic food", "wood", "gear", "blade", "lover", "trust", "freeze", "beyond", "smile", "brew", "top", "zip", "king", "champion", "delight", "sparkle", "peel", "refresh", "citro", "karoo", "whisper", "jolly", "chuck", "trotter", "peak", "bond", "buffalo", "rose", "price", "prices", "lekker", "pepper tree", "heavenly", "gem squash", "silicone", "impala", "eco", "tempo", "flush", "car", "tear", "jack", "day", "american", "rich", "bee", "hot ice", "one day", "double crunch", "ribeye", "pure soap", "candy can", "candy cane", "candy toy", "wheat bag", "pumice", "fluff", "happy feet", "pears", "ready to braai", "ready to cook", "chip dip", "chip and dip", "protein feed", "candy top", "medium lemon", "bump", "nosh", "genesis", "celebration", "celebrations", "revolution"].map((w) => foldAll(w).join(" ")));
 
 // ------------------------------------------------------------------ products
 
-export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number; offers?: readonly { price: number; perKg?: boolean }[] }
+export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number; offers?: readonly { price: number; perKg?: boolean; inStock?: boolean; stale?: boolean }[] }
 export interface Ranked<P extends Rankable> {
   product: P;
   /** Fits everything that was asked, size included. */
@@ -329,7 +332,7 @@ const startsWith = (text: string, want: string, whole = squashed(text)): boolean
 export const sameBrand = (want: string, p: Rankable) => { const w = squashed(want), b = p.brand ? squashed(p.brand) : ""; return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w, headOf(p)); };
 
 /** Does the title have all these words, also written as one ("fishcakes")? */
-const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) => says(n, x)) || (w.length > 1 && n.has(fold(w.join(""))));
+export const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) => says(n, x)) || (w.length > 1 && n.has(fold(w.join(""))));
 
 /**
  * Settles what only the shelf can tell: "3 x 2l" is three of 2 litres unless somebody sells that very pack, and the telling words of a name
@@ -358,12 +361,23 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
 
 /**
  * The products that answer a search. Another kind never gets in: "milk" leaves out milk chocolate, milk stout and body milk.
- * A product that contradicts an attribute is left out; one that says nothing about it stays, below the rest.
+ * A product that contradicts an attribute is left out; one that says nothing about it stays, below the rest. When all of them do (false lashes are
+ * all there is for "mascara"), they are shown for what they are: with a note, so none of them is ever called the cheapest.
  */
 export function rank<P extends Rankable>(asked: Query, products: readonly P[], lex?: Lexicon): Ranked<P>[] {
-  const out: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
+  const out: Ranked<P>[] = [], others: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
   const q = settle(asked, mine), want = Object.entries(q.attrs);
   let whole = false;
+  /** Everything but the size is right. */
+  const right = new Set<Ranked<P>>();
+  const size = (p: P): "same" | "near" | null => {
+    if (!q.qty) return "same";
+    // "coke 6 pack": six in the pack, whatever they weigh.
+    if (q.unit === "each" && p.unit !== "each" && !!p.packs && p.packs > 1 && p.packs === q.qty) return "same";
+    const like = sameUnit(p.type, q.unit, p.unit); if (like && p.qty === q.qty) return "same";
+    if (q.unit === "g" && p.offers?.some((o) => o.perKg)) return "near"; // loose goods come in any weight
+    return like && q.unit !== "each" && nearly(p.qty, q.qty) ? "near" : null;
+  };
   for (const p of mine) {
     if (!kinds.size && !q.brand && !q.left.length) continue;
     if (q.brand && !sameBrand(q.brand, p)) continue;
@@ -373,22 +387,27 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
       if (t && !t.attrs[k]) continue;
       if (!p.attrs[k]) unsure.push(`${k} not stated`); else if (p.attrs[k] !== v) { clash = true; break; }
     }
-    if (clash) continue;
+    if (clash && (q.brand || !kinds.size)) continue;
     let hit = 0;
     if (q.left.length) { const n = nameWords(p); if (saysAll(n, q.left)) hit = q.left.length; else for (const w of q.left) if (says(n, w)) hit++; if (!hit) continue; }
     const odd = kinds.size ? oddOne(p.type, p.name, `${q.text} ${q.left.join(" ")}`) : null; if (odd) unsure.push(odd);
-    const all = hit === q.left.length; if (all) whole = true;
+    const all = hit === q.left.length, kind = p.type ? lex?.types.get(p.type)?.name ?? p.type : null;
+    if (clash) { if (all) others.push({ product: p, exact: false, score: 90, kind, unsure: [OTHER_SORT] }); continue; }
+    if (all) whole = true;
     const each = !!q.qty && p.unit === q.unit && !!p.packs && p.packs > 1 && !!p.qty && p.qty / p.packs === q.qty;
-    // "coke 6 pack": six in the pack, whatever they weigh.
-    const six = q.unit === "each" && p.unit !== "each" && !!p.packs && p.packs > 1 && p.packs === q.qty;
-    const fits = !q.qty || six || (p.qty === q.qty && (p.unit === q.unit || (p.unit !== "each" && q.unit !== "each" && LITRE_IS_KILO.has(p.type ?? ""))));
-    out.push({ product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind: p.type ? lex?.types.get(p.type)?.name ?? p.type : null, unsure });
+    const fits = size(p) === "same";
+    const row: Ranked<P> = { product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind, unsure };
+    out.push(row); if (all && !unsure.length) right.add(row);
   }
+  if (!out.length) return others;
+  if (q.qty && !out.some((r) => r.exact && has(r.product))) for (const r of right) if (size(r.product) === "near") { r.exact = true; r.score += 20; }
   if (kinds.size && lex) plainFirst(q, mine, out, lex);
   // When some products have every word, those with only a few of them are noise. Without a kind to hold on to they always are.
   return (whole || !kinds.size ? out.filter((r) => r.score >= 60) : out).sort((a, b) => b.score - a.score);
 }
 
+/** Can it be bought today? Products without that knowledge count as yes. */
+const has = (p: Rankable) => !p.offers?.length || p.offers.some((o) => o.inStock !== false && !o.stale);
 const least = (p: Rankable) => Math.min(...(p.offers ?? []).map((o) => o.price));
 /** Does a big pack ask clearly more money at the till than the normal pack that is cheapest per unit? */
 function dearer(big: Rankable, normal: readonly Rankable[]): boolean {
@@ -415,6 +434,7 @@ export function stepBack<P extends Rankable>(fit: readonly P[], shelf: readonly 
 }
 function plainFirst<P extends Rankable>(q: Query, mine: readonly P[], out: Ranked<P>[], lex: Lexicon): void {
   const text = `${q.text} ${q.corrected ?? ""} ${q.left.join(" ")}`, words = foldAll(text), sized = !!q.qty || /\b\d+ ?(?:x|s|packs?|pk)\b/i.test(q.text) || words.some((w) => WANTS_BULK.has(w));
+  // Only among what has the size asked for: where nobody has the plain kind in that size, the special one is the pack that was meant ("tomatoes 250g").
   const back = stepBack(out.flatMap((r) => (r.exact ? [r.product] : [])), mine, lex.types, { text, attrs: q.attrs, sized });
   if (back.size) for (const r of out) { const why = back.get(r.product); if (why) { r.exact = false; r.score -= 1; r.apart = why; } }
 }

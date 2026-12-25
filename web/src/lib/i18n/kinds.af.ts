@@ -229,6 +229,7 @@ export const kinds: Kinds = {
 	},
 	/** Why a product is not quite the thing (shared/odd.ts). */
 	unsure: {
+		'another sort than you asked for': 'ander soort as wat jy gevra het',
 		// shelves, round 6
 		'lentils or chickpeas, not beans': 'lensies of kekerertjies, nie bone nie', 'a mix for soup': '’n mengsel vir sop', 'pea pods, not green beans': 'ertjiepeule, nie groenbone nie',
 		'a fruit snack, not made for babies': '’n vrugtehappie, nie vir babas gemaak nie', 'split peas, not lentils': 'spliterte, nie lensies nie', 'a relish or salsa, not chakalaka': '’n relish of salsa, nie chakalaka nie',

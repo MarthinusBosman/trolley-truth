@@ -35,4 +35,11 @@ export const G_IS_ML: ReadonlySet<string> = new Set(("maas yoghurt yoghurt-drink
  * `shelf`: the products there are. Files that a phone kept from before still have some in ml; then nothing changes. */
 export const inGrams = <U extends Unit | null | undefined>(type: string | null | undefined, unit: U, shelf: readonly { type: string | null; unit: Unit | null }[] = []): U | "g" =>
   (unit === "ml" && type === "milk-evaporated" && !shelf.some((p) => p.type === type && p.unit === "ml") ? "g" : unit);
+/** Asked for in the other unit, these are the same pack too: a can of cream, a tub of dip, a pouch of fruit. Too few titles to judge prices by, so not in G_IS_ML. */
+const SAME_PACK: ReadonlySet<string> = new Set("cream-spray cream-uht dairy-dessert dips mageu kefir marinade baby-food face-cream".split(" "));
+/** Does a pack in `b` count for somebody who asks in `a`? The number stays the same: 250 ml of whipped cream is the can that says 250 g. Honey, jam and oil are too heavy or too light for that. */
+export const sameUnit = (type: string | null | undefined, a: Unit | null | undefined, b: Unit | null | undefined): boolean =>
+  !!a && !!b && (a === b || (a !== "each" && b !== "each" && !!type && (G_IS_ML.has(type) || SAME_PACK.has(type))));
+/** The kinds in which the two units are the same pack. */
+export const EITHER_UNIT: readonly string[] = [...G_IS_ML, ...SAME_PACK];
 export const THING_KINDS: readonly string[] = Object.keys(THINGS);
