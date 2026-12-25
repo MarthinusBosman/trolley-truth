@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { MealsFile } from "@tt/shared/meals/types";
 import type { UsualFile } from "@tt/shared/types";
-import { checkBuilt, checkMeals, readBuilt, readMeals } from "./check-data.ts";
+import { checkBuilt, checkMeals, newFirst, readBuilt, readMeals, summary } from "./check-data.ts";
 import { demoSource } from "./demo.ts";
 import { build, type Built } from "./export/build.ts";
 import { mealsAhead } from "./export/meals.ts";
@@ -17,6 +17,16 @@ const usual = (): UsualFile => structuredClone(built.usual!);
 test("the demo has all three, and they pass", () => {
   expect(built.usual).toBeDefined(); expect(meals.recipes.length).toBeGreaterThan(0); expect(built.basket.days.length).toBeGreaterThan(5);
   expect(checkBuilt(built).errors).toEqual([]); expect(checkMeals(meals, built).errors).toEqual([]);
+});
+
+test("rows to look at: what was not there yesterday comes first and is counted", () => {
+  const old = ["#1 Sea Salt 1kg (pnp): R12.00 per unit, 4.1x off the middle of salt", "#2 Cup 200ml (clicks): R29.99 per unit, 4.2x off the middle of baby-gear"];
+  // The same row on another day: the price or the middle moved a little.
+  const now = ["#1 Sea Salt 1kg (pnp): R12.50 per unit, 4.3x off the middle of salt", "#2 Cup 200ml (clicks): R1 029.99 per unit, 5x off the middle of baby-gear", "#3 Syrup 100ml (dischem): R9.00 per unit, 5.0x off the middle of syrup", "#1 Sea Salt 1kg (checkers): R12.50 per unit, 4.3x off the middle of salt"];
+  const r = newFirst(now, old);
+  expect(r.fresh).toBe(2); expect(r.review).toEqual([now[2]!, now[3]!, now[0]!, now[1]!]);
+  expect(newFirst(now, []).fresh).toBe(4);
+  expect(summary(built, { errors: [], ...r })).toEndWith("0 errors, 4 rows to look at, 2 of them new"); expect(summary(built, { errors: [], review: now })).toEndWith("0 errors, 4 rows to look at");
 });
 
 const firstDay = (b: Built) => Object.values(b.basket.days.at(-1)!.stores)[0]!;

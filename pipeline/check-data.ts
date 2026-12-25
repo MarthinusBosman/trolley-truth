@@ -14,7 +14,7 @@ import { exportStores } from "./config.ts";
 import { SAMPLE_STORES, STORES } from "./export/stores.ts";
 import { NONSENSE, ODD, oddOnes, seen, type Seen } from "./export/sanity.ts";
 
-export interface Report { errors: string[]; review: string[] }
+export interface Report { errors: string[]; review: string[]; /** How many of `review` were not there in the last good data. */ fresh?: number }
 /** R20 000 for one grocery item is a misread price. */
 const TOO_DEAR = 2_000_000;
 /** Nor does one serving of a home-cooked meal cost R500. (It can cost more than its share of the till: oil and flour from the cupboard count in it.) */
@@ -229,13 +229,21 @@ export function readBuilt(dir = DATA_DIR): Built {
   return { meta: j("meta.json"), index, types: j("types.json"), specials: j("specials.json"), movers: j("movers.json"), shrink: j("shrink.json"), basket: j("basket.json"), shards, ...(existsSync(join(dir, "barcodes.json")) ? { barcodes: j("barcodes.json") } : {}), ...(existsSync(join(dir, "usual.json")) ? { usual: j("usual.json") } : {}) };
 }
 
+/** A row says the same as yesterday when only its amounts moved. */
+const sameRow = (line: string) => line.replace(/R\d[\d ]*(?:\.\d+)?|\b\d+(?:\.\d+)?(?:x off|% off)|\d{4}-\d\d-\d\d/g, "");
+/** Most rows are dear or cheap things that a person has seen before. What was not there in the last good data comes first, because that is where a new fault is. */
+export function newFirst(review: readonly string[], before: readonly string[]): { review: string[]; fresh: number } {
+  const known = new Set(before.map(sameRow)), fresh = review.filter((l) => !known.has(sameRow(l)));
+  return { review: [...fresh, ...review.filter((l) => known.has(sameRow(l)))], fresh: fresh.length };
+}
+
 export function summary(b: Built, r: Report): string {
   const v: Record<string, number> = {}; for (const s of b.specials) v[s.truth.verdict] = (v[s.truth.verdict] ?? 0) + 1;
   const sized = b.index.products.filter((p) => p[6]).length, typed = b.index.products.filter((p) => p[3] >= 0).length, multi = b.index.products.filter((p) => p[9].length > 1).length, n = b.index.products.length || 1;
   return [`Day ${b.meta.day}, history from ${b.meta.historyFrom}: ${b.meta.counts.products} products, ${b.meta.counts.items} prices, ${b.meta.counts.specials} specials ${JSON.stringify(v)}`,
     `size known ${((sized / n) * 100).toFixed(1)}%, type known ${((typed / n) * 100).toFixed(1)}%, at 2+ stores ${((multi / n) * 100).toFixed(1)}%`,
     ...b.meta.stores.map((s) => `  ${s.name}: ${s.items} prices, last read ${s.lastDay ?? "never"}${s.ok ? "" : " (STALE)"}`),
-    `${b.barcodes?.n ?? 0} barcodes`, `${r.errors.length} errors, ${r.review.length} rows to look at`].join("\n");
+    `${b.barcodes?.n ?? 0} barcodes`, `${r.errors.length} errors, ${r.review.length} rows to look at${r.fresh === undefined ? "" : `, ${r.fresh} of them new`}`].join("\n");
 }
 
 if (import.meta.main) {
@@ -249,6 +257,8 @@ if (import.meta.main) {
     let before: Built | null = null;
     try { before = readBuilt(against); } catch (e) { console.log(`look: the earlier data can't be read, so nothing to compare with (${(e as Error).message})`); }
     const changed = before ? compare(before, b, exportStores()) : [];
+    // Earlier data that can't be judged by today's rules says nothing about which rows are new; that is no reason to stop.
+    if (before) try { const m = checkMeals(readMeals(against), before); r = { ...r, ...newFirst(r.review, [...checkBuilt(before).review, ...m.review]) }; } catch { /* no count of new rows */ }
     // More than one reason is for the log; the daily job's message takes the first.
     if (changed.length) { for (const c of changed) console.log(`STOP ${c}`); r.errors.unshift(...changed); }
   }

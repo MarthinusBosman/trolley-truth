@@ -211,12 +211,12 @@ const readSaved = (file: string): Saved | null => { try { const s = JSON.parse(r
 /** For whoever wants to know more than whether it worked. */
 export function details(x: { times: string[]; out: Map<string, string>; peakMb: number; seconds: number }): string {
   const find = (step: string, re: RegExp) => re.exec(x.out.get(step) ?? "");
-  const n = find("export", /(\d+) products, (\d+) prices, (\d+) specials/), look = find("check", /(\d+) errors, (\d+) rows/);
+  const n = find("export", /(\d+) products, (\d+) prices, (\d+) specials/), look = find("check", /(\d+) errors, (\d+) rows to look at(?:, (\d+) of them new)?/);
   let tin = 0, tout = 0;
   for (const s of ["classify", "match"]) for (const m of (x.out.get(s) ?? "").matchAll(/\d+ calls, (\d+) tokens in, (\d+) out/g)) { tin += Number(m[1]); tout += Number(m[2]); }
   const nr = (v: string | number) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return [
-    n ? `${nr(n[1]!)} products, ${nr(n[2]!)} prices, ${nr(n[3]!)} specials.` : "", look ? `Check: ${look[1]} errors, ${nr(look[2]!)} rows to look at.` : "",
+    n ? `${nr(n[1]!)} products, ${nr(n[2]!)} prices, ${nr(n[3]!)} specials.` : "", look ? `Check: ${look[1]} errors, ${nr(look[2]!)} rows to look at${look[3] ? ` (${nr(look[3])} new)` : ""}.` : "",
     `Haiku: ${nr(tin)} tokens in, ${nr(tout)} out.`, `Took ${Math.floor(x.seconds / 60)} min ${x.seconds % 60} s (${x.times.join(", ")}), most memory ${x.peakMb} MB.`,
   ].filter(Boolean).join(" ");
 }

@@ -67,8 +67,8 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["dog-food-dry", "dog-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i], ["cat-food-dry", "cat-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i],
   // Found as false winners of "cheapest per kg" (work with the prices, not with the words): wrong kinds that are far cheaper than the right ones.
   ["chicken-crumbed", "chicken-offal", /\b(?:mala|livers?|gizzards?|necks?|feet)\b/i, /crumb/i], ...["chillies", "frozen-veg-single", "ready-meal"].map((t): [string, string, RegExp] => [t, "pies", /\bpoppers\b/i]), ["cappuccino", "hard-sweets", /\b(?:amajoya|cand(?:y|ies)|sweets)\b/i],
-  ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i, /\b(?:body|hair)\b/i],
-  ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i],
+  ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i, /\b(?:body|hair)\b|yardley|lenth[eé]ric/i],
+  ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i, /tongue.*toothbrush|toothbrush.*tongue/i],
   ...["supplements-other", "multivitamin", "minerals", "omega-oils", "probiotics", "vitamin-single"].map((t): [string, string, RegExp] => [t, "pet-other", /\bvet ?chem\b|\bbob martin\b|\bfor (?:dogs?|cats?|pets?|horses?)\b|\b(?:large|medium|small) dogs?\b/i]),
   ["kitchen-towel", null, /hemp|\bsleeves\b|rolling papers?/i], ["soy-sauce", "spice-braai", /sauce spice/i], ...["pepper", "curry-powder"].map((t): [string, string, RegExp] => [t, "spice-braai", /sishebo mix/i]),
   ["pet-accessories", "pet-other", /\btablets\b/i], ["tick-flea", "pet-other", /arthri/i],
