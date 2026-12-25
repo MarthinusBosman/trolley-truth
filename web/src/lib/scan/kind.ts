@@ -14,8 +14,8 @@ export function toOffers(rows: readonly Row[], count: number): KindOffer[] {
 		id: r.id, name: r.name, store: storeName(o.store), each: o.needs.buy && o.needs.buy > count ? o.shelf : o.each, shelf: o.shelf, qty: r.qty, perKg: o.perKg, seen: o.seen
 	})));
 }
-export async function kindPrices(k: Kind, count = 1): Promise<KindPrices> {
-	const a = await search(k.find ?? k.text, {}, shopper(), 5000);
+export async function kindPrices(k: Kind, count = 1, look = search): Promise<KindPrices> {
+	const a = await look(k.find ?? k.text, {}, shopper(), 5000);
 	// Only what is certainly the same kind; "type not sure" and "fat not stated" stay out, as in the search itself.
 	const rows = a.rows.filter((r) => r.type === k.type && !r.unsure.length && Object.entries(k.attrs).every(([n, v]) => r.attrs[n] === v));
 	const same = k.variant === undefined ? rows : rows.filter((r) => (r.variant ?? '') === (k.variant ?? ''));
