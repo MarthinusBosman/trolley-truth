@@ -165,7 +165,7 @@ describe('the pages themselves', () => {
 	test('without a script: the price with its last day, in both languages', () => {
 		expect(see(EN)).toContain('R12 .34 per litre'); expect(see(EN)).toContain('special until 2 Jan 2027'); expect(see(EN)).not.toContain('ended on');
 		expect(see(AF)).toContain('aanbieding tot 2 Jan 2027'); expect(see('/prices')).toContain('special until 2 Jan 2027');
-		expect(see(RECIPE)).toContain('This holds until 2 January 2027'); expect(see('/compare/checkers-vs-pick-n-pay')).toContain('This count holds until 2 January 2027');
+		expect(see(RECIPE)).toContain('A special in these prices ends on 2 January 2027.'); expect(see('/compare/checkers-vs-pick-n-pay')).toContain('This count holds until 2 January 2027');
 	});
 	test('from the day after: another winner, the reason, and nothing of the old price', () => {
 		for (const [at, said] of [[EN, 'ended on 2 January 2027'], [AF, 'op 2 Januarie 2027 geëindig']] as const) {

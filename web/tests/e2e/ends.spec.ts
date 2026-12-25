@@ -20,10 +20,10 @@ test('a special that ended yesterday: said on the product page, not the best pri
 	await page.clock.setFixedTime(new Date(LATER));
 	await page.reload();
 	await expect(page.locator('.offer.first')).toContainText('Woolworths');
-	await expect(offer('Pick n Pay')).toContainText('Special ended on 27 Dec, new price not seen yet.');
+	await expect(offer('Pick n Pay')).toContainText('Special ended on 27 Dec.');
 	await expect(offer('Pick n Pay')).toContainText('Price not known');
 	await expect(offer('Pick n Pay')).not.toContainText(/R\d/);
-	await expect(offer('Checkers')).toContainText('This is the normal price');
+	await expect(offer('Checkers')).toContainText('This was the normal price during the special.');
 	await expect(offer('Checkers')).toContainText('R31.00');
 	await expect(offer('Checkers')).not.toContainText('R21.00');
 });

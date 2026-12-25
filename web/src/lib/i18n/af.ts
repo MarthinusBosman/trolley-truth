@@ -66,7 +66,7 @@ export const af: Strings = {
 		ended: (day) => `’n Aanbieding op hierdie bladsy het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie, so hier is die beste van die ander pryse.`,
 		pairUntil: (day) => `Hierdie telling geld tot ${day}, wanneer aanbiedings eindig.`,
 		pairEnded: (day) => `Aanbiedings op hierdie bladsy het op ${day} geëindig. Ons het daardie pryse uitgelaat en weer getel.`, pairTooFew: (day) => `Aanbiedings het op ${day} geëindig, en daar is te min pryse oor om hierdie twee winkels op hierdie bladsy te vergelyk.`,
-		tooFew: (day) => `So baie van hierdie pryse was deel van aanbiedings wat op ${day} geëindig het, dat ons nie op hierdie bladsy regverdig kan vergelyk nie. Soek nuwer pryse:`,
+		tooFew: (day) => `Aanbiedings het op ${day} geëindig, en daar is te min pryse oor om op hierdie bladsy regverdig te vergelyk. Soek nuwer pryse:`,
 		sizes: 'Is ’n groter pak goedkoper?', sizeYes: (big, small, pct, unit) => `Ja. ${cap(unit)} is die beste prys vir ${big} die laagste van al die groottes, en ${pct}% laer as vir ${small}.`,
 		sizeNo: (small, big, pct, unit) => `Nee. ${cap(unit)} is die beste prys vir ${small} die laagste van al die groottes. Vir ${big} betaal jy ${pct}% meer.`,
 		sizeMiddle: (best, big, pct, unit) => `Nie altyd nie. ${cap(unit)} is die beste prys vir ${best} die laagste van al die groottes. Vir ${big} betaal jy ${pct}% meer.`,
@@ -125,7 +125,7 @@ export const af: Strings = {
 		old: (day) => `Ons kon hierdie winkel sedert ${day} nie lees nie, so sy pryse het dalk verander.`, never: 'Ons kon hierdie winkel nog nie lees nie.',
 		nothing: (tried, day) => `Ons het op ${tried} weer probeer, maar kon nie hierdie winkel lees nie. Sy pryse is van ${day}.`,
 		part: (day) => `Op ${day} het ons nie sy hele lys gekry nie. ’n Produk wat ons gemis het, wys ’n ouer prys en word nooit die goedkoopste genoem nie.`,
-		ended: (day) => `Aanbieding het op ${day} geëindig, nuwe prys nog nie gesien nie.`, normal: 'Dit is die gewone prys, soos ons dit tydens die aanbieding gesien het.', unknown: 'Prys onbekend',
+		ended: (day) => `Aanbieding het op ${day} geëindig.`, normal: 'Dit was die gewone prys tydens die aanbieding.', unknown: 'Prys onbekend',
 		endedAt: (day, store) => `Die aanbieding by ${store} het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie.`,
 		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`
 	},
@@ -189,7 +189,7 @@ export const af: Strings = {
 		noText: (a, b, saving, trip) => `As jy na ${a} én ${b} gaan, spaar jy net ${saving}, en die ekstra rit kos jou ${trip}.`,
 		notHere: 'Nie hier nie:', closest: (name, price) => `Naaste: ${name}, ${price}`, notInTotal: '(nie in die totaal nie)', none: 'Nog geen pryse vir hierdie lysie nie', noneText: 'Nie een van jou winkels het hierdie items nie. Probeer eenvoudiger woorde, of voeg meer winkels by onder [My winkels](/settings).',
 		oneStop: 'Goedkoopste op een plek', what: 'Wat om te koop', forSome: (price, have, all) => (have === all ? `${price} vir alles` : `${price} vir ${have} van ${all}`), few: (n) => (n === 1 ? '1 winkel het minder as die helfte van jou lysie' : `${n} winkels het minder as die helfte van jou lysie`),
-		more: (price) => `${price} meer`, aboutMore: (price) => `omtrent ${price} meer`, same: 'kos dieselfde', aboutSame: 'omtrent dieselfde', shopAt: (store) => `Koop hierdie lysie by ${store}`, nowhere: 'Nie een van jou winkels het', over: 'Nou geen prys nie', overHere: (day) => `Aanbieding het op ${day} geëindig, prys onbekend:`,
+		more: (price) => `${price} meer`, aboutMore: (price) => `omtrent ${price} meer`, same: 'kos dieselfde', aboutSame: 'omtrent dieselfde', shopAt: (store) => `Koop hierdie lysie by ${store}`, nowhere: 'Nie een van jou winkels het', over: 'Op die oomblik geen prys nie', overHere: (day) => `Aanbieding het op ${day} geëindig, prys onbekend:`,
 		closestAt: (name, store) => `, naaste is ${name} by ${store}`, worth: 'Is ’n tweede stop die moeite werd?', split: (price) => `Wat jy waar koop, altesaam ${price}`, best: 'Nee, een winkel is vir alles die beste',
 		choose: 'Moet nog gekies word', chooseText: (names) => `Nog in geen totaal nie: ${names}. Kies watter een op jou lysie.`,
 		costs: '’n Ekstra stop kos my R', costsLabel: 'Koste van ’n ekstra stop in rand', costsNote: 'Petrol en jou tyd. Verander dit na wat dit vir jou werd is.', missing: (n, names) => `${n === 1 ? 'Nie hier nie' : `${n} nie hier nie`}${names ? `: ${names}` : ''}`,
@@ -221,25 +221,25 @@ export const af: Strings = {
 		noPrice: 'Nie een van jou winkels het alles hiervoor nie, so ons kan nie een prys gee nie.', goesIn: 'Bestanddele', tick: 'Merk wat jy het. Ons het reeds gemerk wat die meeste kombuise het; sout, peper en water tel ons nie saam nie.', steps: 'So maak jy dit', dayBefore: 'Die vorige dag:', safe: 'Eet dit veilig',
 		care: {
 			done: 'Hoender, maalvleis, wors en varkvleis is gaar wanneer daar geen pienk oor is nie, ook nie by die been nie. Met ’n vleistermometer weet jy verseker: 74 °C in die dikste deel. Was jou hande, mes en snyplank nadat jy met rou vleis gewerk het.',
-			beans: 'Droë bone wat halfgaar is, maak jou siek. Kook dit eers 10 minute vinnig op die stoof, ook as dit daarna in ’n prutpot of hooikis gaan.',
-			cured: 'Ham, polonie en Weense worsies kan listeria dra. Swanger vroue, mense ouer as 65 en almal met swak weerstand moet dit net eet as dit stomend warm is (70 °C).',
-			honey: 'Moenie vir ’n baba jonger as een jaar heuning gee nie.',
+			beans: 'Droë bone wat halfgaar is, kan jou siek maak. Kook dit eers 10 minute vinnig op die stoof, ook as dit daarna in ’n prutpot of hooikis gaan.',
+			cured: 'Ham, polonie en Weense worsies kan listeria bevat. Swanger vroue, mense ouer as 65 en almal met swak weerstand moet dit net eet as dit stomend warm is (70 °C).',
+			honey: 'Hier is heuning in, so moenie dit vir ’n baba jonger as een jaar gee nie.',
 			cold: 'Hou dit in die yskas tot jy ry. Pak twee bevrore dinge daarteen, soos klein bottels water, en eet dit dieselfde dag. Met niks kouds daarby nie, eet dit binne twee uur, of een op ’n warm dag.',
 			leftovers: 'Sit oorskiet binne twee uur in die yskas en eet dit binne twee dae. Maak kos wat warm was, weer warm tot dit dwarsdeur stoom.',
 			rice: 'Rys bederf gouer: sit dit binne ’n uur in die yskas, eet dit teen die volgende dag en maak dit net een keer weer warm.',
-			tin: 'Jy gebruik nie die hele blik nie. Sit die res in ’n toe bak in die yskas en eet dit binne twee dae, of vries dit.',
-			cut: 'Draai die stuk groente of avokado wat oorbly toe, hou dit in die yskas en gebruik dit eerste.'
+			tin: 'Daar bly ’n deel van ’n blik oor. Sit dit in ’n toe bak in die yskas en eet dit binne twee dae, of vries dit.',
+			cut: 'Draai die oorskietstuk groente of avokado toe, hou dit in die yskas en gebruik dit gou.'
 		},
-		scaled: (n) => `Die stappe is vir ${n} mense geskryf. Gebruik ’n pot van die regte grootte. Ons rond af tot heel of halwe stukke; die prys is vir die presiese hoeveelheid.`,
+		scaled: (n) => `Die stappe is vir ${n} mense geskryf. Ons rond die hoeveelhede effens af; die prys is vir die presiese hoeveelheid.`,
 		inSteps: (n, list) => `In die stappe, vir ${n}: ${list.map((c) => `${c.now} in plaas van ${c.was}`).join(', ')}.`,
 		bigger: {
-			boil: '’n Groter pot vat langer om te kook. Tel die minute vandat dit borrel, en maak voorsiening vir meer tyd as wat ons sê.',
-			batches: 'Braai in meer slae: kos in ’n vol pan stowe eerder as wat dit bruin word. Elke slag het die minute in die stappe nodig.',
+			boil: '’n Groter pot vat langer om te begin kook. Tel die minute vandat dit borrel, en reken op meer tyd as wat ons sê.',
+			batches: 'Braai minder op ’n slag: in ’n vol pan stowe die kos en word dit nie bruin nie. Elke slag het die minute in die stappe nodig.',
 			oven: 'Gebruik twee bakke of bakplate, nie een diep een nie, en ruil hulle halfpad om. ’n Vol oond kan 10 tot 15 minute langer vat, so toets die middel.',
 			pap: '’n Groot pot pap het omtrent 10 minute langer nodig. Proe dit: dit mag nie korrelrig wees nie.',
-			small: '’n Klein bietjie kos word gouer droog. Gebruik ’n klein pot en gooi ’n skeut water by as dit nodig is. Die minute bly dieselfde.'
+			small: '’n Klein hoeveelheid kos kook gouer droog. Gebruik ’n klein pot en gooi ’n skeut water by as dit nodig is. Die minute bly dieselfde.'
 		},
-		usualLine: (usual, now, day, rand) => `${Math.abs(usual / now - 1) < 0.02 ? 'Dit is omtrent die gewone prys' : `Gewoonlik omtrent ${rand(Math.round(usual))} per porsie`}, volgens wat hierdie soorte kos sedert ${day} gekos het.`, food: 'In een porsie, min of meer', foodText: (g, kj) => `${g} g proteïen en ${kj} kJ.`, foodRand: (g) => `Dit is omtrent ${g} g proteïen vir elke R10.`,
+		usualLine: (usual, now, day, rand) => `${Math.abs(usual / now - 1) < 0.02 ? 'Omtrent die gewone prys vir ’n porsie' : `Gewoonlik omtrent ${rand(Math.round(usual))} per porsie`}, volgens die pryse van hierdie soorte kos sedert ${day}.`, food: 'In een porsie, min of meer', foodText: (g, kj) => `${g} g proteïen en ${kj} kJ.`, foodRand: (g) => `Dit is omtrent ${g} g proteïen vir elke R10.`,
 		foodNote: 'Uitgewerk volgens rou gewig, met die voedseltabelle van die Amerikaanse departement van landbou ([FoodData Central](https://fdc.nal.usda.gov/), SR Legacy 2018). Ons kos verskil ’n bietjie, so dit is ’n riglyn, nie dieetadvies nie.', share: 'Deel hierdie ete', buyFor: (n) => `Wat om vir ${n} te koop`,
 		packsAt: 'Heel pakke by {store}', loose: (size, price) => `${size} teen ${price} per kg, `, forThe: (what) => `vir die ${what}`, noSize: ', grootte nie op die etiket nie', till: 'By die betaalpunt', haveThis: 'Jy het alles hiervoor.', lacks: (store, things) => `${store} het geen ${things} waarvoor ons ’n prys het nie.`,
 		home: (things, price) => `Nie in hierdie totaal nie, want jy het dit: ${things}. As jy dit alles moet koop, kos dit ${price} meer.`, addAll: (n) => `Voeg ${n} ${n === 1 ? 'ding' : 'goed'} by my lysie`, added: (n) => `${n} ${n === 1 ? 'ding' : 'goed'} by jou lysie gevoeg`, eachStore: 'Dieselfde by elke winkel', without: (things) => `sonder ${things}`,
@@ -261,8 +261,8 @@ export const af: Strings = {
 		serves: (n) => `vir ${n}`, cost: 'Wat dit kos', noPrice: 'Geen winkel wat ons volg, het vandag alles hiervoor nie, so daar is nou nie ’n prys nie.', goesIn: (n) => `Bestanddele vir ${n}`,
 		notCounted: 'Sout, peper en water tel ons nie saam nie. Stowe en potte verskil, so neem die tye as ’n riglyn.', next: 'Kook dit', plan: 'Beplan ’n week met hierdie ete', change: 'Vir meer of minder mense',
 		changeNote: 'Daar kan jy ook merk wat jy het, jou winkel kies en alles op jou inkopielysie sit.', home: (things, price) => `Nie in hierdie totaal nie, want die meeste kombuise het dit: ${things}. As jy dit alles moet koop, kos dit ${price} meer.`,
-		anyone: 'Sonder ’n lojaliteitskaart. Jou tak s’n kan verskil.', more: 'Nog sulke etes', until: (day) => `Dit geld tot ${day}, wanneer ’n aanbieding eindig.`,
-		ended: (day) => `’n Aanbieding het op ${day} geëindig en ons het die nuwe prys nog nie gesien nie, so dit is met die ander pryse.`, upTo: (day) => `tot ${day}`, noneLeft: (day) => `’n Aanbieding het op ${day} geëindig en ons het die nuwe prys nog nie gesien nie, so daar is nou nie ’n prys nie.`
+		anyone: 'Sonder ’n lojaliteitskaart. Jou tak s’n kan verskil.', more: 'Nog sulke etes', until: (day) => `’n Aanbieding in hierdie pryse eindig op ${day}.`,
+		ended: (day) => `’n Aanbieding het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie, so dit is die beste van die ander pryse.`, upTo: (day) => `tot ${day}`, noneLeft: (day) => `’n Aanbieding het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie, so daar is nou nie ’n prys nie.`
 	},
 	scan: {
 		title: 'In die winkel: is dit ’n goeie prys?', description: 'Skandeer ’n strepieskode of tik die rakprys en sien dadelik of dit ’n goeie prys is, wat ander winkels vra, en watter pak regtig die goedkoopste is. Werk sonder sein.',
