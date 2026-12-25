@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { rand, shortDay } from '../i18n/format.ts';
+	import { findText, rand, shortDay } from '../i18n/format.ts';
 	import { data, storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
@@ -28,7 +28,7 @@
 		(row?.querySelector<HTMLElement>('button.open') ?? row)?.focus({ preventScroll: true });
 	}
 	const canSwap = $derived(!!line && (!!line.any || (!!item.want?.type && !!pick)));
-	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(item.label.replace(',', ''))}`);
+	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(findText(item.label, item.want))}`);
 	function anyBrand() {
 		if (item.productId !== undefined && line?.any) onopen(mine.replace(item.key, { want: line.any, count: item.count, label: line.any.text }));
 		else if (pick) onopen(mine.replace(item.key, { productId: pick.productId, count: item.count, label: pick.name }));

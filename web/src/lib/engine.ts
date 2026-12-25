@@ -831,7 +831,8 @@ export function describe(t: TaxonomyType, attrs: Record<string, string>, variant
 	// "Flea and tick treatment" and "foot cream" are whole names: with the name of the shelf behind them the heading would say it twice.
 	const starts = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 4)), shelf = new Set([...starts(name), ...starts(typeName(t))]);
 	const thing = pairs.map(([, v]) => v).find((v) => thingName(t.slug, v)) ?? pairs.find(([k, v]) => NAMES.has(k) && fresh(v) && starts(valueWord(v)).some((w) => shelf.has(w)))?.[1];
-	const words = [...counted, ...plain.filter((v) => v !== thing && fresh(v)).filter(once).map(valueWord), variant ?? '', thing ? (thingName(t.slug, thing) ?? valueWord(thing)) : typeName(t).toLowerCase()].filter(Boolean).join(' ');
+	const whole = thing ? `${thing} ${thingName(t.slug, thing) ?? ''}`.toLowerCase() : '', said = (v: string) => [v.replace(/-/g, ' '), valueWord(v)].some((x) => whole.includes(x.toLowerCase()));
+	const words = [...counted, ...plain.filter((v) => v !== thing && fresh(v) && !said(v)).filter(once).map(valueWord), variant ?? '', thing ? (thingName(t.slug, thing) ?? valueWord(thing)) : typeName(t).toLowerCase()].filter(Boolean).join(' ');
 	return [words && words[0]!.toUpperCase() + words.slice(1), ...numbers, packSize(sizeText(qty, unit), unit ?? null)].filter(Boolean).join(', ');
 }
 /** What somebody typed for the list, without the numbers: "fish fingers" stays that, and does not become "Fingers crumbed fish". */
