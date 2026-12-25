@@ -85,14 +85,19 @@
 	});
 	/** Somebody tapped a link: a late change of the address would cancel that and leave them here. */
 	let leaving = false;
-	beforeNavigate(({ to }) => { leaving = !!to && to.url.pathname !== '/'; });
+	/** A step of its own is being opened (`choose`): on a slow phone that takes longer than the wait below, which would then write the answer over the question. */
+	let stepping = false;
 	let wait: ReturnType<typeof setTimeout>;
+	beforeNavigate(({ to, type }) => {
+		leaving = !!to && to.url.pathname !== '/';
+		if (type === 'popstate') clearTimeout(wait); // the address is the older one already; what waits belongs to the page we came from
+	});
 	$effect(() => {
 		const to = address;
 		if (!ready) return;
 		clearTimeout(wait);
 		wait = setTimeout(() => untrack(() => {
-			if (!leaving && location.pathname === '/' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true });
+			if (!leaving && !stepping && location.pathname === '/' && location.pathname + location.search !== to) goto(to, { replace: true, shallow: true });
 		}), 350);
 		return () => clearTimeout(wait);
 	});
@@ -104,9 +109,12 @@
 	/** One of the kinds under "Which one?": its button is gone after this. A step of its own, so that Back returns to the question. A phone would show its keyboard over the answer. */
 	async function choose(v: string) {
 		clearTimeout(wait);
-		if (location.pathname + location.search !== address) await goto(address, { replace: true, shallow: true }); // typed a moment ago
-		typed(v);
-		await goto(address);
+		stepping = true;
+		try {
+			if (location.pathname + location.search !== address) await goto(address, { replace: true, shallow: true }); // typed a moment ago
+			typed(v);
+			await goto(address);
+		} finally { stepping = false; }
 		if (matchMedia('(pointer: fine)').matches) box.focus();
 		else window.scrollTo(0, 0);
 	}

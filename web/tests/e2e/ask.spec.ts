@@ -40,3 +40,19 @@ test('it fits on the screen and is announced', async ({ page }) => {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	await page.screenshot({ path: `../work/ask-${page.viewportSize()!.width}.png` });
 });
+
+test('Back returns to the question on a slow phone too', async ({ page }) => {
+	await setUp(page);
+	await page.goto('/?q=fruit');
+	const which = page.getByRole('region', { name: 'Which one?' });
+	await expect(which.getByRole('button')).toHaveCount(2);
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 12 });
+	await which.getByRole('button', { name: /^Bananas/ }).click();
+	await expect(page).toHaveURL(/q=Bananas/i);
+	await expect(which).toHaveCount(0);
+	await page.goBack();
+	await expect(box(page)).toHaveValue('fruit', { timeout: 15_000 });
+	await expect(page).toHaveURL(/q=fruit$/);
+	await expect(which.getByRole('button')).toHaveCount(2, { timeout: 15_000 });
+});
