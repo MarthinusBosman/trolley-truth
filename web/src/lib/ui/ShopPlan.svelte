@@ -23,8 +23,8 @@
 	/** Lines that wait for a choice ("fruit"): in no total, and said so. */
 	const open = $derived(mine.items.filter((i) => !i.done && plan.line.get(i.key)?.ask));
 	/** Sold at a store, but the special we saw there is over: another thing than "none of your stores has it". */
-	const over = $derived(a?.nowhere.filter((m) => plan.line.get(m.key)?.ended) ?? []);
-	const gone = $derived(a?.nowhere.filter((m) => !plan.line.get(m.key)?.ended) ?? []);
+	const over = $derived(a?.nowhere.filter((m) => plan.line.get(m.key)?.ended || m.unseen) ?? []);
+	const gone = $derived(a?.nowhere.filter((m) => !over.includes(m)) ?? []);
 	const endedAt = (key: string, store: string) => plan.line.get(key)?.over?.find((o) => o.store === store)?.day;
 	const others = $derived(a?.singles.filter((p) => p !== a.best) ?? []);
 	const real = $derived(others.filter((p) => p.picks.length * 2 >= all));
@@ -63,7 +63,7 @@
 		{/each}
 		{#each p.missing as m (m.key)}
 			{const ended = $derived(p.stores.map((s) => endedAt(m.key, s)).find(Boolean))}
-			<li class="text-[0.9375rem] leading-snug"><b class={ended ? 'text-warn' : 'text-bad'}>{ended ? tr().where.overHere(shortDay(ended, data.today)) : tr().where.notHere}</b> {label(m.key, m.text)}{#if m.standIn}<span class="block text-sm text-muted">{tr().where.closest(m.standIn.name, rand(m.standIn.cost))} {tr().where.notInTotal}</span>{/if}</li>
+			<li class="text-[0.9375rem] leading-snug"><b class={ended || m.unseen ? 'text-warn' : 'text-bad'}>{ended ? tr().where.overHere(shortDay(ended, data.today)) : m.unseen ? tr().fresh.noNewHere : tr().where.notHere}</b> {label(m.key, m.text)}{#if m.standIn}<span class="block text-sm text-muted">{tr().where.closest(m.standIn.name, rand(m.standIn.cost))} {tr().where.notInTotal}</span>{/if}</li>
 		{/each}
 	</ul>
 {/snippet}
@@ -81,7 +81,7 @@
 	</li>
 {/snippet}
 
-{#snippet unknown()}<h2>{tr().where.over}</h2><ul class="mt-1 list-inside list-disc">{#each over as m (m.key)}{const e = $derived(plan.line.get(m.key)!.ended!)}<li>{label(m.key, m.text)}<span class="block text-muted">{tr().fresh.endedAt(shortDay(e.day, data.today), storeName(e.store))}</span></li>{/each}</ul>{/snippet}
+{#snippet unknown()}<h2>{tr().where.over}</h2><ul class="mt-1 list-inside list-disc">{#each over as m (m.key)}{const e = $derived(plan.line.get(m.key)?.ended)}<li>{label(m.key, m.text)}<span class="block text-muted">{e ? tr().fresh.endedAt(shortDay(e.day, data.today), storeName(e.store)) : tr().fresh.noNew(m.unseen!.map(storeName).join(', '))}</span></li>{/each}</ul>{/snippet}
 {#snippet choose()}<h2>{tr().where.choose}</h2><p class="mt-1">{tr().where.chooseText(open.map((i) => i.label).join(', '))}</p>{/snippet}
 
 {#if plan.failed}

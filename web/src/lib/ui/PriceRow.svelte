@@ -36,7 +36,7 @@
 				{:else if offer.stale}<span class="font-semibold text-warn">{tr().row.older}.</span>{/if}
 				{#if row.unsure.length}<span class="text-warn">{row.unsure.join(', ')}.</span>{/if}
 				{#if showKind && row.typeName}<span class="text-muted">{row.typeName}</span>{/if}
-				{#if otherDay}<span class="whitespace-nowrap text-muted">{tr().row.seen(shortDay(otherDay))}</span>{/if}
+				{#if otherDay}<span class="whitespace-nowrap text-muted">{tr().row.seen(shortDay(otherDay, data.today))}</span>{/if}
 			</p>
 		{/if}
 	</div>

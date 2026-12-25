@@ -5,7 +5,7 @@
 	import { readShelfPrice } from '@tt/shared/shelf/read';
 	import type { ProductDetail } from '@tt/shared/types';
 	import { cardName, data, product, rowsById, shopper, storeName, swaps } from '../data.svelte.ts';
-	import { rand, shortDay, sizeText, unitName, unitShow } from '../i18n/format.ts';
+	import { rand, shortDay, sizeLine, sizeText, unitName, unitShow } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import type { Row, SwapRow } from '../model.ts';
 	import { mine } from '../store.svelte.ts';
@@ -154,7 +154,7 @@
 	<div aria-hidden="true"><div class="skeleton h-8 w-3/4"></div><div class="skeleton mt-4 h-28"></div><div class="skeleton mt-4 h-40"></div></div>
 {:else}
 	<h2 class="!text-2xl">{row.name}</h2>
-	<p class="mt-1 mb-4 text-muted">{[row.brand, size === tr().size.one ? '' : size || tr().scan.sizeUnknown].filter(Boolean).join(' · ')}</p>
+	<p class="mt-1 mb-4 text-muted">{[row.brand, sizeLine(row)].filter(Boolean).join(' · ')}</p>
 
 	{#if answer}
 		<Answer level={answer.level} why={answer.why} unit={unit && !loose && size !== tr().size.one ? tr().scan.onShelf(`${rand(unit * show.factor)} ${show.label}`) : ''} />

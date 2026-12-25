@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { rand, shortDay } from '../i18n/format.ts';
+	import { findText, rand, shortDay } from '../i18n/format.ts';
 	import { data, storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
@@ -27,8 +27,10 @@
 		// Kept as a note there is nothing to open: then the line itself, never its bin.
 		(row?.querySelector<HTMLElement>('button.open') ?? row)?.focus({ preventScroll: true });
 	}
+	/** Sold, but the price we saw no longer counts: not the same as "nobody has it". */
+	const unseen = $derived(plan.answer?.nowhere.find((m) => m.key === item.key)?.unseen);
 	const canSwap = $derived(!!line && (!!line.any || (!!item.want?.type && !!pick)));
-	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(item.label.replace(',', ''))}`);
+	const href = $derived(item.productId !== undefined ? `/product?id=${item.productId}` : `/?q=${encodeURIComponent(findText(item.label, item.want))}`);
 	function anyBrand() {
 		if (item.productId !== undefined && line?.any) onopen(mine.replace(item.key, { want: line.any, count: item.count, label: line.any.text }));
 		else if (pick) onopen(mine.replace(item.key, { productId: pick.productId, count: item.count, label: pick.name }));
@@ -44,6 +46,7 @@
 		{:else if here}<b>{rand(here.cost)}</b>{#if here.name !== item.label && !open}<span class="ml-2 text-muted">{here.packs > 1 && here.packs !== item.count ? `${here.packs} x ` : ''}{here.name}</span>{/if}
 		{:else if line?.pick && plan.best}<Rich text={tr().list.notAt} values={{ here: storeName(plan.best.stores[0]!), price: rand(line.pick.cost) }} stores={{ store: line.pick.store }} />
 		{:else if line?.ended}<span class="text-warn">{tr().fresh.endedAt(shortDay(line.ended.day, data.today), storeName(line.ended.store))}</span>
+		{:else if line && unseen}<span class="text-warn">{tr().fresh.noNew(unseen.map(storeName).join(', '))}</span>
 		{:else if line}<span class="text-bad">{tr().list.nowhere}</span>
 		{:else if plan.busy && !plan.failed}<span class="coming" aria-hidden="true"></span>{/if}
 	</span>

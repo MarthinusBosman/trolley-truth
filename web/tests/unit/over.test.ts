@@ -18,6 +18,8 @@ import type { Source, SrcItem, SrcProduct, SrcRow } from '../../../pipeline/expo
 import { buildMeals } from '../../../pipeline/meals/build.ts';
 import { Engine } from '../../src/lib/engine.ts';
 import { frontStaples } from '../../src/lib/front-made.ts';
+import { af } from '../../src/lib/i18n/af.ts';
+import { en as enWords } from '../../src/lib/i18n/en.ts';
 import { ahead, basketOn, mealsOn, onDay, running, staplesOn } from '../../src/lib/later.ts';
 import { recipesAhead, recipesMade } from '../../src/lib/meals/made.ts';
 import { GROCERIES } from '../../src/lib/pages/groceries.ts';
@@ -146,12 +148,14 @@ const files = {
 for (const [f, v] of Object.entries(files)) writeFileSync(path.join(folder, f), JSON.stringify(v));
 /** One list line whose special ended at Pick n Pay, one that nobody sells. */
 writeFileSync(path.join(folder, 'plan.json'), JSON.stringify({
-	items: [{ key: 'a', productId: 1, count: 1, label: 'Umfula rice' }, { key: 'b', productId: 2, count: 1, label: 'Moon cheese' }, { key: 'c', productId: 3, count: 1, label: 'Salt' }],
-	lines: [{ key: 'a', ended: { store: 'pnp', day: '2026-12-31' }, over: [{ store: 'pnp', day: '2026-12-31' }] }, { key: 'b' }, { key: 'c', pick: {} }],
-	best: { stores: ['pnp'], total: 100, ranked: 100, picks: [{ key: 'c', name: 'Salt', packs: 1, cost: 100, store: 'pnp', needs: { card: null, buy: null } }], missing: [{ key: 'a', text: 'Umfula rice' }, { key: 'b', text: 'Moon cheese' }] }, nowhere: [{ key: 'a', text: 'Umfula rice' }, { key: 'b', text: 'Moon cheese' }]
+	items: [{ key: 'a', productId: 1, count: 1, label: 'Umfula rice' }, { key: 'b', productId: 2, count: 1, label: 'Moon cheese' }, { key: 'c', productId: 3, count: 1, label: 'Salt' }, { key: 'd', want: { text: 'Tastic rice', type: 'rice', attrs: {} }, count: 1, label: 'Tastic rice' }],
+	lines: [{ key: 'a', ended: { store: 'pnp', day: '2026-12-31' }, over: [{ store: 'pnp', day: '2026-12-31' }] }, { key: 'b' }, { key: 'c', pick: {} }, { key: 'd' }],
+	best: { stores: ['pnp'], total: 100, ranked: 100, picks: [{ key: 'c', name: 'Salt', packs: 1, cost: 100, store: 'pnp', needs: { card: null, buy: null } }], missing: [{ key: 'a', text: 'Umfula rice' }, { key: 'b', text: 'Moon cheese' }, { key: 'd', text: 'Tastic rice', unseen: ['pnp'] }] }, nowhere: [{ key: 'a', text: 'Umfula rice' }, { key: 'b', text: 'Moon cheese' }, { key: 'd', text: 'Tastic rice', unseen: ['pnp', 'checkers'] }]
 }));
+const best = (store: string, seen: string) => ({ id: 1, name: 'Umfula Milk 1L', size: '1 l', offer: { store, each: 1500, shelf: 1500, unitPrice: 1.5, needs: { card: null, buy: null }, special: false, onSpecial: false, stale: false, inStock: true, perKg: false, seen } });
+writeFileSync(path.join(folder, 'answer.json'), JSON.stringify({ title: 'Milk', stores: [best('pnp', '2025-12-30'), best('checkers', '2025-12-29'), best('shoprite', '2026-12-30')], factor: 1000, unitLabel: 'per litre', day: '2026-12-31' }));
 const EN = '/prices/full-cream-milk', AF = '/af/pryse/volroommelk', RECIPE = '/recipes/pap-mince-gravy';
-const run = Bun.spawnSync([process.execPath, path.join(import.meta.dir, 'render.ts'), folder, EN, AF, '/prices', '/compare', '/compare/checkers-vs-pick-n-pay', '/recipes', RECIPE, '/recipes/umngqusho', '/plan', '/sitemap.xml']);
+const run = Bun.spawnSync([process.execPath, path.join(import.meta.dir, 'render.ts'), folder, EN, AF, '/prices', '/compare', '/compare/checkers-vs-pick-n-pay', '/recipes', RECIPE, '/recipes/umngqusho', '/plan', '/answer', '/sitemap.xml']);
 if (run.exitCode) throw new Error(run.stderr.toString());
 const html = JSON.parse(run.stdout.toString()) as Record<string, { head: string; body: string }>;
 const words = (s: string) => s.replace(/<!--.*?-->/gs, '').replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0]+/g, ' ');
@@ -192,7 +196,17 @@ describe('the pages themselves', () => {
 		const text = words(html['/plan']!.body), [known, nobody] = text.split('None of your stores has');
 		expect(known).toContain('No price right now Umfula rice The special at Pick n Pay ended on 31 Dec.'); expect(nobody).toContain('Moon cheese'); expect(nobody).not.toContain('Umfula');
 		expect(text).toContain('Special ended on 31 Dec, price not known: Umfula rice'); expect(text).toContain('Not here: Moon cheese');
+		// A line without a product of its own, where the only thing that fits lost its price.
+		expect(known).toContain('Tastic rice We have not seen a new price at Pick n Pay, Checkers yet.'); expect(nobody).not.toContain('Tastic'); expect(text).toContain('No new price here yet: Tastic rice');
 	});
+});
+
+test('the day a price was seen has its year when that is another year', () => {
+	const text = words(html['/answer']!.body); expect(text).toContain('seen 30 Dec 2025'); expect(text).toContain('seen 29 Dec 2025'); expect(text).toMatch(/seen 30 Dec(?! 20)/);
+});
+test('two stores: what costs the same is only named when there is something', () => {
+	expect(see('/compare/checkers-vs-pick-n-pay')).toMatch(/Pick n Pay for 500 \./); expect(html['/compare/checkers-vs-pick-n-pay']!.body).not.toContain('cost the same.');
+	expect([enWords, af].map((w) => [0, 1, 7].map((n) => w.pages.counted(n).split('{y}**')[1]))).toEqual([['.', ', and **{same}** costs the same.', ', and **{same}** cost the same.'], ['.', ', en **{same}** kos dieselfde.', ', en **{same}** kos dieselfde.']]);
 });
 
 describe('theme.js puts the later words in place', () => {

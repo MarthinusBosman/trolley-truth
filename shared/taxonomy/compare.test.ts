@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { unitPrice, unitShow } from "../price.ts";
 import { DEF } from "../taxonomy.ts";
-import { compared, G_IS_ML, THING_KINDS, type Sized } from "./compare.ts";
+import { compared, EITHER_UNIT, THING_KINDS, type Sized } from "./compare.ts";
 import { kindNow, MOVES } from "./moved.ts";
 
 const by = (type: string, name: string, qty: number | null, unit: Sized["unit"], packs = 1) => { const c = compared({ type, name, qty, unit, packs }); return c.unit ? `${c.qty} ${c.unit}` : "nothing"; };
 
 test("every kind named here exists", () => {
-  for (const k of [...THING_KINDS, ...G_IS_ML, ...MOVES.flatMap((m) => [...m.from, m.to])]) expect([k, DEF.has(k)]).toEqual([k, true]);
+  for (const k of [...THING_KINDS, ...EITHER_UNIT, ...MOVES.flatMap((m) => [...m.from, m.to])]) expect([k, DEF.has(k)]).toEqual([k, true]);
 });
 test("a thing is compared per thing, whatever it holds or weighs", () => {
   const cases: [string, string, number, "ml" | "g", number, string][] = [
