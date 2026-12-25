@@ -1,6 +1,6 @@
 # Where the search words come from
 
-The search box knows 360 words in isiZulu, isiXhosa, Sesotho and Setswana. Each stands in at least one source below. Checked on 24 December 2026 by looking the word up in the source; no mother-tongue speaker has read the list yet. When you add a word to `OTHER` in `more-words.ts`, add its row here (a test checks this).
+The search box knows 362 words in isiZulu, isiXhosa, Sesotho and Setswana. Each stands in at least one source below. Checked on 24 December 2026 by looking the word up in the source; no mother-tongue speaker has read the list yet. When you add a word to `OTHER` in `more-words.ts`, add its row here (a test checks this).
 
 ## Words
 

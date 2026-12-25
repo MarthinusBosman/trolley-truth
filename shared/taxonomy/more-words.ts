@@ -206,7 +206,7 @@ cold-meat: soutvleis, salt beef
 burgers: kaasburgers, frikkadelle
 sponges-scourers: pot scourers, potskuurders, staalwol
 mops-brooms: besem
-insect-spray: insekdoder, fly spray, cockroach spray, muskietspray
+insect-spray: cockroach killer, insekdoder, fly spray, cockroach spray, muskietspray
 cough-syrup: hoesstroop, hoesmedisyne
 pain-tablets: hoofpynpille, headache pills, pynpille, pain killers
 charcoal: braai coal, coal, kole, braaihout, hout, firewood, fire wood, wood, braai wood, brikette, briquets, briquette

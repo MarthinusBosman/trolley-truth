@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { makeLexicon, nameWords, parseQuery, rank, settle } from "./query.ts";
 import { oddOne } from "./odd.ts";
-import { says } from "./search-words.ts";
+import { bare, halves, says, sound } from "./search-words.ts";
 import { TAXONOMY } from "./taxonomy.ts";
 import type { Unit } from "./types.ts";
 
@@ -35,4 +35,21 @@ describe("which products answer", () => {
   test("a word that shops write in another way", () => { expect(says(nameWords(shelf[7]!), "bun")).toBe(true); expect(says(nameWords(shelf[7]!), "tomato")).toBe(false); });
   test("bones are not beef, unless bones were asked for", () => { expect(oddOne("beef-other", "Beef Stock Bones 1kg", "beef")).toBeTruthy(); expect(oddOne("beef-other", "Beef Stock Bones 1kg", "beef bones")).toBeFalsy(); });
   test("isiZulu for chicken meat is not beef", () => expect(parseQuery("inyama yenkukhu", lex).types.every((t) => t.startsWith("chicken"))).toBe(true));
+});
+
+describe("words written another way", () => {
+  test("two Afrikaans words in one", () => {
+    expect(["kaaswors", "hoendernekkies", "groenvyekonfyt", "varkskenkelsop", "aartappelmeel"].map(halves)).toEqual(["cheese sausage", "chicken neck", "green fig jam", null, "potato flour"]);
+    for (const w of ["tomatoes", "marmalade", "kosher", "somersault", "beeswax", "kitkat"]) expect(halves(w), w).toBeNull();
+  });
+  test("the same sound", () => { expect(sound("collyflower")).toBe(sound("cauliflower")); expect(sound("colget")).toBe(sound("colgate")); expect(sound("bread")).not.toBe(sound("butter")); });
+  test("the store at the end, and what stands around the thing", () => {
+    expect(bare("bread at checkers")).toEqual({ text: "bread", store: "checkers" });
+    expect(bare("chicken wings pick n pay")).toEqual({ text: "chicken wings", store: "pnp" });
+    expect(bare("specials on nappies")).toEqual({ text: "nappies", store: null });
+    expect(bare("candles for load shedding")).toEqual({ text: "candles", store: null });
+    expect(bare("1/2 dozen eggs").text).toBe("half dozen eggs");
+    // A store alone, or in front, is its own brand.
+    for (const q of ["checkers", "woolworths chicken", "checkers housebrand milk", "special k"]) expect(bare(q)).toEqual({ text: q, store: null });
+  });
 });

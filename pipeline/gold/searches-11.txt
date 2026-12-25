@@ -1,9 +1,11 @@
 # Set 11: 60 more searches, written after the causes of set 10 were repaired and before this set was run: do the repairs hold for words they have not seen?
+# First run: 9 wrong by the checks, 10 after every answer was read (onion soup in a tin was right, and nobody sells peri-peri wings; "appelasyn" and
+# "roach spray" named no best price, and "chicken from woolworths" gave the prices of other stores). Those lines are corrected or stricter below.
 # --- Afrikaans in one word
 beeslewer | beef-offal | =/liver/i
 hoendersop | soup-powder soup-fresh soup-tinned | ^/chicken/i
 varkworsies | sausages | =/pork/i
-appelasyn | vinegar | =/apple|cider/i
+appelasyn | vinegar | =/apple|cider/i ^/cider/i
 kaassous | packet-sauce cook-in-sauce pasta-sauce | =/chees/i
 tamatiesap | juice | =/tomato/i
 klappermeel | flour | ^/coconut/i
@@ -14,7 +16,7 @@ sjokoladekoek | cake-ready baking-mix | ^/choc/i
 hoestablette | throat-lozenges cough-syrup
 aarbeijogurt | yoghurt yoghurt-drinking | ^/strawb/i
 amandelbotter | nut-butter | =/almond/i
-uiesop | soup-powder | ^/onion/i
+uiesop | soup-powder soup-tinned | ^/onion/i
 knoffelsout | seasoning spice-single salt garlic-paste | ^/garlic/i
 vensterskoonmaker | glass-cleaner
 druiwesap 2l | juice | ^/grape/i
@@ -53,7 +55,7 @@ irayisi 5kg | rice | #5000g
 ubisi 2l | @milk | #2000ml
 # --- the shop has it under another name
 ox tongue | beef-offal | =/tongue/i
-peri-peri wings | chicken-wings chicken-cooked | =/peri/i
+peri-peri wings | chicken-wings chicken-cooked | told
 baby rice | baby-cereal | ^/rice/i
 earbuds 200 | cotton-wool | ^/bud/i #200each
 sunscreen factor 50 | sunscreen | ^/50/
