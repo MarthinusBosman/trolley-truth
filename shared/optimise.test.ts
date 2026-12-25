@@ -73,6 +73,16 @@ describe("a plain word on a list means the everyday thing, as in the search", ()
   });
 });
 
+test("a store that has it, only without a price we can use, is named", () => {
+  const l = lookup([item(1, "milk", 2000, [offer("a", 4000, { stale: true }), offer("b", 5000), offer("c", 4000, { stale: true, inStock: false })])]), line = want("milk", 2000);
+  expect(optimise([line], l, trip(["a"])).nowhere).toMatchObject([{ text: "milk 2000", unseen: ["a"] }]);
+  const two = optimise([line], l, trip(["a", "b", "c"])); expect(two.nowhere).toEqual([]); expect(two.best!.stores).toEqual(["b"]);
+  expect(optimise([line, want("bread", 700)], lookup([...l.byId.values(), item(2, "bread", 700, [offer("a", 1500)])]), trip(["a", "b"])).singles.find((p) => p.stores[0] === "a")!.missing).toMatchObject([{ unseen: ["a"] }]);
+  expect(optimise([line], l, trip(["c"])).nowhere[0]!.unseen).toBeUndefined(); // out of stock is not an unknown price
+  expect(optimise([{ key: "p", productId: 1, count: 1 }], l, trip(["a"])).nowhere).toMatchObject([{ unseen: ["a"] }]);
+  expect(optimise([want("milk", 500)], l, trip(["a"])).nowhere[0]!.unseen).toBeUndefined(); // another size
+});
+
 test("less than a rand apart: the store that has more of the list goes first", () => {
   const l = (bread: number) => lookup([item(1, "milk", 2000, [offer("a", 2000), offer("b", 2000)]), item(2, "bread", 700, [offer("b", bread), offer("c", 1500)])]);
   // At "a" the bread counts for 15.00, the highest price elsewhere.

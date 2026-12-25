@@ -38,6 +38,8 @@ export interface Missing {
   key: string; text: string;
   /** The nearest thing this trip does have: another brand or size. Never counted in the total. */
   standIn: Buy | null;
+  /** Stores that do have it, only we have not seen a price that counts: the special is over, or the last visit is too long ago. */
+  unseen?: StoreId[];
 }
 export interface Plan {
   stores: StoreId[]; picks: Buy[]; missing: Missing[];
@@ -82,7 +84,7 @@ export function lookup(catalog: Iterable<CatalogItem>, types: readonly TaxonomyT
 
 type Want = NonNullable<ListItem["want"]>;
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
-const usable = (o: CatalogOffer) => o.inStock && !o.stale;
+const current = (o: CatalogOffer) => o.inStock && !o.stale, there = (o: CatalogOffer) => o.inStock;
 
 /** `loose` accepts products that don't say (a "Tastic Rice 2kg" for white rice) and other brands: good enough as a stand-in only. */
 function fits(c: CatalogItem, w: Want, loose = false, asked = ""): boolean {
@@ -110,10 +112,19 @@ const better = (a: Buy | undefined, b: Buy) => !a || (a.apart !== b.apart ? !b.a
 /** The best of several stores for one line: a special version only when none of them has the plain kind. */
 export const bestBuy = (l: Iterable<Buy>): Buy | null => { let b: Buy | null = null; for (const p of l) if (!b || (b.apart !== p.apart ? !p.apart : p.cost < b.cost)) b = p; return b; };
 
-interface Options { key: string; text: string; at: Map<StoreId, Buy>; standIns: Map<StoreId, Buy>; assumed?: string }
+interface Options { key: string; text: string; at: Map<StoreId, Buy>; standIns: Map<StoreId, Buy>; assumed?: string; /** See `Missing.unseen`. */ unseen?: StoreId[] }
 
 /** The cheapest sensible way to buy one list line at every store. */
 export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
+  const o = waysFor(item, l, trip, current);
+  // The same question again, now also with the prices that no longer count: what a store has only then, it does sell.
+  const lack = trip.stores.filter((s) => !o.at.has(s)); if (!lack.length) return o;
+  const c = item.productId != null ? l.byId.get(item.productId) : undefined, shelf = c ? [c] : l.byType.get(item.want?.type ?? "") ?? [];
+  if (!shelf.some((p) => p.offers.some((x) => x.stale && x.inStock && lack.includes(x.store)))) return o;
+  const was = waysFor(item, l, { ...trip, stores: lack }, there), unseen = lack.filter((s) => was.at.has(s));
+  return unseen.length ? { ...o, unseen } : o;
+}
+function waysFor(item: ListItem, l: Lookup, trip: Trip, usable: (o: CatalogOffer) => boolean): Options {
   const at = new Map<StoreId, Buy>(), standIns = new Map<StoreId, Buy>(), allowed = new Set(trip.stores), count = Math.max(1, Math.floor(item.count) || 1);
   const each = (c: CatalogItem, f: (o: CatalogOffer) => void) => { for (const o of c.offers) if (allowed.has(o.store) && usable(o)) f(o); };
   /** What steps back behind the everyday thing, as in the search (shared/everyday.ts). Seen over all stores: a shopper at one store hears it too when that one has only the special kind. */
@@ -207,6 +218,8 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
   return { key: item.key, text: w.text, at, standIns, assumed };
 }
 
+const unseenAt = (o: Options, among: readonly StoreId[]): { unseen?: StoreId[] } => { const l = o.unseen?.filter((s) => among.includes(s)); return l?.length ? { unseen: l } : {}; };
+
 /** Every line still to buy (done = in the trolley already). */
 export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answer {
   const stores = [...new Set(trip.stores)], isNote = (i: ListItem) => i.productId == null && !i.want?.type, opts = list.filter((i) => !i.done && !isNote(i)).map((i) => optionsFor(i, l, trip));
@@ -214,7 +227,7 @@ export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answ
   const cheapest = (m: Map<StoreId, Buy>, among: readonly StoreId[]) => bestBuy(among.flatMap((s) => m.get(s) ?? []));
   for (const o of opts) {
     if (o.assumed) assumed[o.key] = o.assumed;
-    if (o.at.size) some.push(o); else nowhere.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, stores) });
+    if (o.at.size) some.push(o); else nowhere.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, stores), ...unseenAt(o, stores) });
   }
   // cost[line][store]; a missing item counts at its highest price, so lacking something never makes a store look cheap.
   // Nor does having only a special version: that counts for no less than the plain kind costs at the cheapest other store.
@@ -227,7 +240,7 @@ export function optimise(list: readonly ListItem[], l: Lookup, trip: Trip): Answ
   };
   const plan = (set: readonly number[]): Plan => {
     const picks: Buy[] = [], missing: Missing[] = [], names = set.map((i) => stores[i]!);
-    for (const o of some) { const p = cheapest(o.at, names); if (p) picks.push(p); else missing.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, names) }); }
+    for (const o of some) { const p = cheapest(o.at, names); if (p) picks.push(p); else missing.push({ key: o.key, text: o.text, standIn: cheapest(o.standIns, names), ...unseenAt(o, names) }); }
     return { stores: names, picks, missing, total: picks.reduce((a, p) => a + p.cost, 0), ranked: score(set).sum };
   };
   const singles = stores.map((_, i) => plan([i])).filter((p) => p.picks.length).sort((a, b) => a.ranked - b.ranked || a.missing.length - b.missing.length || stores.indexOf(a.stores[0]!) - stores.indexOf(b.stores[0]!));

@@ -33,7 +33,7 @@
 {const basics = $derived(named(basicsLead(p)))}
 <section class="mt-4 max-w-3xl rounded-[5px] bg-label p-4 text-label-ink" aria-labelledby="answer">
 	<h2 id="answer" class="text-2xl">{lead && basics && basics !== lead ? w.split(lead, basics) : lead ? w.moreOften(lead) : w.close}</h2>
-	<p class="mt-1.5 text-lg leading-snug"><Rich text={w.counted} values={{ a, b, shared: n(p.shared), x: n(p.aCheaper), y: n(p.bCheaper), same: n(p.same) }} /> {w.gap(Math.round(p.gap * 100))}</p>
+	<p class="mt-1.5 text-lg leading-snug"><Rich text={w.counted(p.same)} values={{ a, b, shared: n(p.shared), x: n(p.aCheaper), y: n(p.bCheaper), same: n(p.same) }} /> {w.gap(Math.round(p.gap * 100))}</p>
 	{#if p.basket}<p class="mt-2 leading-snug"><Rich text={w.basket} values={{ a, b, n: String(p.basket.things), x: rand(p.basket.a).replace(' ', '\u00a0'), y: rand(p.basket.b).replace(' ', '\u00a0') }} /></p>{/if}
 </section>
 {#if p.a === 'checkers' && p.b === 'shoprite'}<p class="mt-3 max-w-prose">{w.sameCompany}</p>{/if}

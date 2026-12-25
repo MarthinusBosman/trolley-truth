@@ -79,7 +79,7 @@ export const en = {
 		compareIntro: (day: string) => `We take the products that two stores both sell, with the same brand and size, and count who is cheaper. Prices seen up to ${day}.`,
 		pairTitle: (a: string, b: string, day: string) => `${a} vs ${b}: prices compared, ${day}`, pairH1: (a: string, b: string) => `${a} or ${b}: which is cheaper?`,
 		pairDescription: (a: string, b: string, shared: string, x: string, y: string, day: string) => `Of ${shared} products that both sell, ${a} is cheaper for ${x} and ${b} for ${y}. Per aisle and per everyday item, with prices up to ${day}.`,
-		moreOften: (a: string) => `${a} is cheaper more often`, close: 'It is close', split: (a: string, b: string) => `${a} for the same products, ${b} for the cheapest basics`, counted: '{a} and {b} both sell **{shared}** of the same products. {a} is cheaper for **{x}** of them, {b} for **{y}**, and **{same}** cost the same.',
+		moreOften: (a: string) => `${a} is cheaper more often`, close: 'It is close', split: (a: string, b: string) => `${a} for the same products, ${b} for the cheapest basics`, counted: (same: number) => `{a} and {b} both sell **{shared}** of the same products. {a} is cheaper for **{x}** of them, {b} for **{y}**${same ? `, and **{same}** ${same === 1 ? 'costs' : 'cost'} the same` : ''}.`,
 		gap: (pct: number) => `When the price is not the same, the difference is usually about ${pct}%.`, basket: 'A basket of {n} basics, any brand, costs **{x}** at {a} and **{y}** at {b}. [What is in it](/basket)', sameCompany: 'Checkers and Shoprite belong to the same company, but their prices are not the same.',
 		aisles: 'Who is cheaper in which aisle?', aisle: 'Aisle', both: 'Same products', cheaperAt: (store: string) => `${store} cheaper`, same: 'Same price', everyday: 'Everyday groceries: the best price at each', everydayNote: 'Any brand and size, per litre, kilogram or item. The lower price is marked in yellow.',
 		pairNote: 'Specials count, loyalty cards do not. We read each store on its own day: {days}. These are online prices; your branch can differ. [How we compare](/about).', pairLine: (a: string, x: string, b: string, y: string) => `${a} cheaper for ${x}, ${b} for ${y}`
@@ -132,6 +132,7 @@ export const en = {
 		nothing: (tried: string, day: string) => `We tried again on ${tried}, but could not read this store. Its prices are from ${day}.`,
 		part: (day: string) => `On ${day} we did not get its whole list. A product we missed shows an older price and is never called the cheapest.`,
 		/** Next to "Price not known", or to the normal price with `normal` after it. */ ended: (day: string) => `Special ended on ${day}.`, normal: 'This was the normal price during the special.', unknown: 'Price not known',
+		noNew: (stores: string) => `We have not seen a new price at ${stores} yet.`, noNewHere: 'No new price here yet:',
 		endedAt: (day: string, store: string) => `The special at ${store} ended on ${day}. We have not seen the new price yet.`,
 		gone: (day: string) => `not in the list we got on ${day}`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`
 	},

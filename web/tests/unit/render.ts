@@ -45,6 +45,7 @@ for (const at of wanted) {
 	page.url = new URL(at, 'http://localhost');
 	if (what === 'sitemap.xml') { out[at] = { head: '', body: await (await import(path.join(src, 'routes/sitemap.xml/+server.ts'))).GET().text() }; continue; }
 	if (what === 'plan') { out[at] = await shopPlan(); continue; }
+	if (what === 'answer') { const r = render(await view('ui/Answer.svelte'), { props: JSON.parse(readFileSync(path.join(folder, 'answer.json'), 'utf8')) }); out[at] = { head: r.head, body: r.body }; continue; }
 	const [file, data] = what === '' ? ['ui/Home.svelte', null]
 		: what === 'prices' || what === 'pryse' ? (slug ? ['pages/GroceryPage.svelte', made.groceryData(slug, lang)] : ['pages/GroceryIndex.svelte', made.groceryIndex(lang)])
 		: what === 'compare' || what === 'vergelyk' ? (slug ? ['pages/PairPage.svelte', made.pairData(slug, lang)] : ['pages/PairIndex.svelte', made.pairIndex(lang)])

@@ -37,6 +37,8 @@ export const aisleName = (aisle: string): string => f().aisles[aisle as keyof Co
 
 /** "30" eggs -> "pack of 30". */
 export const packSize = (size: string, unit: Unit | null): string => (size && unit === 'each' ? (size === '1' ? f().size.one : f().size.packOf(size)) : size);
+/** The size under the name of a product: what the pack holds, also of things whose price is compared per item (a bottle of 250 ml). */
+export const sizeLine = (r: { size: string; qty: number | null; unit: Unit | null }): string => { const s = r.size || packSize(sizeText(r.qty, r.unit), r.unit); return s === f().size.one ? '' : s || f().size.unknown; };
 /** "R64.99 for a pack of 30", "R29.99 for 2 l" */
 export const forSize = (size: string): string => (!size ? '' : size.startsWith(f().size.packOf('').trim()) ? f().size.forPack(size) : f().size.for(size));
 

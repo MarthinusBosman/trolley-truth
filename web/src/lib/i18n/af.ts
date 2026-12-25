@@ -78,7 +78,7 @@ export const af: Strings = {
 		compareIntro: (day) => `Ons neem die produkte wat albei winkels verkoop, met dieselfde handelsmerk en grootte, en tel wie goedkoper is. Pryse gesien tot ${day}.`,
 		pairTitle: (a, b, day) => `${a} teenoor ${b}: pryse vergelyk, ${day}`, pairH1: (a, b) => `${a} of ${b}: watter een is goedkoper?`,
 		pairDescription: (a, b, shared, x, y, day) => `Van ${shared} produkte wat albei verkoop, is ${a} goedkoper vir ${x} en ${b} vir ${y}. Per afdeling en per alledaagse item, met pryse tot ${day}.`,
-		moreOften: (a) => `${a} is vir meer produkte goedkoper`, close: 'Dit is naby aan mekaar', split: (a, b) => `${a} vir dieselfde produkte, ${b} vir die goedkoopste basiese goed`, counted: '{a} en {b} verkoop albei dieselfde **{shared}** produkte. {a} is goedkoper vir **{x}** daarvan, {b} vir **{y}**, en **{same}** kos dieselfde.',
+		moreOften: (a) => `${a} is vir meer produkte goedkoper`, close: 'Dit is naby aan mekaar', split: (a, b) => `${a} vir dieselfde produkte, ${b} vir die goedkoopste basiese goed`, counted: (same) => `{a} en {b} verkoop albei dieselfde **{shared}** produkte. {a} is goedkoper vir **{x}** daarvan, {b} vir **{y}**${same ? ', en **{same}** kos dieselfde' : ''}.`,
 		gap: (pct) => `Wanneer die prys nie dieselfde is nie, is die verskil gewoonlik omtrent ${pct}%.`, basket: '’n Mandjie met {n} basiese goed, enige handelsmerk, kos **{x}** by {a} en **{y}** by {b}. [Wat daarin is](/basket)', sameCompany: 'Checkers en Shoprite behoort aan dieselfde maatskappy, maar hulle pryse is nie dieselfde nie.',
 		aisles: 'Wie is goedkoper in watter afdeling?', aisle: 'Afdeling', both: 'Dieselfde produkte', cheaperAt: (store) => `${store} goedkoper`, same: 'Selfde prys', everyday: 'Alledaagse kruideniersware: die beste prys by elkeen', everydayNote: 'Enige handelsmerk en grootte, per liter, kilogram of item. Die laer prys is geel gemerk.',
 		pairNote: 'Aanbiedings tel, lojaliteitskaarte nie. Ons lees elke winkel op sy eie dag: {days}. Dit is aanlyn pryse; jou tak s’n kan verskil. [Hoe ons vergelyk](/about).', pairLine: (a, x, b, y) => `${a} goedkoper vir ${x}, ${b} vir ${y}`
@@ -126,6 +126,7 @@ export const af: Strings = {
 		nothing: (tried, day) => `Ons het op ${tried} weer probeer, maar kon nie hierdie winkel lees nie. Sy pryse is van ${day}.`,
 		part: (day) => `Op ${day} het ons nie sy hele lys gekry nie. ’n Produk wat ons gemis het, wys ’n ouer prys en word nooit die goedkoopste genoem nie.`,
 		ended: (day) => `Aanbieding het op ${day} geëindig.`, normal: 'Dit was die gewone prys tydens die aanbieding.', unknown: 'Prys onbekend',
+		noNew: (stores) => `Ons het nog nie ’n nuwe prys by ${stores} gesien nie.`, noNewHere: 'Nog geen nuwe prys hier nie:',
 		endedAt: (day, store) => `Die aanbieding by ${store} het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie.`,
 		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`
 	},
