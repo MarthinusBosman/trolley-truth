@@ -6,6 +6,7 @@
 	import { untrack } from 'svelte';
 	import { judgeKind } from '@tt/shared/shelf/judge';
 	import { readPackSize, readShelfPrice } from '@tt/shared/shelf/read';
+	import { inGrams } from '@tt/shared/taxonomy/compare';
 	import { usualKind } from '@tt/shared/trend';
 	import type { UsualFile } from '@tt/shared/types';
 	import { data, shopper, suggest, usualPrices } from '../data.svelte.ts';
@@ -58,7 +59,7 @@
 	function movedSize() {
 		if (shelf?.size && !size.trim()) { size = shelf.size; price = count > 1 ? tr().scan.manyFor(count, rand(shelf.total)) : rand(shelf.total); }
 	}
-	const pack = $derived(readPackSize(size || shelf?.size || '', known?.unit ?? null));
+	const pack = $derived.by(() => { const p = readPackSize(size || shelf?.size || '', known?.unit ?? null); return p.ok && known?.unit === 'g' ? { ...p, unit: inGrams(kind?.type, p.unit) } : p; });
 	const mismatch = $derived(pack.ok && known?.unit && pack.unit !== known.unit ? known.unit : null);
 	const sizeHelp = $derived(mismatch ? tr().scan.measured[mismatch] : !pack.ok && pack.why === 'unit' ? tr().scan.addUnit : !pack.ok && pack.why === 'unclear' ? tr().scan.likeThis : '');
 	const answer = $derived(kind && known && !known.mixed && shelf && pack.ok && !mismatch ? judgeKind({ each: shelf.total / count, qty: pack.qty, unit: pack.unit, offers: known.offers, type: kind.type, today: data.today }, tr().scan.judge) : null);

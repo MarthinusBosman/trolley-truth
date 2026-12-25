@@ -9,6 +9,7 @@
 import { setApart, type Special, WANTS_BULK } from "./everyday.ts";
 import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
+import { inGrams } from "./taxonomy/compare.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
 import { DESCRIBES, INSTEAD, NARROW, OWN, PROPER, says, WHOLE_KIND } from "./search-words.ts";
 import { distance, fold, foldAll, Phrases, plain, words } from "./words.ts";
@@ -335,7 +336,7 @@ const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) =>
  * become required words when at least one product has them. Leaves `q` as it was and gives a new one.
  */
 export function settle(q: Query, products: readonly Rankable[]): Query {
-  const out: Query = { ...q, left: [...q.left] };
+  const out: Query = { ...q, left: [...q.left], unit: q.types.length === 1 ? inGrams(q.types[0], q.unit, products) : q.unit };
   // "eggs x 18" is a tray of 18.
   if (out.count >= 6 && !out.qty && out.types.length && products.some((p) => p.unit === "each" && p.qty === out.count)) { out.qty = out.count; out.unit = "each"; out.count = 1; }
   // "500ml x 24" too is the pack of 24, if somebody sells it.

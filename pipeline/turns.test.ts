@@ -76,6 +76,21 @@ test("a day without internet asked nothing of the store, so the next day may try
   add(d, "pnp", D); saveRun(d, { store: "pnp", day: addDays(D, 4), started: "", ended: "", pages: 0, items: 0, error: "Unable to connect", status: "failed", next_unit: null });
   expect(ask(d, "pnp", addDays(D, 5))).toBeNull();
 });
+test("a store that answered with an error on the very first page was asked too, so the pause counts", () => {
+  for (const error of ["www.pnp.co.za answered HTTP 500", "www.pnp.co.za sent an unreadable answer", "Pick n Pay's answer has changed shape", "Pick n Pay's list of categories is empty", "The operation timed out."]) {
+    const d = db();
+    add(d, "pnp", D); saveRun(d, { store: "pnp", day: addDays(D, 4), started: "", ended: "", pages: 0, items: 0, error, status: "failed", next_unit: null });
+    for (const n of [5, 6]) expect([error, ask(d, "pnp", addDays(D, n))]).toEqual([error, "not its turn before 2026-12-31"]);
+    expect(ask(d, "pnp", addDays(D, 7))).toBeNull();
+  }
+});
+test("what stopped before the first question asked nothing: closed hours, no time left", () => {
+  for (const error of ["www.pnp.co.za may only be read between 04:00 and 08:45 UTC", "Out of time: the rest is for the next visit"]) {
+    const d = db();
+    add(d, "pnp", D); saveRun(d, { store: "pnp", day: addDays(D, 4), started: "", ended: "", pages: 0, items: 0, error, status: "failed", next_unit: null });
+    expect(ask(d, "pnp", addDays(D, 5))).toBeNull();
+  }
+});
 test("a run that was cut off today goes on; a store that refused rests a week", () => {
   const d = db();
   add(d, "pnp", D, "partial", "down");

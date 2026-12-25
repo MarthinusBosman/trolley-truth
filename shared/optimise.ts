@@ -8,6 +8,7 @@ import { nameWords, stepBack } from "./query.ts";
 import { says } from "./search-words.ts";
 import { sizeText } from "./format.ts";
 import { oddOne } from "./odd.ts";
+import { inGrams } from "./taxonomy/compare.ts";
 import { kindNow } from "./taxonomy/moved.ts";
 import { LONG_LIFE } from "./everyday.ts";
 
@@ -147,7 +148,7 @@ export function optionsFor(item: ListItem, l: Lookup, trip: Trip): Options {
   everyday(fit, shelf, `${w.text} ${w.variant ?? ""} ${w.brand ?? ""} ${w.words?.join(" ") ?? ""}`, w.attrs);
   // Long-life milk only stands in for fresh milk; it is never the plain kind.
   if (keeps.length) { const ok = (c: CatalogItem) => c.type === w.type || back.has(c); all = all.filter(ok); fit = fit.filter(ok); }
-  let { qty, unit } = w;
+  let qty = w.qty, unit = inGrams(w.type, w.unit, shelf);
   // "Long life milk 6 pack": six in the pack, whatever they hold.
   if (unit === "each" && qty && l.types.get(w.type)?.unit !== "each" && !fit.some((c) => c.unit === "each" && c.qty === qty)) { const six = (c: CatalogItem) => c.packs === qty; if (fit.some(six)) { all = all.filter(six); fit = fit.filter(six); qty = unit = undefined; } }
   const exact = new Set(fit);
