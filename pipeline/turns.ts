@@ -97,14 +97,17 @@ export function plan(shops: readonly Shop[], day: string): Map<string, string[]>
 }
 
 const refused = (error: string | null | undefined) => /refused/i.test(error ?? "");
+/** Nothing reached the store: no internet, closed hours, or no time left. Any other error was its answer, also when not one page came of it. */
+const NOT_ASKED = /unable to connect|getaddrinfo|may only be read between|out of time/i;
 
 /** What the database knows about a store on the morning of `day`. */
 function shopOf(db: Database, id: string, day: string): Shop {
   const last = (where: string) => (db.query(`SELECT max(day) d FROM runs WHERE store = ? AND day < ? AND ${where}`).get(id, day) as { d: string | null }).d;
   // A visit that reached the end but got some half-empty pages is a full one: the products it missed keep their price until the next turn.
   const full = last("(status = 'complete' OR (status = 'partial' AND next_unit IS NULL AND items > 0))");
-  // Every visit that asked for pages counts for the pause, whatever came of it. A day without internet asked nothing of the store.
-  const pause = [full, last("pages > 0")].flatMap((d) => (d ? [addDays(d, READ_EVERY_DAYS)] : []));
+  // Every visit that asked the store something counts for the pause, whatever came of it. A day without internet asked nothing of the store.
+  const visits = db.query("SELECT day, pages, error FROM runs WHERE store = ? AND day < ? ORDER BY day DESC LIMIT 9").all(id, day) as { day: string; pages: number; error: string | null }[];
+  const pause = [full, visits.find((v) => v.pages > 0 || !NOT_ASKED.test(v.error ?? ""))?.day].flatMap((d) => (d ? [addDays(d, READ_EVERY_DAYS)] : []));
   const tried = lastRun(db, id, undefined, day), rest = tried && refused(tried.error) ? [addDays(tried.day, REST_DAYS)] : [];
   const ends = db.query("SELECT promo_ends d, count(*) n FROM items WHERE store = ? AND active = 1 AND promo_ends >= last_seen GROUP BY promo_ends").all(id) as { d: string; n: number }[];
   return {
