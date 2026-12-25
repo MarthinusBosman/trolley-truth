@@ -69,11 +69,12 @@ export function parseShoprite(d: any, store: string, base: string): StoreItem[] 
     else if (one != null) { was = price; price = one; }
     const label = (b: any) => { const t = squash(b?.name); return t && b.memberType?.code === "fox_members" ? `Xtra Savings: ${t}` : t; };
     const perKg = String(p.unitOfMeasure ?? "").toUpperCase() === "KG";
+    const codes = [...new Set((Array.isArray(p.barcodes) ? p.barcodes : []).map(barcode).filter((c: string | null): c is string => !!c))] as string[];
     out.push({
       store, sku, name, brand: squash(p.brand) || null, sizeText: perKg ? "per kg" : null, category, price, was, cardPrice,
       card: member ? "xtra-savings" : null, promo: promoText([label(main)]),
       promoEnds: main ? saDayOf(main.endDate) : null, perKg, inStock: typeof p.outOfStock === "boolean" ? !p.outOfStock : null,
-      url: shopriteUrl(base, p), barcode: (Array.isArray(p.barcodes) ? p.barcodes : []).map(barcode).find(Boolean) ?? null,
+      url: shopriteUrl(base, p), barcode: codes[0] ?? null, ...(codes.length > 1 ? { barcodes: codes } : {}),
     });
   }
   return out;

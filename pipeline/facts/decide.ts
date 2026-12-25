@@ -11,6 +11,7 @@ import { SAME_THING } from "./borders.ts";
 import { type BrandBook, brandKey, readBrand } from "./brands.ts";
 import type { Told } from "./haiku.ts";
 import { readAttrs, readType, type TypeRead } from "./rules.ts";
+import { doseText, onRemedyShelf } from "./remedies.ts";
 import { sizeText } from "./sizetext.ts";
 
 export interface Title { store: string; name: string; brand: string | null; category: string[]; sizeText?: string | null; perKg?: boolean }
@@ -66,8 +67,8 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["dog-food-dry", "dog-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i], ["cat-food-dry", "cat-food-wet", /\b(?:wet|in gravy|in jelly|tin|pouch|loaf|pat[eé])\b/i, /dry|kibble/i],
   // Found as false winners of "cheapest per kg" (work with the prices, not with the words): wrong kinds that are far cheaper than the right ones.
   ["chicken-crumbed", "chicken-offal", /\b(?:mala|livers?|gizzards?|necks?|feet)\b/i, /crumb/i], ...["chillies", "frozen-veg-single", "ready-meal"].map((t): [string, string, RegExp] => [t, "pies", /\bpoppers\b/i]), ["cappuccino", "hard-sweets", /\b(?:amajoya|cand(?:y|ies)|sweets)\b/i],
-  ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i, /\b(?:body|hair)\b/i],
-  ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i],
+  ["biscuits", "cereal", /\bnutrific\b|weet-?bix/i, /rusk/i], ["nuts", "biscuits", /\bwafers?\b/i], ["nuts", "condiment", /cheese topper/i], ["oats", "bread", /oat squares/i], ["deodorant", "air-freshener", /air scents|fragrance mist|room (?:spray|mist)/i, /\b(?:body|hair)\b|yardley|lenth[eé]ric/i],
+  ["tea-black", "iced-tea", /\bice(?:d)? tea\b/i, /bags?\b/i], ["toothbrush", "dental-care", /\bcovers?\b|\btongue\b/i, /tongue.*toothbrush|toothbrush.*tongue/i],
   ...["supplements-other", "multivitamin", "minerals", "omega-oils", "probiotics", "vitamin-single"].map((t): [string, string, RegExp] => [t, "pet-other", /\bvet ?chem\b|\bbob martin\b|\bfor (?:dogs?|cats?|pets?|horses?)\b|\b(?:large|medium|small) dogs?\b/i]),
   ["kitchen-towel", null, /hemp|\bsleeves\b|rolling papers?/i], ["soy-sauce", "spice-braai", /sauce spice/i], ...["pepper", "curry-powder"].map((t): [string, string, RegExp] => [t, "spice-braai", /sishebo mix/i]),
   ["pet-accessories", "pet-other", /\btablets\b/i], ["tick-flea", "pet-other", /arthri/i],
@@ -134,7 +135,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     else if (tie !== undefined && tie !== null) { source = "haiku"; type = tie === "none" ? null : tie; confidence = tie === told.type || tie === rule.type ? 0.88 : 0.7; grocery = type ? true : told.grocery; }
     else { source = "haiku"; type = told.type; confidence = told.type ? (rule.confidence > 0.85 ? 0.7 : 0.85) : 0.6; }
   }
-  const settled = shelf(settle(type, t.name), t.category), was = type; type = settled;
+  const settled = onRemedyShelf(shelf(settle(type, t.name), t.category), t.name, t.category), was = type; type = settled;
   const { brand: known, house } = readBrand(book, t.store, t.name, t.brand);
   let brand = known;
   if ((!brand || (brand === "Woolworths" && !t.brand)) && told?.brand && told.brand.length > 1 && plain(t.name).startsWith(plain(told.brand)) && brandKey(told.brand) !== "woolworths") brand = book.canon(told.brand);
@@ -157,7 +158,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
   if (attrs["nappySize"] && /\d\s*(?:-|to)\s*\d+\s*(?:y|j)/i.test(t.name)) delete attrs["nappySize"]; // "4-7 years" is an age
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
-  const read = readSize(sizeText(t.name, type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
+  const read = readSize(sizeText(doseText(t.name, type), type, d?.unit ?? null), { perKg: t.perKg, sizeText: t.sizeText });
   const o = { inner: !!type && INNER.has(type), single: !!type && SINGLE.has(type) && !(WHOLE.has(type) && PIECE.test(t.name)) && !(type === "avocado" && /\b(?:bag|box|punnet|pack|tray)\b/i.test(t.name)) };
   let size: Size | null = pickSize(read, d?.unit ?? null, o), sizeDoubt = size?.doubt ?? read.doubt;
   if (size?.doubt && told?.qty && told.unit) {

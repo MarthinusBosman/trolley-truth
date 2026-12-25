@@ -3,7 +3,7 @@ import type { RawItem, StoreId } from "../../shared/types.ts";
 import type { Http } from "./http.ts";
 
 /** RawItem plus what the store also gives us and the matcher can use. */
-export interface StoreItem extends RawItem { barcode?: string | null }
+export interface StoreItem extends RawItem { barcode?: string | null; /** Every barcode of the listing when the store gives several; don't count on their order. */ barcodes?: string[] }
 
 /** One list a store is read by: a department, category or facet value. */
 export interface Unit { key: string; name: string; data?: any }

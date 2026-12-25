@@ -131,6 +131,18 @@ export function guard(db: Database, store: StoreId, day: string, items: StoreIte
   return null;
 }
 
+/**
+ * The barcode we keep for a listing. Checkers can give several for one product, and the first is not always the same: on 25 December 2026, 1 037 listings
+ * came with another first code than two days before, and onions, lettuce and cucumber were no longer compared with Shoprite. One that another store has comes first, because that is what
+ * joins the two; then the one we had. A code that is gone from the store's list still counts while the listing keeps its name and another store has it.
+ */
+export function keepCode(it: Pick<StoreItem, "name" | "barcode" | "barcodes">, had: { name: string; barcode: string | null } | null, elsewhere: ReadonlySet<string>): string | null {
+  const now = it.barcodes?.length ? it.barcodes : it.barcode ? [it.barcode] : [], old = had?.barcode ?? null;
+  if (!now.length) return old;
+  if (old && elsewhere.has(old) && (now.includes(old) || had!.name === it.name)) return old;
+  return now.find((c) => elsewhere.has(c)) ?? (old && now.includes(old) ? old : now[0]!);
+}
+
 export interface Applied { items: number; added: number; changed: number; gone: number; /** Prices kept back until a later visit gives them again. */ held?: number }
 
 /**
@@ -139,10 +151,11 @@ export interface Applied { items: number; added: number; changed: number; gone: 
  * again (two more visits when it is eight times off or more: that is nearly always cents read as rands).
  */
 export function applyItems(db: Database, store: StoreId, day: string, items: StoreItem[], complete: boolean): Applied {
-  const find = db.query("SELECT id, first_seen, last_seen FROM items WHERE store = ? AND sku = ?");
+  const find = db.query("SELECT id, first_seen, last_seen, name, barcode FROM items WHERE store = ? AND sku = ?");
+  const elsewhere = new Set((db.query("SELECT DISTINCT barcode AS b FROM items WHERE store <> ? AND barcode IS NOT NULL").all(store) as { b: string }[]).map((r) => r.b));
   const insert = db.query(`INSERT INTO items(store, sku, name, brand_raw, url, store_category, size_text, per_kg, first_seen, last_seen, active, card, promo_ends, in_stock, barcode)
     VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?9,1,?10,?11,?12,?13) RETURNING id`);
-  const update = db.query(`UPDATE items SET name=?2, brand_raw=?3, url=?4, store_category=?5, size_text=?6, per_kg=?7, last_seen=?8, active=1, card=?9, promo_ends=?10, in_stock=?11, barcode=COALESCE(?12, barcode) WHERE id=?1`);
+  const update = db.query(`UPDATE items SET name=?2, brand_raw=?3, url=?4, store_category=?5, size_text=?6, per_kg=?7, last_seen=?8, active=1, card=?9, promo_ends=?10, in_stock=?11, barcode=?12 WHERE id=?1`);
   const before = db.query("SELECT price, was, card_price, promo FROM prices WHERE item_id = ? AND day < ? ORDER BY day DESC LIMIT 1");
   const today = db.query("SELECT price, was, card_price, promo FROM prices WHERE item_id = ? AND day = ?");
   const put = db.query("INSERT OR REPLACE INTO prices(item_id, day, price, was, card_price, promo, in_stock) VALUES(?,?,?,?,?,?,?)");
@@ -159,7 +172,7 @@ export function applyItems(db: Database, store: StoreId, day: string, items: Sto
       seen.add(it.sku);
       const stock = it.inStock == null ? null : Number(it.inStock);
       const cat = it.category?.length ? JSON.stringify(it.category) : null;
-      const old = find.get(store, it.sku) as { id: number; last_seen: string } | null;
+      const old = find.get(store, it.sku) as { id: number; last_seen: string; name: string; barcode: string | null } | null, code = keepCode(it, old, elsewhere);
       if (old && old.last_seen > day) continue; // never write an older day over a newer one
       const was = old && (before.get(old.id, day) as { price: number; was: number | null } | null);
       if (old && was) {
@@ -174,9 +187,9 @@ export function applyItems(db: Database, store: StoreId, day: string, items: Sto
       let id: number;
       if (old) {
         id = old.id;
-        update.run(id, it.name, it.brand ?? null, it.url, cat, it.sizeText ?? null, Number(!!it.perKg), day, it.card ?? null, it.promoEnds ?? null, stock, it.barcode ?? null);
+        update.run(id, it.name, it.brand ?? null, it.url, cat, it.sizeText ?? null, Number(!!it.perKg), day, it.card ?? null, it.promoEnds ?? null, stock, code);
       } else {
-        id = (insert.get(store, it.sku, it.name, it.brand ?? null, it.url, cat, it.sizeText ?? null, Number(!!it.perKg), day, it.card ?? null, it.promoEnds ?? null, stock, it.barcode ?? null) as { id: number }).id;
+        id = (insert.get(store, it.sku, it.name, it.brand ?? null, it.url, cat, it.sizeText ?? null, Number(!!it.perKg), day, it.card ?? null, it.promoEnds ?? null, stock, code) as { id: number }).id;
         r.added++;
       }
       r.items++;
