@@ -232,6 +232,7 @@ chicken-wings: peri peri wings, peri-peri wings
 baby-cereal: baby rice, baby rice cereal, rice cereal baby, baby cereal rice
 beef-offal: tongue
 solvents: lamp paraffin
+kitchen-storage: tongs, braai tongs, braaitang
 seasoning: chilli bite mix, chilli bites mix, bhajia mix, bhaji mix, dhaltjie mix
 spice-braai: chilli bite mix, chilli bites mix, bhajia mix, bhaji mix, dhaltjie mix
 cloths: vadoek, vadoeke, vaatdoek, dish towel, tea towel

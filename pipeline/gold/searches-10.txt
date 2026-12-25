@@ -1,6 +1,9 @@
 # Set 10: 250 searches of a South African December and January: school, holiday, braai, baby, pets, cleaning, chemist, dear and cheap food, eight languages.
 # None of them is in an older set. The right answer was written down before the first run (commit fa471c7 has it as it was). Same format as searches-1.txt;
 # `told` = nobody has it, and we say so. Prices of 25 December 2026.
+# First run: 176 of 250 by the checks, every answer read. 27 expectations were wrong or too strict (nobody sells Capri-Sun or fish food, mebos does exist,
+# Lil-Lets makes pads too) and are corrected; 10 wrong answers had passed, and 8 of those lines are stricter now. On the corrected lines the same search has
+# 191 right by the checks, 189 by reading: they miss "tippex", which gave a best price on Tommee Tippee, and "simba variety pack", which gives none.
 
 # --- January: back to school
 juice boxes 200ml | juice dairy-juice | #200ml
