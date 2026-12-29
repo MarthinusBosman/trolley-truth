@@ -8,7 +8,7 @@ import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type 
 import { lowestEach, unitPrice, unpackPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
 import { addDays, daysBetween } from '@tt/shared/format';
 import { complete, elsewhere, headOf, makeLexicon, nameWords, parseQuery, rank, saysAll, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
-import { ALONE, bare, DESCRIBES, halves, INSTEAD, PROPER, says, SOFT, sound, SOUNDS } from '@tt/shared/search-words';
+import { ALONE, alsoSaid, bare, DESCRIBES, halves, INSTEAD, PROPER, says, SOFT, sound, SOUNDS } from '@tt/shared/search-words';
 import { distance, fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
 import { choicesFor, isKept, OBVIOUS, type Choice as Open } from '@tt/shared/vague';
@@ -221,16 +221,17 @@ export class Engine {
 	}
 	/** The whole index, in steps so that a slow phone can answer something in between. Until the last step nothing changes. */
 	*fill(rows: readonly IndexRow[], step = 16_000): Generator<void> {
-		const kinds = new Map<string, number[]>(), ids = new Map<number, number>();
+		const kinds = new Map<string, number[]>(), ids = new Map<number, number>(), more = new Set<string>();
 		for (let i = 0; i < rows.length; i++) {
 			const r = rows[i]!, kind = this.types[r[3]]?.slug;
 			ids.set(r[0], i);
+			if (r[11]) for (const w of r[11].split(' ')) more.add(w);
 			if (kind) (kinds.get(kind) ?? kinds.set(kind, []).get(kind)!).push(i);
 			if (i % step === step - 1) yield;
 		}
 		yield;
 		for (const [k, list] of kinds) this.#sold.set(k, list.length);
-		this.#rows = rows;
+		this.#rows = rows; this.#more = more;
 		this.#open.clear(); this.#ends.clear(); this.#turns.clear(); this.#priced.clear();
 		this.#kinds.clear(); this.#ids.clear(); this.#brands.clear(); this.#words.clear();
 		this.#kinds.make = (kind) => kinds.get(kind)?.map((i) => this.#item(i));
@@ -379,22 +380,22 @@ export class Engine {
 	/** "Fruit" in the search: the products of the kinds it can be, in that order. */
 	#wide(typed: string, open: readonly Open[]): Look {
 		const text = this.#meant(typed).text;
-		const read: Query = { ...parseQuery(text.slice(0, 200), this.#lex), types: [...new Set(open.map((c) => c.type))], attrs: {}, brand: null, left: [], named: [], packs: 1 };
+		const read: Query = { ...this.#parse(text.slice(0, 200)), types: [...new Set(open.map((c) => c.type))], attrs: {}, brand: null, left: [], named: [], packs: 1 };
 		this.#need(read.types);
 		const found = rank(read, read.types.flatMap((t) => this.look.byType.get(t) ?? []), this.#lex);
 		return { read, found: found.filter(({ product: p }) => open.some((c) => c.type === p.type && fits(c, p))), missing: [], parts: [] };
 	}
 	/** The choices as searches of their own. Each price is the answer of that search, so the button never says something else than what it opens. */
 	#prices(text: string, open: readonly Open[], who: Shopper): AskPrice[] {
-		const { count, qty, unit } = parseQuery(text.slice(0, 200), this.#lex);
+		const { count, qty, unit } = this.#parse(text.slice(0, 200));
 		const choices = this.#choices(text, open, who), key = JSON.stringify([text, choices.map((c) => c.label), who]), had = this.#priced.get(key);
 		if (had) return had;
 		const all = choices.map(({ label, want }) => {
 			const t = this.#type.get(want.type)!, size = qty && unit === t.unit ? packSize(sizeText(qty, unit), unit) : '';
 			const full = (x: string) => [count > 1 ? `${count} x` : '', x, size].filter(Boolean).join(' ');
-			return { label, want, own: full(label), spare: new Set(t.synonyms.slice(0, 4).map(full)), texts: [...new Set([label, describe(t, want.attrs), typeName(t), t.name, ...t.synonyms.slice(0, 4)])].map(full).filter((x) => !this.#vague(x) && parseQuery(x, this.#lex).types.includes(want.type)) };
+			return { label, want, own: full(label), spare: new Set(t.synonyms.slice(0, 4).map(full)), texts: [...new Set([label, describe(t, want.attrs), typeName(t), t.name, ...t.synonyms.slice(0, 4)])].map(full).filter((x) => !this.#vague(x) && this.#parse(x).types.includes(want.type)) };
 		});
-		this.#need(all.flatMap((c) => c.texts.flatMap((x) => parseQuery(x, this.#lex).types)));
+		this.#need(all.flatMap((c) => c.texts.flatMap((x) => this.#parse(x).types)));
 		const priced = all.flatMap(({ label, want, own, spare, texts }) => {
 			const found: (AskPrice & { rate: number })[] = [];
 			for (const q of texts) {
@@ -496,20 +497,30 @@ export class Engine {
 	 * order, for that brand in other kinds, for two things in one search, and for the same kind without the word nobody has.
 	 */
 	#look(typed: string): Look {
-		const plain = this.#lookIn(typed, false), text = this.#meant(typed).text, asked = parseQuery(text, this.#lex);
+		const plain = this.#lookIn(typed, false), text = this.#meant(typed).text, asked = this.#parse(text);
 		// Several things in one search, or a kind and nothing more: no word of a title is looked for.
 		if (plain.parts.length || !(asked.left.length || asked.named.length || plain.read.left.length)) return plain;
 		// By number: a first visit can have one product twice, from the file of its kind and from that of its brand.
-		const wide = this.#lookIn(typed, true), have = new Set(plain.found.map((f) => f.product.id)), extra = (l: Look['found']) => l.filter((f) => f.also && !have.has(f.product.id));
-		if (plain.missing.length || plain.never || !plain.found.some((f) => f.exact)) return !wide.missing.length && extra(wide.found).some((f) => f.exact || f.behind) ? wide : plain;
-		const { types, brand, left } = plain.read, alike = types.join() === wide.read.types.join() && brand === wide.read.brand && left.join() === wide.read.left.join();
-		const more = new Map([...(alike || !left.length ? [] : extra(rank(plain.read, types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(plain.read), this.#lex))), ...extra(wide.found)].map((f) => [f.product.id, f]));
+		const have = new Set(plain.found.map((f) => f.product.id)), extra = (l: Look['found']) => l.filter((f) => f.also && !have.has(f.product.id));
+		if (plain.missing.length || plain.never || !plain.found.some((f) => f.exact)) {
+			// What nobody's titles say, the second search would not find either.
+			const gone = plain.missing.filter((w) => w !== plain.read.brand && w !== asked.brand);
+			if (!gone.every((w) => this.#maybe(w)) || ![...asked.left, ...asked.named, ...plain.read.left].some((w) => this.#maybe(w))) return plain;
+			const wide = this.#lookIn(typed, true); return !wide.missing.length && extra(wide.found).some((f) => f.exact || f.behind) ? wide : plain;
+		}
+		// The answer is sure, so only the few products with such words are read again: as the search was understood, and as it was typed.
+		const reads = [plain.read, ...(asked.types.length && asked.types.join() !== plain.read.types.join() ? [settle(asked, asked.types.flatMap((t) => this.look.byType.get(t) ?? []))] : [])].filter((q) => q.left.length);
+		const more = new Map(reads.flatMap((q) => extra(rank(q, (q.types.length ? q.types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(q)).filter((c) => c.more), this.#lex, 'only'))).map((f) => [f.product.id, f]));
 		if (!more.size) return plain;
 		const buy = plain.found.some((f) => f.exact && f.product.offers.some((o) => o.inStock && !o.stale));
 		return { ...plain, found: [...plain.found, ...[...more.values()].map((f) => (buy && f.exact ? { ...f, exact: false, behind: true as const } : f))] };
 	}
 	/** Whether the titles of other shops are read right now: see `#look`, which asks twice, so that a word of theirs never takes the place of a title we show. */
 	#others = false;
+	/** Every word that only other shops' titles have, once the whole index is here. */
+	#more: ReadonlySet<string> | null = null;
+	/** Can another title have this word? Before everything is here: perhaps. */
+	#maybe(w: string): boolean { return !this.#more || this.#more.has(w) || alsoSaid(w).some((x) => this.#more!.has(x)); }
 	#lookIn(typed: string, others: boolean): Look {
 		this.#others = others;
 		// Nobody types more than this; a pasted page would keep the search busy for a second or more.
@@ -522,6 +533,13 @@ export class Engine {
 		}
 		const heard = this.#heard(text), again = heard ? this.#lookAs(heard) : null;
 		return again?.found.length && !again.missing.length && !again.read.left.some((w) => !again.found.some((f) => says(nameWords(f.product), w))) && again.read.types.length ? again : seen;
+	}
+	/** Reading a text, typing errors included, is most of the work for a word that nobody has, and one search asks for the same text several times. */
+	#parsed = new Map<string, Query>();
+	#parse(text: string): Query {
+		let q = this.#parsed.get(text);
+		if (!q) { if (this.#parsed.size > 300) this.#parsed.clear(); this.#parsed.set(text, (q = parseQuery(text, this.#lex))); }
+		return q;
 	}
 	/** The thing a text asks for, and the store it is asked from. */
 	#meant(typed: string): { text: string; store: string | null } {
@@ -536,7 +554,7 @@ export class Engine {
 		// "Stake", "tomato source": only when it makes no sense as it is, and all sense when read as it sounds.
 		const heard = right.replace(/[a-z]+/gi, (w) => SOUNDS.get(w.toLowerCase()) ?? w);
 		let out = right;
-		if (heard !== right) { const a = parseQuery(right, this.#lex), b = parseQuery(heard, this.#lex); if (b.types.length && !b.left.length && (!a.types.length || a.left.length || (a.brand && !b.brand))) out = heard; }
+		if (heard !== right) { const a = this.#parse(right), b = this.#parse(heard); if (b.types.length && !b.left.length && (!a.types.length || a.left.length || (a.brand && !b.brand))) out = heard; }
 		if (this.#clear.size > 500) this.#clear.clear();
 		const made = { text: out, store };
 		this.#clear.set(typed, made);
@@ -557,7 +575,7 @@ export class Engine {
 		return changed ? out : null;
 	}
 	#lookAs(text: string): Look {
-		const first = parseQuery(text, this.#lex), among = (types: string[], q: Query = first) => { this.#need(types); return types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(q); };
+		const first = this.#parse(text), among = (types: string[], q: Query = first) => { this.#need(types); return types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(q); };
 		const half = this.#half(text, first);
 		if (half) return half;
 		const settled = settle(first, among(first.types)), hits = rank(settled, among(settled.types, settled), this.#lex, this.#others);
@@ -638,9 +656,9 @@ export class Engine {
 	}
 	/** "milk bread eggs" and "wors en rolls": every word (or everything between two "and"s) names a thing of its own, and no product is all of them. */
 	#together(text: string, read: Query, mine: readonly CatalogItem[]): string[] {
-		const typed = text.toLowerCase().match(/[\p{L}'’-]+/gu) ?? [], said = parseQuery(text, this.#lex);
+		const typed = text.toLowerCase().match(/[\p{L}'’-]+/gu) ?? [], said = this.#parse(text);
 		if (read.qty || read.brand && typed.length < 3 || typed.length < 2 || typed.length > 8 || this.#lex.exact.has(foldAll(text).join(' ')) || said.corrected) return [];
-		const things = (l: string[]) => { const kinds = l.map((p) => { const q = parseQuery(p, this.#lex); return this.#lex.exact.has(foldAll(p).join(' ')) && !q.left.length ? q.types : []; }); return l.length > 1 && kinds.every((k) => k.length) && kinds.every((k, i) => kinds.every((o, j) => i === j || !o.some((x) => k.includes(x)))); };
+		const things = (l: string[]) => { const kinds = l.map((p) => { const q = this.#parse(p); return this.#lex.exact.has(foldAll(p).join(' ')) && !q.left.length ? q.types : []; }); return l.length > 1 && kinds.every((k) => k.length) && kinds.every((k, i) => kinds.every((o, j) => i === j || !o.some((x) => k.includes(x)))); };
 		const apart = text.split(AND).map((p) => p.trim()).filter(Boolean);
 		// In "bacon and egg pie" both are in the pie; "soap, toilet paper" are two things.
 		if (apart.length > 1) return things(apart) && (/[,;+]/.test(text) || !/\s/.test(apart.at(-1)!) || /\s/.test(apart[0]!)) ? apart : [];
@@ -651,7 +669,7 @@ export class Engine {
 	/** "milk and bread" is two searches. */
 	#parts(text: string): string[] {
 		const parts = text.split(AND).map((p) => p.trim()).filter((p) => p.length > 1);
-		return parts.length > 1 && parts.length < 9 && parts.every((p) => parseQuery(p, this.#lex).types.length) ? parts : [];
+		return parts.length > 1 && parts.length < 9 && parts.every((p) => this.#parse(p).types.length) ? parts : [];
 	}
 	/** Heading for the results: what we understood, or null when it is only words in a name. */
 	#title(q: Query): string | null {
@@ -668,8 +686,8 @@ export class Engine {
 		const words = text.split(/\s+/).filter((w) => w.length > 2), stores = new Set(this.#stores(who));
 		const sold = (slug: string) => (this.look.byType.get(slug) ?? []).some((c) => c.offers.some((o) => stores.has(o.store)));
 		const near = words.filter((w) => w.length > 3).map((w) => complete(w.slice(0, -1), this.#lex, 3));
-		this.#need([...(words.length > 1 ? words.flatMap((w) => parseQuery(w, this.#lex).types) : []), ...near.flat().map((c) => c.slug)]);
-		const own = words.length > 1 ? words.filter((w) => parseQuery(w, this.#lex).types.some(sold)) : [];
+		this.#need([...(words.length > 1 ? words.flatMap((w) => this.#parse(w).types) : []), ...near.flat().map((c) => c.slug)]);
+		const own = words.length > 1 ? words.filter((w) => this.#parse(w).types.some(sold)) : [];
 		// All but the last letter: with less, "ink" suggests chicken (inkukhu) and "airtime" airtight tubs.
 		const alike = near.flatMap((l) => l.filter((c) => sold(c.slug)).map((c) => this.#findName(c.slug, c.name)));
 		return [...new Set([...own, ...alike, ...say().popular].map(nice))].slice(0, 6);
@@ -678,7 +696,7 @@ export class Engine {
 	/** The name on screen, when a search for it finds the kind; else the English one, which always does. */
 	#findName(slug: string, name: string): string {
 		const t = this.#type.get(slug), own = t ? typeName(t) : name;
-		return parseQuery(own, this.#lex).types.includes(slug) ? own : name;
+		return this.#parse(own).types.includes(slug) ? own : name;
 	}
 
 	/** The kinds a text can mean, as something to put on the list ("any brand"). */
@@ -700,7 +718,7 @@ export class Engine {
 				if (stock.some((c) => read.left.every((w) => says(nameWords(c), w)))) want.words = read.left;
 				else if (read.left.length > 1 && stock.some((c) => nameWords(c).has(one))) want.words = [one];
 				// "Tinned fish" is a name for pilchards that no tin of them carries.
-				else if (!OBVIOUS.has(slug) || !read.left.every((w) => parseQuery(text.slice(0, 200), this.#lex).named.includes(w))) return [];
+				else if (!OBVIOUS.has(slug) || !read.left.every((w) => this.#parse(text.slice(0, 200)).named.includes(w))) return [];
 			}
 			if (read.brand) want.brand = read.brand;
 			const { count, qty, unit } = packsFor(slug, text, read);
@@ -715,7 +733,7 @@ export class Engine {
 		let open = this.#open.get(text);
 		if (open === undefined) {
 			if (this.#open.size > 500) this.#open.clear();
-			this.#open.set(text, (open = choicesFor(this.#meant(text).text, parseQuery(this.#meant(text).text, this.#lex), (kind) => this.#sold.get(kind) ?? 0)));
+			this.#open.set(text, (open = choicesFor(this.#meant(text).text, this.#parse(this.#meant(text).text), (kind) => this.#sold.get(kind) ?? 0)));
 		}
 		return open;
 	}
@@ -726,7 +744,7 @@ export class Engine {
 	/** At most six kinds that the shopper's stores have now. Where they have hardly any, those of the other stores: a pharmacy has no fruit. */
 	#choices(text: string, open: readonly Open[], who: Shopper): Choice[] {
 		this.#need(open.map((c) => c.type));
-		const { qty, unit } = parseQuery(text.slice(0, 200), this.#lex), mine = this.#stores(who);
+		const { qty, unit } = this.#parse(text.slice(0, 200)), mine = this.#stores(who);
 		const at = (stores: readonly string[]) => open.filter((c) => (this.look.byType.get(c.type) ?? []).some((p) => fits(c, p) && p.offers.some((o) => o.inStock && !o.stale && stores.includes(o.store))));
 		const here = at(mine), all = here.length > 1 ? here : at(this.#allStores);
 		return (all.length > 1 ? all : []).slice(0, MOST_CHOICES).map((c) => {
@@ -741,7 +759,7 @@ export class Engine {
 		this.#now(who);
 		if (text.trim().length < 2) return [];
 		const open = this.#vague(text);
-		if (open) { const { count } = parseQuery(text.slice(0, 200), this.#lex); return this.#choices(text, open, who).slice(0, limit).map(({ want }) => ({ kind: 'want', text: want.text, want, count: Math.min(99, count), note: say().anyBrand })); }
+		if (open) { const { count } = this.#parse(text.slice(0, 200)); return this.#choices(text, open, who).slice(0, limit).map(({ want }) => ({ kind: 'want', text: want.text, want, count: Math.min(99, count), note: say().anyBrand })); }
 		const { read, found } = this.#look(text);
 		const count = Math.min(99, read.count);
 		const out: Suggestion[] = this.#wants(read, text).slice(0, 3).map(({ count, ...want }) => ({ kind: 'want', text: want.text, want, count, note: want.brand ? say().anySize : say().anyBrand }));
@@ -758,7 +776,7 @@ export class Engine {
 	/** "milk 2L x3" -> 3 of any milk, 2 l; a text that only fits one product's name -> that product. Null when we know neither. */
 	readWant(text: string): WantRead | null {
 		if (this.#vague(text)) {
-			const { count, qty, unit } = parseQuery(text.slice(0, 200), this.#lex), size = unit && unit !== 'each' ? packSize(sizeText(qty, unit), unit) : '';
+			const { count, qty, unit } = this.#parse(text.slice(0, 200)), size = unit && unit !== 'each' ? packSize(sizeText(qty, unit), unit) : '';
 			const label = [nice(spoken(text)) || nice(text.trim()), size].filter(Boolean).join(', ').slice(0, 80);
 			return { want: { text: label, type: '', attrs: {} }, count: Math.min(99, count), label, ask: true };
 		}
@@ -871,7 +889,7 @@ export class Engine {
 	/** Today's best unit price for everyday things, for the front page. */
 	staples(who: Shopper): StapleTag[] {
 		this.#now(who);
-		this.#need(FRONT.flatMap((q) => parseQuery(q, this.#lex).types));
+		this.#need(FRONT.flatMap((q) => this.#parse(q).types));
 		return FRONT.flatMap((q) => {
 			const a = this.search(q, {}, who, 1);
 			const u = a.winner?.offers[0]?.unitPrice;

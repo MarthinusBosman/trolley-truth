@@ -393,7 +393,7 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
  * A product that contradicts an attribute is left out; one that says nothing about it stays, below the rest. When all of them do (false lashes are
  * all there is for "mascara"), they are shown for what they are: with a note, so none of them is ever called the cheapest.
  */
-export function rank<P extends Rankable>(asked: Query, products: readonly P[], lex?: Lexicon, /** Read the other shops' titles too. */ others = true): Ranked<P>[] {
+export function rank<P extends Rankable>(asked: Query, products: readonly P[], lex?: Lexicon, /** Read the other shops' titles too; "only": nothing but the products it takes them for. */ others: boolean | "only" = true): Ranked<P>[] {
   const out: Ranked<P>[] = [], clashing: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
   const q = settle(asked, mine), want = Object.entries(q.attrs);
   const branded = q.brand ? new Set(ofBrand(q.brand, mine)) : null;
@@ -425,6 +425,7 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
       if (others && hit < q.left.length && p.more) { const rest = q.left.filter((w) => !says(n, w)); if (rest.every((w) => elsewhere(p, w))) { also = rest; hit = q.left.length; } }
       if (!hit) continue;
     }
+    if (others === "only" && !also) continue;
     const odd = kinds.size ? oddOne(p.type, p.name, `${q.text} ${q.left.join(" ")}`) : null; if (odd) unsure.push(odd);
     const all = hit === q.left.length, kind = p.type ? lex?.types.get(p.type)?.name ?? p.type : null;
     if (clash) { if (all) clashing.push({ product: p, exact: false, score: 90, kind, unsure: [OTHER_SORT] }); continue; }
@@ -440,7 +441,8 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
   if (q.qty && !out.some(sure)) for (const r of right) if (r.also && size(r.product) === "near") { r.exact = true; r.score += 20; }
   // What says it in the title we show goes first: a word of one other shop can be wrong, or say less than it seems.
   if (out.some(own)) for (const r of out) if (r.also && r.exact) { r.exact = false; r.behind = true; }
-  if (kinds.size && lex) plainFirst(q, mine, out, lex);
+  // What stands behind the rest anyway needs no look at what is usual on its shelf.
+  if (kinds.size && lex && others !== "only") plainFirst(q, mine, out, lex);
   // When some products have every word, those with only a few of them are noise. Without a kind to hold on to they always are.
   return (whole || !kinds.size ? out.filter((r) => r.score >= 60) : out).sort((a, b) => b.score - a.score || Number(!!a.also) - Number(!!b.also));
 }
