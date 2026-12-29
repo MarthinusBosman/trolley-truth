@@ -114,7 +114,7 @@ export const en = {
 	/** The yellow ticket and the other stores under it. */
 	answer: { today: (what: string) => `${what}, cheapest today`, rest: 'At the other stores', more: (price: string) => `${price} more`, same: 'about the same', none: (stores: string) => `Nothing to compare at ${stores}.`, dear: (stores: string) => `More than twice this price at ${stores}.`, small: 'For one small pack:', bulk: 'Cheaper in a big pack:' },
 	filters: { group: 'Filters', shelf: 'Lowest shelf price first', clear: 'Clear filters', find: (what: string) => `Find a ${what}`, none: (what: string, text: string) => `No ${what} with “${text}”.` },
-	row: { andMore: (n: number) => `and ${n} more`, out: 'Out of stock', older: 'Older price', at: 'at', each: 'each', seen: (day: string) => `seen ${day}` },
+	row: { andMore: (n: number) => `and ${n} more`, out: 'Out of stock', older: 'Older price', at: 'at', each: 'each', seen: (day: string) => `seen ${day}`, also: (words: string) => `Another shop’s title says “${words}”.` },
 	add: {
 		many: (name: string, n: number) => `${name}: ${n} on your list`, one: (name: string) => `${name} is on your list`, see: 'See list', have: (n: number) => `On your list (${n}). Add one more`, add: 'Add to my list',
 		haveLabel: (name: string, n: number) => `${name}: ${n} on your list, add one more`, addLabel: (name: string) => `Add ${name} to my list`

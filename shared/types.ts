@@ -110,7 +110,8 @@ export const sawNormal = (o: { was?: number | null; cardPrice?: number | null; d
 export type IndexRow = [
   id: number, name: string, brand: string, typeIndex: number /* in types.json, -1 unknown */, attrs: string /* "fat=full-cream;pack=bottle" */,
   variant: string, qty: number, unit: 0 | 1 | 2 /* ml, g, each */, packs: number, prices: IndexPrice[],
-  vat0?: 1 /* no VAT on this product; left out otherwise */,
+  vat0?: 0 | 1 /* 1: no VAT on this product; left out otherwise, or 0 when `more` follows */,
+  more?: string /* folded words that only another shop's title of this product has, "toilet cleaner"; left out when there are none */,
 ];
 /** `more` names further files in the same folder (index-2.json, ...) when one would be too big; each is an IndexFile without `more`. */
 /** `moved`: product ids of before that are now part of another product, [old, new], so saved lists and links keep working. */

@@ -109,7 +109,7 @@ export const af: Strings = {
 	},
 	answer: { today: (what) => `${what}, vandag die goedkoopste`, rest: 'By die ander winkels', more: (price) => `${price} meer`, same: 'omtrent dieselfde', none: (names) => `Niks by ${names} om mee te vergelyk nie.`, dear: (names) => `Meer as dubbel hierdie prys by ${names}.`, small: 'Vir een klein pak:', bulk: 'Goedkoper in ’n groot pak:' },
 	filters: { group: 'Filters', shelf: 'Laagste rakprys eerste', clear: 'Verwyder filters', find: (what) => `Soek ’n ${what}`, none: (what, text) => `Geen ${what} met “${text}” nie.` },
-	row: { andMore: (n) => `en nog ${n}`, out: 'Uit voorraad', older: 'Ouer prys', at: 'by', each: 'elk', seen: (day) => `gesien ${day}` },
+	row: { andMore: (n) => `en nog ${n}`, out: 'Uit voorraad', older: 'Ouer prys', at: 'by', each: 'elk', seen: (day) => `gesien ${day}`, also: (words) => `’n Ander winkel se titel sê “${words}”.` },
 	add: {
 		many: (name, n) => `${name}: ${n} op jou lysie`, one: (name) => `${name} is op jou lysie`, see: 'Sien lysie', have: (n) => `Op jou lysie (${n}). Voeg nog een by`, add: 'Voeg by my lysie',
 		haveLabel: (name, n) => `${name}: ${n} op jou lysie, voeg nog een by`, addLabel: (name) => `Voeg ${name} by my lysie`

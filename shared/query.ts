@@ -11,7 +11,7 @@ import { oddOne } from "./odd.ts";
 import { fractions, pickSize, readSize } from "./size.ts";
 import { inGrams, sameUnit } from "./taxonomy/compare.ts";
 import type { TaxonomyType, Unit } from "./types.ts";
-import { DESCRIBES, INSTEAD, NARROW, OWN, PROPER, says, WHOLE_KIND } from "./search-words.ts";
+import { alsoSaid, DESCRIBES, INSTEAD, NARROW, OWN, PROPER, says, WHOLE_KIND } from "./search-words.ts";
 import { distance, fold, foldAll, Phrases, plain, words } from "./words.ts";
 
 export interface Query {
@@ -55,6 +55,9 @@ export interface Lexicon {
 }
 
 const FILLER = new Set(["and", "the", "a", "an", "of", "for", "with", "in", "to", "my", "some", "any", "cheap", "cheapest", "best", "price", "special", "please", "pack", "bottle", "box", "bag", "can", "tin", "tub", "jar", "packet", "carton", "sak", "sakkie", "pak", "pakkie", "bottel", "bottels", "boks", "per", "brand", "die", "van", "vir", "goedkoop", "goedkoopste", "size", "nommer", "each", "buy", "tray", "x", "flavour", "flavoured", "original"].map(fold));
+
+/** Is this (folded) word looked for at all? The rest is packaging and small talk. */
+export const inSearch = (w: string): boolean => !FILLER.has(w);
 
 /**
  * Built once from types.json. `brands` and `names` come from the product index: brands make "koo baked beans" work, names stop
@@ -301,7 +304,7 @@ const ORDINARY = new Set(["spek", "kiwi", "fresh", "pure", "natural", "organic",
 
 // ------------------------------------------------------------------ products
 
-export interface Rankable { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number; offers?: readonly { price: number; perKg?: boolean; inStock?: boolean; stale?: boolean }[] }
+export interface Rankable { /** Folded words that only another shop's title has. They help to find it, and count for nothing else. */ more?: string; name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant?: string | null; qty: number | null; unit: Unit | null; packs?: number; offers?: readonly { price: number; perKg?: boolean; inStock?: boolean; stale?: boolean }[] }
 export interface Ranked<P extends Rankable> {
   product: P;
   /** Fits everything that was asked, size included. */
@@ -314,12 +317,18 @@ export interface Ranked<P extends Rankable> {
   unsure: string[];
   /** Fits the words, but is not what a plain word means: a special version (fat free, for kids) or a bulk pack that nobody asked for. Then `exact` is false. */
   apart?: "special" | "bulk";
+  /** Words asked for that only another shop's title of this product has. */
+  also?: string[];
+  /** Fits, but only by those words, and something that says it all in its own title can be bought. Then `exact` is false. */
+  behind?: true;
 }
 const folded = new WeakMap<object, Set<string>>();
 /** Every word of the product, folded; also two neighbours written as one. */
 export const nameWords = (p: Pick<Rankable, "brand" | "name" | "variant">): Set<string> => { let s = folded.get(p); if (!s) folded.set(p, (s = joined(foldAll(`${p.brand ?? ""} ${p.name} ${p.variant ?? ""}`)))); return s; };
 /** "weet bix" is also "weetbix". */
 function joined(w: string[]): Set<string> { const s = new Set(w); for (let i = 1; i < w.length; i++) s.add(fold(w[i - 1]! + w[i]!)); return s; }
+/** Does another shop's title of this product say this word? */
+export const elsewhere = (p: Pick<Rankable, "more">, w: string): boolean => { if (!p.more) return false; const m = ` ${p.more} `; return m.includes(` ${w} `) || alsoSaid(w).some((x) => m.includes(` ${x} `)); };
 const squash = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
 /** Brands are few and come back for every product. */
 const short = new Map<string, string>();
@@ -409,22 +418,31 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
       if (!p.attrs[k]) unsure.push(`${k} not stated`); else if (p.attrs[k] !== v) { clash = true; break; }
     }
     if (clash && (q.brand || !kinds.size)) continue;
-    let hit = 0;
-    if (q.left.length) { const n = nameWords(p); if (saysAll(n, q.left)) hit = q.left.length; else for (const w of q.left) if (says(n, w)) hit++; if (!hit) continue; }
+    let hit = 0, also: string[] | null = null;
+    if (q.left.length) {
+      const n = nameWords(p); if (saysAll(n, q.left)) hit = q.left.length; else for (const w of q.left) if (says(n, w)) hit++;
+      // The other titles only count when they complete it: a word here and there would bring noise.
+      if (hit < q.left.length && p.more) { const rest = q.left.filter((w) => !says(n, w)); if (rest.every((w) => elsewhere(p, w))) { also = rest; hit = q.left.length; } }
+      if (!hit) continue;
+    }
     const odd = kinds.size ? oddOne(p.type, p.name, `${q.text} ${q.left.join(" ")}`) : null; if (odd) unsure.push(odd);
     const all = hit === q.left.length, kind = p.type ? lex?.types.get(p.type)?.name ?? p.type : null;
     if (clash) { if (all) others.push({ product: p, exact: false, score: 90, kind, unsure: [OTHER_SORT] }); continue; }
-    if (all) whole = true;
+    if (all && !also) whole = true;
     const each = !!q.qty && p.unit === q.unit && !!p.packs && p.packs > 1 && !!p.qty && p.qty / p.packs === q.qty;
     const fits = size(p) === "same";
-    const row: Ranked<P> = { product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind, unsure };
+    const row: Ranked<P> = { product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind, unsure, ...(also ? { also } : {}) };
     out.push(row); if (all && !unsure.length) right.add(row);
   }
   if (!out.length) return others;
-  if (q.qty && !out.some((r) => r.exact && has(r.product))) for (const r of right) if (size(r.product) === "near") { r.exact = true; r.score += 20; }
+  const sure = (r: Ranked<P>) => r.exact && has(r.product), own = (r: Ranked<P>) => !r.also && sure(r);
+  if (q.qty && !out.some(own)) for (const r of right) if (!r.also && size(r.product) === "near") { r.exact = true; r.score += 20; }
+  if (q.qty && !out.some(sure)) for (const r of right) if (r.also && size(r.product) === "near") { r.exact = true; r.score += 20; }
+  // What says it in the title we show goes first: a word of one other shop can be wrong, or say less than it seems.
+  if (out.some(own)) for (const r of out) if (r.also && r.exact) { r.exact = false; r.behind = true; }
   if (kinds.size && lex) plainFirst(q, mine, out, lex);
   // When some products have every word, those with only a few of them are noise. Without a kind to hold on to they always are.
-  return (whole || !kinds.size ? out.filter((r) => r.score >= 60) : out).sort((a, b) => b.score - a.score);
+  return (whole || !kinds.size ? out.filter((r) => r.score >= 60) : out).sort((a, b) => b.score - a.score || Number(!!a.also) - Number(!!b.also));
 }
 
 /** Can it be bought today? Products without that knowledge count as yes. */

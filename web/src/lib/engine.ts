@@ -7,7 +7,7 @@ import { attrLabel, decimals, packSize, rand, sizeText, thingName, typeName, uni
 import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unpackPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
 import { addDays, daysBetween } from '@tt/shared/format';
-import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, saysAll, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
+import { complete, elsewhere, headOf, makeLexicon, nameWords, parseQuery, rank, saysAll, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { ALONE, bare, DESCRIBES, halves, INSTEAD, PROPER, says, SOFT, sound, SOUNDS } from '@tt/shared/search-words';
 import { distance, fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
@@ -298,17 +298,18 @@ export class Engine {
 		const missing = [...new Set(gone.map((w) => (q.match(/[\p{L}\p{N}'’-]+/gu) ?? []).find((t) => foldAll(t).includes(w)) ?? (never ? q.trim() : w)))];
 		const mine = new Set(this.#stores(who));
 		const all: Row[] = [];
-		/** 0 = exactly what was asked, 1 = the right thing in another size, 2 = we are not sure it is the right thing. */
-		const fit = new Map<number, 0 | 1 | 2>(), cases = new Set<number>();
+		/** 0 = exactly what was asked, 0.5 = the same, but only by the words of another shop's title, 1 = the right thing in another size, 2 = we are not sure it is the right thing. */
+		const fit = new Map<number, 0 | 0.5 | 1 | 2>(), cases = new Set<number>(), behind = new Set<number>(), typed = q.toLowerCase().match(/[\p{L}\p{N}'’-]+/gu) ?? [];
 		/** Only a brand or a word in the name: all kinds of things, so "cheapest per kg" would mean nothing. */
-		const only = read.types.length ? null : mostly(found.map((f) => f.product.type), 0.7), mixed = asks || (!read.types.length && !only);
+		const named = found.filter((f) => !f.also), only = read.types.length ? null : mostly((named.length ? named : found).map((f) => f.product.type), 0.7), mixed = asks || (!read.types.length && !only);
 		for (const f of found) {
 			const r = this.#row(f.product, who, mine);
 			if (!r) continue;
 			r.unsure = f.unsure.map(unsureNote);
 			if (r.unit && mixed) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
-			fit.set(r.id, never || (only && r.type !== only) ? 2 : f.exact ? 0 : f.unsure.length || f.score < 60 ? 2 : 1);
+			fit.set(r.id, never || (only && r.type !== only) ? 2 : f.exact ? 0 : f.behind ? 0.5 : f.unsure.length || f.score < 60 ? 2 : 1);
 			if (f.apart) r.apart = f.apart;
+			if (f.also) { r.also = f.also.map((w) => typed.find((t) => foldAll(t).includes(w)) ?? w); if (f.behind) behind.add(r.id); }
 			if (f.apart === 'bulk') cases.add(r.id);
 			all.push(r);
 		}
@@ -350,7 +351,7 @@ export class Engine {
 		for (const r of rows) many.set(r.type, (many.get(r.type) ?? 0) + 1);
 		const place = new Map(asks ? read.types.map((t, i) => [t, i]) : []), own = (r: Row) => Number(!!r.apart) + 2 * Number(!!r.unsure.length);
 		if (asks) rows.sort((a, b) => Number(usable(b.offers[0]!)) - Number(usable(a.offers[0]!)) || (byShelf ? rate(a) - rate(b) : place.get(a.type ?? '')! - place.get(b.type ?? '')! || own(a) - own(b) || (a.unit ?? '~').localeCompare(b.unit ?? '~') || (a.unit ? a.offers[0]!.unitPrice! - b.offers[0]!.unitPrice! : 0) || a.offers[0]!.each - b.offers[0]!.each) || a.id - b.id);
-		else if (mixed) rows.sort((a, b) => Number(usable(b.offers[0]!)) - Number(usable(a.offers[0]!)) || (byShelf ? rate(a) - rate(b) : many.get(b.type)! - many.get(a.type)! || (a.typeName ?? '~').localeCompare(b.typeName ?? '~') || a.offers[0]!.each - b.offers[0]!.each));
+		else if (mixed) rows.sort((a, b) => Number(usable(b.offers[0]!)) - Number(usable(a.offers[0]!)) || Number(behind.has(a.id)) - Number(behind.has(b.id)) || (byShelf ? rate(a) - rate(b) : many.get(b.type)! - many.get(a.type)! || (a.typeName ?? '~').localeCompare(b.typeName ?? '~') || a.offers[0]!.each - b.offers[0]!.each));
 		else {
 			// "Original" and "classic" are left out of the search, because half the shops leave them out too. At one price the title that says it goes first.
 			const plain = /\b(?:original|classic)\b/i.exec(q)?.[0].toLowerCase(), says = (r: Row) => (plain && r.name.toLowerCase().includes(plain) ? 0 : 1);
@@ -358,7 +359,7 @@ export class Engine {
 		}
 		for (const r of rows) if (r.unit && (r.unit !== main || !!r.long !== long)) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
 		const type = mode(rows.map((r) => r.type ?? '')) || null;
-		const show = main && long ? { factor: 1, label: unitName('per metre') } : main ? unitShow(main, rows.filter(good).map((r) => r.qty ?? 0), type) : { factor: 1, label: '' };
+		const show = main && long ? { factor: 1, label: unitName('per metre') } : main ? unitShow(main, rows.filter((r) => good(r) && !behind.has(r.id)).map((r) => r.qty ?? 0), type) : { factor: 1, label: '' };
 		const ranked = byShelf ? [...rows].sort((a, b) => tier(a) - tier(b) || a.offers[0]!.unitPrice! - b.offers[0]!.unitPrice!) : rows;
 		// Never call something the cheapest when we are not sure it is what was asked.
 		const sure = mixed ? [] : ranked.filter((r) => good(r) && fit.get(r.id)! < 2);
@@ -863,7 +864,7 @@ export class Engine {
 
 const AND = /\s*(?:,|\+|&|;|(?<!\d)\/|\band\b|\ben\b|\bn\b|\bplus\b)\s*/i;
 /** Does a product say this word, also as a part of two written as one ("sweet corn", "Sweetcorn")? */
-const mentions = (c: CatalogItem, w: string, all: readonly string[]): boolean => { const n = nameWords(c), i = all.indexOf(w); return says(n, w) || (i > 0 && n.has(fold(all[i - 1]! + w))) || (i >= 0 && i + 1 < all.length && n.has(fold(w + all[i + 1]!))); };
+const mentions = (c: CatalogItem, w: string, all: readonly string[]): boolean => { const n = nameWords(c), i = all.indexOf(w); return says(n, w) || elsewhere(c, w) || (i > 0 && n.has(fold(all[i - 1]! + w))) || (i >= 0 && i + 1 < all.length && n.has(fold(w + all[i + 1]!))); };
 const fits = (c: { attrs: Record<string, string> }, p: { attrs: Record<string, string> }) => Object.entries(c.attrs).every(([k, v]) => p.attrs[k] === v);
 interface Look { /** What was asked is a thing of its own that nobody has ("persimmon"): the rest of its shelf is no answer, so it gets no best price. */ never?: boolean; read: Query; found: Ranked<CatalogItem>[]; /** Words typed that no product has. */ missing: string[]; /** The searches in it, when it asks for more than one thing. */ parts: string[] }
 

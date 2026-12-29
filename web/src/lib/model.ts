@@ -48,6 +48,8 @@ export interface Row {
 	unsure: string[];
 	/** Not what the plain word means: a special version or a bulk pack that nobody asked for (shared/everyday.ts). */
 	apart?: 'special' | 'bulk';
+	/** Words typed that only another shop's title of this product has, as typed: the title shown doesn't say why it is here. */
+	also?: string[];
 	/** Sold by the length: `qty` is metres. */
 	long?: true;
 	/** Cheapest first, only the shopper's stores. */

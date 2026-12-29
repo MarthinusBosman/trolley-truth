@@ -9,11 +9,12 @@
 	import Price from './Price.svelte';
 	import Store from './Store.svelte';
 	/** The answer: a yellow price ticket with the price per litre big, what to buy under it, then the best buy at every other store. */
-	let { title, stores, factor, unitLabel, day, asked = [], dear = [], rows = 9, count = 1 }: {
+	let { title, stores, factor, unitLabel, day, asked = [], dear = [], rows = 9, count = 1, also = [] }: {
 		title: string; /** cheapest first */ stores: StoreBest[]; factor: number; unitLabel: string; day: string;
 		/** The stores that were looked in, to name the ones without an answer. */ asked?: string[];
 		/** Stores that do sell it, at more than twice the best price. */ dear?: string[]; rows?: number;
 		/** How many the shopper asked for ("2 x bread"). */ count?: number;
+		/** Words typed that only another shop's title of the winner has. */ also?: string[];
 	} = $props();
 	const top = $derived(stores[0]!);
 	const unit = (s: StoreBest) => (s.offer.unitPrice ?? 0) * factor;
@@ -36,6 +37,7 @@
 	<div class="what">
 		<div class="min-w-0 flex-1">
 			<a href="/product?id={top.id}" class="link leading-tight font-bold">{top.name}</a>
+			{#if also.length}<p class="mt-1 text-[0.9375rem] leading-snug text-muted">{tr().row.also(also.join(' '))}</p>{/if}
 			<p class="mt-1 text-[0.9375rem] leading-snug">
 				<b>{rand(top.offer.each)}</b>{#if top.offer.needs.buy && top.offer.needs.buy > 1}{' '}{tr().row.each}{/if} {top.offer.perKg ? unitName('per kg') : forSize(top.size)}
 				<Needs needs={top.offer.needs} />

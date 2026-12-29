@@ -29,12 +29,13 @@
 		<a href="/product?id={row.id}" class="name">{row.name}</a>
 		<p class="shelf">{#if !unknown}<b>{rand(offer.each)}</b>{' '}{/if}{offer.perKg ? unitName('per kg') : forSize(row.size)} {tr().row.at} <Store id={offer.store} />{#if others > 0}<span class="text-muted">{' '}{tr().row.andMore(others)}</span>{/if}</p>
 		{#if !unknown}<Needs needs={offer.needs} class="block text-[0.9375rem] leading-snug" />{/if}
-		{#if (showKind && row.typeName) || row.unsure.length || !offer.inStock || offer.stale || otherDay}
+		{#if (showKind && row.typeName) || row.unsure.length || !offer.inStock || offer.stale || otherDay || row.also}
 			<p class="text-[0.9375rem] leading-snug">
 				{#if !offer.inStock}<span class="font-semibold text-bad">{tr().row.out}.</span>{/if}
 				{#if offer.ended}<span class="font-semibold text-warn">{tr().fresh.ended(shortDay(offer.ended, data.today))}</span>{#if offer.normal}{' '}<span class="text-muted">{tr().fresh.normal}</span>{/if}
 				{:else if offer.stale}<span class="font-semibold text-warn">{tr().row.older}.</span>{/if}
 				{#if row.unsure.length}<span class="text-warn">{row.unsure.join(', ')}.</span>{/if}
+				{#if row.also}<span class="text-muted">{tr().row.also(row.also.join(' '))}</span>{/if}
 				{#if showKind && row.typeName}<span class="text-muted">{row.typeName}</span>{/if}
 				{#if otherDay}<span class="whitespace-nowrap text-muted">{tr().row.seen(shortDay(otherDay, data.today))}</span>{/if}
 			</p>

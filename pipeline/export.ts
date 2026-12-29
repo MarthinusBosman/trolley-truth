@@ -13,6 +13,7 @@ import { sampleSource } from "./demo.ts";
 import { build } from "./export/build.ts";
 import { loadSource } from "./export/load.ts";
 import { clean, describeOdd } from "./export/sanity.ts";
+import { moreSize } from "./export/more.ts";
 import { DATA_DIR, writeData } from "./export/write.ts";
 
 const ROOT = join(import.meta.dir, "..");
@@ -56,6 +57,6 @@ if (import.meta.main) {
     const r = process.argv.includes("--sample") ? exportSample({ out: arg("out"), day: arg("day") }) : await exportData({ db: arg("db"), out: arg("out"), day: arg("day") });
     if (arg("report")) writeFileSync(arg("report")!, r.check.review.join("\n") + "\n");
     console.log(summary(r.built, r.check));
-    console.log(`${r.sizes.files} files, ${(r.sizes.bytes / 1e6).toFixed(1)} MB, biggest ${r.sizes.biggest[0]} ${(r.sizes.biggest[1] / 1e6).toFixed(2)} MB, index ${(r.sizes.indexGzip / 1e6).toFixed(2)} MB gzipped, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    console.log(`${r.sizes.files} files, ${(r.sizes.bytes / 1e6).toFixed(1)} MB, biggest ${r.sizes.biggest[0]} ${(r.sizes.biggest[1] / 1e6).toFixed(2)} MB, index ${(r.sizes.indexGzip / 1e6).toFixed(2)} MB gzipped (about ${(moreSize(r.built.index.products) / 1e3).toFixed(0)} KB of it words of other shops' titles, budget 60), ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } catch (e) { console.error((e as Error).message); process.exit(1); }
 }

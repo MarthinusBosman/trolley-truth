@@ -77,7 +77,7 @@ export function wordFiles(parts: Parts, built: string): Map<number, WordFile> {
   const kinds = new Map<string, Set<number>>();
   for (const part of parts) for (const r of part) {
     const said = nameWords({ brand: r[2] || null, name: r[1], variant: r[5] || null });
-    for (const w of new Set([...said].flatMap((x) => [x, ...alsoSaid(x)]))) (kinds.get(w) ?? kinds.set(w, new Set()).get(w)!).add(r[3]);
+    for (const w of new Set([...said, ...(r[11]?.split(" ") ?? [])].flatMap((x) => [x, ...alsoSaid(x)]))) (kinds.get(w) ?? kinds.set(w, new Set()).get(w)!).add(r[3]);
   }
   const lines: string[][] = Array.from({ length: WORD_FILES }, () => []);
   for (const w of [...kinds.keys()].sort()) lines[wordFileOf(w)]!.push(`${w} ${[...kinds.get(w)!].sort((a, b) => a - b).join(",")}`);

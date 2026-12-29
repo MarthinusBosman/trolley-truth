@@ -100,6 +100,8 @@ export interface CatalogItem {
   id: number; name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant: string | null;
   qty: number | null; unit: Unit | null; packs: number; offers: CatalogOffer[];
   vat0?: boolean;
+  /** Words of the other shops' titles, see IndexRow. */
+  more?: string;
 }
 const UNITS: Unit[] = ["ml", "g", "each"];
 
@@ -122,7 +124,7 @@ export function unpackPrice(p: IndexPrice, stores: readonly Pick<StoreMeta, "id"
 export function unpackRow(r: IndexRow, stores: readonly Pick<StoreMeta, "id" | "cards">[], types: readonly Pick<TaxonomyType, "slug">[]): CatalogItem {
   return {
     id: r[0], name: r[1], brand: r[2] || null, type: types[r[3]]?.slug ?? null, attrs: parseAttrs(r[4]), variant: r[5] || null,
-    qty: r[6] || null, unit: r[6] ? UNITS[r[7]]! : null, packs: r[8], offers: r[9].map((p) => unpackPrice(p, stores)), vat0: r[10] === 1,
+    qty: r[6] || null, unit: r[6] ? UNITS[r[7]]! : null, packs: r[8], offers: r[9].map((p) => unpackPrice(p, stores)), vat0: r[10] === 1, ...(r[11] ? { more: r[11] } : {}),
   };
 }
 /**

@@ -13,6 +13,7 @@ import {
 } from "@tt/shared/types";
 import { buildBasket } from "../basket.ts";
 import { goodBarcode } from "../match/compare.ts";
+import { moreWords } from "./more.ts";
 import { onlyThisPack, packDays } from "../history/packs.ts";
 import { usualPrices } from "../history/usual.ts";
 import { findShrink } from "../shrink.ts";
@@ -129,8 +130,8 @@ export function build(all: Source): Built {
       return out;
     };
     const prices = [...perStore.values()].map((list) => priceOf(pick(list, 0), list));
-    const vat0 = isVat0(p.type, p.attrs, p.name);
-    index.push([id, p.name, p.brand ?? "", p.type ? typeNo.get(p.type) ?? -1 : -1, packAttrs(p.attrs), p.variant ?? "", p.qty ?? 0, p.unit ? UNIT_NO[p.unit] : 0, p.packs || 1, prices, ...(vat0 ? [1 as const] : [])] as IndexRow);
+    const vat0 = isVat0(p.type, p.attrs, p.name), more = moreWords(p, lives.map((l) => l.offer.name));
+    index.push([id, p.name, p.brand ?? "", p.type ? typeNo.get(p.type) ?? -1 : -1, packAttrs(p.attrs), p.variant ?? "", p.qty ?? 0, p.unit ? UNIT_NO[p.unit] : 0, p.packs || 1, prices, ...(more ? [vat0 ? 1 : 0, more] : vat0 ? [1] : [])] as IndexRow);
     const shard = id % PRODUCT_SHARDS;
     (shards.get(shard) ?? shards.set(shard, {}).get(shard)!)[id] = {
       id, slug: p.slug, name: p.name, brand: p.brand, type: p.type, attrs: p.attrs, variant: p.variant, qty: p.qty, unit: p.unit, packs: p.packs || 1, offers: lives.map((l) => l.offer), ...(vat0 ? { vat0 } : {}),

@@ -76,6 +76,9 @@ Verdict per special, with the evidence sentence shown:
 Fewer than 15 000 files, each under 5 MB, compact keys documented in `shared/types.ts`.
 - `meta.json` {builtAt, day, historyFrom, stores:[{id,name,colour,items,lastRun,ok,note,cards}], counts}
 - `index.json` search index: one row per product (id, name, brand, type, size, unit, best price per store), under 2 MB gzipped
+  A product sold at several shops shows one title. Words that only another shop's title has stand in the row as `more` (`pipeline/export/more.ts`):
+  they let a search find it, never decide what a search means, and step back behind products that say it in the title we show.
+  Budget: 60 KB of the 2 MB gzipped (30 KB on 29 December 2026), and nothing in `start.json`. The export prints the figure.
 - `start.json` (36 KB zipped) and `k/<kind>.json` (one per kind, 2 KB in the middle): enough for the first search on a new phone. The search asks for
   every kind the words can mean and answers over all products of those kinds, so the winner is the one the whole index gives; `bun pipeline/gold/same.ts`
   checks that for every saved search, every brand and words out of names. A search that names no kind asks `b/<n>.json` (the products of a few brands) or
