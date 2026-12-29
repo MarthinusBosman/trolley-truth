@@ -86,7 +86,7 @@ const big = (p: Thing, s: Shelf) => !!p.unit && !!p.qty && (p.qty >= (s.bulk[p.u
  * For each product: is it a special version or a bulk pack that nobody asked for? `asked` holds the folded words of the search, `attrs` what was
  * understood of them, `sized` whether a size or a number was asked. Empty when everything would be set apart.
  */
-export function setApart<P extends Thing>(products: readonly P[], types: ReadonlyMap<string, TaxonomyType>, asked: ReadonlySet<string>, attrs: Readonly<Record<string, string>>, sized: boolean, words: (p: Thing) => ReadonlySet<string>): Map<P, Special> {
+export function setApart<P extends Thing>(products: readonly P[], types: ReadonlyMap<string, TaxonomyType>, asked: ReadonlySet<string>, attrs: Readonly<Record<string, string>>, sized: boolean, words: (p: Thing) => ReadonlySet<string>, /** Filled with every bulk pack, also those that are special. */ bulky?: Set<P>): Map<P, Special> {
   const taste = [...asked].some((w) => FLAVOURS.has(w)), by = new Map<string, P[]>(), out = new Map<P, Special>();
   for (const p of products) if (p.type) (by.get(p.type) ?? by.set(p.type, []).get(p.type)!).push(p);
   for (const [slug, l] of by) {
@@ -97,10 +97,10 @@ export function setApart<P extends Thing>(products: readonly P[], types: Readonl
     // Only where the normal pack of the corner would count as bulk on the whole shelf.
     const sizes = (["ml", "g", "each"] as const).some((u) => (own.mid[u] ?? 0) > (s.cases[u] ?? Infinity)) ? own : s;
     for (const p of l) {
-      const n = words(p);
+      const n = words(p), bulk = !sized && big(p, sizes); if (bulk) bulky?.add(p);
       // "Strawberry yoghurt" is not a box of strawberry, vanilla and caramel.
       if (keeps || (((taste && tasty(t)) || s.plain) && flavours(p, words).some((w) => !asked.has(w))) || rare.some((w) => n.has(w)) || Object.entries(p.attrs).some(([k, v]) => !attrs[k] && s.rare.has(`${k}=${v}`) && !v.split("-").every((w) => asked.has(fold(w))))) out.set(p, "special");
-      else if (!sized && big(p, sizes)) out.set(p, "bulk");
+      else if (bulk) out.set(p, "bulk");
     }
   }
   return out;

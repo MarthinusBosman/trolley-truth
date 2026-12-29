@@ -52,11 +52,11 @@ export const wordFileOf = (word: string): number => hash(word, WORD_FILES);
 
 /** Every brand with the products `rank` counts as that brand, also those that only say so in the title. */
 export function brandFiles(parts: Parts, built: string): Map<number, BrandFile> {
-  // `sameBrand` compares beginnings, so only products of which the brand or the title starts with the same two letters can answer.
+  // `sameBrand` compares beginnings, so only products of which the brand, the title or the title behind its maker starts with the same two letters can answer.
   const rows = parts.flat(), like = new Map<string, number[]>(), names = [...new Set(rows.map((r) => r[2]).filter(Boolean))].sort();
   const first = (s: string) => squash(s).slice(0, 2);
   rows.forEach((r, i) => {
-    const starts = [first(r[2]), first(r[1])].filter(Boolean);
+    const maker = squash(r[2]), title = squash(r[1]), starts = [first(r[2]), first(r[1]), maker && title.startsWith(maker) ? title.slice(maker.length, maker.length + 2) : ""].filter(Boolean);
     for (const x of new Set([...starts, ...starts.map((s) => s[0]!)])) (like.get(x) ?? like.set(x, []).get(x)!).push(i);
   });
   const picked = new Map<number, { brand: string; at: number[] }[]>();

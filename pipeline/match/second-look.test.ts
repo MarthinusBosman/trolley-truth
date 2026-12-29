@@ -35,6 +35,9 @@ describe("the better partner goes first", () => {
   test("a maker's name in front does not break up titles of one brand", () => {
     const l = [item("checkers", "Almond Breeze Barista Unsweetened Almond Milk 1L", "Almond Breeze", { price: 5299 }), item("clicks", "Almond Breeze Almond Milk Barista Blend 1L", "Almond Breeze", { price: 5299 }), item("pnp", "Almond Breeze Uht Almond Milk Barista Blend 1L", "Almond Breeze", { price: 5299 }), item("dischem", "Almond Breeze Almond Milk Barista Blend 1L", "Blue Diamond", { price: 3815 })];
     const said = (a: Item, b: Item) => ([a, b].some((i) => i.store === "dischem") ? "different" as const : "same" as const);
+    // Dis-Chem's title is that of Clicks word for word, so since 29 December it joins them all, in spite of the noes about the other two.
+    expect(groups(l, said)).toEqual(["checkers clicks dischem pnp"]);
+    l[3] = item("dischem", "Almond Breeze Flavoured Almond Milk Barista Blend 1L", "Blue Diamond", { price: 3815 });
     expect(groups(l, said)).toContain("checkers clicks pnp");
   });
 });

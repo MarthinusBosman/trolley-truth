@@ -5,6 +5,7 @@
  * UNSURE: words in those languages that no dictionary or leaflet we could read confirms; they work, but a speaker should look at them.
  */
 const MORE = `
+skin-medicine: paw paw ointment, pawpaw ointment
 milk-plant: plantmelk
 milk-flavoured: gegeurde melk
 creamer: koffieverromer

@@ -1,5 +1,5 @@
 /** Groups items into products: candidate pairs, verdicts, clusters that hold no contradiction, and ids that stay the same. Pure. */
-import { careful, compare, difference, type Item, learnKin, learnShops, MAX_GAP, namesVersion, prepare, priceGap, titleKeys, twoNames, type Verdict } from "./compare.ts";
+import { careful, compare, difference, type Item, learnKin, learnShops, MAX_GAP, namesVersion, prepare, priceGap, sameTitle, titleKeys, twoNames, type Verdict } from "./compare.ts";
 
 export interface Pair { a: Item; b: Item; verdict: Verdict; /** how much the two titles share; the best go first */ like: number }
 
@@ -104,6 +104,8 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
   const alike = (x: Item, y: Item): boolean => { const v = verdictOf(x, y); return v.v === "same" && (v.why.startsWith("same words") || v.why === "same but for filler words"); };
   /** A yes for the words. An equal barcode is none: a shop can put it on another title. */
   const agreed = (x: Item, y: Item): boolean => verdictOf(x, y).why !== "barcode" && opinion(x, y) === 1;
+  /** The very same title says what x is; a no between x and another title of that product says nothing more. Not for medicine and baby food, nor for a title its shop uses twice. */
+  const twin = (x: Item, z: Item): boolean => !careful(x) && !careful(z) && !x.vague && !z.vague && sameTitle(x, z) && verdictOf(x, z).v === "same" && priceGap(x, z) <= 1.4;
   // The same words at a price far off wait until every pair whose prices fit has had its turn: otherwise a sold-out slab at R41 takes the place of the one at R79.99.
   const wait = (p: Pair) => p.verdict.why !== "barcode" && priceGap(p.a, p.b) > FAR;
   const edges = pairs.flatMap((p) => {
@@ -124,6 +126,7 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
       const v = opinion(x, y); if (v === -9) return oddTitle(x, y, B.items) || oddTitle(y, x, A.items);
       // A no is worth nothing when the very same words in another shop got a yes.
       if (v < 0 && !named(x, y) && (B.items.some((z) => z !== y && alike(y, z) && agreed(x, z)) || A.items.some((z) => z !== x && alike(x, z) && agreed(z, y)))) return true;
+      if (v < 0 && !named(x, y) && (B.items.some((z) => z !== y && twin(x, z) && agreed(y, z)) || A.items.some((z) => z !== x && twin(y, z) && agreed(x, z)))) return true;
       sum += v; return true;
     }));
     if (!fine || sum <= 0) continue;

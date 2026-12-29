@@ -138,6 +138,8 @@ Rules that came out of it, all without a model:
 - A neighbour is no rival of a short title when it is of another kind, when its size is unknown, or when both titles say "Original" and it does not. This holds only while the extra word names no version and the prices are within 1.4 times.
 - A no from Haiku doesn't count when the same words in another shop got a yes. An equal barcode is not such a yes, and a word that names a version ("Sensitive") keeps the no.
 - The very same title is one product even when we file it on two shelves, or when neither shop gives a size.
+- The very same title in two shops, filler words included, is one product, also when Haiku said no between one of them and another title of that product (Almond Breeze, which Dis-Chem files under Blue Diamond and sells 28% cheaper). Up to 1.4 times apart in price; not for medicine, baby food or a title its shop uses twice.
+- When one shop weighs a product and the next measures it (custard, 1 kg and 1 l), it gets the measure that most of its shelf has. Otherwise the search can't put its price next to the others.
 - Rexona is called Shield here, and two shops leave that out. A solid deodorant is a stick.
 
 **Asking Haiku a second time was tried and turned down.** The new question showed prices, barcodes, the words that differ and the other products on the shelf, and only a yes given twice, with the sides swapped, counted. On 235 pairs with three earlier yeses (`again-three.json`) 1 of its 32 yeses that could be judged was wrong, where 1 in 50 was the limit, 9 more could not be judged, and it found 31 of 127 twins. On 150 random doubtful pairs (`again-test.json`) it found 9 of 37, none wrong. Too few for the risk.

@@ -58,7 +58,7 @@ const RULES: Rule[] = [
   ["frozen-veg-mixed", /\bpot\b|roast|stir ?-?fry|stew|soup/i, "a mix for one dish", /pot|roast|stir|roer|wok|stew|bredie|soup|sop/i],
   ["crackers", /pretzel/i, "pretzels, not crackers", /pretzel/i],
   ["wraps", /roti|paratha|rice paper|chapati/i, "roti or rice paper, not wraps", /roti|parat|paper|chapati|spring/i],
-  ["shampoo", /\bdry shampoo/i, "dry shampoo", /dry/i],
+  ["shampoo", /\bdry shampoo/i, "dry shampoo", /\bdry ?shampoo|shampoo dry\b(?! hair)|dro[eë]\S* ?sjampoe/i],
   ["shaving", /stainless blades/i, "loose blades", /blade|lemm/i],
   ["baking-powder", /brewer|flakes|superbrew/i, "not for baking", /brew|flake/i],
   ["beef-mince", /tenderi|patt/i, "not mince", /patt/i],

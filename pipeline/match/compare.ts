@@ -279,6 +279,11 @@ export function twoNames(a: Item, b: Item): string | null {
 }
 /** The numbers in a title. Without a size they may be the only difference: flea drops for dogs of "10 - 20kg" and of "20 - 40kg". */
 const numbers = (i: Item): string => (i.name.match(/\d+/g) ?? []).map(Number).sort((x, y) => x - y).join(" ");
+/** The very same title, filler and brand included ("Almond Breeze Almond Milk Original" of Blue Diamond and of Almond Breeze); only the way the size is written may differ. */
+export const sameTitle = (a: Item, b: Item): boolean => {
+  const all = (i: Item) => { const own = new Set(foldAll(i.facts.brand ?? "")), said = new Set(foldAll(i.name)); return new Set([...i.tokens!, ...[...own].filter((w) => said.has(w))]); }, x = all(a), y = all(b);
+  return x.size > 2 && x.size === y.size && [...x].every((w) => y.has(w)) && sizeMatch(a, b) === "equal";
+};
 const sameWords = (a: Item, b: Item): boolean => a.tokens!.length === b.tokens!.length && a.tokens!.every((w) => b.tokens!.includes(w));
 export function compare(a: Item, b: Item): Verdict {
   const no = (why: string, sure = 1): Verdict => ({ v: "different", why, sure });

@@ -103,7 +103,7 @@ const NAMES = ["checkers", "shoprite", "pnp", "woolworths", "clicks", "dischem"]
 export interface Product { name: string; brand: string | null; type: string | null; attrs: Record<string, string>; variant: string | null; qty: number | null; unit: FullFacts["unit"]; packs: number; kind: string | null; house: string | null; confidence: number }
 
 /** One description for a group: the type most items agree on, and every attribute nobody contradicts. */
-export function describe(c: Cluster): Product {
+export function describe(c: Cluster, usual?: ReadonlyMap<string, FullFacts["unit"]>): Product {
   const count = new Map<string, number>();
   for (const i of c.items) if (i.facts.type) count.set(i.facts.type, (count.get(i.facts.type) ?? 0) + i.facts.confidence);
   const type = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null, mine = c.items.filter((i) => i.facts.type === type);
@@ -111,12 +111,21 @@ export function describe(c: Cluster): Product {
   for (const i of mine) for (const [k, v] of Object.entries(i.facts.attrs)) { if (attrs[k] && attrs[k] !== v) bad.add(k); attrs[k] ??= v; }
   for (const k of bad) if (k !== "kind" && k !== "form" && k !== "for") delete attrs[k];
   const by = [...c.items].sort((a, b) => (NAMES.indexOf(a.store) + 99) % 99 - (NAMES.indexOf(b.store) + 99) % 99 || a.id - b.id);
-  const sized = by.find((i) => i.facts.qty) ?? by[0]!, first = by[0]!;
+  const first = by[0]!, some = by.find((i) => i.facts.qty) ?? first, own = some.facts.unit === "each" ? undefined : usual?.get(type ?? "");
+  // "Clover Custard" is 1 kg in two shops and 1 l in the third: the measure most of its shelf has, or its price can't be put next to the others.
+  const sized = by.find((i) => i.facts.unit === own && i.facts.qty === some.facts.qty && i.facts.packs === some.facts.packs) ?? some;
   return {
     name: shownName(first.name), brand: by.find((i) => i.facts.brand)?.facts.brand ?? null, type, attrs,
     variant: (mine.find((i) => i.facts.source !== "rule" && i.facts.variant) ?? mine.find((i) => i.facts.variant) ?? first).facts.variant,
     qty: sized.facts.qty, unit: sized.facts.unit, packs: sized.facts.packs, kind: type && DEF.has(type) ? kindKey(type, attrs) : null, house: first.facts.house, confidence: Math.min(c.confidence, Math.max(...c.items.map((i) => i.facts.confidence))),
   };
+}
+
+/** Grams or millilitres: what most listings of each kind are measured in. */
+export function usualUnits(items: readonly Item[]): Map<string, FullFacts["unit"]> {
+  const n = new Map<string, number>();
+  for (const { facts: f } of items) if (f.type && f.qty && (f.unit === "g" || f.unit === "ml")) n.set(f.type, (n.get(f.type) ?? 0) + (f.unit === "g" ? 1 : -1));
+  return new Map([...n].map(([t, x]) => [t, x > 0 ? "g" : "ml"]));
 }
 
 export interface MatchReport { items: number; products: number; shared: number; perStores: Record<number, number>; methods: Record<string, number>; asked: number; pairs: number; isNew: number; usage: Usage }
@@ -141,11 +150,12 @@ export async function match(db: Database, o: { ask?: Asker | null; log?: (s: str
   const old = new Map((db.query("SELECT item_id, product_id FROM item_product").all() as { item_id: number; product_id: number }[]).map((r) => [r.item_id, r.product_id]));
   const last = (db.query("SELECT max(m) AS m FROM (SELECT max(id) AS m FROM products UNION ALL SELECT max(product_id) FROM item_product)").get() as { m: number | null }).m ?? 0;
   const kept = keepIds(groups, old, last + 1);
+  const usual = usualUnits(items);
   if (!o.dry) db.transaction(() => {
     const slugs = new Map((db.query("SELECT id, slug FROM products").all() as { id: number; slug: string }[]).map((r) => [r.id, r.slug]));
     const put = db.query("INSERT INTO products(id, slug, json) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET json = excluded.json"), link = db.query("INSERT INTO item_product(item_id, product_id, method, confidence) VALUES(?,?,?,?) ON CONFLICT(item_id) DO UPDATE SET product_id = excluded.product_id, method = excluded.method, confidence = excluded.confidence");
     for (const { cluster: c, id } of kept) {
-      const p = describe(c);
+      const p = describe(c, usual);
       put.run(id, slugs.get(id) ?? slugOf(p.name), JSON.stringify(p));
       for (const i of c.items) link.run(i.id, id, c.method, Math.round(c.confidence * 1000) / 1000);
     }

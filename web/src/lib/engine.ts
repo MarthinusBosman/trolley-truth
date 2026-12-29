@@ -351,7 +351,11 @@ export class Engine {
 		const place = new Map(asks ? read.types.map((t, i) => [t, i]) : []), own = (r: Row) => Number(!!r.apart) + 2 * Number(!!r.unsure.length);
 		if (asks) rows.sort((a, b) => Number(usable(b.offers[0]!)) - Number(usable(a.offers[0]!)) || (byShelf ? rate(a) - rate(b) : place.get(a.type ?? '')! - place.get(b.type ?? '')! || own(a) - own(b) || (a.unit ?? '~').localeCompare(b.unit ?? '~') || (a.unit ? a.offers[0]!.unitPrice! - b.offers[0]!.unitPrice! : 0) || a.offers[0]!.each - b.offers[0]!.each) || a.id - b.id);
 		else if (mixed) rows.sort((a, b) => Number(usable(b.offers[0]!)) - Number(usable(a.offers[0]!)) || (byShelf ? rate(a) - rate(b) : many.get(b.type)! - many.get(a.type)! || (a.typeName ?? '~').localeCompare(b.typeName ?? '~') || a.offers[0]!.each - b.offers[0]!.each));
-		else rows.sort((a, b) => tier(a) - tier(b) || rate(a) - rate(b) || a.id - b.id);
+		else {
+			// "Original" and "classic" are left out of the search, because half the shops leave them out too. At one price the title that says it goes first.
+			const plain = /\b(?:original|classic)\b/i.exec(q)?.[0].toLowerCase(), says = (r: Row) => (plain && r.name.toLowerCase().includes(plain) ? 0 : 1);
+			rows.sort((a, b) => tier(a) - tier(b) || rate(a) - rate(b) || says(a) - says(b) || a.id - b.id);
+		}
 		for (const r of rows) if (r.unit && (r.unit !== main || !!r.long !== long)) r.show = r.long ? { factor: 1, label: unitName('per metre') } : unitShow(r.unit, [r.qty ?? 0], r.type);
 		const type = mode(rows.map((r) => r.type ?? '')) || null;
 		const show = main && long ? { factor: 1, label: unitName('per metre') } : main ? unitShow(main, rows.filter(good).map((r) => r.qty ?? 0), type) : { factor: 1, label: '' };
