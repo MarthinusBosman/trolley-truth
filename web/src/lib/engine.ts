@@ -499,10 +499,11 @@ export class Engine {
 		const plain = this.#lookIn(typed, false), text = this.#meant(typed).text, asked = parseQuery(text, this.#lex);
 		// Several things in one search, or a kind and nothing more: no word of a title is looked for.
 		if (plain.parts.length || !(asked.left.length || asked.named.length || plain.read.left.length)) return plain;
-		const wide = this.#lookIn(typed, true), have = new Set(plain.found.map((f) => f.product)), extra = (l: Look['found']) => l.filter((f) => f.also && !have.has(f.product));
+		// By number: a first visit can have one product twice, from the file of its kind and from that of its brand.
+		const wide = this.#lookIn(typed, true), have = new Set(plain.found.map((f) => f.product.id)), extra = (l: Look['found']) => l.filter((f) => f.also && !have.has(f.product.id));
 		if (plain.missing.length || plain.never || !plain.found.some((f) => f.exact)) return !wide.missing.length && extra(wide.found).some((f) => f.exact || f.behind) ? wide : plain;
 		const { types, brand, left } = plain.read, alike = types.join() === wide.read.types.join() && brand === wide.read.brand && left.join() === wide.read.left.join();
-		const more = new Map([...(alike || !left.length ? [] : extra(rank(plain.read, types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(plain.read), this.#lex))), ...extra(wide.found)].map((f) => [f.product, f]));
+		const more = new Map([...(alike || !left.length ? [] : extra(rank(plain.read, types.length ? types.flatMap((t) => this.look.byType.get(t) ?? []) : this.#any(plain.read), this.#lex))), ...extra(wide.found)].map((f) => [f.product.id, f]));
 		if (!more.size) return plain;
 		const buy = plain.found.some((f) => f.exact && f.product.offers.some((o) => o.inStock && !o.stale));
 		return { ...plain, found: [...plain.found, ...[...more.values()].map((f) => (buy && f.exact ? { ...f, exact: false, behind: true as const } : f))] };
