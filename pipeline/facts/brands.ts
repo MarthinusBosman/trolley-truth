@@ -18,7 +18,7 @@ const HOUSE: Record<string, string[]> = {
   wellness: ["Wellness", "Wellness Warehouse"],
 };
 /** Not brands at all: counters inside the shop and placeholders. */
-const NOT_BRANDS = new Set(["Butchery", "Bakery", "The Bakery", "Deli", "In-Store Deli", "In Store Deli", "Unbranded", "Archived", "Limited Edition", "Dispensary", "Natural Products", "Generic", "None", "N/A", "Other", "Assorted", "No Brand", "Brand", "Various", "Fresh Produce", "Floral", "Produce", "Loose", "Kitchen", "The Deli", "Fishmonger", "Frozen", "Candle", "Surgical", "Pop", "Bonnet", "Led", "Pet", "Sponge", "Incontinence", "Shaving Foam", "Dressings", "First Aid"].map(brandKey));
+const NOT_BRANDS = new Set(["Butchery", "Bakery", "The Bakery", "Deli", "In-Store Deli", "In Store Deli", "Unbranded", "Archived", "Limited Edition", "Dispensary", "Natural Products", "Generic", "None", "N/A", "Other", "Assorted", "No Brand", "Brand", "Various", "Fresh Produce", "Floral", "Produce", "Loose", "Kitchen", "The Deli", "Fishmonger", "Frozen", "Candle", "Surgical", "Pop", "Bonnet", "Led", "Pet", "Sponge", "Incontinence", "Shaving Foam", "Dressings", "First Aid", "Turkish", "Double Crunch"].map(brandKey));
 
 /** Other spellings of one brand; ranges that shops list as a brand of their own fold into the maker's brand. */
 const ALIAS: Record<string, string> = Object.fromEntries(Object.entries({

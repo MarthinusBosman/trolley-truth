@@ -40,7 +40,7 @@ const SINGLE = new Set("toothbrush hair-accessories bath-accessories mops-brooms
 /** Sold whole, and cut: half a melon is not one melon, and a small one is no bargain next to a big one. */
 const WHOLE = new Set(["pineapple", "pawpaw", "melon", "watermelon"]), PIECE = /\b(?:half|halves|quarters?|cut|slices?|sliced|spears|wedges?|chunks|punnet|snack ?pot|for me|mini|baby|ointment)\b/i;
 /** Haiku may not fill these in from memory: the title has to say so. */
-const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone", "lactose", "strength", "nappySize", "formulaStage", "wash", "breadColour", "sugar", "caffeine", "gluten", "noSugar", "spf", "gender", "heat", "mince"]);
+const SAID = new Set(["fat", "eggSize", "farming", "ply", "salt", "state", "bone", "lactose", "strength", "nappySize", "formulaStage", "wash", "breadColour", "sugar", "caffeine", "gluten", "noSugar", "spf", "gender", "heat", "mince", "colour"]);
 
 
 /** Borders that both readers get wrong now and then, and that one word in the title settles. */
@@ -97,6 +97,8 @@ const BORDERS: [from: string, to: string | null, says: RegExp, not?: RegExp][] =
   ["juice", "baby-food", /100%.*fruit snack/i], ["jelly-sweets", "baby-food", /100%.*fruit snack/i], ["dried-fruit", "baby-food", /100%.*fruit snack/i], ["jelly-sweets", "dried-fruit", /\bfruit snack\b/i], ["chocolate-slab", "chocolate-box", /\bwhispers\b/i],
   ["charcoal", "hair-styling", /\bgel\b|\bspray\b/i], ["supplements-other", "stomach", /mist alba/i], ["antacid", "stomach", /mist alba/i], ["yoghurt", "yoghurt-drinking", /multigrain yoghurt blend/i], ["salad-prepared", "pickles", /\bacha+r\b|\batcha+r\b/i, /salad|flavour/i],
   ["mosquito-repellent", "pet-other", /equiline/i], ["mosquito-repellent", "pet-accessories", /\bpetshop\b/i], ...["toffee", "hard-sweets", "chocolate-box", "chocolate-slab", "chocolate-bar"].map((t): [string, string, RegExp, RegExp] => [t, "jelly-sweets", /turkish delights?/i, /nougat|thins/i]),
+  // Found in the prices of 26 to 29 December.
+  ["kitchen-storage", "mops-brooms", /\bspray\b.*\bbottle\b|\bbottle\b.*\bspray\b/i, /drink|sport|kids/i], ["vegetarian-dry", "nuts", /\bpine (?:nuts?|kernels?)\b/i], ["furniture-polish", "shoe-polish", /\bdubbin\b/i],
   ...SAME_THING.flatMap(([from, to, says, not]) => from.map((f): [string, string, RegExp, RegExp?] => [f, to, says, not])),
 ];
 const FRUIT = new Set("apples bananas oranges naartjies lemons limes grapefruit pears grapes strawberries blueberries raspberries blackberries cherries mangoes peaches nectarines plums apricots pineapple pawpaw melon kiwi granadilla litchis pomegranate figs fruit-other fruit-salad".split(" "));
@@ -105,6 +107,7 @@ const FROZEN: Record<string, string> = { ...Object.fromEntries("strawberries blu
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
   ["deodorant", "deoForm", "roll-on", /^(?!.*roll).*\b[1-9]\d\d ?ml\b/i, "spray"], // a roll-on holds 50 ml
+  ...["roll-on", "spray", "stick", "cream"].map((v): [string, string, string, RegExp] => ["deodorant", "deoForm", v, /^(?=.*\bgel\b)(?!.*(?:\broll|\bstick|spray|aerosol|\bcream)).*$/i]), // a gel is none of these: each shop files it elsewhere
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"], ["eye-ear", "kind", "eye-drops", /\beye (?:wash|bath)/i, "lens-solution"], ["eye-ear", "kind", "eye-drops", /\bpatch(?:es)?\b/i],
   ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
   ["supplements-other", "medForm", "tablets", /\bpatch(?:es)?\b/i], ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
@@ -144,7 +147,7 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
   // Attributes: what the words say, then what Haiku adds.
   let attrs: Record<string, string> = {}, used = new Set<string>();
   if (d) {
-    const said = readAttrs(d, t.name, t.category);
+    const said = readAttrs(d, type === "nappies" ? nappyText(t.name) : t.name, t.category);
     ({ attrs, used } = said);
     if (told && told.type === was) for (const [k, v] of Object.entries(told.attrs)) {
       if (!d.attrs[k]?.values.includes(v)) continue;
@@ -175,6 +178,9 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
     confidence: Math.round(confidence * 100) / 100, house: brand === known ? house : null, dims: read.dims, sizes, sizeDoubt, source,
   };
 }
+
+/** "Size1 New Baby 96 Nappies (Up to 6kg)" is size 1: the kilograms are the baby's. */
+const nappyText = (s: string): string => s.replace(/\bsize(\d)/gi, "size $1").replace(/\(?\s*(?:(?:up to|from|over)\s*)?\d+(?:[.,]\d+)?(?:\s*(?:-|–|to)\s*\d+(?:[.,]\d+)?)?\s*\+?\s*kg\s*\+?\s*\)?/gi, " ");
 
 const EMPTY = /^(null|none|original|regular|plain|classic|standard|assorted|n\/a)$/;
 function cleanVariant(v: string | null, attrs: Record<string, string>): string | null {

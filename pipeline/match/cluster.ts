@@ -1,5 +1,5 @@
 /** Groups items into products: candidate pairs, verdicts, clusters that hold no contradiction, and ids that stay the same. Pure. */
-import { compare, type Item, learnKin, learnShops, MAX_GAP, prepare, priceGap, twoNames, type Verdict } from "./compare.ts";
+import { careful, compare, type Item, learnKin, learnShops, MAX_GAP, prepare, priceGap, titleKeys, twoNames, type Verdict } from "./compare.ts";
 
 export interface Pair { a: Item; b: Item; verdict: Verdict; /** how much the two titles share; the best go first */ like: number }
 
@@ -32,6 +32,10 @@ export function candidatePairs(items: Item[]): Pair[] {
   // One listing twice in one shop: same words, same price.
   for (const g of group((i) => `${i.store}|${i.key}|${i.price}|${i.sizeKey}|${i.perKg}`).values()) for (let i = 1; i < g.length && i < 12; i++) if (!(g[0]!.barcode && g[i]!.barcode && g[0]!.barcode !== g[i]!.barcode)) put(g[0]!, g[i]!, { v: "same", why: "listed twice", sure: 0.98 });
   for (const g of group((i) => (i.brand || i.facts.house ? null : i.key)).values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && j < i + 12; j++) if (g[i]!.store !== g[j]!.store) put(g[i]!, g[j]!); // no brand, the very same title
+  // The maker stands in front in one shop only ("Impilo Quma Suspension", "Quma Suspension"): the brands differ, the rest is word for word the same.
+  const titled = new Map<string, Item[]>();
+  for (const i of items) if (i.brand && i.sizeKey && i.facts.grocery && !i.facts.house) { const { all, bare } = titleKeys(i); for (const k of new Set([all, bare])) if (k.includes(" ")) (titled.get(`${i.sizeKey}|${k}`) ?? titled.set(`${i.sizeKey}|${k}`, []).get(`${i.sizeKey}|${k}`)!).push(i); }
+  for (const g of titled.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && j < i + 12; j++) if (g[i]!.store !== g[j]!.store && g[i]!.brand !== g[j]!.brand && priceGap(g[i]!, g[j]!) <= 1.4) put(g[i]!, g[j]!);
   // Short brands are found by their first word too ("Rhodes" and "Rhodes Quality" were folded already).
   const sized = new Map<string, Item[]>();
   for (const i of items) if (i.brand && i.facts.grocery && !i.facts.house) for (const z of i.perKg ? ["kg"] : i.facts.sizes.length ? withRounded(i.facts.sizes) : i.facts.qty === 1 ? ["one"] : []) { const k = `${family.get(i.brand) ?? i.brand}|${z}`; (sized.get(k) ?? sized.set(k, []).get(k)!).push(i); }
@@ -61,7 +65,7 @@ export function toldPairs(items: Item[], together: readonly (readonly string[][]
     for (let x = 0; x < l.length; x++) for (let y = x + 1; y < l.length; y++) for (const p of l[x]!) for (const q of l[y]!) {
       if (p.store === q.store) continue;
       const [a, b] = p.id < q.id ? [p, q] : [q, p], verdict = compare(a, b);
-      if (verdict.v === "ask") out.push({ a, b, verdict, like: likeness(a, b) });
+      if (verdict.v !== "different") out.push({ a, b, verdict, like: likeness(a, b) });
     }
   }
   return out;
@@ -82,6 +86,16 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
     if (v.v === "same") return 1;
     const s = said(a, b); return s === "same" ? 1 : s ? -1 : 0;
   };
+  const verdictOf = (a: Item, b: Item): Verdict => known.get(a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`)?.verdict ?? compare(a, b);
+  /**
+   * Is the clash between x and y only y's odd title? It is when y shares its barcode with a z that has x's very words ("Tropical Blast Mist" in two shops,
+   * the third calls that barcode "Vanilla"), or when only y's size can't be read. Leaving x out would not make y right. Not for medicine and baby food.
+   */
+  const oddTitle = (x: Item, y: Item, mates: readonly Item[]): boolean => !!y.barcode && !careful(x) && !careful(y) && mates.some((z) => {
+    if (z === y || z.barcode !== y.barcode || priceGap(x, z) > 1.25) return false;
+    const v = verdictOf(x, z);
+    return (v.v === "same" && v.why.startsWith("same words")) || (verdictOf(x, y).why === "the size is unknown" && opinion(x, z) === 1);
+  });
   const edges = pairs.flatMap((p) => {
     if (p.verdict.v === "same") return [{ p, sure: p.verdict.sure, how: p.verdict.why === "barcode" ? "barcode" : "rule" }];
     if (p.verdict.v === "ask" && said(p.a, p.b) === "same") return [{ p, sure: votes(p.a, p.b) > 2 ? 0.9 : 0.86, how: "haiku" }];
@@ -97,7 +111,8 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
       // Prices this far apart are nearly always one can against a tray of cans with the same title.
       if (!code && priceGap(x, y) > MAX_GAP) return false;
       if (x.store === y.store && !(x === p.a && y === p.b)) return code ? !twoNames(x, y) : (x.key === y.key && priceGap(x, y) <= 1.25);
-      const v = opinion(x, y); sum += v; return v > -9;
+      const v = opinion(x, y); if (v === -9) return oddTitle(x, y, B.items) || oddTitle(y, x, A.items);
+      sum += v; return true;
     }));
     if (!fine || sum <= 0) continue;
     A.items.push(...B.items); B.method.forEach((m) => A.method.add(m)); A.method.add(how); A.confidence = Math.min(A.confidence, B.confidence, sure);
