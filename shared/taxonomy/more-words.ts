@@ -235,6 +235,9 @@ solvents: lamp paraffin
 kitchen-storage: tongs, braai tongs, braaitang
 seasoning: chilli bite mix, chilli bites mix, bhajia mix, bhaji mix, dhaltjie mix
 spice-braai: chilli bite mix, chilli bites mix, bhajia mix, bhaji mix, dhaltjie mix
+floor-cleaner: tile cleaner
+chicken-whole: whole frozen chicken, frozen whole chicken
+soft-drink: sparletta pine nut, pine nut cooldrink, pine nut cool drink
 cloths: vadoek, vadoeke, vaatdoek, dish towel, tea towel
 `;
 const OTHER = `
@@ -427,6 +430,8 @@ jelly-sweets: jelly, jellies
 juice-concentrate: hall's, halls
 custard-ready: custards
 body-lotion: nivea
+bathroom-cleaner: tile cleaner
+soft-drink: pine nut
 dog-treats: pedigree
 dog-food-dry: pedigree, husky
 all-purpose-cleaner: domestos

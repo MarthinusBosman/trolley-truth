@@ -7,6 +7,7 @@ type Rule = [type: string, title: RegExp, note: string, asked: RegExp, unless?: 
 const RULES: Rule[] = [
   ["beef-stew", /\bbones\b|marrow/i, "bones", /bone|been|marrow|murg|soup|sop/i],
   ["lamb-stew", /\bbones\b/i, "bones", /bone|been|soup|sop/i],
+  ["shoe-polish", /dubbin/i, "grease for leather, not polish", /dubbin|grease|leather|leer|boot/i],
   ["bacon", /minced|\bdiced\b|\bbits\b|bacon roll|off ?cuts|cutts|chopped/i, "bits or mince, not rashers", /minc|dice|bits|roll|cut|chop/i],
   ["boerewors", /braai ?wors|\bwors\b|sizzler/i, "wors, not boerewors", /(?<!boere ?)wors/i, /boere ?wors/i],
   ["yoghurt", /dairy snack|funyo/i, "a dairy snack, not yoghurt", /snack|funyo|yogofun/i],

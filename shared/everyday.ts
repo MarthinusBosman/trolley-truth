@@ -43,14 +43,17 @@ const MONEY = 6000;
 
 interface Shelf { n: number; plain: boolean; rare: Set<string>; words: Set<string>; bulk: Partial<Record<Unit, number>>; box: Partial<Record<Unit, number>>; cases: Partial<Record<Unit, number>> }
 const known = new WeakMap<object, Shelf>();
+/** The same for one corner of a kind: 360 ml is a big bottle of eye drops, but the normal one of lens solution. */
+const corners = new Map<string, WeakMap<object, Shelf>>();
+const corner = (k: string) => corners.get(k) ?? corners.set(k, new WeakMap()).get(k)!;
 
 /** The flavours a title names; "Orange Grove" is a brand. */
 const flavours = (p: Thing, words: (p: Thing) => ReadonlySet<string>): string[] => { const brand = new Set(foldAll(p.brand ?? "")); return [...words(p)].filter((w) => FLAVOURS.has(w) && !brand.has(w)); };
 /** An orange pumpkin tastes of pumpkin. */
 const tasty = (t: TaxonomyType) => FOOD.has(t.aisle) && t.aisle !== "Fruit & vegetables";
 /** What is unusual among the products of one kind. */
-function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => ReadonlySet<string>): Shelf {
-  const old = known.get(l[0]!); if (old?.n === l.length) return old;
+function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => ReadonlySet<string>, kept = known): Shelf {
+  const old = kept.get(l[0]!); if (old?.n === l.length) return old;
   const s: Shelf = { n: l.length, plain: false, rare: new Set(), words: new Set(), bulk: {}, box: {}, cases: {} };
   if (l.length >= ENOUGH) {
     for (const k of Object.keys(t.attrs)) {
@@ -73,7 +76,7 @@ function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => Readon
       if (l.filter((p) => (p.packs ?? 1) >= MANY).length <= FEW * l.length) s.box[unit] = BOX * mid;
     }
   }
-  known.set(l[0]!, s); return s;
+  kept.set(l[0]!, s); return s;
 }
 
 const dear = (p: Thing) => !p.offers?.length || (Math.min(...p.offers.map((o) => o.price)) >= MONEY && !p.offers.some((o) => o.perKg));
@@ -89,11 +92,13 @@ export function setApart<P extends Thing>(products: readonly P[], types: Readonl
   for (const [slug, l] of by) {
     const t = types.get(slug); if (!t) continue;
     const s = shelf(l, t, words), keeps = (by.get(KEEPS[slug] ?? "")?.length ?? 0) >= ENOUGH, rare = [...s.words].filter((w) => !asked.has(w));
+    const want = Object.entries(attrs).filter(([k]) => t.attrs[k]), part = want.length ? l.filter((p) => want.every(([k, v]) => p.attrs[k] === v)) : l;
+    const sizes = part.length >= ENOUGH && part.length < l.length ? shelf(part, t, words, corner(`${slug}|${want.join("|")}`)) : s;
     for (const p of l) {
       const n = words(p);
       // "Strawberry yoghurt" is not a box of strawberry, vanilla and caramel.
       if (keeps || (((taste && tasty(t)) || s.plain) && flavours(p, words).some((w) => !asked.has(w))) || rare.some((w) => n.has(w)) || Object.entries(p.attrs).some(([k, v]) => !attrs[k] && s.rare.has(`${k}=${v}`) && !v.split("-").every((w) => asked.has(fold(w))))) out.set(p, "special");
-      else if (!sized && big(p, s)) out.set(p, "bulk");
+      else if (!sized && big(p, sizes)) out.set(p, "bulk");
     }
   }
   return out;
