@@ -54,7 +54,7 @@ export interface Lexicon {
   seen: Map<string, number>;
 }
 
-const FILLER = new Set(["and", "the", "a", "an", "of", "for", "with", "in", "to", "my", "some", "any", "cheap", "cheapest", "best", "price", "special", "please", "pack", "bottle", "box", "bag", "can", "tin", "tub", "jar", "packet", "carton", "brand", "die", "van", "vir", "goedkoop", "goedkoopste", "size", "nommer", "each", "buy", "tray", "x", "flavour", "flavoured", "original"].map(fold));
+const FILLER = new Set(["and", "the", "a", "an", "of", "for", "with", "in", "to", "my", "some", "any", "cheap", "cheapest", "best", "price", "special", "please", "pack", "bottle", "box", "bag", "can", "tin", "tub", "jar", "packet", "carton", "sak", "sakkie", "pak", "pakkie", "bottel", "bottels", "boks", "per", "brand", "die", "van", "vir", "goedkoop", "goedkoopste", "size", "nommer", "each", "buy", "tray", "x", "flavour", "flavoured", "original"].map(fold));
 
 /**
  * Built once from types.json. `brands` and `names` come from the product index: brands make "koo baked beans" work, names stop
@@ -151,6 +151,8 @@ const NUMBER: Record<string, string> = { one: "1", two: "2", three: "3", four: "
 /** "two milk", "half a dozen eggs" and "2 bottles of coke", in figures. */
 function spoken(s: string): string {
   return s.replace(/^mints$/, "mint sweets") /* the herb has no plural */.replace(/^(?:juice box(?:es)?|sap ?boksies?|sappies)$/, "juice 200ml") /* the small one with a straw, not 3 litres */.replace(/^pepper$/, "black pepper").replace(/^peppers$/, "sweet peppers") /* one is ground, the other is the vegetable */
+    // Afrikaans words that are other words in English ("sink strainer", "rape seed") or a brand ("kinder bueno").
+    .replace(/^sink(?=$| (?:tablet|kapsule|aanvulling|pille|\d))/, "zinc").replace(/^rape$/, "turnip").replace(/\bkinder(?=\s+(?!bueno|joy|choc|sjok|surprise|egg|eier|maxi|country|cards?\b|delice|happy|pingui|slice|bars?\b|mini|milk|white|dark|advent|schoko)[a-z])/, "kids")
     .replace(new RegExp(`^(one|two|three|four|five|six|twelve|een|twee|drie|vier|vyf|ses)\\s+(?!${NOT_COUNT})(?=[a-z])`), (_, w: string) => `${NUMBER[w]} `)
     .replace(/\bhalf\s+(?:a\s+)?dozen\b/g, "half dozen").replace(/\ba\s+dozen\b/g, "dozen")
     .replace(/^(\d{1,2})\s+(?:bottles?|box(?:es)?|cans?|tins?|packets?|packs?|bags?|loaves|loaf|tubs?|jars?|trays?|cartons?|heads?|bunch(?:es)?|bars?|bottels?|blikkies|blikke|pakkies|sakke|sakkies|brode)\s+(?:of\s+|van\s+)?(?=[a-z])/, "$1 x ");
@@ -285,6 +287,8 @@ export function parseQuery(text: string, lex: Lexicon): Query {
     }
     q.left.push(...(DESCRIBES.get(w) ?? [w]));
   });
+  // "Mango 1l": fruit isn't sold by the litre, its juice is.
+  if (q.unit === "ml" && q.types.length && q.types.every((x) => lex.types.get(x)!.aisle === "Fruit & vegetables")) { const juice = parseQuery(`${text} juice`, lex); if (juice.types.join() === "juice" && juice.left.every((w) => q.left.includes(w))) return { ...juice, text }; }
   return q;
 }
 const TASTES = new Set("strawberry banana chocolate vanilla fruit peach mango blueberry raspberry berry cherry lemon lime orange apple grape pineapple granadilla apricot coconut caramel mint peppermint chilli garlic cheese honey ginger ultra buttermilk".split(" ").map(fold));

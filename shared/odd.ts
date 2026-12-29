@@ -106,6 +106,8 @@ const RULES: Rule[] = [
   ["shoe-polish", /takkie|sneaker|\bbrush\b|\bcleaner\b|shampoo|suede|\bkit\b/i, "a cleaner or brush, not polish", /takkie|tekkie|sneaker|brush|borsel|clean|shampoo|suede|kit/i],
   ["furniture-polish", /\bfloors?\b|stoep|\btile|leather/i, "for floors or leather, not furniture", /floor|vloer|stoep|tile|te[eë]l|leather|leer|cobra|sunbeam/i],
   ["cups-disposable", /^(?!.*\bcups?\b).*\blids?\b/i, "only the lids", /\blids?\b|deksel/i],
+  ["laundry-tools", /ironing board.*\bcover|\bcover\b.*ironing board/i, "only the cover", /cover|oortrek/i],
+  ["nail-care", /glue[- ]?on|press[- ]?on|artificial|false nails/i, "nails to stick on, not glue", /nails|naels|false|vals|press|artificial|glue[- ]?on/i],
   ["mops-brooms", /refill|replacement|\bhead\b|spare/i, "a spare part", /refill|replace|head|spare/i],
 ];
 const BY = new Map<string, Rule[]>();

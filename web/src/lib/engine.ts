@@ -7,7 +7,7 @@ import { attrLabel, decimals, packSize, rand, sizeText, thingName, typeName, uni
 import { bestBuy, lookup, optimise, optionsFor, type Answer as ShopAnswer, type Lookup } from '@tt/shared/optimise';
 import { lowestEach, unitPrice, unpackPrice, unpackRow, type CatalogItem, type CatalogOffer } from '@tt/shared/price';
 import { addDays, daysBetween } from '@tt/shared/format';
-import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
+import { complete, headOf, makeLexicon, nameWords, parseQuery, rank, saysAll, settle, type Lexicon, type Query, type Ranked } from '@tt/shared/query';
 import { ALONE, bare, DESCRIBES, halves, INSTEAD, PROPER, says, SOFT, sound, SOUNDS } from '@tt/shared/search-words';
 import { distance, fold, foldAll } from '@tt/shared/words';
 import { bestUnit, findSwaps, sameKind } from '@tt/shared/swaps';
@@ -508,7 +508,8 @@ export class Engine {
 		if (had) return had;
 		const { text, store } = bare(typed.slice(0, 200)), known = (w: string) => this.#lex.vocab.has(w) || this.#lex.seen.has(w);
 		// "Kaaswors" is cheese and sausage in one word.
-		const apart = text.replace(/[\p{L}'’-]{6,}/gu, (w) => (foldAll(w).some(known) || INSTEAD.some(([from]) => from.length === 1 && from[0] === fold(w.toLowerCase())) ? w : (halves(w) ?? w)));
+		const whole = ` ${foldAll(text).join(' ')} `, listed = (w: string) => INSTEAD.some(([from]) => from.includes(w) && whole.includes(` ${from.join(' ')} `)); // "knoffelsous" in "brandrissie en knoffelsous"
+		const apart = text.replace(/[\p{L}'’-]{6,}/gu, (w) => (foldAll(w).some(known) || listed(fold(w.toLowerCase())) ? w : (halves(w) ?? w)));
 		// "Kornflakes": the first letter is wrong too, and a word that starts the same is not what is meant.
 		const right = this.#heard(apart, true) ?? apart;
 		// "Stake", "tomato source": only when it makes no sense as it is, and all sense when read as it sounds.
@@ -581,7 +582,9 @@ export class Engine {
 			// Mostly one kind ("mccain chips" are frozen chips): then that is what was meant, and it can have a best price.
 			const main = mostly(near.map((f) => f.product.type), 0.6);
 			if (main) {
-				const one: Query = { ...wide, types: [main], left: read.left };
+				// "doritos sweet chilli" was read as a sauce, but it is a taste: what the brand's own titles say stays asked for.
+				const taste = first.named.length > 0 && near.some((f) => f.product.type === main && saysAll(nameWords(f.product), wide.left));
+				const one: Query = { ...wide, types: [main], left: taste ? wide.left : read.left };
 				return { read: one, found: rank(one, among(one.types), this.#lex), ...none };
 			}
 			if (near.length) return { read: wide, found: near, ...none };
