@@ -28,7 +28,7 @@ skinless chicken breast | chicken-breast | ^/skinless/i
 beef stewing meat | beef-stew
 matured rump steak | beef-steak | =/rump/i ^/matured/i
 pork spare ribs | pork-ribs
-i&j fish fingers | fish-crumbed | =/i ?& ?j/i ^/finger/i
+crumbed fish fingers 400g | fish-crumbed | =/finger/i #400g
 frozen prawns | seafood | =/prawn/i
 back bacon 200g | bacon | ^/back/i #200g
 beef biltong sliced | biltong | ^/beef|slic/i
@@ -100,7 +100,7 @@ bevrore hoendervlerkies | chicken-wings | ^/frozen/i
 skaapnek | lamb-stew | =/neck/i
 varktjops 1kg | pork-chops
 maer maalvleis | beef-mince | ^/lean/i
-varkribbetjies | pork-ribs
+lamstjops 1kg | lamb-chops
 # --- Afrikaans: cupboard
 bruismeel 2.5kg | flour | ^/self/i #2500g
 bruin suiker 2kg | sugar | ^/brown/i #2000g
