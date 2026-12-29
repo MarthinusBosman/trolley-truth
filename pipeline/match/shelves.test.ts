@@ -118,7 +118,7 @@ test("a renewed barcode is asked about, unless one shop lists the old and the ne
   learnShops([]);
 });
 test("a title joins a product when most of the other shops' titles agree", () => {
-  const a = item("checkers", "Clere Cocoa Rich Body Cream 400ml", "Clere"), b = item("shoprite", "Clere Cocoa Rich Body Cream 400ml", "Clere"), c = item("pnp", "Clere Cocoa Body Cream 400ml", "Clere");
+  const a = item("checkers", "Clere Cocoa Rich Body Cream 400ml", "Clere"), b = item("shoprite", "Clere Cocoa Rich Moisture Body Cream 400ml", "Clere"), c = item("pnp", "Clere Cocoa Body Cream 400ml", "Clere");
   const pairs = [[a, b], [a, c], [b, c]].map(([x, y]) => ({ a: x!, b: y!, verdict: compare(x!, y!), like: 0.8 })), size = (said: (x: Item, y: Item) => "same" | "different" | null) => Math.max(...cluster([a, b, c], pairs, said).map((g) => g.items.length));
   expect(size(() => "same")).toBe(3);
   expect(size((x, y) => (x === a && y === c ? "same" : "different"))).toBe(2); // one yes, one no

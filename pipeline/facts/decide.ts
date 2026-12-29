@@ -107,6 +107,7 @@ const FROZEN: Record<string, string> = { ...Object.fromEntries("strawberries blu
 /** Attributes that a word in the title points to wrongly, and what they should be; without a fifth part the attribute is dropped. */
 const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: string][] = [
   ["deodorant", "deoForm", "roll-on", /^(?!.*roll).*\b[1-9]\d\d ?ml\b/i, "spray"], // a roll-on holds 50 ml
+  ["deodorant", "deoForm", "spray", /^(?!.*(?:spray|aerosol)).*\bsolid\b/i, "stick"],
   ...["roll-on", "spray", "stick", "cream"].map((v): [string, string, string, RegExp] => ["deodorant", "deoForm", v, /^(?=.*\bgel\b)(?!.*(?:\broll|\bstick|spray|aerosol|\bcream)).*$/i]), // a gel is none of these: each shop files it elsewhere
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"], ["eye-ear", "kind", "eye-drops", /\beye (?:wash|bath)/i, "lens-solution"], ["eye-ear", "kind", "eye-drops", /\bpatch(?:es)?\b/i],
   ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
