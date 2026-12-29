@@ -503,9 +503,8 @@ export class Engine {
 		// By number: a first visit can have one product twice, from the file of its kind and from that of its brand.
 		const have = new Set(plain.found.map((f) => f.product.id)), extra = (l: Look['found']) => l.filter((f) => f.also && !have.has(f.product.id));
 		if (plain.missing.length || plain.never || !plain.found.some((f) => f.exact)) {
-			// What nobody's titles say, the second search would not find either.
-			const gone = plain.missing.filter((w) => w !== plain.read.brand && w !== asked.brand);
-			if (!gone.every((w) => this.#maybe(w)) || ![...asked.left, ...asked.named, ...plain.read.left].some((w) => this.#maybe(w))) return plain;
+			// None of these words is in another title: the second search would find the same.
+			if (![...foldAll(typed), ...foldAll(text), ...asked.left, ...asked.named, ...plain.read.left].some((w) => this.#maybe(w))) return plain;
 			const wide = this.#lookIn(typed, true); return !wide.missing.length && extra(wide.found).some((f) => f.exact || f.behind) ? wide : plain;
 		}
 		// The answer is sure, so only the few products with such words are read again: as the search was understood, and as it was typed.
