@@ -125,7 +125,8 @@ const cleanBefore = (v: unknown): Before | null => {
 const unique = (items: SavedItem[]) => [...new Map(items.map((i) => [i.key, i])).values()];
 
 // ---------------------------------------------------------------- products that became part of another one
-let moved = new Map<number, number>();
+/** State, because on a first visit the pairs come after the page: a screen that asked for an old number has to ask again. */
+let moved = $state.raw<ReadonlyMap<number, number>>(new Map());
 /** The number a product has now. The number in an old link or list may be of before two products turned out to be the same. */
 export const nowId = (id: number): number => moved.get(id) ?? id;
 const follow = (i: SavedItem): SavedItem => (i.productId === undefined || nowId(i.productId) === i.productId ? i : { ...i, productId: nowId(i.productId), key: `p${nowId(i.productId)}` });

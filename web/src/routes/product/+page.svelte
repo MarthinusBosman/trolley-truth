@@ -11,7 +11,7 @@
 	import { lowestEach, unitPrice } from '@tt/shared/price';
 	import { compared } from '@tt/shared/taxonomy/compare';
 	import { sawNormal, type Offer, type ProductDetail } from '@tt/shared/types';
-	import { data, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
+	import { data, incomplete, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
 	import { share } from '#lib/meals/share.ts';
 	import { oncePerStore } from '#lib/offers.ts';
@@ -49,12 +49,13 @@
 	afterNavigate(readId);
 	$effect(() => {
 		void tries;
+		void data.checking;
 		const want = id;
 		if (want === null || !data.build) return;
 		if (want < 0) { stage = 'missing'; return; }
 		if (nowId(want) !== want) { id = nowId(want); return; } // an old link: this product is part of another one now
 		if (p?.id !== want) { stage = 'loading'; better = undefined; kind = null; place = undefined; }
-		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
+		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : incomplete() ? 'loading' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});
 	$effect(() => {
 		const want = id, who = shopper();

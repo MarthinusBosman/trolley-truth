@@ -2,11 +2,18 @@
 import { beforeEach, expect, test } from 'bun:test';
 import { refuse, storage, tell } from './runes.ts';
 
-const { mine, storageFailed, packList, unpackList, cleanItem } = await import('../../src/lib/store.svelte.ts');
+const { mine, storageFailed, packList, unpackList, cleanItem, nowId } = await import('../../src/lib/store.svelte.ts'), { watch } = await import('./watch.svelte.ts');
 const thing = (n: number) => ({ productId: n, count: 1, done: false, label: `Thing ${n}` });
 const onPhone = () => JSON.parse(storage.getItem('tt.list') ?? '[]').map((i: { productId: number }) => i.productId);
 
 beforeEach(() => { refuse.clear(); mine.wipe(); });
+
+test('a screen that asked for an old number asks again when the new numbers come in, as on a first visit', async () => {
+	const seen: number[] = [], stop = watch(() => void seen.push(nowId(900001)));
+	await Bun.sleep(5); expect(seen).toEqual([900001]);
+	mine.follow([[900001, 1]]); await Bun.sleep(5); expect(seen).toEqual([900001, 1]);
+	mine.follow([]); stop();
+});
 
 test('"not saved" stays until the list itself is saved, whatever else is saved in between', () => {
 	refuse.add('tt.list');

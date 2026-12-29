@@ -97,6 +97,8 @@ export const shopper = (): Shopper => ({ stores: [...mine.prefs.stores], cards: 
 let worker: Worker | null = null;
 /** Only a part of the prices is here (first visit). */
 let part = true;
+/** The rest of the prices is on its way, and with it the numbers that products had before: too early to say that one is gone. */
+export const incomplete = (): boolean => data.checking && part;
 let nextId = 1;
 const open = new Map<number, { ok: (v: unknown) => void; no: (e: Error) => void; waits?: () => void }>();
 

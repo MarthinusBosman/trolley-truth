@@ -224,6 +224,18 @@ test('save to a file, delete everything, bring it back', async ({ page }, info) 
 	await expect(page.getByRole('checkbox', { name: 'Smart Shopper card' })).toBeChecked();
 });
 
+test('an old link opened on a new phone, before all prices are in, finds the product and never says that it is gone', async ({ page }) => {
+	await page.route('**/data/index.json*', async (r) => { const j = await (await r.fetch()).json(); await new Promise((go) => setTimeout(go, 1500)); await r.fulfill({ json: { ...j, moved: [[512001, 1]] } }); });
+	await setUp(page);
+	await page.goto('/product?id=512001'); // in the same small file as product 1
+	const gone = page.getByRole('heading', { name: 'We can’t find this product' });
+	for (let i = 0; i < 5; i++) { expect(await gone.count()).toBe(0); await page.waitForTimeout(150); }
+	await expect(page.locator('.offer').first()).toBeVisible();
+	const name = await page.getByRole('heading', { level: 1 }).innerText();
+	await page.goto('/product?id=1');
+	await expect(page.locator('.offer').first()).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+});
 test('a product that got another number stays on the list, in alerts and behind an old link', async ({ page }) => {
 	await page.route('**/data/index.json*', async (r) => { const j = await (await r.fetch()).json(); await r.fulfill({ json: { ...j, moved: [[900001, 1], [900002, 1]] } }); });
 	await setUp(page, {}, [{ productId: 900001, count: 2, label: 'Old name' }, { productId: 900002, count: 1, label: 'Other old name' }, { productId: 2, count: 1, label: 'Two' }]);
