@@ -2,17 +2,18 @@
 import { expect, test } from "bun:test";
 import { INSTEAD } from "./search-words.ts";
 import { oddOne } from "./odd.ts";
-import { makeLexicon, parseQuery, rank, type Rankable, sameBrand } from "./query.ts";
+import { makeLexicon, parseQuery, ofBrand, rank, type Rankable } from "./query.ts";
 import { brandFiles } from "./start.ts";
 import { TAXONOMY } from "./taxonomy.ts";
 import type { IndexRow } from "./types.ts";
 
 const lex = makeLexicon(TAXONOMY, ["Jelly Tots", "Paw-Paw", "Doritos", "Yogi Sip", "Comfort", "Omo", "Danone"]), read = (q: string) => parseQuery(q, lex);
 const p = (name: string, brand: string, type: string, x: Partial<Rankable> = {}): Rankable => ({ name, brand, type, attrs: {}, qty: 100, unit: "g", packs: 1, offers: [{ price: 2000 }], ...x });
-test("a brand also counts right behind its maker, whole words only", () => {
-  expect(sameBrand("Yogi Sip", p("Danone Yogi Sip Apricot 1kg", "Danone", "yoghurt-drinking"))).toBe(true); expect(sameBrand("Yogi Sip", p("Danone Yogisip Apricot 1kg", "Danone", "yoghurt-drinking"))).toBe(true);
-  expect(sameBrand("Yogi Sip", p("Danone Yogi Sipper Cup", "Danone", "yoghurt-drinking"))).toBe(false);
-  expect(sameBrand("Comfort", p("OMO Auto Washing Liquid with a Touch of Comfort 1.5L", "Omo", "washing-liquid"))).toBe(false);
+test("a brand also counts right behind its maker, whole words only, and only for the kinds that carry it", () => {
+  const drink = (name: string, brand: string) => p(name, brand, "yoghurt-drinking"), names = (b: string, l: Rankable[]) => ofBrand(b, l).map((x) => x.name);
+  expect(names("Yogi Sip", [drink("Yogi Sip Peach 1kg", "Yogi Sip"), drink("Danone Yogi Sip Apricot 1kg", "Danone"), drink("Danone Yogisip Plum 1kg", "Danone"), drink("Danone Yogi Sipper 1kg", "Danone")])).toEqual(["Yogi Sip Peach 1kg", "Danone Yogi Sip Apricot 1kg", "Danone Yogisip Plum 1kg"]);
+  expect(names("Comfort", [p("Comfort Blue 800ml", "Comfort", "washing-liquid"), p("OMO Auto Washing Liquid with a Touch of Comfort 1.5L", "Omo", "washing-liquid")])).toEqual(["Comfort Blue 800ml"]);
+  expect(names("Sorbet", [p("Sorbet Hand Cream 50ml", "Sorbet", "hand-cream"), p("Gatti Sorbet Vanilla 2L", "Gatti", "ice-cream")])).toEqual(["Sorbet Hand Cream 50ml"]); expect(names("Sorbet", [p("Gatti Sorbet Vanilla 2L", "Gatti", "ice-cream")])).toEqual([]);
 });
 test("the small files of a brand hold those products too", () => {
   const row = (id: number, name: string, brand: string) => [id, name, brand, 0, "", "", 1000, 1, 1, []] as unknown as IndexRow;

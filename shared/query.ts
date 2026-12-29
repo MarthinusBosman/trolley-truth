@@ -333,13 +333,23 @@ const startsWith = (text: string, want: string, whole = squashed(text)): boolean
   let so = ""; for (const w of words(text)) { so += w; if (so.length >= want.length) return so === want || so === `${want}s`; }
   return false;
 };
-export const sameBrand = (want: string, p: Rankable) => { const w = squashed(want), b = p.brand ? squashed(p.brand) : ""; return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w, headOf(p)) || behindMaker(w, b, p); };
-/** "Maynards Jelly Tots": one shop files Jelly Tots as the brand, the others put the maker in front of it. Only right behind the maker: "Omo with Comfort" is no Comfort. */
-const behindMaker = (w: string, b: string, p: Rankable): boolean => {
+export const sameBrand = (want: string, p: Rankable) => { const w = squashed(want), b = p.brand ? squashed(p.brand) : ""; return b === w || (b.length > 2 && (startsWith(p.brand!, w) || startsWith(want, b))) || startsWith(p.name, w, headOf(p)); };
+/** "Danone Yogi Sip Apricot": one shop files Yogi Sip as the brand, the others put the maker in front of it. Only right behind the maker: "Omo with Comfort" is no Comfort. */
+const behindMaker = (want: string, p: Rankable): boolean => {
+  const w = squashed(want), b = p.brand ? squashed(p.brand) : "";
   if (w.length < 4 || b.length < 3 || !headOf(p).startsWith(b + w)) return false;
   const t = words(p.name); let i = 0, so = ""; while (i < t.length && so.length < b.length) so += t[i++]!;
   return so === b && startsWith(t.slice(i).join(" "), w);
 };
+
+/**
+ * Which of these products count as the brand: those that carry it themselves, and those of the same kinds that have a maker in front of it. The kind has to
+ * agree, because "Gatti Ice Cream Sorbet" says nothing about the hand cream of Sorbet.
+ */
+export function ofBrand<P extends Rankable>(want: string, products: readonly P[]): P[] {
+  const own = new Set(products.filter((p) => sameBrand(want, p))), kinds = new Set([...own].map((p) => p.type));
+  return own.size ? products.filter((p) => own.has(p) || (p.type !== null && kinds.has(p.type) && behindMaker(want, p))) : [];
+}
 
 /** Does the title have all these words, also written as one ("fishcakes")? */
 export const saysAll = (n: ReadonlySet<string>, w: readonly string[]) => w.every((x) => says(n, x)) || (w.length > 1 && n.has(fold(w.join(""))));
@@ -356,7 +366,7 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
   if (out.count >= 6 && out.qty && out.packs === 1 && products.some((p) => p.packs === out.count && p.qty === out.count * out.qty!)) { out.packs = out.count; out.qty *= out.count; out.count = 1; }
   if (out.packs > 1 && out.qty && !products.some((p) => p.packs === out.packs && p.qty === out.qty)) { out.count = out.packs; out.qty /= out.packs; out.packs = 1; }
   if (out.named.length) {
-    const mine = q.brand ? products.filter((p) => sameBrand(q.brand!, p)) : products, joined = fold(out.named.join(""));
+    const mine = q.brand ? ofBrand(q.brand, products) : products, joined = fold(out.named.join(""));
     // Words no title has are translations or slang: they have done their work by naming the kind.
     const known = out.named.filter((w) => mine.some((p) => says(nameWords(p), w))), all = [...new Set([...(known.length || !mine.some((p) => nameWords(p).has(joined)) ? known : out.named), ...out.left])];
     if (known.length < out.named.length && mine.some((p) => nameWords(p).has(joined))) out.left = [...new Set([joined, ...out.left])];
@@ -377,6 +387,7 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
 export function rank<P extends Rankable>(asked: Query, products: readonly P[], lex?: Lexicon): Ranked<P>[] {
   const out: Ranked<P>[] = [], others: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
   const q = settle(asked, mine), want = Object.entries(q.attrs);
+  const branded = q.brand ? new Set(ofBrand(q.brand, mine)) : null;
   let whole = false;
   /** Everything but the size is right. */
   const right = new Set<Ranked<P>>();
@@ -390,7 +401,7 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
   };
   for (const p of mine) {
     if (!kinds.size && !q.brand && !q.left.length) continue;
-    if (q.brand && !sameBrand(q.brand, p)) continue;
+    if (branded && !branded.has(p)) continue;
     const unsure: string[] = []; let clash = false;
     for (const [k, v] of want) {
       const t = lex?.types.get(p.type ?? "");

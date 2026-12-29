@@ -6,7 +6,7 @@ import { toFiles } from "../pipeline/export/write.ts";
 import { Engine, Needs } from "../web/src/lib/engine.ts";
 import { makeLexicon } from "./query.ts";
 import { brandFileOf, brandFiles, kindFiles, readKinds, readWords, startFile, weight, wordFileOf, wordFiles } from "./start.ts";
-import { nameWords, sameBrand } from "./query.ts";
+import { nameWords, ofBrand } from "./query.ts";
 import { PRODUCT_SHARDS } from "./types.ts";
 import type { BrandFile, IndexFile, IndexRow, KindFile, Meta, StartFile, TaxonomyType, TypesFile, WordFile } from "./types.ts";
 
@@ -103,7 +103,7 @@ describe("the files", () => {
   test("every brand has all products the search counts as that brand, in index order", () => {
     const got = [...files.keys()].filter((f) => f.startsWith("b/")).map((f) => read<BrandFile>(f)), brands = new Set(got.flatMap((f) => f.brands.map((b) => b[0])));
     expect([...brands].sort()).toEqual([...start.brands].sort());
-    for (const f of got) { expect(f.built).toBe(meta.builtAt); for (const [b, at] of f.brands) expect([b, at.map((i) => f.products[i]![0])]).toEqual([b, whole.items.filter((c) => sameBrand(b, c)).map((c) => c.id)]); }
+    for (const f of got) { expect(f.built).toBe(meta.builtAt); for (const [b, at] of f.brands) expect([b, at.map((i) => f.products[i]![0])]).toEqual([b, ofBrand(b, whole.items).map((c) => c.id)]); }
   });
   const row = (id: number, name: string, brand: string, kind = 0): IndexRow => [id, name, brand, kind, "", "", 0, 0, 1, []];
   test("other spellings, longer names and brands that only stand in the title", () => {

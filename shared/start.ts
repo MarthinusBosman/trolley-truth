@@ -3,7 +3,7 @@
  * The answer is worked out over every product of the kinds asked for, so it is the same as with the whole index. Made from the same rows as index.json.
  * A search that names no kind gets the products of its brand (b/) or the kinds that have its words (w/).
  */
-import { makeLexicon, nameWords, sameBrand } from "./query.ts";
+import { makeLexicon, nameWords, ofBrand } from "./query.ts";
 import { alsoSaid } from "./search-words.ts";
 import type { BrandFile, IndexRow, KindFile, StartFile, TaxonomyType, WordFile } from "./types.ts";
 import { foldAll, plain } from "./words.ts";
@@ -52,17 +52,18 @@ export const wordFileOf = (word: string): number => hash(word, WORD_FILES);
 
 /** Every brand with the products `rank` counts as that brand, also those that only say so in the title. */
 export function brandFiles(parts: Parts, built: string): Map<number, BrandFile> {
-  // `sameBrand` compares beginnings, so only products of which the brand, the title or the title behind its maker starts with the same two letters can answer.
+  // `ofBrand` compares beginnings, so only products of which the brand, the title or the title behind its maker starts with the same two letters can answer.
   const rows = parts.flat(), like = new Map<string, number[]>(), names = [...new Set(rows.map((r) => r[2]).filter(Boolean))].sort();
   const first = (s: string) => squash(s).slice(0, 2);
   rows.forEach((r, i) => {
     const maker = squash(r[2]), title = squash(r[1]), starts = [first(r[2]), first(r[1]), maker && title.startsWith(maker) ? title.slice(maker.length, maker.length + 2) : ""].filter(Boolean);
     for (const x of new Set([...starts, ...starts.map((s) => s[0]!)])) (like.get(x) ?? like.set(x, []).get(x)!).push(i);
   });
+  const things = rows.map((r, at) => ({ at, name: r[1], brand: r[2] || null, type: r[3] < 0 ? null : String(r[3]), attrs: {}, qty: null, unit: null }));
   const picked = new Map<number, { brand: string; at: number[] }[]>();
   for (const brand of names) {
     const file = brandFileOf(brand); if (file === null) continue;
-    const at = (like.get(first(brand)) ?? []).filter((i) => sameBrand(brand, { brand: rows[i]![2] || null, name: rows[i]![1] } as Parameters<typeof sameBrand>[1]));
+    const at = ofBrand(brand, (like.get(first(brand)) ?? []).map((i) => things[i]!)).map((t) => t.at);
     (picked.get(file) ?? picked.set(file, []).get(file)!).push({ brand, at });
   }
   return new Map([...picked].sort(([a], [b]) => a - b).map(([file, list]) => {
