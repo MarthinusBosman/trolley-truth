@@ -393,8 +393,8 @@ export function settle(q: Query, products: readonly Rankable[]): Query {
  * A product that contradicts an attribute is left out; one that says nothing about it stays, below the rest. When all of them do (false lashes are
  * all there is for "mascara"), they are shown for what they are: with a note, so none of them is ever called the cheapest.
  */
-export function rank<P extends Rankable>(asked: Query, products: readonly P[], lex?: Lexicon): Ranked<P>[] {
-  const out: Ranked<P>[] = [], others: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
+export function rank<P extends Rankable>(asked: Query, products: readonly P[], lex?: Lexicon, /** Read the other shops' titles too. */ others = true): Ranked<P>[] {
+  const out: Ranked<P>[] = [], clashing: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
   const q = settle(asked, mine), want = Object.entries(q.attrs);
   const branded = q.brand ? new Set(ofBrand(q.brand, mine)) : null;
   let whole = false;
@@ -422,19 +422,19 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
     if (q.left.length) {
       const n = nameWords(p); if (saysAll(n, q.left)) hit = q.left.length; else for (const w of q.left) if (says(n, w)) hit++;
       // The other titles only count when they complete it: a word here and there would bring noise.
-      if (hit < q.left.length && p.more) { const rest = q.left.filter((w) => !says(n, w)); if (rest.every((w) => elsewhere(p, w))) { also = rest; hit = q.left.length; } }
+      if (others && hit < q.left.length && p.more) { const rest = q.left.filter((w) => !says(n, w)); if (rest.every((w) => elsewhere(p, w))) { also = rest; hit = q.left.length; } }
       if (!hit) continue;
     }
     const odd = kinds.size ? oddOne(p.type, p.name, `${q.text} ${q.left.join(" ")}`) : null; if (odd) unsure.push(odd);
     const all = hit === q.left.length, kind = p.type ? lex?.types.get(p.type)?.name ?? p.type : null;
-    if (clash) { if (all) others.push({ product: p, exact: false, score: 90, kind, unsure: [OTHER_SORT] }); continue; }
+    if (clash) { if (all) clashing.push({ product: p, exact: false, score: 90, kind, unsure: [OTHER_SORT] }); continue; }
     if (all && !also) whole = true;
     const each = !!q.qty && p.unit === q.unit && !!p.packs && p.packs > 1 && !!p.qty && p.qty / p.packs === q.qty;
     const fits = size(p) === "same";
     const row: Ranked<P> = { product: p, exact: all && fits && !unsure.length, score: (all ? 100 : (40 * hit) / Math.max(1, q.left.length)) + (fits ? 20 : each ? 8 : 0) - unsure.length * 10 - Math.max(0, q.types.indexOf(p.type ?? "")) * 0.1, kind, unsure, ...(also ? { also } : {}) };
     out.push(row); if (all && !unsure.length) right.add(row);
   }
-  if (!out.length) return others;
+  if (!out.length) return clashing;
   const sure = (r: Ranked<P>) => r.exact && has(r.product), own = (r: Ranked<P>) => !r.also && sure(r);
   if (q.qty && !out.some(own)) for (const r of right) if (!r.also && size(r.product) === "near") { r.exact = true; r.score += 20; }
   if (q.qty && !out.some(sure)) for (const r of right) if (r.also && size(r.product) === "near") { r.exact = true; r.score += 20; }

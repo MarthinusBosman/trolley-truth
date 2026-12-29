@@ -1,5 +1,8 @@
 /** Found by another shop's title: the row says so, never claims a wrong size, and a first visit gets the same answer. Run with: bun test ./web/tests/unit */
 import { expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { brandFiles, kindFiles, startFile, wordFiles } from '@tt/shared/start';
 import { TAXONOMY } from '@tt/shared/taxonomy';
 import type { BrandFile, IndexFile, IndexRow, KindFile, Meta, TypesFile, WordFile } from '@tt/shared/types';
@@ -30,5 +33,24 @@ test('a first visit with the small files gets the same answer', () => {
 		for (let i = 0; i < 9 && !got; i++) try { got = e.search(q, {}, all).rows.map((r) => r.id); } catch (x) { if (!(x instanceof Needs) || !x.files) throw x; for (const f of x.files) e.take(f, files.get(f)!); }
 		expect([q, got]).toEqual([q, engine().search(q, {}, all).rows.map((r) => r.id)]); expect(got).toContain(1);
 	}
+});
+test('it never takes the place of a title we show, also when that is on another shelf', () => {
+	const of = (slug: string) => TAXONOMY.findIndex((t) => t.slug === slug), pez = (id: number, name: string, slug: string, more?: string) => [id, name, 'Pez', of(slug), '', '', 8, 2, 1, [[0, 4000 + id, 0, 0, 0, 0]], ...(more ? [0, more] : [])] as unknown as IndexRow;
+	const list = [pez(1, 'Pez 8 Pack Sweets Refill', 'lollipops'), pez(2, 'Pez Toy Dispenser With Candy', 'hard-sweets', 'refill')], ask = (l: IndexRow[]) => new Engine({ v: 1, products: l } as IndexFile, types, meta).search('pez refills', {}, all);
+	expect(ask(list.map((r) => r.slice(0, 10) as unknown as IndexRow)).winner?.id).toBe(1); expect(ask(list).winner?.id).toBe(1); expect(ask(list).rows.map((r) => r.id)).toEqual([1, 2]);
+});
+test('the list takes a product by another title only when no other fits', () => {
+	const e = (l: IndexRow[]) => new Engine({ v: 1, products: l } as IndexFile, types, meta), one = row(1, 'Duck Gel Citrus 500ml', 1000, 1, 'zebraline'), two = row(4, 'Duck Gel Pine 500ml', 1000, 1, 'zebraline');
+	expect(e([one]).readWant('zebraline')?.productId).toBe(1); expect(e([one, two]).readWant('zebraline')).toBeNull();
+});
+test('the page says why it is there: in the row and under the ticket', () => {
+	const dir = mkdtempSync(path.join(tmpdir(), 'tt-also-'));
+	try {
+		const a = engine().search('duck toilet 500ml', {}, { stores: ['b'], cards: [] }), look = { factor: a.factor, unitLabel: a.unitLabel, day: '2026-12-29' };
+		writeFileSync(path.join(dir, 'row.json'), JSON.stringify({ row: a.winner, ...look })); writeFileSync(path.join(dir, 'answer.json'), JSON.stringify({ title: 'x', stores: a.stores, ...look, also: a.winner!.also }));
+		const run = Bun.spawnSync([process.execPath, path.join(import.meta.dir, 'render.ts'), dir, '/row', '/answer']); expect(run.stderr.toString()).toBe('');
+		const out = JSON.parse(run.stdout.toString()) as Record<string, { body: string }>;
+		for (const at of ['/row', '/answer']) expect([at, out[at]!.body.includes('Another shop’s title says “toilet”.')]).toEqual([at, true]);
+	} finally { rmSync(dir, { recursive: true, force: true }); }
 });
 test('the note in both languages', () => { expect(en.row.also('toilet')).toBe('Another shop’s title says “toilet”.'); expect(af.row.also('toilet')).toBe('’n Ander winkel se titel sê “toilet”.'); });
