@@ -154,9 +154,11 @@ export function ambiguous(a: Unit, b: Unit, near: Map<Unit, Unit[]>): boolean {
   const A = merged(a.items), B = merged(b.items), d = difference(A, B);
   if (!d.a.length === !d.b.length) return false; // the same words, or each has words of its own
   const [short, S, long, extra] = d.a.length ? [b, B, a, d.a] : [a, A, b, d.b];
+  const taste = (w: string) => VERSION.has(w), named = S.tokens!.some(taste) && !extra.some(taste);
   return (near.get(short) ?? []).some((c) => {
     if (c === long || ![...c.stores].some((s) => long.stores.has(s))) return false;
     const C = merged(c.items), e = difference(S, C);
+    if (named && e.b.some(taste)) return false; // "Purity Banana" does not stand for "Purity Banana & Mango"
     return !e.a.length && e.b.length > 0 && !extra.every((w) => C.tokens!.includes(w)) && priceGap(S, C) <= 1.6;
   });
 }

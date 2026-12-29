@@ -43,6 +43,12 @@ test("a short title that fits two products of a shop is left alone", () => {
   const items = clere(), { near } = shelves(single(items), names, new Memory()), u = items.map((i) => byName(near, i)) as [Unit, Unit, Unit, Unit];
   expect(ambiguous(u[2], u[0], near)).toBe(true); expect(ambiguous(u[0], u[2], near)).toBe(true); expect(ambiguous(u[3], u[0], near)).toBe(false);
 });
+test("a title that names its taste is not short for the one with a second taste", () => {
+  const l = [item("checkers", "Krush Banana Fruiti 110ml", "Krush"), item("checkers", "Krush Banana Mango Blend 110ml", "Krush"), item("pnp", "Krush Banana 110ml", "Krush")], u = l.map((i) => ({ items: [i], stores: new Set([i.store]) })) as Unit[];
+  const near = new Map<Unit, Unit[]>([[u[2]!, [u[0]!, u[1]!]], [u[0]!, [u[2]!]], [u[1]!, [u[2]!]]]);
+  expect(ambiguous(u[2]!, u[0]!, near)).toBe(false);
+  expect(ambiguous(u[2]!, u[1]!, near)).toBe(true); // "Banana" is not "Banana Mango": the plain one is there too
+});
 test("pairs with other words go to the judge: after a yes, or when only one of them says more and it is no flavour", () => {
   const items = clere(), m = new Memory(), { near } = shelves(single(items), names, m), k = items.map((i) => [lineKey(i)]);
   m.add({ lines: k, groups: [[0, 3]] }); m.add({ line: k[0]!, from: [k[3]!], same: [0] });

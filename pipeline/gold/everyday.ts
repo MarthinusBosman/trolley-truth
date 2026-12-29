@@ -20,7 +20,10 @@ for (const q of list) {
   if (!w) { console.log(`${q}: ${a.ask.length ? `asks ${a.ask.map((c) => c.label).join(", ")}` : "NO WINNER"}`); continue; }
   const o = w.offers[0]!, bad: string[] = [];
   if (!o.inStock) bad.push("sold out"); if (o.stale) bad.push("old price"); if ((seen.get(o.store) ?? "") < addDays(day, -4)) bad.push("store not read lately");
+  // The price per litre, kilogram or thing, worked out again from the price and the size on the label.
+  const per = w.qty && w.unit ? (o.each / w.qty) * (w.unit === "each" ? 1 : 1000) : null;
+  if (o.unitPrice == null) bad.push("no price per unit"); else if (per !== null && !o.perKg && ![per, o.each, o.each / Math.max(1, w.packs ?? 1)].some((x) => Math.abs(x / o.unitPrice! - 1) < 0.01)) bad.push(`price per unit ${rand(o.unitPrice)}, worked out ${rand(per)}`);
   if (bad.length) faults++;
   console.log(`${q}: ${show(w)} ${a.unitLabel}${bad.length ? `  << ${bad.join(", ")}` : ""}\n      then ${a.rows.filter((r) => r.id !== w.id).slice(0, 4).map(show).join(" | ")}`);
 }
-console.log(`${list.length} searches, ${faults} winners that can't be bought today`);
+console.log(`${list.length} searches, ${faults} winners with a fault a machine can see`);
