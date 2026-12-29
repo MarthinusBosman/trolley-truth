@@ -157,6 +157,8 @@ test("a solid deodorant is a stick, whatever shelf the shop has it on", () => {
 });
 test("the same words without a size are compared, also when two shops file them on two shelves", () => {
   const as = (i: Item, type: string): Item => ({ ...i, facts: { ...i.facts, type } }), a = as(item("clicks", "Clere Warming Belt", "Clere"), "muscle-rub"), b = as(item("pnp", "Clere Warming Belt", "Clere"), "health-devices"), other = as(item("pnp", "Clere Cooling Belt", "Clere"), "health-devices");
+  const dog = (store: string, kg: string) => item(store, `Clere Ultrum Line-Up Tick & Flea Spot On ${kg}`, "Clere"), small = dog("clicks", "10 - 20kg");
+  expect(small.facts.sizes).toHaveLength(0); expect(compare(small, dog("pnp", "10 - 20kg")).v).toBe("same"); expect(compare(small, dog("pnp", "20 - 40kg")).v).not.toBe("same");
   expect(candidatePairs([a, b, other]).filter((p) => p.verdict.v === "same").map((p) => [p.a.id, p.b.id])).toEqual([[a.id, b.id]]);
 });
 

@@ -277,6 +277,8 @@ export function twoNames(a: Item, b: Item): string | null {
   if (taste(d.a) && taste(d.b)) return "two flavours";
   return listed(a.name, b.name) ? "on the checked list" : null;
 }
+/** The numbers in a title. Without a size they may be the only difference: flea drops for dogs of "10 - 20kg" and of "20 - 40kg". */
+const numbers = (i: Item): string => (i.name.match(/\d+/g) ?? []).map(Number).sort((x, y) => x - y).join(" ");
 const sameWords = (a: Item, b: Item): boolean => a.tokens!.length === b.tokens!.length && a.tokens!.every((w) => b.tokens!.includes(w));
 export function compare(a: Item, b: Item): Verdict {
   const no = (why: string, sure = 1): Verdict => ({ v: "different", why, sure });
@@ -317,7 +319,7 @@ export function compare(a: Item, b: Item): Verdict {
   if (c && (FIRM.has(c.split(":")[0]!) || OTHER_PAD.test(c))) return no(c);
   if (!sized) {
     const d = difference(a, b);
-    if (!a.facts.sizes.length && !b.facts.sizes.length && (a.facts.type === b.facts.type || (maker === "same" && sameWords(a, b))) && !d.a.length && !d.b.length && d.shared >= 2) return { v: "same", why: "same words, no size", sure: 0.9 };
+    if (!a.facts.sizes.length && !b.facts.sizes.length && (a.facts.type === b.facts.type || (maker === "same" && sameWords(a, b))) && !d.a.length && !d.b.length && d.shared >= 2 && numbers(a) === numbers(b)) return { v: "same", why: "same words, no size", sure: 0.9 };
     return { v: "ask", why: "the size is unknown", sure: 0.3 };
   }
   const d = difference(a, b), hard = d.a.length + d.b.length, sameType = a.facts.type === b.facts.type;
