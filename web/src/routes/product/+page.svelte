@@ -40,6 +40,8 @@
 	let place = $state.raw<Standing | null | undefined>(undefined);
 	let below = $state('');
 	let tries = $state(0);
+	/** The product that the parts below the prices were last cleared for. No state: only the effect below reads it. */
+	let cleared: number | null = null;
 
 	const readId = () => {
 		const n = Number(new URL(location.href).searchParams.get('id'));
@@ -54,7 +56,9 @@
 		if (want === null || !data.build) return;
 		if (want < 0) { stage = 'missing'; return; }
 		if (nowId(want) !== want) { id = nowId(want); return; } // an old link: this product is part of another one now
-		if (p?.id !== want) { stage = 'loading'; better = undefined; kind = null; place = undefined; }
+		if (p?.id !== want) stage = 'loading';
+		// Only for another product: this runs again when the prices have been checked, and nobody would ask for these a second time.
+		if (cleared !== want) { cleared = want; better = undefined; kind = null; place = undefined; }
 		product(want).then((d) => { if (id === want) { p = d; stage = d ? 'ready' : incomplete() ? 'loading' : 'missing'; } }, () => { if (id === want) stage = 'failed'; });
 	});
 	$effect(() => {
