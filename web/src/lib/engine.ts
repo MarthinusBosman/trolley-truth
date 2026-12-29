@@ -604,7 +604,8 @@ export class Engine {
 			const main = mostly(near.map((f) => f.product.type), 0.6);
 			if (main) {
 				// "doritos sweet chilli" was read as a sauce, but it is a taste: what the brand's own titles say stays asked for.
-				const taste = first.named.length > 0 && near.some((f) => f.product.type === main && saysAll(nameWords(f.product), wide.left));
+				// So does "strawberry" in "clover authentikos strawberry", when it took another shop's title to find it.
+				const taste = near.some((f) => f.product.type === main && (f.also || (first.named.length > 0 && saysAll(nameWords(f.product), wide.left))));
 				const one: Query = { ...wide, types: [main], left: taste ? wide.left : read.left };
 				return { read: one, found: rank(one, among(one.types), this.#lex, this.#others), ...none };
 			}

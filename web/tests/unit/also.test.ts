@@ -39,6 +39,11 @@ test('it never takes the place of a title we show, also when that is on another 
 	const list = [pez(1, 'Pez 8 Pack Sweets Refill', 'lollipops'), pez(2, 'Pez Toy Dispenser With Candy', 'hard-sweets', 'refill')], ask = (l: IndexRow[]) => new Engine({ v: 1, products: l } as IndexFile, types, meta).search('pez refills', {}, all);
 	expect(ask(list.map((r) => r.slice(0, 10) as unknown as IndexRow)).winner?.id).toBe(1); expect(ask(list).winner?.id).toBe(1); expect(ask(list).rows.map((r) => r.id)).toEqual([1, 2]);
 });
+test('a word that also names a kind is not dropped on the way', () => {
+	const of = (slug: string) => TAXONOMY.findIndex((t) => t.slug === slug), it = (id: number, name: string, slug: string, price: number, more?: string) => [id, name, slug === 'yoghurt' ? 'Clover' : 'Berryhill', of(slug), '', '', 750, 1, 1, [[0, price, 0, 0, 0, 0]], ...(more ? [0, more] : [])] as unknown as IndexRow;
+	const list = [it(1, 'Clover Authentikos Plain Yoghurt 750g', 'yoghurt', 1000), it(2, 'Clover Greek Style Strawberry Yoghurt 750g', 'yoghurt', 5000, 'authentiko'), it(3, 'Strawberries 750g', 'strawberries', 2000)];
+	const a = new Engine({ v: 1, products: list } as IndexFile, types, meta).search('clover authentikos strawberry', {}, all); expect(a.winner).toMatchObject({ id: 2, also: ['authentikos'] });
+});
 test('the list takes a product by another title only when no other fits', () => {
 	const e = (l: IndexRow[]) => new Engine({ v: 1, products: l } as IndexFile, types, meta), one = row(1, 'Duck Gel Citrus 500ml', 1000, 1, 'zebraline'), two = row(4, 'Duck Gel Pine 500ml', 1000, 1, 'zebraline');
 	expect(e([one]).readWant('zebraline')?.productId).toBe(1); expect(e([one, two]).readWant('zebraline')).toBeNull();
