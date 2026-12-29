@@ -31,7 +31,8 @@ test('no English is left on any page in Afrikaans', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
 	for (const url of ['/', '/?q=whole+milk', '/?q=zzqx', '/product?id=1', '/product?id=99999999', '/list', '/list?view=where', '/list?view=shop', '/specials', '/basket', '/shrink', '/about', '/settings', '/meals', '/meals?m=pap-mince-gravy', '/meals?view=plan&p=pap-mince-gravy,butternut-soup', '/scan', '/scan?view=type', '/scan?view=compare', '/scan?id=1', '/af/pryse', '/af/pryse/volroommelk', '/af/vergelyk', '/af/resepte', '/af/resepte/pap-met-kerriemaalvleis', '/af/resepte/umngqusho']) {
 		await page.goto(url);
-		await page.waitForFunction(() => !document.querySelector('main .skeleton'));
+		// Until the words are here the page is still English, but hidden (data-wait).
+		await page.waitForFunction(() => !document.documentElement.hasAttribute('data-wait') && !document.querySelector('main .skeleton'));
 		const left = await page.evaluate(() => {
 			// Names of products, stores and what the shopper wrote stay as they are.
 			const texts: string[] = [document.title], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -41,6 +42,20 @@ test('no English is left on any page in Afrikaans', async ({ page }) => {
 		});
 		expect(left.filter((t) => ENGLISH.test(t.replace(/Trolley Truth|open source|Open Font License|DEMO data.*|by GitHub/gi, ''))), url).toEqual([]);
 	}
+});
+
+test('while the Afrikaans words are on their way, the English page is not in sight', async ({ page }) => {
+	await setUp(page);
+	await page.addInitScript(() => localStorage.setItem('tt.lang', 'af'));
+	await page.route(/\/_app\/.*\.js/, async (r) => { await new Promise((d) => setTimeout(d, 300)); await r.continue(); });
+	await page.goto('/', { waitUntil: 'commit' });
+	const h1 = page.locator('h1');
+	await h1.waitFor({ state: 'attached' });
+	const first = await h1.evaluate((e) => ({ text: e.textContent, seen: getComputedStyle(e).visibility }));
+	expect(first.text).toMatch(/cheapest/i);
+	expect(first.seen).toBe('hidden');
+	await expect(h1).toHaveText('Wie het die goedkoopste…');
+	await expect(h1).toBeVisible();
 });
 
 test.describe('a browser in Afrikaans', () => {
