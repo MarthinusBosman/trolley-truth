@@ -1,0 +1,132 @@
+# Set 13: 120 everyday searches by a second reader (70 English, 50 Afrikaans, some misspelt, some with a brand or a size). None of them is in sets 1 to 12.
+# The answers were written and committed before the first run, on the prices of 29 December 2026.
+# --- English: dairy, eggs, bread
+half dozen large eggs | eggs | #6each
+clover fresh milk 3l | milk-fresh | =/clover/i #3000ml
+lactose free milk 1 litre | milk-fresh milk-uht milk-blend | ^/lactose/i #1000ml
+greek yogurt 1kg | yoghurt | ^/greek|double cream/i #1000g
+strawbery yoghurt 1kg | yoghurt | ^/strawb/i #1000g
+chedder cheese 400g | cheese-cheddar | #400g
+grated mozarella | cheese-mozzarella | ^/grated|shredded/i
+smooth cottage cheese 250g | cheese-cottage | ^/smooth/i #250g
+rama margarine 500g | margarine | =/rama/i #500g
+sasko low gi brown bread | bread | =/sasko/i ^/low gi/i
+hot dog rolls 6 | rolls | ^/hot ?dog/i #6each
+tortilla wraps 8 | wraps | #8each
+# --- fruit and vegetables
+bag of lemons | lemons
+washed potatoes 2kg | potatoes | #2000g
+sweet potatos | sweet-potatoes
+brocolli florets | broccoli frozen-veg-single | =/broccoli/i
+baby spinach 200g | spinach | ^/baby/i
+english cucumber | cucumber
+red onions 1kg | onions | ^/red/i #1000g
+granny smith aples 1.5kg | apples | ^/granny|green/i
+# --- meat, fish
+chicken wings 1kg | chicken-wings
+skinless chicken breast | chicken-breast | ^/skinless/i
+beef stewing meat | beef-stew
+matured rump steak | beef-steak | =/rump/i ^/matured/i
+pork spare ribs | pork-ribs
+i&j fish fingers | fish-crumbed | =/i ?& ?j/i ^/finger/i
+frozen prawns | seafood | =/prawn/i
+back bacon 200g | bacon | ^/back/i #200g
+beef biltong sliced | biltong | ^/beef|slic/i
+# --- cupboard
+basmatti rice 2kg | rice | =/basmati/i #2000g
+huletts brown sugar 1kg | sugar | =/huletts?/i ^/brown/i #1000g
+albany superior white bread | bread | =/albany/i ^/white/i
+bokomo weetbix 450g | cereal | =/weet-?bix/i #450g
+jungle oats orignal 500g | oats | =/jungle/i #500g
+two minute noodles chicken | noodles-instant | ^/chicken/i
+koo baked beans 410g | baked-beans | =/koo/i #410g
+chopped tomatoes tin | tomatoes-tinned | ^/chop|dice/i
+chikpeas tin | beans-tinned | =/chick ?peas?/i
+all gold tomato sauce 700ml | tomato-sauce | =/all gold/i #700ml
+mrs balls chutney original | chutney | =/ball/i ^/original/i
+crosse and blackwell mayonaise 750g | mayonnaise | =/crosse|c&b/i
+olive oil extra virgin 1l | oil-olive | ^/extra virgin/i #1000ml
+white vinegar 750ml | vinegar | ^/white|spirit/i #750ml
+golden syrup 500g | syrup | =/golden/i
+baking powder 200g | baking-powder | =/baking powder/i !/bicarb/i
+steers bbq sauce | braai-sauce | =/steers/i
+chilli flakes | spice-single chillies herbs-dried | =/chill?i.*flake|flake.*chill?i|crushed chill?i/i
+robertsons chicken spice | seasoning spice-braai spice-single | =/robertson/i ^/chicken/i
+bisto gravy | gravy | =/bisto/i
+# --- snacks and drinks
+doritos sweet chilli | corn-snacks chips | =/doritos/i ^/sweet chill?i|chill?i/i
+salted peanuts 450g | nuts | ^/salted/i #450g
+bakers eet sum mor | biscuits | =/eet.?sum.?mor/i
+cadbury dairy milk 80g | chocolate-slab chocolate-bar | =/cadbury/i #80g
+ricoffy 750g | coffee-instant | =/ricoffy/i #750g
+five roses tea 100 | tea-black | =/five roses/i #100each
+sprite zero 2l | soft-drink | =/sprite/i ^/zero|no sugar/i #2000ml
+liquifruit mango 1l | juice | =/liqui/i ^/mango/i #1000ml
+powerade blue 500ml | sports-drink | =/powerade/i #500ml
+red bull 250ml | energy-drink | =/red bull/i #250ml
+# --- home and body
+ariel auto washing powder 2kg | washing-powder | =/ariel/i #2000g
+domestos 750ml | toilet-cleaner bleach all-purpose-cleaner | =/domestos/i #750ml
+baby soft toilet paper 9 | toilet-paper | =/baby ?soft/i #9each
+aaa batteries 4 pack | batteries | ^/aaa/i #4each
+tin foil heavy duty | foil | ^/heavy/i
+head and shoulders shampoo 400ml | shampoo | =/head/i #400ml
+dove soap bar 90g | soap-bath | =/dove/i #90g
+sensodyne tooth paste | toothpaste | =/sensodyne/i
+sunscreen spf50 | sunscreen | ^/50/
+nurofen 24 tablets | pain-tablets | =/nurofen/i #24each
+allergex tablets | allergy | =/allergex/i
+# --- Afrikaans: dairy, eggs, bread
+ses eiers | eggs | #6each
+volroom langlewe melk 1l | milk-uht | ^/full cream/i #1000ml
+gekondenseerde melk 385g | milk-condensed | #385g
+suurroom 250ml | cream-sour | #250ml
+gerasperde cheddar | cheese-cheddar | ^/grated|shredded/i
+gladde maaskaas | cheese-cottage | ^/smooth/i
+ongesoute botter 500g | butter | ^/unsalted/i #500g
+volkoring brood | bread | ^/whole ?wheat|whole ?grain/i
+hamburgerrolletjies | rolls | ^/burger|hamburger/i
+# --- Afrikaans: fruit, vegetables, meat
+aartappels 2kg | potatoes | #2000g
+patats 1kg | sweet-potatoes | #1000g
+groenboontjies vars | green-beans
+bloukool | cabbage cauliflower | =/red|purple|cabbage/i
+sampioene 250g | mushrooms | #250g
+sak rooi appels | apples | ^/red|gala|starking|top red|fuji|pink|delicious/i
+suurlemoene per sak | lemons
+groen spanspek | melon
+hoenderborsies sonder vel | chicken-breast | ^/skinless|fillet/i
+bevrore hoendervlerkies | chicken-wings | ^/frozen/i
+skaapnek | lamb-stew | =/neck/i
+varktjops 1kg | pork-chops
+maer maalvleis | beef-mince | ^/lean/i
+varkribbetjies | pork-ribs
+# --- Afrikaans: cupboard
+bruismeel 2.5kg | flour | ^/self/i #2500g
+bruin suiker 2kg | sugar | ^/brown/i #2000g
+versiersuiker 500g | sugar baking-extras | =/icing/i #500g
+sonneblomolie 2l | oil | ^/sunflower/i #2000ml
+growwe sout 1kg | salt | ^/coarse/i #1000g
+appelkooskonfyt 900g | jam | =/apricot/i #900g
+hawermout 1kg | oats | #1000g
+kitskoffie 200g | coffee-instant | #200g
+rooibostee 80 | tea-rooibos | #80each
+tamatiepasta | tomato-paste
+pittige blatjang | chutney | ^/hot|spic/i
+matige kerriepoeier | curry-powder | ^/medium|mild/i
+fyn kaneel | spice-single | =/cinnamon/i ^/ground/i
+swartpeper 100g | pepper | =/black/i
+vars lemoensap 1l | juice | ^/orange/i #1000ml
+gemmerbier 2l | soft-drink | =/ginger/i #2000ml
+beskuit 1kg | rusks | #1000g
+droewors 200g | droewors
+# --- Afrikaans: home and body
+toiletpapier 9 rolle | toilet-paper | #9each
+skottelgoedseep 1.5l | dishwashing-liquid | #1500ml
+bleikmiddel 1.5l | bleach | #1500ml
+vuuraanstekers | firelighters
+tandeborsel sag | toothbrush | ^/soft/i
+kinder tandepasta | toothpaste | ^/kid|child|junior|year|yrs|baby|milk teeth/i
+sjampoe vir droe hare | shampoo | ^/dry|moist|hydra/i
+lyfroom | body-lotion | ^/cream|cr[eè]me|lotion/i
+hoofpynpille | pain-tablets
