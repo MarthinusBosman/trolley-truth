@@ -5,7 +5,7 @@ import { decide } from "../facts/decide.ts";
 import { candidatePairs, cluster, toldPairs } from "./cluster.ts";
 import { compare, type Item, prepare } from "./compare.ts";
 
-const book = new BrandBook(["Spice Mecca", "Nescafe", "Nola", "Nova", "Gelusil", "Gelusil-S", "Almond Breeze", "Blue Diamond", "Mardouw", "Colgate", "Beechies", "Pure Joy", "Joy"]);
+const book = new BrandBook(["Spice Mecca", "Nescafe", "Nola", "Nova", "Gelusil", "Gelusil-S", "Almond Breeze", "Blue Diamond", "Mardouw", "Colgate", "Beechies", "Pure Joy", "Joy", "Bic"]);
 let n = 0;
 const item = (store: string, name: string, brand: string, x: Partial<Item> = {}): Item => prepare({ id: ++n, store, name, key: `${name.toLowerCase()}|${brand}`, facts: decide({ store, name, brand, category: [] }, book), perKg: false, price: 5000, barcode: null, category: "", ...x });
 /** Haiku once put all of them together, one pair at a time, as in the database. */
@@ -42,6 +42,12 @@ describe("names that look alike", () => {
   test("Gelusil and Gelusil-S are two names, also when a title ends in 24's", () => {
     expect(compare(item("clicks", "Gelusil-S Tablets 24", "Gelusil-S"), item("dischem", "Gelusil Tabs 24's", "Gelusil")).v).not.toBe("same");
     expect(compare(item("clicks", "Pure Joy Orange Juice 1L", "Pure Joy"), item("pnp", "Joy Orange Juice 1L", "Joy")).v).not.toBe("same");
+  });
+  test("the four of Bic Flex 4 is not the four of a pouch of four", () => {
+    const flex4 = item("dischem", "Bic Flex 4", "Bic", { price: 9999 });
+    expect(groups([flex4, item("pnp", "Bic Flex Classic Pouch Disposable Blades 4", "Bic", { price: 8599 })])).toEqual(["dischem", "pnp"]);
+    expect(compare(flex4, item("checkers", "BIC Flex 3 Men's Disposable Razors Pouch 4 Pack", "Bic")).v).toBe("different");
+    expect(compare(item("dischem", "Bic Flex 5 Hybrid Sensitive", "Bic"), item("pnp", "Bic Hybrid Flex 5 Sensitive Blades", "Bic")).v).toBe("same");
   });
   test("Mardouw Ultra and XXV are two ranges", () => expect(compare(item("checkers", "Mardouw Ultra Intense Extra Virgin Olive Oil 500ml", "Mardouw"), item("woolworths", "Mardouw XXV Intense Extra Virgin Olive Oil 500 ml", "Mardouw")).v).toBe("different"));
   test("with sugar or fluoride and without", () => {

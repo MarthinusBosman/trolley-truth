@@ -37,7 +37,9 @@ function strip(name: string, f: FullFacts): string[] {
   // One barcode is "Original Taste Less Sugar" in one shop and "Original" in the next.
   const s = (f.type === "cola" ? name.replace(/\boriginal taste(?: less sugar)?\b/gi, "Original") : name).replace(/\([^)]*(?:vary|may)[^)]*\)/gi, " ").replace(/\d+\s*(?:-|–|to)\s*\d+\s*kg\b/gi, " ").replace(/(\d+(?:[.,]\d+)?)\s*(?:x\s*(\d+(?:[.,]\d+)?)\s*)?(?:kg|g|gr|ml|l|lt|litres?|litre)\b/gi, " ")
     .replace(/\b\d+\s*x\s*(?=\s|$)/gi, " ").replace(/\b\d+\s*-?\s*'?(?:s|pk|pck|packs?|pcs?|pieces?|tablets?|capsules?|caps|ea|rolls?|count|bags|sachets|lozenges|wipes|pads)\b/gi, (m) => ` ${m.replace(/[\d'-]/g, "")} `).replace(/\bper\s*kg\b/gi, " ")
-    .replace(/\b(\d)\s*-?\s*in\s*-?\s*(?:1|one)\b/gi, " allinone$1 "); // "3 in 1", "3in1", "3-in-1"
+    .replace(/\b(\d)\s*-?\s*in\s*-?\s*(?:1|one)\b/gi, " allinone$1 ") // "3 in 1", "3in1", "3-in-1"
+    // "Bic Flex 4" has four blades in one razor, "Bic Flex Classic Pouch 4" has four razors in it.
+    .replace(f.type === "shaving" ? /\b(flex|hybrid|hydro) ?([2-6])\b/gi : /$^/, (_, w: string, k: string) => ` ${w} blades${["two", "three", "four", "five", "six"][Number(k) - 2]} `);
   const brand = foldAll(f.brand ?? ""), own = new Set([...brand, ...(BRAND_TAIL[brandKey(f.brand ?? "")] ?? [])]), whole = brand.join("");
   // "Tampons Super 10" is a pack of ten; the number says no more than the size does.
   const count = new Set(f.sizes.filter((z) => z.endsWith("each")).map((z) => z.slice(0, -4)));
