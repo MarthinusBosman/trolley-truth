@@ -83,6 +83,12 @@ describe("searches", () => {
   test("juice boxes are small", () => { for (const q of ["juice boxes", "juice box", "sap boksies"]) expect(parseQuery(q, lex)).toMatchObject({ types: ["juice"], qty: 200, unit: "ml" }); expect(parseQuery("juice boxes 250ml", lex).qty).toBe(250); });
   test("words around a number say nothing", () => { expect(parseQuery("babadoeke nommer 4", lex)).toMatchObject({ types: ["nappies"], left: [] }); expect(parseQuery("tee 100 sakkies", lex)).toMatchObject({ qty: 100, left: [] }); });
   test("tile cleaner and a whole frozen chicken", () => { expect(parseQuery("tile cleaner", lex).types).toEqual(["floor-cleaner"]); expect(parseQuery("whole frozen chicken", lex).types).toEqual(["chicken-whole"]); });
+  test("ten kilograms of cake flour are still a bulk pack, however many shops sell them", () => {
+    const flour = (kind: string, qty: number, price: number, k: number) => ({ name: `Flour ${kind} ${k}`, brand: null, type: "flour", attrs: { flour: kind }, qty, unit: "g" as const, packs: 1, offers: [{ price }] });
+    const shelf = [...Array.from({ length: 40 }, (_, k) => flour("bread", 1000 + k % 3, 3000, k)), ...Array.from({ length: 10 }, (_, k) => flour("cake", k < 7 ? 1000 : 10000, k < 7 ? 3000 : 12000, k))];
+    const back = setApart(shelf, new Map(TAXONOMY.map((t) => [t.slug, t])), new Set(["cake", "flour"]), { flour: "cake" }, false, (p) => nameWords(p as typeof shelf[number]));
+    expect(shelf.filter((p) => p.qty === 10000).map((p) => back.get(p))).toEqual(["bulk", "bulk", "bulk"]);
+  });
   test("the normal bottle of lens solution is no bulk pack of eye drops", () => {
     const thing = (kind: string, qty: number, price: number, k: number) => ({ name: `${kind} ${k}`, brand: null, type: "eye-ear", attrs: { kind }, qty, unit: "ml" as const, packs: 1, offers: [{ price }] });
     const shelf = [...Array.from({ length: 60 }, (_, k) => thing("eye-drops", 10 + k % 5, 9000, k)), ...Array.from({ length: 7 }, (_, k) => thing("lens-solution", k < 2 ? 100 : 360, k < 2 ? 5000 : 12000, k))];

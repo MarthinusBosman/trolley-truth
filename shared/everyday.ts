@@ -41,7 +41,7 @@ const BULK = 5, BOX = 2.5, MANY = 8, CASE = 4, FEW = 0.15;
 /** Two litres of flavoured milk are seven small bottles, but nobody minds R30. From R60 on it is a decision. */
 const MONEY = 6000;
 
-interface Shelf { n: number; plain: boolean; rare: Set<string>; words: Set<string>; bulk: Partial<Record<Unit, number>>; box: Partial<Record<Unit, number>>; cases: Partial<Record<Unit, number>> }
+interface Shelf { n: number; plain: boolean; rare: Set<string>; words: Set<string>; bulk: Partial<Record<Unit, number>>; box: Partial<Record<Unit, number>>; cases: Partial<Record<Unit, number>>; mid: Partial<Record<Unit, number>> }
 const known = new WeakMap<object, Shelf>();
 /** The same for one corner of a kind: 360 ml is a big bottle of eye drops, but the normal one of lens solution. */
 const corners = new Map<string, WeakMap<object, Shelf>>();
@@ -54,7 +54,7 @@ const tasty = (t: TaxonomyType) => FOOD.has(t.aisle) && t.aisle !== "Fruit & veg
 /** What is unusual among the products of one kind. */
 function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => ReadonlySet<string>, kept = known): Shelf {
   const old = kept.get(l[0]!); if (old?.n === l.length) return old;
-  const s: Shelf = { n: l.length, plain: false, rare: new Set(), words: new Set(), bulk: {}, box: {}, cases: {} };
+  const s: Shelf = { n: l.length, plain: false, rare: new Set(), words: new Set(), bulk: {}, box: {}, cases: {}, mid: {} };
   if (l.length >= ENOUGH) {
     for (const k of Object.keys(t.attrs)) {
       const n = new Map<string, number>(); for (const p of l) { const v = p.attrs[k] ?? ""; n.set(v, (n.get(v) ?? 0) + 1); }
@@ -70,7 +70,7 @@ function shelf(l: readonly Thing[], t: TaxonomyType, words: (p: Thing) => Readon
       const all = l.filter((p) => p.unit === unit && p.qty).map((p) => p.qty!).sort((a, b) => a - b), one = l.filter((p) => p.unit === unit && p.qty && (p.packs ?? 1) === 1).map((p) => p.qty!).sort((a, b) => a - b);
       if (all.length < ENOUGH) continue;
       const size = (one.length >= 3 ? one : all), mid = size[size.length >> 1]!, from = BULK * mid, big = size.filter((q) => q > from);
-      s.cases[unit] = from;
+      s.cases[unit] = from; s.mid[unit] = mid;
       // The smallest size from which on the single packs are few: 5 kg of maize meal is as normal as 1 kg.
       s.bulk[unit] = big.length <= FEW * size.length ? big[0] ?? from : size[Math.ceil((1 - FEW) * size.length)]! + 0.001;
       if (l.filter((p) => (p.packs ?? 1) >= MANY).length <= FEW * l.length) s.box[unit] = BOX * mid;
@@ -93,7 +93,9 @@ export function setApart<P extends Thing>(products: readonly P[], types: Readonl
     const t = types.get(slug); if (!t) continue;
     const s = shelf(l, t, words), keeps = (by.get(KEEPS[slug] ?? "")?.length ?? 0) >= ENOUGH, rare = [...s.words].filter((w) => !asked.has(w));
     const want = Object.entries(attrs).filter(([k]) => t.attrs[k]), part = want.length ? l.filter((p) => want.every(([k, v]) => p.attrs[k] === v)) : l;
-    const sizes = part.length >= ENOUGH && part.length < l.length ? shelf(part, t, words, corner(`${slug}|${want.join("|")}`)) : s;
+    const own = part.length >= ENOUGH && part.length < l.length ? shelf(part, t, words, corner(`${slug}|${want.join("|")}`)) : s;
+    // Only where the normal pack of the corner would count as bulk on the whole shelf.
+    const sizes = (["ml", "g", "each"] as const).some((u) => (own.mid[u] ?? 0) > (s.cases[u] ?? Infinity)) ? own : s;
     for (const p of l) {
       const n = words(p);
       // "Strawberry yoghurt" is not a box of strawberry, vanilla and caramel.
