@@ -329,6 +329,10 @@ export const nameWords = (p: Pick<Rankable, "brand" | "name" | "variant">): Set<
 function joined(w: string[]): Set<string> { const s = new Set(w); for (let i = 1; i < w.length; i++) s.add(fold(w[i - 1]! + w[i]!)); return s; }
 /** Does another shop's title of this product say this word? */
 export const elsewhere = (p: Pick<Rankable, "more">, w: string): boolean => { if (!p.more) return false; const m = ` ${p.more} `; return m.includes(` ${w} `) || alsoSaid(w).some((x) => m.includes(` ${x} `)); };
+/** Does the other title only name this word to say there is none of it ("fragrance free")? */
+export const denied = (p: Pick<Rankable, "more">, w: string): boolean => { const m = ` ${p.more ?? ""} `; return m.includes(` ${w} free `) && !m.replaceAll(` ${w} free `, " ").includes(` ${w} `); };
+/** The search itself asks for a thing without something, in English or Afrikaans ("fragrance free", "suikervry", "sonder suiker"). */
+const LACKS = /\bfree\b|vrye?\b|\b(?:no|zero|without|sonder|geen)\b/i;
 const squash = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");
 /** Brands are few and come back for every product. */
 const short = new Map<string, string>();
@@ -397,7 +401,7 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
   const out: Ranked<P>[] = [], clashing: Ranked<P>[] = [], kinds = new Set(asked.types), mine = kinds.size ? products.filter((p) => p.type && kinds.has(p.type)) : products;
   const q = settle(asked, mine), want = Object.entries(q.attrs);
   const branded = q.brand ? new Set(ofBrand(q.brand, mine)) : null;
-  let whole = false;
+  let whole = false; const lacks = LACKS.test(asked.text);
   /** Everything but the size is right. */
   const right = new Set<Ranked<P>>();
   const size = (p: P): "same" | "near" | null => {
@@ -422,7 +426,7 @@ export function rank<P extends Rankable>(asked: Query, products: readonly P[], l
     if (q.left.length) {
       const n = nameWords(p); if (saysAll(n, q.left)) hit = q.left.length; else for (const w of q.left) if (says(n, w)) hit++;
       // The other titles only count when they complete it: a word here and there would bring noise.
-      if (others && hit < q.left.length && p.more) { const rest = q.left.filter((w) => !says(n, w)); if (rest.every((w) => elsewhere(p, w))) { also = rest; hit = q.left.length; } }
+      if (others && hit < q.left.length && p.more) { const rest = q.left.filter((w) => !says(n, w)); if (rest.every((w) => elsewhere(p, w) && (lacks || !denied(p, w)))) { also = rest; hit = q.left.length; } }
       if (!hit) continue;
     }
     if (others === "only" && !also) continue;

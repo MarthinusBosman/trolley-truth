@@ -28,6 +28,10 @@ export function moreWords(p: { name: string; brand: string | null; variant: stri
       // "Black Currant" next to "Blackcurrant" is no black drink. "Multi Purpose" next to "Multipurpose" is what people type, so that stays.
       if (PART.has(x) && w[i + 1] && have.has(fold(x + w[i + 1]!)) && !says(have, x)) { i++; continue; }
       if (x === "free" && !WITHOUT.has(w[i - 1] ?? "")) { if (/^(?:gift|cup|bag|mug|toy|sample|bottle|spoon|brush|toothbrush|pack|item|holder|case|travel|razor|soap)$/.test(w[i + 1] ?? "")) i++; continue; }
+      // "Anti white marks" is nothing white.
+      if (w[i - 1] === "anti" && PART.has(x)) continue;
+      // "Fragrance free" stays one: the search has to see that this title says there is none in it.
+      if (w[i + 1] === "free" && x !== "free" && WITHOUT.has(x) && !says(have, x)) { out.add(`${x} free`); i++; continue; }
       if (!/\d/.test(x) && inSearch(x) && !EMPTY.has(x) && !says(have, x)) out.add(x);
     }
   }

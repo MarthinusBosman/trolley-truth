@@ -221,6 +221,15 @@ const RANGES: [RegExp, RegExp][] = [
   [/\bbrie\b/i, /\bcamembert\b/i],
   [/\bbottle\b/i, /\bsachets?\b/i],
   [/\bultra\b/i, /\bxxv\b/i], // Mardouw: each range has an Intense and a Medium, all under numbers of their own
+  // Joined by Haiku, and found again because the titles share too little.
+  [/\bvit(?:amin)? c\b/i, /\ball[- ]in[- ]1\b/i], // Garnier's micellar water
+  [/\bcream\b/i, /\bdisinfectant\b/i], // Handy Andy, 5 litres
+  [/\bflip[- ]?fusion\b/i, /\ball surface\b|\bintelligent\b/i], // two Spritza mops of Addis, each with its own pads
+  [/\bpampering\b/i, /\bessential care\b/i], // Dove Body Love
+  [/\bfast absorbing\b/i, /\brich lotion\b/i], // E45
+  [/\binfused\b/i, /\bbelgian\b/i], // Sally Williams nougat
+  [/\bpastel\b/i, /\bblack\b/i], // Cosmic hair bands
+  [/\bandolex (?!c\b).*\brinse\b/i, /\bandolex[- ]c\b.*\brinse\b/i], // Dis-Chem sells both
 ];
 /**
  * Only within one kind. A toothpaste that calls itself the original or regular one isn't the whitening one. Body lotion comes in a bottle and body cream
@@ -229,6 +238,9 @@ const RANGES: [RegExp, RegExp][] = [
 const KIND_RANGES: Record<string, [RegExp, RegExp]> = {
   "shaving-cream": [/\bfoam\b/i, /\bgel\b/i],
   toothpaste: [/whiten/i, /\boriginal\b|\bregular\b/i],
+  // "Chunks in Jelly" and "Chunks in Gravy" stand next to each other in one shop.
+  "dog-food-wet": [/\bjelly\b/i, /\bgravy\b/i],
+  "cat-food-wet": [/\bjelly\b/i, /\bgravy\b/i],
   "body-lotion": [/(?<!hand (?:&|and) body )\blotion\b/i, /^(?!.*\bgel\b).*\bcr[eè]me?\b|^(?!.*\bgel\b).*\bcream\b/i],
 };
 const ranges = (a: Item, b: Item): boolean => [...RANGES, ...(a.facts.type && a.facts.type === b.facts.type && KIND_RANGES[a.facts.type] ? [KIND_RANGES[a.facts.type]!] : [])].some(([x, y]) => { const ax = x.test(a.name), ay = y.test(a.name), bx = x.test(b.name), by = y.test(b.name); return (ax && !ay && by && !bx) || (ay && !ax && bx && !by); });
@@ -254,6 +266,8 @@ const OTHER_VERSION: ((i: Item) => boolean | null)[] = [
   // "Alula Gold" and "Alula" are two formulas. With baby milk a missing word is reason enough to stay apart.
   (i) => (i.facts.type === "baby-formula" || /\binfant formula\b/i.test(i.name) ? /\bgold\b/i.test(i.name) : null),
   (i) => (/\bsoap\b/i.test(i.name) ? i.tokens!.includes("lotion") : null),
+  // Harvestime: "Gourmet Garden Peas" and "Green Peas" have two numbers and two prices.
+  (i) => (i.facts.type?.startsWith("frozen-") ? /\bgourmet\b/i.test(i.name) : null),
   (i) => (/\bbio-? ?oil/i.test(i.name) ? /\bnatural\b/i.test(i.name) : null),
   // Large and X-Large: the "x" alone looks like the one in "6 x 100g".
   (i) => (/\blarge\b|\bx+l\b/i.test(i.name) ? /\bx+-? ?l(?:arge)?\b|\bextra[- ]large/i.test(i.name) : null),

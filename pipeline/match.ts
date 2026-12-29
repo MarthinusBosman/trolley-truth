@@ -8,7 +8,7 @@ import { DEF, kindKey, TAXONOMY_VERSION } from "../shared/taxonomy.ts";
 import { loadWork } from "./classify.ts";
 import { openDb } from "./db.ts";
 import { shownName, slugOf } from "./export/names.ts";
-import { type BrandBook, brandKey } from "./facts/brands.ts";
+import { type BrandBook, brandKey, namesBrand } from "./facts/brands.ts";
 import { decide, type FullFacts, titleKey } from "./facts/decide.ts";
 import { type Asker, jsonArray, llmCommand, makeAsker, type Prompt, type Usage } from "./facts/llm.ts";
 import { readType } from "./facts/rules.ts";
@@ -114,8 +114,10 @@ export function describe(c: Cluster, usual?: ReadonlyMap<string, FullFacts["unit
   const first = by[0]!, some = by.find((i) => i.facts.qty) ?? first, own = some.facts.unit === "each" ? undefined : usual?.get(type ?? "");
   // "Clover Custard" is 1 kg in two shops and 1 l in the third: the measure most of its shelf has, or its price can't be put next to the others.
   const sized = by.find((i) => i.facts.unit === own && i.facts.qty === some.facts.qty && i.facts.packs === some.facts.packs) ?? some;
+  // A shop that files "Lennons Borsdruppels" under Prosana is overruled by one whose title names its brand, when no title at all says Prosana.
+  const filed = by.find((i) => i.facts.brand)?.facts.brand ?? null, brand = filed && !by.some((i) => namesBrand(i.name, filed)) ? by.find((i) => i.facts.brand && namesBrand(i.name, i.facts.brand))?.facts.brand ?? filed : filed;
   return {
-    name: shownName(first.name), brand: by.find((i) => i.facts.brand)?.facts.brand ?? null, type, attrs,
+    name: shownName(first.name), brand, type, attrs,
     variant: (mine.find((i) => i.facts.source !== "rule" && i.facts.variant) ?? mine.find((i) => i.facts.variant) ?? first).facts.variant,
     qty: sized.facts.qty, unit: sized.facts.unit, packs: sized.facts.packs, kind: type && DEF.has(type) ? kindKey(type, attrs) : null, house: first.facts.house, confidence: Math.min(c.confidence, Math.max(...c.items.map((i) => i.facts.confidence))),
   };

@@ -117,7 +117,8 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
     const A = group.get(p.a.id)!, B = group.get(p.b.id)!;
     if (A === B) { A.method.add(how); continue; }
     // One title of a product can be short or odd, so the other shops' titles are heard too: most opinions must be a yes.
-    let sum = 0;
+    // A no about a title that Checkers and Shoprite share, under one barcode, is one no and not two; unless the price or a word like "mini" speaks for the no as well.
+    let sum = 0; const heard = new Set<string>();
     const fine = A.items.every((x) => B.items.every((y) => {
       const code = !!x.barcode && x.barcode === y.barcode;
       // Prices this far apart are nearly always one can against a tray of cans with the same title.
@@ -127,6 +128,7 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
       // A no is worth nothing when the very same words in another shop got a yes.
       if (v < 0 && !named(x, y) && (B.items.some((z) => z !== y && alike(y, z) && agreed(x, z)) || A.items.some((z) => z !== x && alike(x, z) && agreed(z, y)))) return true;
       if (v < 0 && !named(x, y) && (B.items.some((z) => z !== y && twin(x, z) && agreed(y, z)) || A.items.some((z) => z !== x && twin(y, z) && agreed(x, z)))) return true;
+      if (v < 0 && priceGap(x, y) <= 1.4 && !named(x, y)) { const no = `${x.key}|${x.barcode}|${y.key}|${y.barcode}`; if (heard.has(no)) return true; heard.add(no); }
       sum += v; return true;
     }));
     if (!fine || sum <= 0) continue;

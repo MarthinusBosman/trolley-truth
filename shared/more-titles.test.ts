@@ -1,6 +1,6 @@
 /** A joined product is found by every shop's title, and wins by it only when nothing says it in the title we show. */
 import { describe, expect, test } from "bun:test";
-import { elsewhere, makeLexicon, parseQuery, rank, type Rankable } from "./query.ts";
+import { denied, elsewhere, makeLexicon, parseQuery, rank, type Rankable } from "./query.ts";
 import { readKinds, wordFileOf, wordFiles } from "./start.ts";
 import { TAXONOMY } from "./taxonomy.ts";
 import type { IndexRow } from "./types.ts";
@@ -26,6 +26,11 @@ describe("words of another shop's title", () => {
     const g = (name: string, qty: number, x: Partial<Rankable> = {}) => p(name, { brand: "Koo", type: "baked-beans", attrs: {}, unit: "g", qty, ...x });
     expect(exact("koo spicy baked beans 410g", [g("Koo Spicy Baked Beans 400g", 400), g("Koo Baked Beans Hot 410g", 410, { more: "spicy" })])).toEqual(["Koo Spicy Baked Beans 400g"]);
     expect(exact("koo spicy baked beans 410g", [g("Koo Baked Beans Hot 400g", 400, { more: "spicy" })])).toEqual(["Koo Baked Beans Hot 400g"]);
+  });
+  test("a word that the other title denies finds nothing, unless the search asks for a thing without it", () => {
+    const l = (more: string) => [{ ...citrus, more }, p("Duck Gel Mint 500ml")];
+    expect(exact("duck paraben", l("paraben free"))).toEqual([]); expect(exact("duck paraben free", l("paraben free"))).toEqual([citrus.name]); expect(exact("duck paraben", l("paraben"))).toEqual([citrus.name]);
+    expect(denied({ more: "gel fragrance free" }, "fragrance")).toBe(true); expect(denied({ more: "fragrance free fragrance" }, "fragrance")).toBe(false); expect(denied({ more: "fragrance free" }, "gel")).toBe(false);
   });
   test("only count when they complete the search", () => expect(find("duck toilet marine", [{ ...citrus, more: "marine" }, lavender]).find((r) => r.product.name === citrus.name)).toBeUndefined());
   test("don't change what a search means: words no shown title has stay a translation", () => {

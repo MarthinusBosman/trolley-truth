@@ -2,7 +2,7 @@
  * Brands: one spelling per brand, and which ones belong to a shop. A house brand is only ever the same product inside
  * its own shop, because "Pick n Pay Full Cream Milk" and "Checkers Housebrand Full Cream Milk" are different milks.
  */
-import { plain } from "../../shared/words.ts";
+import { foldAll, plain } from "../../shared/words.ts";
 
 /** Letters and digits only: "Lil-Lets", "Lillets" and "LIL LETS" are one brand. */
 export const brandKey = (s: string): string => plain(s).replace(/\band\b/g, "").replace(/[^a-z0-9]/g, "");
@@ -27,7 +27,7 @@ const ALIAS: Record<string, string> = Object.fromEntries(Object.entries({
   "Coca-Cola": ["Coke", "Coca Cola", "Coca-Cola Zero"], "Iwisa": ["Iwisa No 1", "Iwisa No. 1", "Iwisa No.1"], "Kellogg's": ["Kelloggs", "Kellogg"], "Lay's": ["Lays"],
   "Mrs Ball's": ["Mrs Balls", "Mrs H.S. Ball's", "Mrs H S Balls", "Mrs. H.S. Balls", "Mrs HS Balls", "Mrs H.S. Ball’s Chutney"], "Sofn'free": ["Sofn Free", "Sofnfree"], "Sta-Soft": ["Sta Soft", "StaSoft"],
   "L'Oréal": ["Loreal Paris", "L'Oreal", "Loreal", "L'Oreal Paris", "Elvive", "Loreal Elvive"], "Steri Stumpie": ["Steri Stumpi"], "Liqui Fruit": ["Liquifruit", "Liqui-Fruit"],
-  "Nestlé": ["Nestle"], "Nescafé": ["Nescafe", "Nescafe Gold", "Nescafe Ricoffy", "Nescafe Classic", "Nescafe Dolce Gusto"], "Ricoffy": [], "Rexona": ["Shield", "Rexona Shield", "Rexona Men", "Rexona Women", "Shield Men", "Shield Women", "Rexona Shield Men"],
+  "Nestlé": ["Nestle"], "Nescafé": ["Nescafe", "Nescafe Gold", "Nescafe Ricoffy", "Nescafe Classic", "Nescafe Dolce Gusto", "Nescafe Cappuccino", "Nescafe Espresso Concentrate"], "Ricoffy": [], "Rexona": ["Shield", "Rexona Shield", "Rexona Men", "Rexona Women", "Shield Men", "Shield Women", "Rexona Shield Men"],
   "Baby Soft": ["Babysoft"], "Pot O' Gold": ["Pot O Gold"], "Bakers": ["Bakers Biscuits"], "Rhodes": ["Rhodes Quality", "Rhodes Squish"], "Squish": [], "Lancewood": ["Lancewoods"], "Fair Cape": ["Fair Cape Dairies", "Faircape", "Fair Cape Free Range"],
   "Dr. Oetker": ["Dr Oetker", "Dr.oetker"], "Weet-Bix": ["Bokomo Weet-Bix", "Weetbix"], "Bokomo": [], "Ina Paarman": ["Ina Paarmans", "Ina Paarman's Kitchen", "Ina Paarman's"], "All Gold": ["Tiger Brands All Gold"], "Koo": ["KOO"],
   "African Extracts": ["African Extracts Rooibos"], "Husky": ["Purina Husky"], "Bobtail": [], "Royal Canin": [], "Pedigree": [], "Whiskas": [], "Eet-Sum-Mor": [], "Buttanut": ["Buttanutt"], "Lil-Lets": ["Lillets", "Lil Lets"],
@@ -103,6 +103,15 @@ function nice(raw: string): string {
  */
 const GUESTS = new Set(["Lurpak", "Red Bull", "Lindt", "Peppadew"].map(brandKey));
 
+/** Does a title name this brand, however it is spaced, or one telling word of it ("I Love Black Pepper" of I Love Spice)? */
+export const namesBrand = (title: string, brand: string): boolean => { if (brandKey(title).includes(brandKey(brand))) return true; const said = new Set(foldAll(title)); return foldAll(brand).some((w) => w.length > 3 && said.has(w)); };
+/**
+ * Checkers and Shoprite write the brand in nearly every title, but fill in the wrong one now and then: Bayer's aspirin stands under Savlon, Benylin under
+ * CeraVe, Calpol under Progauze. When the title starts with another brand that we know, the title is right. Not for these: a counter, and makers whose
+ * name the title leaves out ("Quality Street" of Nestlé, "Pretzels" of Truda).
+ */
+const LEFT_OUT = new Set(["Freshmark", "In-Store Bakery", "Truda", "Cape Foods", "Nestlé", "Bakers", "Super M", "USN"].map(brandKey)), WRITES_IT = new Set(["checkers", "shoprite"]);
+
 export interface BrandRead { brand: string | null; /** shop group that owns it */ house: string | null }
 /** The brand of one shop item: the shop's own field first, then the start of the title. */
 export function readBrand(book: BrandBook, store: string, name: string, raw: string | null | undefined): BrandRead {
@@ -110,5 +119,6 @@ export function readBrand(book: BrandBook, store: string, name: string, raw: str
   let brand = book.canon(raw);
   if (store === "woolworths") brand = brand && brandKey(brand) !== "woolworths" ? brand : start && !houseOwner(start) && (!brand || GUESTS.has(brandKey(start))) ? start : "Woolworths";
   else if (!brand) brand = start;
+  else if (WRITES_IT.has(store) && start && !namesBrand(name, brand) && !namesBrand(name, raw!) && !LEFT_OUT.has(brandKey(brand))) brand = start;
   return { brand, house: houseOwner(brand) };
 }
