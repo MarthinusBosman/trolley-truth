@@ -1,0 +1,183 @@
+# Set 12: 173 everyday searches for the last days of December and the start of school. None of them is in sets 1 to 11. The answers were written and
+# committed before the first run, on the prices of 29 December 2026.
+# --- bread, milk, eggs, staples
+brown bread 700g | bread | ^/brown/i #700g
+white bread loaf | bread | ^/white/i
+whole wheat bread 800g | bread | ^/whole ?wheat|whole ?grain/i
+2l full cream milk | milk-fresh milk-uht | #2000ml ^/full cream/i
+low fat long life milk 1l | milk-uht | ^/low fat|2%/i #1000ml
+long life milk 200ml | milk-uht milk-flavoured | #200ml
+eggs large 18 | eggs | #18each
+30 extra large eggs | eggs | #30each ^/extra/i
+white maize meal | maize-meal
+mieliemeel 5kg | maize-meal | #5000g
+mieliemeel 10kg | maize-meal | #10000g
+ace super maize meal | maize-meal | =/ace/i
+instant maize porridge | porridge maize-meal | ^/instant|porridge/i
+rys 2kg | rice | #2000g
+parboiled rice 1kg | rice | #1000g
+tastic rice 5kg | rice | =/tastic/i #5000g
+suiker 2kg | sugar | #2000g
+white sugar 5kg | sugar | #5000g ^/white/i
+koekmeelblom 2.5kg | flour | ^/cake/i #2500g
+self raising flour 1kg | flour | ^/self/i #1000g
+sunflower oil 750ml | oil | ^/sunflower/i #750ml
+cooking oil 2l | oil | #2000ml
+kookolie 2l | oil | #2000ml
+fine salt 1kg | salt | #1000g
+samp 1kg | samp | #1000g
+samp and beans 1kg | samp beans-dried | =/bean/i
+sugar beans 1kg | beans-dried | ^/sugar/i #1000g
+dried lentils 500g | lentils | #500g
+macaroni 1kg | pasta | ^/macaroni/i #1000g
+spaghetti 1kg | pasta | ^/spaghetti/i #1000g
+# --- meat and chicken
+frozen chicken portions 2kg | chicken-portions | #2000g
+chicken braai pack | chicken-portions | ^/braai/i
+chicken fillets | chicken-breast | ^/fillet|breast/i
+whole frozen chicken | chicken-whole
+chicken drumsticks and thighs | chicken-drumstick chicken-thigh chicken-portions
+lean beef mince | beef-mince | ^/lean/i
+beef mince 1kg | beef-mince
+beef short rib | beef-stew beef-other beef-roast | =/short/i
+beef chuck | beef-stew beef-steak beef-roast | =/chuck/i
+lamb braai chops | lamb-chops
+pork rashers | pork-rashers
+boerewors 1kg | boerewors
+braaiwors | boerewors sausages | =/wors/i
+gerookte ham | ham | =/ham/i
+vienna 500g | viennas | #500g
+hake fillets | fish-frozen fish-fresh | ^/hake/i
+tuna chunks in brine | tuna-tinned | =/brine|salt water/i
+lucky star pilchards 400g | pilchards | =/lucky/i #400g
+corned meat | meat-tinned | =/corned/i
+# --- back to school
+lunchbox | kitchen-storage | ^/lunch/i
+school lunch box | kitchen-storage | ^/lunch/i
+juice boxes | juice | #200ml
+small juice 200ml | juice | #200ml
+sap boksies | juice
+water bottle | kitchen-storage | !/spray|trigger|baby/i
+drinking bottle for school | kitchen-storage | !/spray|trigger|baby/i
+sandwich ham slices | ham cold-meat
+polony slices | polony
+cheese slices 200g | cheese-processed cheese-cheddar cheese-gouda | #200g
+mini cheeses | cheese-other cheese-processed cheese-soft-ripened cheese-gouda | =/mini|baby/i
+yoghurt tubs small | yoghurt
+snack packs chips | chips corn-snacks snack-mix
+chips multipack | chips corn-snacks | ^/multi|\d+ ?x|pack/i
+fruit bar | cereal-bar dried-fruit | =/fruit/i
+fruit roll | dried-fruit | =/roll/i
+raisin boxes | dried-fruit | =/raisin/i
+popcorn small bags | popcorn
+sandwich bags 100 | food-bags | =/sandwich/i #100each
+peanut butter 800g | peanut-butter | #800g
+grondboontjiebotter 400g | peanut-butter | #400g
+strawberry jam 900g | jam | ^/strawb/i #900g
+brown bread and polony | - | parts
+kleenex tissues | tissues | =/kleenex/i
+# --- baby
+nappies size 1 | nappies | ^/size ?1|new ?born|no\.? ?1|\b1\b/i !/size ?6/i
+nappies size 2 | nappies | ^/\b2\b/
+size 3 nappies | nappies | ^/\b3\b/
+size 6 nappies | nappies | ^/\b6\b/ !/size ?1/i
+babadoeke nommer 4 | nappies | ^/\b4\b/
+huggies nappy pants | nappies | =/huggies/i ^/pants/i
+baby wipes 80 | baby-wipes | #80each
+unscented baby wipes | baby-wipes | ^/unscent|fragrance.free|sensitive|pure|water/i
+formula stage 1 | baby-formula | ^/\b1\b/
+nan 3 | baby-formula | =/nan/i ^/\b3\b/
+purity 6 months | baby-food baby-cereal | =/purity/i
+# --- cleaning and laundry
+washing powder 1kg | washing-powder | #1000g
+waspoeier | washing-powder
+auto washing powder 2kg | washing-powder | #2000g ^/auto/i
+sunlight washing powder 2kg | washing-powder | =/sunlight/i #2000g
+omo liquid | washing-liquid | =/omo/i
+fabric conditioner | fabric-softener
+wasversagmiddel | fabric-softener
+dishwashing liquid 750ml | dishwashing-liquid | #750ml
+sunlight liquid 750 | dishwashing-liquid | =/sunlight/i
+thick bleach | bleach toilet-cleaner | ^/thick/i
+pine gel | all-purpose-cleaner floor-cleaner disinfectant | =/pine/i
+handy andy cream | all-purpose-cleaner | =/handy/i
+tile cleaner | floor-cleaner bathroom-cleaner all-purpose-cleaner | =/tile/i
+refuse bags 30 | refuse-bags | #30each
+vullisbakvoerings | refuse-bags
+toilet paper 2 ply 18 | toilet-paper | #18each ^/2/
+single ply toilet paper | toilet-paper | ^/\b1.?ply|single/i
+kombuispapier | kitchen-towel
+clothes pegs | laundry-tools | =/peg/i
+klerehangers | laundry-tools kitchen-storage | =/hanger/i
+strykplank | laundry-tools | =/iron/i
+droograk | laundry-tools kitchen-storage | =/rack|dry|airer/i
+skropborsel | sponges-scourers mops-brooms bath-accessories | =/brush/i
+besem | mops-brooms | =/broom/i
+insect killer | insect-spray
+muskietspiraal | mosquito-coils
+# --- body and health
+deodorant women | deodorant | !/\bmen\b/i
+deodorant for men | deodorant | ^/\bmen\b|axe|brut|gillette|old spice|\bfor him\b/i
+roll on deodorant women | deodorant | ^/roll/i
+colgate 75ml | toothpaste | =/colgate/i #75ml
+toothpaste 100ml | toothpaste | #100ml
+soft toothbrush | toothbrush | ^/soft|sensitive/i
+badseep | soap-bath
+vaseline body lotion | body-lotion | =/vaseline/i
+nivea body lotion 400ml | body-lotion | =/nivea/i #400ml
+handeroom | hand-cream
+kam | hair-accessories | =/comb/i
+haarbande | hair-accessories
+haarknippies | hair-accessories | =/clip|pin|grip/i
+haarsproei | hair-styling | =/spray/i
+naelgom | nail-care | =/glue/i
+sanitary pads with wings | pads | ^/wing/i
+panty liners 40 | pantyliners | #40each
+panado 24 | pain-tablets | =/panado/i #24each
+grandpa tablets | pain-tablets | =/grand-?pa/i
+kids cough syrup | cough-syrup
+vitamin c effervescent | vitamin-single | =/\bc\b/i ^/efferv/i
+lens solution | eye-ear | =/solution|lens/i
+after shave | shaving-cream shaving perfume | =/after ?-?shave/i
+bosluismiddel | tick-flea
+wc freshener | toilet-cleaner air-freshener
+# --- drinks, tea, coffee
+coffee 200g jar | coffee-instant coffee-ground | #200g
+instant coffee 250g | coffee-instant | #250g
+nescafe classic 200g | coffee-instant | =/classic/i #200g
+koffie 200g | coffee-instant coffee-ground | #200g
+rooibos teabags 40 | tea-rooibos | #40each
+tee 100 sakkies | tea-black tea-rooibos | #100each
+orange squash | juice-concentrate | ^/orange/i
+coca cola 1.5l | cola | #1500ml
+fanta 2l | soft-drink | =/fanta/i #2000ml
+tonic water 6 pack | mixers | x1
+sparkling grape juice | sparkling-juice juice | ^/grape/i
+bottled water 5l | water | #5000ml
+apple juice 1l | juice | ^/apple/i #1000ml
+# --- snacks, sauces, fruit, New Year
+simba chips 120g | chips | =/simba/i #120g
+lays 120g | chips | =/lay/i #120g
+aartappelskyfies 120g | chips | #120g
+crackers for cheese | crackers
+bacon 1kg | bacon | #1000g
+potato salad mayonnaise | mayonnaise salad-prepared salad-dressing
+tomato sauce 700ml | tomato-sauce | #700ml
+cheese spread 250g | cheese-processed cheese-cream | #250g
+gherkins jar | pickles | =/gherkin/i
+frozen berries 500g | frozen-fruit | =/berr/i
+pine nuts 100g | nuts | =/pine/i
+saffron threads | spice-single | =/saffron/i
+uie 1kg | onions
+tamaties 1kg | tomatoes
+wortels 1kg | carrots | #1000g
+bananas bag | bananas
+baby tomatoes | tomatoes | =/baby|cherry|cocktail|rosa/i
+watermelon whole | watermelon
+braai wood bag | charcoal | =/wood|log/i
+charcoal 5kg | charcoal | #5000g ^/charcoal/i
+paper plates 20 | plates-disposable | #20each
+plastic cups | cups-disposable
+ice cream 5l | ice-cream | #5000ml
+dog food 2kg | dog-food-dry | #2000g
+cat food 2kg | cat-food-dry | #2000g
