@@ -282,6 +282,7 @@ export const kinds: Kinds = {
 		'wood, not charcoal': 'hout, nie houtskool nie', 'with onion': 'met uie', 'ready pasta in sauce, not a sauce': 'klaargemaakte pasta in sous, nie ’n sous nie', 'a mix, not plain pepper': '’n mengsel, nie suiwer peper nie',
 		'coffee with milk and sugar in it': 'koffie met melk en suiker in', 'chocolate for baking': 'sjokolade om mee te bak', 'a medicine, not syrup': '’n medisyne, nie stroop nie', 'a remedy, not fresh ginger': '’n middel, nie vars gemmer nie',
 		'small batteries for hearing aids and watches': 'klein batterye vir gehoorapparate en horlosies', 'a curd or sauce': '’n smeer of sous', 'goes with it, but is not the thing itself': 'hoort daarby, maar is nie die ding self nie',
-		'not mince': 'nie maalvleis nie', 'bones, not meat': 'bene, nie vleis nie', 'a ready snack, not chillies': '’n klaar happie, nie brandrissies nie', 'an ointment, not fruit': '’n salf, nie vrugte nie', 'a spare part': '’n onderdeel'
+		'not mince': 'nie maalvleis nie', 'bones, not meat': 'bene, nie vleis nie', 'a ready snack, not chillies': '’n klaar happie, nie brandrissies nie', 'an ointment, not fruit': '’n salf, nie vrugte nie', 'a spare part': '’n onderdeel',
+		'grease for leather, not polish': 'leervet, nie politoer nie', 'only the cover': 'net die oortreksel', 'nails to stick on, not glue': 'opplaknaels, nie gom nie'
 	}
 };
