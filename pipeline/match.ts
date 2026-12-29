@@ -8,6 +8,7 @@ import { DEF, kindKey, TAXONOMY_VERSION } from "../shared/taxonomy.ts";
 import { loadWork } from "./classify.ts";
 import { openDb } from "./db.ts";
 import { shownName, slugOf } from "./export/names.ts";
+import { STORES } from "./export/stores.ts";
 import { type BrandBook, brandKey, namesBrand } from "./facts/brands.ts";
 import { decide, type FullFacts, titleKey } from "./facts/decide.ts";
 import { type Asker, jsonArray, llmCommand, makeAsker, type Prompt, type Usage } from "./facts/llm.ts";
@@ -132,13 +133,31 @@ export function usualUnits(items: readonly Item[]): Map<string, FullFacts["unit"
 
 export interface MatchReport { items: number; products: number; shared: number; perStores: Record<number, number>; methods: Record<string, number>; asked: number; pairs: number; isNew: number; usage: Usage }
 
-/** An id whose items all went to other products: people have it in lists, alerts and links, so write down where it went (where most of its items are now). */
-export function noteMoved(db: Database, old: ReadonlyMap<number, number>): void {
+/** Per product id the listing whose title the site shows: the first store in the order of the site, as the exporter chooses it. */
+export function shownTitles(items: readonly { id: number; store: string }[], old: ReadonlyMap<number, number>): Map<number, number> {
+  const order = new Map(STORES.map((s, n) => [s.id, n])), rank = (i: { id: number; store: string }) => (order.get(i.store) ?? STORES.length) * 1e9 + i.id, best = new Map<number, { id: number; store: string }>();
+  for (const i of items) { const p = old.get(i.id), b = p === undefined ? undefined : best.get(p); if (p !== undefined && (!b || rank(i) < rank(b))) best.set(p, i); }
+  return new Map([...best].map(([p, i]) => [p, i.id]));
+}
+
+/**
+ * An id whose items all went to other products: people have it in lists, alerts and links, so write down where it went: to the listing whose title
+ * the site showed under it (`title`), or else where most of its items are now. Ids that moved earlier are looked at again when the product they
+ * went to falls apart: they go with the listing that has their name.
+ */
+export function noteMoved(db: Database, old: ReadonlyMap<number, number>, title: ReadonlyMap<number, number> = new Map()): void {
   const now = new Map((db.query("SELECT item_id, product_id FROM item_product").all() as { item_id: number; product_id: number }[]).map((r) => [r.item_id, r.product_id])), live = new Set(now.values());
   const went = new Map<number, Map<number, number>>();
   for (const [item, id] of old) { const to = now.get(item); if (live.has(id) || to === undefined) continue; const n = went.get(id) ?? went.set(id, new Map()).get(id)!; n.set(to, (n.get(to) ?? 0) + 1); }
   const put = db.query("INSERT OR REPLACE INTO moved(old_id, new_id) VALUES(?,?)"), on = db.query("UPDATE moved SET new_id = ? WHERE new_id = ?");
-  for (const [id, to] of went) { const best = [...to].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0]; put.run(id, best); on.run(best, id); }
+  const parts = new Map<number, Map<number, number>>();
+  for (const [item, id] of old) { const to = now.get(item); if (to !== undefined) (parts.get(id) ?? parts.set(id, new Map()).get(id)!).set(item, to); }
+  const earlier = db.query("SELECT m.old_id AS id, json_extract(p.json, '$.name') AS name FROM moved m JOIN products p ON p.id = m.old_id WHERE m.new_id = ?"), called = db.query("SELECT name FROM items WHERE id = ?");
+  for (const [id, part] of parts) if (new Set(part.values()).size > 1) for (const m of earlier.all(id) as { id: number; name: string }[]) {
+    const to = new Set([...part].filter(([item]) => shownName((called.get(item) as { name: string } | null)?.name ?? "") === m.name).map(([, p]) => p));
+    if (to.size === 1) put.run(m.id, [...to][0]!);
+  }
+  for (const [id, to] of went) { const best = now.get(title.get(id) ?? NaN) ?? [...to].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0]; put.run(id, best); on.run(best, id); }
 }
 
 export async function match(db: Database, o: { ask?: Asker | null; log?: (s: string) => void; dry?: boolean; /** list every corrected size */ show?: boolean } = {}): Promise<MatchReport> {
@@ -151,7 +170,7 @@ export async function match(db: Database, o: { ask?: Asker | null; log?: (s: str
   const { groups, pairs, asked } = await group(db, items, read.book, { ask: o.ask, log, usage });
   const old = new Map((db.query("SELECT item_id, product_id FROM item_product").all() as { item_id: number; product_id: number }[]).map((r) => [r.item_id, r.product_id]));
   const last = (db.query("SELECT max(m) AS m FROM (SELECT max(id) AS m FROM products UNION ALL SELECT max(product_id) FROM item_product)").get() as { m: number | null }).m ?? 0;
-  const kept = keepIds(groups, old, last + 1);
+  const title = shownTitles(items, old), kept = keepIds(groups, old, last + 1, title);
   const usual = usualUnits(items);
   if (!o.dry) db.transaction(() => {
     const slugs = new Map((db.query("SELECT id, slug FROM products").all() as { id: number; slug: string }[]).map((r) => [r.id, r.slug]));
@@ -164,7 +183,7 @@ export async function match(db: Database, o: { ask?: Asker | null; log?: (s: str
     // No longer a grocery to us: it leaves the site, its history stays.
     const drop = db.query("DELETE FROM item_product WHERE item_id = ?");
     for (const i of all) if (!i.facts.grocery) drop.run(i.id);
-    noteMoved(db, old);
+    noteMoved(db, old, title);
   })();
   const r: MatchReport = { items: items.length, products: groups.length, shared: 0, perStores: {}, methods: {}, asked, pairs, isNew: kept.filter((k) => k.isNew).length, usage };
   for (const g of groups) { const n = new Set(g.items.map((i) => i.store)).size; r.perStores[n] = (r.perStores[n] ?? 0) + 1; if (n > 1) { r.shared++; r.methods[g.method] = (r.methods[g.method] ?? 0) + 1; } }

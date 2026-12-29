@@ -141,13 +141,18 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
 /**
  * Yesterday's product ids for today's groups. An id goes to the group that holds most of its items (the oldest item decides a
  * draw); a group with no claim gets the next free number. An id is never given to something else.
+ * `title`: per id the listing whose title the site showed. People saved the product by that name, so when a product falls apart only
+ * the group with that listing can keep the id, also when more of the shops are in the other part.
  */
-export function keepIds(clusters: Cluster[], old: Map<number, number>, nextId: number): { cluster: Cluster; id: number; isNew: boolean }[] {
-  const claims: { c: number; id: number; n: number; first: number }[] = [];
+export function keepIds(clusters: Cluster[], old: ReadonlyMap<number, number>, nextId: number, title: ReadonlyMap<number, number> = new Map()): { cluster: Cluster; id: number; isNew: boolean }[] {
+  const claims: { c: number; id: number; n: number; first: number }[] = [], at = new Map<number, number>();
+  clusters.forEach((c, k) => { for (const i of c.items) at.set(i.id, k); });
+  /** The group that holds the shown title of an id; undefined when no group does. */
+  const owner = (id: number) => at.get(title.get(id) ?? NaN);
   clusters.forEach((c, k) => {
     const n = new Map<number, { n: number; first: number }>();
     for (const i of c.items) { const id = old.get(i.id); if (id === undefined) continue; const x = n.get(id); if (x) x.n++; else n.set(id, { n: 1, first: i.id }); }
-    for (const [id, x] of n) claims.push({ c: k, id, ...x });
+    for (const [id, x] of n) if ((owner(id) ?? k) === k) claims.push({ c: k, id, ...x });
   });
   claims.sort((a, b) => b.n - a.n || a.first - b.first || a.id - b.id);
   const got = new Map<number, number>(), taken = new Set<number>();

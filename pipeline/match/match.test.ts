@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { openDb } from "../db.ts";
 import { BrandBook } from "../facts/brands.ts";
 import { decide } from "../facts/decide.ts";
-import { noteMoved } from "../match.ts";
+import { noteMoved, shownTitles } from "../match.ts";
 import { candidatePairs, cluster, keepIds, type Pair } from "./cluster.ts";
 import { compare, goodBarcode, type Item, prepare } from "./compare.ts";
 import { checkPair } from "./haiku.ts";
@@ -123,6 +123,24 @@ test("an id that disappears is written down, also when its new product moves aga
   link.run(3, 10); link.run(4, 30); link.run(5, 30); noteMoved(db, old); expect(moved()).toEqual([[20, 30]]); // where most of it went
   old = now(); for (const i of [4, 5, 6]) link.run(i, 10); noteMoved(db, old); expect(moved()).toEqual([[20, 10], [30, 10]]);
   old = now(); noteMoved(db, old); expect(moved()).toHaveLength(2); // a quiet day changes nothing
+});
+test("a product that falls apart: its number stays with the title people saw", () => {
+  const pnp = item("pnp", "Addis Flip Fusion Spray Mop", "Addis"), checkers = item("checkers", "Addis All Surface Mop", "Addis"), clicks = item("clicks", "Addis All Surface Mop", "Addis");
+  [checkers, clicks, pnp].forEach((i, n) => (i.id = n + 1)); // the oldest listing, and most of them, are in the other part
+  const one = (...items: Item[]) => ({ items, method: "", confidence: 1 }), old = new Map([[1, 50], [2, 50], [3, 50]]), title = shownTitles([checkers, clicks, pnp], old);
+  expect([...title]).toEqual([[50, 3]]);
+  expect(keepIds([one(checkers, clicks), one(pnp)], old, 90, title).map((x) => x.id)).toEqual([90, 50]);
+  expect(keepIds([one(checkers, clicks)], old, 90, title).map((x) => x.id)).toEqual([50]); // that listing is gone: the rest keeps it
+  // It went to a product that has a number already: the rest gets a new one, and the old number follows the title there.
+  const other = item("shoprite", "Addis Flip Fusion Mop", "Addis"), more = item("woolworths", "Addis Flip Fusion Mop", "Addis"); other.id = 4; more.id = 5;
+  expect(keepIds([one(checkers, clicks), one(pnp, other, more)], new Map([...old, [4, 60], [5, 60]]), 90, new Map([...title, [60, 4]])).map((x) => x.id)).toEqual([90, 60]);
+  const db = openDb(":memory:"); db.exec("PRAGMA foreign_keys = OFF");
+  const link = db.query("INSERT OR REPLACE INTO item_product VALUES(?,?,'rule',1)"), moved = () => db.query("SELECT old_id, new_id FROM moved ORDER BY old_id").values();
+  for (const i of [checkers, clicks, pnp]) db.query("INSERT INTO items(id, store, sku, name, url, first_seen, last_seen) VALUES(?,?,?,?,'','','')").run(i.id, i.store, String(i.id), i.name);
+  // 40 and 41 became part of 50 on an earlier day.
+  for (const [id, name] of [[40, pnp.name], [41, checkers.name], [42, "Addis Mop"]] as const) { db.query("INSERT INTO products VALUES(?,'',?)").run(id, JSON.stringify({ name })); db.query("INSERT INTO moved VALUES(?,50)").run(id); }
+  link.run(1, 90); link.run(2, 90); link.run(3, 60); noteMoved(db, old, title);
+  expect(moved()).toEqual([[40, 60], [41, 90], [42, 60], [50, 60]]);
 });
 
 test("a cooling strip and black castor oil are other versions; a berry mix is the berry box", () => {
