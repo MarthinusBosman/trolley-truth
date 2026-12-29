@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { BrandBook } from "../facts/brands.ts";
 import { decide } from "../facts/decide.ts";
-import { cluster, markVague } from "./cluster.ts";
+import { candidatePairs, cluster, markVague } from "./cluster.ts";
 import { brandTie, compare, type Item, learnShops, prepare } from "./compare.ts";
 import { ambiguous, buildPicks, buildShelves, calls, doubtful, judgeAsks, judgeCalls, lineKey, Memory, questions, readJudged, readPicks, readShelves, shaky, shelves, type Unit } from "./shelves.ts";
 import { fixSizes } from "./sizes.ts";
@@ -118,11 +118,46 @@ test("a renewed barcode is asked about, unless one shop lists the old and the ne
   learnShops([]);
 });
 test("a title joins a product when most of the other shops' titles agree", () => {
-  const a = item("checkers", "Clere Cocoa Rich Body Cream 400ml", "Clere"), b = item("shoprite", "Clere Cocoa Rich Moisture Body Cream 400ml", "Clere"), c = item("pnp", "Clere Cocoa Body Cream 400ml", "Clere");
+  const a = item("checkers", "Clere Cocoa Rich Body Cream 400ml", "Clere"), b = item("shoprite", "Clere Cocoa Rich Body Cream 400ml", "Clere"), c = item("pnp", "Clere Cocoa Body Cream 400ml", "Clere");
   const pairs = [[a, b], [a, c], [b, c]].map(([x, y]) => ({ a: x!, b: y!, verdict: compare(x!, y!), like: 0.8 })), size = (said: (x: Item, y: Item) => "same" | "different" | null) => Math.max(...cluster([a, b, c], pairs, said).map((g) => g.items.length));
   expect(size(() => "same")).toBe(3);
-  expect(size((x, y) => (x === a && y === c ? "same" : "different"))).toBe(2); // one yes, one no
+  expect(size((x, y) => (x === a && y === c ? "same" : "different"))).toBe(3); // a and b have the same words, so the yes for one holds for the other
+  expect(size(() => "different")).toBe(2);
   expect(size((x, y) => (x === a && y === c ? "same" : null))).toBe(3); // one yes, one without an opinion
+});
+
+test("a yes for the same words doesn't help when the extra word names a version, or when it is only an equal barcode", () => {
+  const most = (l: Item[], yes: [Item, Item]) => { const pairs = l.flatMap((a, i) => l.slice(i + 1).map((b) => ({ a, b, verdict: compare(a, b), like: 0.8 }))); return Math.max(...cluster(l, pairs, (x, y) => (yes.includes(x) && yes.includes(y) ? "same" : "different")).map((g) => g.items.length)); };
+  const a = item("checkers", "Clere Cocoa Body Cream Sensitive 400ml", "Clere"), b = item("shoprite", "Clere Cocoa Body Cream Sensitive 400ml", "Clere"), c = item("pnp", "Clere Cocoa Body Cream 400ml", "Clere");
+  expect(most([a, b, c], [a, c])).toBe(2);
+  const code = { barcode: "6001087406840" }, d = item("woolworths", "Clere Cocoa Rich Body Cream 400ml", "Clere", code), e = item("clicks", "Clere Cocoa Rich Body Cream 400ml", "Clere"), f = item("dischem", "Clere Love Splash Body Cream", "Clere", code);
+  expect(most([d, e, f], [d, d])).toBe(2);
+});
+test("a neighbour of another kind, without a size, or that isn't the plain one is no rival of a short title", () => {
+  const unit = (store: string, name: string, x: Partial<Item> = {}): Unit => ({ items: [item(store, name, "Clere", x)], stores: new Set([store]) });
+  const fits = (short: Unit, long: Unit, other: Unit) => ambiguous(short, long, new Map([[short, [long, other]], [long, [short]], [other, [short]]]));
+  const short = unit("pnp", "Clere Cocoa Body Lotion 400ml"), long = unit("checkers", "Clere Cocoa Nourishing Body Lotion 400ml");
+  expect(fits(short, long, unit("checkers", "Clere Cocoa Firming Body Lotion 400ml"))).toBe(true);
+  expect(fits(short, long, unit("checkers", "Clere Cocoa Firming Body Lotion"))).toBe(false); // nobody knows its size
+  expect(fits(unit("pnp", "Clere Original Body Lotion 400ml"), unit("checkers", "Clere Original Nourishing Body Lotion 400ml"), unit("checkers", "Clere Firming Body Lotion 400ml"))).toBe(false);
+  const other = unit("checkers", "Clere Cocoa Firming Body Lotion 400ml"); other.items[0]!.facts = { ...other.items[0]!.facts, type: "shampoo" };
+  expect(fits(short, long, other)).toBe(false);
+});
+test("one title filed on two shelves is one product; Rexona is also called Shield", () => {
+  const as = (i: Item, type: string): Item => ({ ...i, facts: { ...i.facts, type } }), l = "Clere Lentil Cake 100g", a = as(item("clicks", l, "Clere"), "rice-cakes"), b = as(item("pnp", l, "Clere", { price: 4700 }), "cake-ready");
+  expect(compare(a, b).v).toBe("same"); expect(compare(a, { ...b, price: 7000 }).v).toBe("ask"); // the price is too far off
+  const deo = (store: string, name: string) => item(store, name, "Rexona");
+  expect(compare(deo("clicks", "Rexona Men Antiperspirant Roll-On Invisible Fresh 50ml"), deo("pnp", "Rexona Shield Men Invisible Fresh Anti Perspirant Roll On 50ml")).v).toBe("same");
+  expect(compare(deo("clicks", "Rexona Men Antiperspirant Roll-On Invisible Fresh 50ml"), deo("pnp", "Rexona Shield Men Xtra Cool Anti Perspirant Roll On 50ml")).v).not.toBe("same");
+});
+
+test("a solid deodorant is a stick, whatever shelf the shop has it on", () => {
+  const form = (name: string) => decide({ store: "checkers", name, brand: "Clere", category: ["Deodorant Body Spray"] }, book).attrs.deoForm;
+  expect(form("Clere Invisible Solid Deodorant 40ml")).toBe("stick"); expect(form("Clere Invisible Deodorant Body Spray 150ml")).toBe("spray");
+});
+test("the same words without a size are compared, also when two shops file them on two shelves", () => {
+  const as = (i: Item, type: string): Item => ({ ...i, facts: { ...i.facts, type } }), a = as(item("clicks", "Clere Warming Belt", "Clere"), "muscle-rub"), b = as(item("pnp", "Clere Warming Belt", "Clere"), "health-devices"), other = as(item("pnp", "Clere Cooling Belt", "Clere"), "health-devices");
+  expect(candidatePairs([a, b, other]).filter((p) => p.verdict.v === "same").map((p) => [p.a.id, p.b.id])).toEqual([[a.id, b.id]]);
 });
 
 test("normal pads are not long ones; maxi says little, and super can also be long", () => {

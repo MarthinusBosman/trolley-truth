@@ -101,7 +101,9 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
     return (v.v === "same" && v.why.startsWith("same words")) || (verdictOf(x, y).why === "the size is unknown" && opinion(x, z) === 1);
   });
   const named = (x: Item, y: Item): boolean => { const d = difference(x, y); return [...d.a, ...d.b].some(namesVersion); };
-  const alike = (x: Item, y: Item): boolean => { const v = verdictOf(x, y); return v.v === "same" && v.why.startsWith("same words"); };
+  const alike = (x: Item, y: Item): boolean => { const v = verdictOf(x, y); return v.v === "same" && (v.why.startsWith("same words") || v.why === "same but for filler words"); };
+  /** A yes for the words. An equal barcode is none: a shop can put it on another title. */
+  const agreed = (x: Item, y: Item): boolean => verdictOf(x, y).why !== "barcode" && opinion(x, y) === 1;
   // The same words at a price far off wait until every pair whose prices fit has had its turn: otherwise a sold-out slab at R41 takes the place of the one at R79.99.
   const wait = (p: Pair) => p.verdict.why !== "barcode" && priceGap(p.a, p.b) > FAR;
   const edges = pairs.flatMap((p) => {
@@ -121,7 +123,7 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
       if (x.store === y.store && !(x === p.a && y === p.b)) return code ? !twoNames(x, y) : (x.key === y.key && priceGap(x, y) <= 1.25);
       const v = opinion(x, y); if (v === -9) return oddTitle(x, y, B.items) || oddTitle(y, x, A.items);
       // A no is worth nothing when the very same words in another shop got a yes.
-      if (v < 0 && !named(x, y) && (B.items.some((z) => z !== y && alike(y, z) && opinion(x, z) === 1) || A.items.some((z) => z !== x && alike(x, z) && opinion(z, y) === 1))) return true;
+      if (v < 0 && !named(x, y) && (B.items.some((z) => z !== y && alike(y, z) && agreed(x, z)) || A.items.some((z) => z !== x && alike(x, z) && agreed(z, y)))) return true;
       sum += v; return true;
     }));
     if (!fine || sum <= 0) continue;

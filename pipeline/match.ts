@@ -44,7 +44,7 @@ export function namer(book: BrandBook, items: Item[]): (i: Item) => string[] {
 }
 
 export function loadMemory(db: Database): Memory {
-  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' OR title_key LIKE 'pair:judge:%' OR title_key LIKE 'pair:again:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
+  const m = new Memory((db.query("SELECT json FROM facts WHERE title_key LIKE 'pair:shelf:%' OR title_key LIKE 'pair:pick:%' OR title_key LIKE 'pair:check:%' OR title_key LIKE 'pair:judge:%' ORDER BY at, title_key").all() as { json: string }[]).map((r) => JSON.parse(r.json) as Kept));
   for (const r of db.query("SELECT title_key AS k FROM facts WHERE title_key LIKE 'pair:%' AND title_key LIKE '% <> %' AND json LIKE '%true%' ORDER BY title_key").all() as { k: string }[]) { const [a, b] = r.k.slice(5).split(" <> "); if (a && b) m.addPair(a, b); }
   return m;
 }
@@ -88,7 +88,7 @@ export async function group(db: Database, items: Item[], book: BrandBook, o: { a
   return { groups, near, pairs: pairs.length, asked };
   function join(): Cluster[] {
     const known = new Set(pairs.map((p) => `${p.a.id}|${p.b.id}`)), told = toldPairs(items, memory.together, lineKey).filter((p) => { const k = `${p.a.id}|${p.b.id}`; if (known.has(k)) return false; known.add(k); return true; });
-    return cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && !memory.verdict(lineKey(a), lineKey(b)) && !memory.again(lineKey(a), lineKey(b))?.again && unclear(a, b) ? "different" : s; }, (a, b) => memory.yes(lineKey(a), lineKey(b)));
+    return cluster(items, [...pairs, ...told], (a, b) => { const s = memory.said(lineKey(a), lineKey(b)); return s === "same" && !memory.verdict(lineKey(a), lineKey(b)) && unclear(a, b) ? "different" : s; }, (a, b) => memory.yes(lineKey(a), lineKey(b)));
   }
 }
 /** The lines that barcodes and rules made, by the product they ended up in. */

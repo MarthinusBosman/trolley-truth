@@ -129,6 +129,19 @@ bun pipeline/gold/known.ts [--all]                           # the best known gr
 - A multipack whose title does not say so is only caught when another shop, or another listing, has the single one.
 - Toilet paper is compared per roll. Rolls differ in length, and most titles do not say how long they are.
 
+## One product shown as two (29 December 2026)
+
+Of 456 random products that we show at one shop, 24 have a twin elsewhere (5.3%) and 45 can't be told (`alone-twins.json`, labelled before any change). None of their 32 pairs was joined. Most of what is missed was asked about once and refused.
+
+Rules that came out of it, all without a model:
+
+- A neighbour is no rival of a short title when it is of another kind, when its size is unknown, or when both titles say "Original" and it does not. This holds only while the extra word names no version and the prices are within 1.4 times.
+- A no from Haiku doesn't count when the same words in another shop got a yes. An equal barcode is not such a yes, and a word that names a version ("Sensitive") keeps the no.
+- The very same title is one product even when we file it on two shelves, or when neither shop gives a size.
+- Rexona is called Shield here, and two shops leave that out. A solid deodorant is a stick.
+
+**Asking Haiku a second time was tried and turned down.** The new question showed prices, barcodes, the words that differ and the other products on the shelf, and only a yes given twice, with the sides swapped, counted. On 235 pairs with three earlier yeses (`again-three.json`) 1 of its 32 yeses that could be judged was wrong, where 1 in 50 was the limit, 9 more could not be judged, and it found 31 of 127 twins. On 150 random doubtful pairs (`again-test.json`) it found 9 of 37, none wrong. Too few for the risk.
+
 ## VAT
 
 `vat0` and `isVat0` follow the VAT Act, Schedule 2 Part B (brown bread, maize meal, samp, rice, dried beans, lentils, pilchards, milk, maas, milk powder, eggs, raw vegetables and fruit, cooking oil but not olive, cake flour, white bread flour, brown flour) and sanitary pads. Pads and pantyliners are both listed in Part C (tariff heading 9619); tampons are not. Bread, flour and oil depend on the attributes, and food that was cooked, seasoned or bottled is not free any more, so ask `isVat0(type, attrs, name)`.

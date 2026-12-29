@@ -7,7 +7,6 @@
  */
 import type { Prompt } from "../facts/llm.ts";
 import { type Cluster, withRounded } from "./cluster.ts";
-import type { Again } from "./again.ts";
 import { compare, difference, type Item, merged, namesVersion, priceGap, sizeMatch, VERSION } from "./compare.ts";
 import { JUDGE_PER_CALL, type JudgeAsk, readJudge, type Unit } from "./judge.ts";
 
@@ -33,7 +32,7 @@ export interface Pick { line: string[]; from: string[][]; same: number[] }
 export interface Check { a: string[]; b: string[]; ok: boolean }
 /** The third round: how likely two lines are one product, in percent (judge.ts). */
 export interface Judged { a: string[]; b: string[]; p: number }
-export type Kept = Answer | Pick | Check | Judged | Again;
+export type Kept = Answer | Pick | Check | Judged;
 /**
  * Two lines are one product when the judge's chance is at least this, by how many earlier looks said yes (0 to 4). Three yeses outweigh a shy
  * judge: of 70 pairs read by hand that it had taken apart against two or more yeses, most were one product, and nearly all of the others had a
@@ -49,12 +48,10 @@ export class Memory {
   #checked = new Map<string, boolean>();
   #judged = new Map<string, Judged>();
   #verdicts = new Map<Judged, boolean>();
-  #again = new Map<string, Again>();
   /** Every pair of lines Haiku called the same at least once. */
   readonly together: [string[], string[]][] = [];
   constructor(rows: Iterable<Kept> = []) { for (const r of rows) this.add(r); }
   add(r: Kept): void {
-    if ("again" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if ((this.#again.get(k)?.v ?? 0) < r.v) this.#again.set(k, r); if (r.again) this.together.push([r.a, r.b]); return; }
     this.#verdicts.clear();
     if ("p" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#judged.has(k)) this.#judged.set(k, r); if (r.p >= NEED[4]) this.together.push([r.a, r.b]); return; }
     if ("ok" in r) { for (const a of r.a) for (const b of r.b) for (const k of [`${a}>${b}`, `${b}>${a}`]) if (!this.#checked.has(k)) this.#checked.set(k, r.ok); return; }
@@ -85,8 +82,6 @@ export class Memory {
     if (v === undefined) this.#verdicts.set(r, (v = r.p >= NEED[Math.max(...r.a.flatMap((x) => r.b.map((y) => this.yes(x, y))))]!));
     return v;
   }
-  /** The answer to the second question (again.ts); null when it was not asked. */
-  again(a: string, b: string): Again | null { return this.#again.get(`${a}>${b}`) ?? null; }
   /** The chance the judge gave; null when it was not asked. */
   judged(a: string, b: string): number | null { return this.#judged.get(`${a}>${b}`)?.p ?? null; }
   /** Answers from before there were shelves, when every pair was asked on its own. Only a yes counts. */
@@ -95,12 +90,11 @@ export class Memory {
   votes(a: string, b: string): (boolean | null)[] { return [this.shelf(a, b), this.picked(a, b), this.picked(b, a), this.#pairs.has(`${a}>${b}`) || null]; }
   yes(a: string, b: string): number { return this.votes(a, b).filter(Boolean).length; }
   /**
-   * A yes to the second question stands. Without it the judge decides. A pair it has not seen has three chances to say yes: together on the shelf, b picked for a, a picked for b. Two make a match,
+   * The judge decides. A pair it has not seen has three chances to say yes: together on the shelf, b picked for a, a picked for b. Two make a match,
    * unless the old last look says no; one is enough when that says yes.
    */
   said(a: string, b: string): "same" | "different" | null {
     if (a === b) return null;
-    if (this.again(a, b)?.again) return "same"; // a second no leaves everything as it was
     const v = this.verdict(a, b); if (v !== null) return v ? "same" : "different";
     const yes = this.yes(a, b), last = this.checked(a, b);
     if (!yes) return this.votes(a, b).every((v) => v === null) ? null : "different";
