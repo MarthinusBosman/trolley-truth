@@ -444,7 +444,9 @@ export interface Asked { text: string; attrs: Readonly<Record<string, string>>; 
  * long as there is one. `shelf` is every product of the same kinds, to see what is unusual (shared/everyday.ts).
  */
 export function stepBack<P extends Rankable>(fit: readonly P[], shelf: readonly P[], types: ReadonlyMap<string, TaxonomyType>, a: Asked): Map<P, Exclude<Special, null>> {
-  const out = new Map<P, Exclude<Special, null>>(), words = new Set(foldAll(a.text)), bulky = new Set<P>(), apart = setApart(shelf, types, words, a.attrs, a.sized, (p) => nameWords(p as P), bulky);
+  const out = new Map<P, Exclude<Special, null>>(), words = new Set(foldAll(a.text)), bulky = new Set<P>(), kinds = new Set(fit.map((p) => p.type));
+  // Only the kinds that have an answer: where all of it is long-life milk ("housebrand milk"), long life is nothing special and fat free is.
+  const apart = setApart(shelf.filter((p) => kinds.has(p.type)), types, words, a.attrs, a.sized, (p) => nameWords(p as P), bulky);
   if (apart.size) for (const why of ["special", "bulk"] as const) {
     // Where every title says something special ("Sweet Chilli Pepper"), a box of twelve still steps back behind the single bag.
     const left = fit.filter((p) => !out.has(p)), back = left.filter((p) => (why === "bulk" ? bulky.has(p) : apart.get(p) === why)); if (!back.length || back.length === left.length) continue;

@@ -31,6 +31,12 @@ test("shampoo for dry hair is no dry shampoo", () => {
   expect(oddOne("shampoo", "Batiste Dry Shampoo 200ml", "dry shampoo")).toBeNull(); expect(oddOne("shampoo", "Batiste Dry Shampoo 200ml", "droë sjampoe")).toBeNull();
 });
 test("bloukool is red cabbage, no typing error for cauliflower", () => { expect(read("bloukool")).toMatchObject({ types: ["cabbage"] }); expect(INSTEAD.length).toBeGreaterThan(100); });
+test("a house brand that only sells long-life milk: the plain one, not the fat free one or six of them", () => {
+  const m = (name: string, brand: string, type: string, fat: string, x: Partial<Rankable> = {}) => p(name, brand, type, { attrs: { fat }, qty: 1000, unit: "ml", offers: [{ price: 1799 }], ...x });
+  const fresh = Array.from({ length: 8 }, (_, i) => m(`Dairy ${i} Milk 1L`, `D${i}`, "milk-fresh", "full-cream")), uht = Array.from({ length: 12 }, (_, i) => m(`Farm ${i} Long Life Milk 1L`, `F${i}`, "milk-uht", "full-cream"));
+  const own = [m("Omo Long Life Fat Free Milk 1L", "Omo", "milk-uht", "fat-free"), m("Omo Long Life Full Cream Milk 1L", "Omo", "milk-uht", "full-cream"), m("Omo Long Life Full Cream Milk 6 x 1L", "Omo", "milk-uht", "full-cream", { qty: 6000, packs: 6, offers: [{ price: 9799 }] })];
+  expect(rank(read("omo milk"), [...fresh, ...uht, ...own], lex).filter((r) => r.exact).map((r) => r.product.name)).toEqual(["Omo Long Life Full Cream Milk 1L"]);
+});
 test("where every title says something special, a box of twelve still steps back behind the single bag", () => {
   const other = Array.from({ length: 30 }, (_, i) => p(`Corn Chips ${i} 120g`, `B${i}`, "corn-snacks", { qty: 120 }));
   const bag = p("Doritos Sweet Chilli Pepper 240g", "Doritos", "corn-snacks", { qty: 240, offers: [{ price: 2999 }] }), box = p("Doritos Sweet Chilli Pepper Corn Chips 12 x 240g", "Doritos", "corn-snacks", { qty: 2880, packs: 12, offers: [{ price: 34999 }] });
