@@ -46,6 +46,11 @@ describe("two versions that share a barcode in no shop", () => {
     const veg = (store: string, name: string) => { const i = item(store, name, "Harvestime"); return prepare({ ...i, facts: { ...i.facts, type: "frozen-veg-single", attrs: {} } }); }, g = veg("checkers", "Harvestime Frozen Gourmet Sweet Corn 250g");
     expect(compare(g, veg("shoprite", "Harvestime Frozen Sweet Corn 250g")).v).toBe("different"); expect(compare(g, veg("pnp", "Harvestime Gourmet Frozen Sweet Corn 250g")).v).toBe("same");
   });
+  test("baby milk without HA and a single strength stay apart from the special one", () => {
+    const as = (store: string, name: string, b: string, type: string) => { const i = item(store, name, b); return prepare({ ...i, facts: { ...i.facts, type, attrs: {} } }); };
+    expect(compare(as("clicks", "Nestlé Nan Special Pro Stage 1 Infant Formula 800g", "Nestlé", "baby-formula"), as("pnp", "Nestlé Nan Special Pro HA Stage 1 Infant Formula 800g", "Nestlé", "baby-formula")).v).toBe("different");
+    expect(compare(as("clicks", "Benylin Omega 3 Double Strength 90 Softgels", "Benylin", "omega-oils"), as("pnp", "Benylin Omega 3 90 Softgels", "Benylin", "omega-oils")).v).toBe("different");
+  });
   test("a barcode still counts for more", () => {
     expect(compare(item("checkers", "Husky Lamb Chunks in Gravy Dog Food 775g", "Husky", { barcode: "6001374034596" }), item("pnp", "Husky Lamb Chunks in Jelly Dog Food 775g", "Husky", { barcode: "6001374034596" })).v).toBe("same");
   });

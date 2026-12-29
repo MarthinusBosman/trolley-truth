@@ -329,8 +329,10 @@ export const nameWords = (p: Pick<Rankable, "brand" | "name" | "variant">): Set<
 function joined(w: string[]): Set<string> { const s = new Set(w); for (let i = 1; i < w.length; i++) s.add(fold(w[i - 1]! + w[i]!)); return s; }
 /** Does another shop's title of this product say this word? */
 export const elsewhere = (p: Pick<Rankable, "more">, w: string): boolean => { if (!p.more) return false; const m = ` ${p.more} `; return m.includes(` ${w} `) || alsoSaid(w).some((x) => m.includes(` ${x} `)); };
-/** Does the other title only name this word to say there is none of it ("fragrance free")? */
-export const denied = (p: Pick<Rankable, "more">, w: string): boolean => { const m = ` ${p.more ?? ""} `; return m.includes(` ${w} free `) && !m.replaceAll(` ${w} free `, " ").includes(` ${w} `); };
+/** What a person looks for as well as avoids. Nobody wants a sweet with gluten: "manhattan gluten" is somebody halfway "gluten free". */
+const WANTED = new Set(["fragrance", "perfume", "scent"].map(fold));
+/** Does the other title only name this scent to say there is none of it ("fragrance free")? */
+export const denied = (p: Pick<Rankable, "more">, w: string): boolean => { if (!WANTED.has(w)) return false; const m = ` ${p.more ?? ""} `; return m.includes(` ${w} free `) && !m.replaceAll(` ${w} free `, " ").includes(` ${w} `); };
 /** The search itself asks for a thing without something, in English or Afrikaans ("fragrance free", "suikervry", "sonder suiker"). */
 const LACKS = /\bfree\b|vrye?\b|\b(?:no|zero|without|sonder|geen)\b/i;
 const squash = (s: string) => plain(s).replace(/[^a-z0-9]/g, "");

@@ -268,6 +268,9 @@ const OTHER_VERSION: ((i: Item) => boolean | null)[] = [
   (i) => (/\bsoap\b/i.test(i.name) ? i.tokens!.includes("lotion") : null),
   // Harvestime: "Gourmet Garden Peas" and "Green Peas" have two numbers and two prices.
   (i) => (i.facts.type?.startsWith("frozen-") ? /\bgourmet\b/i.test(i.name) : null),
+  // "NAN SpecialPro HA" is the milk for a baby that can't have the usual one, and "double strength" is another dose. Better two products too many than one wrong.
+  (i) => (i.facts.type === "baby-formula" ? /\bHA\b/i.test(i.name) : null),
+  (i) => (CARE.has(i.facts.type ?? "") ? /\bdouble strength\b/i.test(i.name) : null),
   (i) => (/\bbio-? ?oil/i.test(i.name) ? /\bnatural\b/i.test(i.name) : null),
   // Large and X-Large: the "x" alone looks like the one in "6 x 100g".
   (i) => (/\blarge\b|\bx+l\b/i.test(i.name) ? /\bx+-? ?l(?:arge)?\b|\bextra[- ]large/i.test(i.name) : null),
