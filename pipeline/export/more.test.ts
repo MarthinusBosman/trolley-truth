@@ -13,7 +13,8 @@ describe("words that only another shop's title has", () => {
     expect(more("Ricoffy 750g", ["Ricoffy 750g Free Cup"])).toBeNull(); expect(more("Ricoffy 750g", ["Ricoffy Coffee 750g + free mug inside"])).toBe("coffee inside");
     expect(more("Nando's Perinaise 25g", ["Nando's Gluten Free Perinaise 25g"])).toBe("gluten free");
   });
-  test("written as two words or as one is the same", () => { expect(more("Reboost Blackcurrant 500ml", ["Reboost Black Currant 500ml"])).toBeNull(); expect(more("Weet Bix 900g", ["Weetbix 900g"])).toBeNull(); });
+  test("written as two words or as one is the same", () => { expect(more("Reboost Blackcurrant 500ml", ["Reboost Black Currant 500ml"])).toBeNull(); expect(more("Ouma Buttermilk Rusks", ["Ouma Butter Milk Rusks"])).toBeNull(); expect(more("Weet Bix 900g", ["Weetbix 900g"])).toBeNull(); });
+  test("but two words that people type apart stay", () => expect(more("Handy Andy Multipurpose Cream 750ml", ["Handy Andy Multi Purpose Cream 750 ml"])).toBe("multi purpose"));
   test("short words that are part of a name stay", () => expect(more("Pantene Smooth 800ml", ["Pantene Pro-V Smooth 800 ml"])).toBe("pro v"));
   test("the export puts them at the end of the row, next to the VAT flag, and only where there are any", () => {
     const src = demoSource(), before = build(src), row = before.index.products.find((r) => r[9].length > 1 && r[10] === 1)!, plain = before.index.products.find((r) => r[9].length > 1 && r[10] === undefined && r[11] === undefined)!;
