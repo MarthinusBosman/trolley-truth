@@ -68,7 +68,7 @@ const near = (a: string, b: string) => a === b || same2.has(`${a}|${b}`) || (Mat
   || (a.length >= 8 && b.length >= 8 && distance(a, b, 2) <= 2);
 
 /** Words of the type and the attributes both sides agree on: they explain themselves. */
-const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body perfume perfumed aero", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride flouride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper jumbo mega value", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag smooth ceylon blend", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink plastic", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum sugar sugarfree", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly hypoallergenic", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice",
+const ALSO: Record<string, string> = { deodorant: "anti perspirant antiperspirant deodorant spray body perfume perfumed aero", pantyliners: "panty liner daily everyday pantyliner", "fabric-softener": "fabric conditioner softener laundry", toothpaste: "fluoride flouride tooth paste", mouthwash: "mouth wash rinse", "washing-powder": "laundry detergent washing powder", "washing-liquid": "laundry detergent washing liquid", "chocolate-slab": "chocolate slab bar", "chocolate-bar": "chocolate bar", "baby-formula": "infant formula milk powder", nappies: "disposable nappy diaper jumbo mega value", cereal: "cereal breakfast", "tea-rooibos": "rooibos tea bag teabag", "tea-black": "tea bag teabag smooth ceylon blend", "tea-green": "tea bag teabag", "tea-herbal": "tea bag teabag herbal", chips: "potato chip crisp", cola: "soft drink plastic", "soft-drink": "soft drink sparkling", "baked-beans": "baked bean in tomato sauce", biscuits: "biscuit cooky", gum: "chewing gum", pads: "sanitary pad towel", tampons: "tampon", shampoo: "shampoo hair", conditioner: "conditioner hair", "dog-food-dry": "dog food dry", "dog-food-wet": "dog food wet", "cat-food-dry": "cat food dry", "cat-food-wet": "cat food wet", juice: "fruit juice blend", "energy-drink": "energy drink", "pain-tablets": "tablet", "multivitamin": "supplement tablet", "body-wash": "body wash shower gel", "soap-bath": "soap bar beauty bath", "dishwashing-liquid": "dish washing dishwashing liquid", "petroleum-jelly": "petroleum jelly hypoallergenic", margarine: "fat spread", yoghurt: "yoghurt", "yoghurt-drinking": "drinking yoghurt", rice: "rice",
   // Words that differ between shops on one barcode at least three times and never tell two products of one shop apart; a pump is a bottle, a baby wipe is wet.
   "stain-remover": "stain remover fabric", "insect-spray": "insect spray insecticide", plasters: "plaster strip", mixers: "mixer soft drink", "baby-wipes": "baby wipe wet", "hand-wash": "hand wash handwash liquid soap pump skin", "body-lotion": "body lotion pump woman" };
 /** What shops write after a brand or leave out: "L'Oréal Paris", "Health Connection Wholefoods". */
@@ -115,12 +115,23 @@ const clash = (a: FullFacts, b: FullFacts): string | null => {
   for (const [k, v] of Object.entries(a.attrs)) if (b.attrs[k] && b.attrs[k] !== v && !["kind", "for", "form", "juiceType", "taste", "gender"].includes(k)) return `${k}: ${v} or ${b.attrs[k]}`;
   return null;
 };
+/** "Fluoride" against "fluoride free", "sugar" against "sugar free": what one title says is not in it, the other one names. "Low sugar" and "0% sugar" name nothing. */
+const WITHOUT = /\b(sugar|fluoride|alcohol|gluten|lactose|caffeine|fat|salt|dairy|nut|egg|yeast)[ -]?free\b/gi;
+const without = (x: string, y: string): boolean => { const [a, b] = [x, y].map((s) => s.replace(/\bfl(?:ou|o)ride\b/gi, "fluoride")) as [string, string]; return [...a.matchAll(WITHOUT)].some((m) => new RegExp(`(?<!\\b(?:no|low|less|zero|reduced|added|without|0%|non)[ -]+(?:added[ -]+)?)\\b${m[1]}\\b(?![ -]?(?:free|less|reduced|content))`, "i").test(b.replace(WITHOUT, " ")) && !new RegExp(`\\b(?:${m[1]}[ -]?free|(?:no|zero|0%|without)[ -]+(?:added[ -]+)?${m[1]})\\b`, "i").test(b)); };
 /** "+" scented, "-" unscented, "" says nothing. */
 const scent = (s: string): string => (/\bun-?(?:scented|perfumed|fragranced)|\buncesnted|\b(?:fragrance|frag|scent|perfume)[\s-]*free|\bnon[- ]?scented|\bno (?:scent|fragrance)/i.test(s) ? "-" : /\bscented|\bfragranced|\bperfumed/i.test(s) ? "+" : "");
 /** A 300 ml can and a 300 ml bottle of one drink are two products, often with two prices. */
 const vessel = (s: string): string => (/\bcans?\b|\btins?\b/i.test(s) ? "can" : /\bbottles?\b|\bbuddy\b/i.test(s) ? "bottle" : "");
 /** "48g" is how another shop writes "48.5g": less than one apart, one of them with a fraction, and next to nothing on the whole. */
 export const rounded = (x: string, y: string): boolean => { const p = parseFloat(x), q = parseFloat(y); return /\d(?:g|ml)$/.test(x) && x.replace(/^[\d.]+/, "") === y.replace(/^[\d.]+/, "") && Number.isInteger(p) !== Number.isInteger(q) && Math.abs(p - q) < 1 && Math.abs(p - q) <= 0.015 * p; };
+/**
+ * Kinds that are dry: 100 ml of coriander is a bottle that holds far less than 100 g, and a shop sells both side by side. Foot powder is left out, because
+ * one tin is 100 g in one shop and 100 ml in the next at one price, and so are creams, sauces and sprays.
+ */
+const DRY = new Set(("spice-braai spice-single seasoning curry-powder pepper herbs-dried salt sugar sweetener flour maize-meal samp sorghum baking-powder custard-powder baking-mix baking-extras cocoa dessert-mix breadcrumbs " +
+  "rice pasta grains oats porridge cereal muesli lentils beans-dried soya-mince soup-powder gravy stock milk-powder creamer drink-powder milkshake-mix coffee-instant coffee-ground cappuccino hot-chocolate tea-rooibos tea-black tea-green tea-herbal " +
+  "nuts dried-fruit snack-mix popcorn chips biscuits crackers washing-powder").split(" "));
+const dry = (i: Item) => !!i.facts.type && DRY.has(i.facts.type);
 /** Sizes agree when they share one measure and contradict each other on none ("35 pieces 61g" and "35s"). */
 export function sizeMatch(a: Item, b: Item): "equal" | "other" | "unknown" {
   if (a.perKg && b.perKg) return "equal";
@@ -131,9 +142,9 @@ export function sizeMatch(a: Item, b: Item): "equal" | "other" | "unknown" {
   if ((one(a) && many(b)) || (one(b) && many(a))) return "other";
   if (a.facts.sizeDoubt || b.facts.sizeDoubt) return A.join() === B.join() && A.length ? "equal" : "unknown";
   for (const x of A) for (const y of B) if (unit(x) === unit(y) && x !== y && !rounded(x, y)) return "other";
-  // Creams and yoghurt: 400 g in one shop, 400 ml in the next.
+  // Creams and yoghurt: 400 g in one shop, 400 ml in the next. Of dry goods only a barcode can say that.
   const weight = (l: string[]) => l.find((s) => /\d(?:g|ml)$/.test(s)), wa = weight(A), wb = weight(B);
-  if (wa && wb && unit(wa) !== unit(wb)) return parseFloat(wa) === parseFloat(wb) ? "equal" : "other";
+  if (wa && wb && unit(wa) !== unit(wb)) return parseFloat(wa) === parseFloat(wb) && (!(dry(a) || dry(b)) || (!!a.barcode && a.barcode === b.barcode)) ? "equal" : "other";
   if (a.facts.dims && b.facts.dims && a.facts.dims !== b.facts.dims) return "other";
   return A.some((x) => B.some((y) => x === y || rounded(x, y))) ? "equal" : "unknown";
 }
@@ -149,6 +160,8 @@ export function learnKin(items: Item[]): Map<string, string> {
   for (const [k, c] of n) if (c >= 2) { KIN.add(k); const [a, b] = k.split("|") as [string, string], x = find(a), y = find(b); if (x !== y) root.set(x > y ? x : y, x > y ? y : x); }
   return new Map([...root.keys()].map((k) => [k, find(k)]));
 }
+/** The words of a title without the "s" of "24's", which would make "Gelusil Tabs 24's" a "Gelusil-S". */
+const named = (i: Item): string[] => foldAll(i.name.replace(/(\d)\s*['’]?s\b/gi, "$1"));
 /**
  * "same": one brand, or two names the barcodes show to be one maker. "maybe": the title of one names the brand of the other ("Nestle
  * Smarties", "Smarties"), or one name starts with the other ("Citro", "Citro-Soda") or is a typing error of it.
@@ -156,7 +169,7 @@ export function learnKin(items: Item[]): Map<string, string> {
 export function brandTie(a: Item, b: Item): "same" | "maybe" | "other" {
   const x = a.brand!, y = b.brand!; if (x === y || kin(x, y)) return "same";
   // "DryNites" is also "Dry Nites".
-  const inside = (p: Item, q: Item) => { const n = foldAll(q.name), two = n.map((w, i) => w + (n[i + 1] ?? "")); return foldAll(p.facts.brand!).every((w) => n.includes(w) || (w.length > 5 && two.includes(w))); }, ab = inside(a, b), ba = inside(b, a);
+  const inside = (p: Item, q: Item) => { const n = named(q), two = n.map((w, i) => w + (n[i + 1] ?? "")); return foldAll(p.facts.brand!).every((w) => n.includes(w) || (w.length > 5 && two.includes(w))); }, ab = inside(a, b), ba = inside(b, a);
   if (ab && ba) return "same";
   const short = Math.min(x.length, y.length);
   return ab || ba || (short >= 4 && (x.startsWith(y) || y.startsWith(x))) || (short >= 6 && distance(x, y, 1) <= 1) ? "maybe" : "other";
@@ -170,6 +183,9 @@ export function titleKeys(i: Item): { all: string; bare: string } {
 export function makerInFront(a: Item, b: Item): boolean {
   const x = titleKeys(a), y = titleKeys(b), short = foldAll((x.all.length < y.all.length ? a : b).facts.brand ?? "");
   if (short.every((w) => SOFT.has(w))) return false; // "Daily" is no maker
+  // The brands differ by a word that is left out as filler: "Gelusil-S" and "Gelusil", "Pure Joy" and "Joy".
+  const soft = (i: Item, other: Item) => foldAll(i.facts.brand ?? "").some((w) => SOFT.has(w) && !named(other).includes(w));
+  if (x.all === y.all && (soft(a, b) || soft(b, a))) return false;
   return (x.all === y.all || x.bare === y.all || y.bare === x.all) && (x.all.length < y.all.length ? x : y).all.includes(" ") && priceGap(a, b) <= 1.4;
 }
 /** Attributes that a title states in so many words, so that two values are two products. Others can be a misreading: Haiku decides. */
@@ -200,6 +216,7 @@ const RANGES: [RegExp, RegExp][] = [
   [/\bunsweetened\b/i, /\bsweetened\b/i],
   [/\bbrie\b/i, /\bcamembert\b/i],
   [/\bbottle\b/i, /\bsachets?\b/i],
+  [/\bultra\b/i, /\bxxv\b/i], // Mardouw: each range has an Intense and a Medium, all under numbers of their own
 ];
 /**
  * Only within one kind. A toothpaste that calls itself the original or regular one isn't the whitening one. Body lotion comes in a bottle and body cream
@@ -282,6 +299,7 @@ export function compare(a: Item, b: Item): Verdict {
   // Dis-Chem calls some lotions cream under the very same barcode: another title of that product may still fit.
   if (ranges(a, b)) return { ...no("two ranges of one brand"), ...(a.facts.type === "body-lotion" ? { weak: true as const } : {}) };
   if (otherVersion(a, b)) return no("another version");
+  if (without(a.name, b.name) || without(b.name, a.name)) return no("with or without it");
   const maker = brandTie(a, b);
   if (maker === "other") return { ...no("another brand"), weak: true };
   const smell = scent(a.name) + scent(b.name);
@@ -307,17 +325,19 @@ export function compare(a: Item, b: Item): Verdict {
   if (c) return { v: "ask", why: c, sure: 0.3 };
   if (d.a.length && d.b.length) return { v: "ask", why: `${d.a.join(" ")} / ${d.b.join(" ")}`, sure: 0.35 };
   if (hard) return { v: "ask", why: `only one says ${[...d.a, ...d.b].join(" ")}`, sure: 0.5 };
-  const named = maker === "maybe" && makerInFront(a, b);
-  if (maker === "maybe" && !named) return { v: "ask", why: `${a.facts.brand} or ${b.facts.brand}`, sure: 0.5 };
+  const front = maker === "maybe" && makerInFront(a, b);
+  if (maker === "maybe" && !front) return { v: "ask", why: `${a.facts.brand} or ${b.facts.brand}`, sure: 0.5 };
   if (smell.length === 1 && smell === "-") return { v: "ask", why: "only one says unscented", sure: 0.5 };
   if (a.facts.packs !== b.facts.packs && a.facts.unit === b.facts.unit && !barcodes) return { v: "ask", why: `${a.facts.packs} packs or ${b.facts.packs}`, sure: 0.5 };
   if (!sameType) return { v: "ask", why: `${a.facts.type} or ${b.facts.type}`, sure: 0.5 };
   if (gap > MAX_GAP) return { v: "ask", why: "prices far apart", sure: 0.6 };
+  // The brands differ, so this waits until the titles of one brand have found each other: it may not take the place of a partner with the same brand and price.
+  if (front && !barcodes) return { v: "same", why: "the maker in front", sure: 0.85 };
   // The soft words differ: fine when enough is shared to be sure we talk about one thing.
   const exact = a.tokens!.length === b.tokens!.length && a.tokens!.every((w) => b.tokens!.includes(w));
   if (exact) return { v: "same", why: "same words", sure: barcodes ? 0.93 : 0.97 };
   if (barcodes) return renewed ? { v: "ask", why: "another barcode", sure: 0.4 } : no("another barcode", 0.9);
   // "Coca-Cola Plastic 2L" is the ordinary one: Zero and Light always say so. Smaller ones may be a can or a bottle.
   const cola = a.facts.type === "cola" && a.facts.packs === 1 && b.facts.packs === 1 && a.facts.unit === "ml" && a.facts.qty! >= 1000;
-  return d.shared >= 1 || cola || named ? { v: "same", why: "same but for filler words", sure: 0.92 } : { v: "ask", why: "little to go by", sure: 0.6 };
+  return d.shared >= 1 || cola ? { v: "same", why: "same but for filler words", sure: 0.92 } : { v: "ask", why: "little to go by", sure: 0.6 };
 }

@@ -71,6 +71,8 @@ export function toldPairs(items: Item[], together: readonly (readonly string[][]
   return out;
 }
 
+/** Prices further apart than this are a reason to look for a better partner first. Specials on nappies and tablets reach 1.65 and are still one product. */
+const FAR = 1.7;
 export type Said = (a: Item, b: Item) => "same" | "different" | null;
 /**
  * Joins the surest pairs first. A join is refused when the two groups hold a pair that is known to be different, or when it
@@ -96,8 +98,10 @@ export function cluster(items: Item[], pairs: Pair[], said: Said, votes: (a: Ite
     const v = verdictOf(x, z);
     return (v.v === "same" && v.why.startsWith("same words")) || (verdictOf(x, y).why === "the size is unknown" && opinion(x, z) === 1);
   });
+  // The same words at a price far off wait until every pair whose prices fit has had its turn: otherwise a sold-out slab at R41 takes the place of the one at R79.99.
+  const wait = (p: Pair) => p.verdict.why !== "barcode" && priceGap(p.a, p.b) > FAR;
   const edges = pairs.flatMap((p) => {
-    if (p.verdict.v === "same") return [{ p, sure: p.verdict.sure, how: p.verdict.why === "barcode" ? "barcode" : "rule" }];
+    if (p.verdict.v === "same") return [{ p, sure: wait(p) ? Math.min(p.verdict.sure, 0.85) : p.verdict.sure, how: p.verdict.why === "barcode" ? "barcode" : "rule" }];
     if (p.verdict.v === "ask" && said(p.a, p.b) === "same") return [{ p, sure: votes(p.a, p.b) > 2 ? 0.9 : 0.86, how: "haiku" }];
     return [];
   }).sort((x, y) => y.sure - x.sure || y.p.like - x.p.like || priceGap(x.p.a, x.p.b) - priceGap(y.p.a, y.p.b) || x.p.a.id - y.p.a.id || x.p.b.id - y.p.b.id);
