@@ -180,6 +180,13 @@ full("Haiku is not there, dies, or only gives errors: the rules do it", async ()
   }
 });
 
+test("the model is switched off: a real day ends well by the rules and says so in one line", async () => {
+  s = fresh().at(D);
+  const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM facts"); db.close();
+  s.put("gone.sh", "while read -r l; do echo '{\"error\":\"NotFoundError: 404\",\"gone\":\"claude-haiku-4-5\"}'; done\n");
+  const r = await s.day([], { TT_LLM_CMD: "sh gone.sh", FAKE_FAST: "1" }); plain(r.text); expect(r.code).toBe(0); expect(allTrue().day).toBe(D);
+  expect(r.text).toMatch(/done\. .* Note: the AI model "claude-haiku-4-5" is refused .*ask Hermes\.$/); expect(r.text).not.toContain("did not answer");
+});
 test("the build or the upload fails halfway: the old site stays, and the sentence says so", async () => {
   fresh();
   for (const [file, fault, words] of [["web/build-fault", "fail", "STOPPED while building the site"], ["web/build-fault", "half", "the built site is not whole"], ["deploy-fault", "fail", "STOPPED while putting the site online"], ["deploy-fault", "lost", "the public site does not show the new version"]] as const) {

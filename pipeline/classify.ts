@@ -9,7 +9,7 @@ import { openDb } from "./db.ts";
 import { BrandBook } from "./facts/brands.ts";
 import { decide, type Stored, type Title, titleKey } from "./facts/decide.ts";
 import { type Ask, buildPrompt, checkRow, type Told } from "./facts/haiku.ts";
-import { type Asker, jsonArray, llmCommand, makeAsker, type Usage } from "./facts/llm.ts";
+import { type Asker, goneNote, jsonArray, llmCommand, makeAsker, type Usage } from "./facts/llm.ts";
 import { readType, type TypeRead } from "./facts/rules.ts";
 import { buildTie, checkTie } from "./facts/tie.ts";
 
@@ -44,7 +44,7 @@ export function loadWork(db: Database): { work: Work[]; book: BrandBook } {
 }
 
 export interface ClassifyReport { titles: number; asked: number; ties: number; usage: Usage }
-const add = (a: Usage, b: Usage) => { a.calls += b.calls; a.failed += b.failed; a.in += b.in; a.out += b.out; };
+const add = (a: Usage, b: Usage) => { a.calls += b.calls; a.failed += b.failed; a.in += b.in; a.out += b.out; if (b.gone) a.gone = b.gone; };
 const chunk = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
 export async function classify(db: Database, o: { ask?: Asker | null; limit?: number; log?: (s: string) => void } = {}): Promise<ClassifyReport> {
@@ -117,6 +117,7 @@ if (import.meta.main) {
     if (!cmd) console.log("No TT_LLM_CMD: rules only.");
     const r = await classify(db, { ask: cmd && makeAsker(cmd), limit: arg("--limit") ? Number(arg("--limit")) : undefined, log: console.log });
     console.log(`${r.titles} titles; Haiku read ${r.asked}, second look at ${r.ties}; ${r.usage.calls} calls, ${r.usage.in} tokens in, ${r.usage.out} out, ${r.usage.failed} failed`);
+    const note = goneNote(r.usage); if (note) console.log(note);
   }
   console.log(stats(db));
   db.close();

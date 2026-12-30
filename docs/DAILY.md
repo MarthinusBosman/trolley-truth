@@ -25,6 +25,11 @@ Messages that need a look have `STOPPED`, `Note:` or `Not read lately` in them. 
 The website says the same in the shopper's language, from the same facts per store: `lastDay`, and `missed` when the last visit brought no prices or only a
 part of the list (`shared/fresh.ts`). Up to four days without a visit is normal and shows nothing but the date.
 
+## When the AI model is switched off
+Makers switch their models off after a year or two. Then every question is refused, the day goes on by the rules alone and the message says
+`Note: the AI model "..." is refused`. Put the new name in `pipeline/llm/haiku.py` (one line, `MODEL`). Everything read before stays: answers are kept by title and not by
+model, so the first day with another model asks only the names that were new since the old one stopped. Try the new one on the gold titles first (docs/MATCHING.md).
+
 ## When specials end
 Which stores are read on a day is planned anew every morning from the database (`pipeline/turns.ts`, rules in docs/STORES.md). The log says why a store is left
 alone: `clicks left alone: not its turn: planned for 2026-12-29, when 2834 specials have ended`.
@@ -69,7 +74,8 @@ lower, or products lost the start of their history. If the change is right (a st
 
 ## Settings
 `TT_DEPLOY_CMD` the upload · `TT_SITE_URL` the public address (default: `TT_PAGES_PROJECT` on Cloudflare Pages) · `TT_SAFE_DIR` · `TT_MIN_FREE_MB` (default 1500) ·
-`TT_HEAVY_LOCK` a file that heavy jobs on this computer take turns with (waits at most half an hour) · `TT_LLM_CMD` Haiku.
+`TT_HEAVY_LOCK` a file that heavy jobs on this computer take turns with (waits at most half an hour) · `TT_LLM_CMD` the program that asks Haiku · `TT_LLM_MODEL` another model than the one
+named in `pipeline/llm/haiku.py`.
 
 ## Trying to break it
 `TT_ATTACK=all bun test pipeline/daily-attack.test.ts` runs the real job on invented stores in a folder of its own and pulls the plug at every step, fills the disk,

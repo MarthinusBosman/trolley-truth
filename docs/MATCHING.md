@@ -144,6 +144,27 @@ Rules that came out of it, all without a model:
 
 **Asking Haiku a second time was tried and turned down.** The new question showed prices, barcodes, the words that differ and the other products on the shelf, and only a yes given twice, with the sides swapped, counted. On 235 pairs with three earlier yeses (`again-three.json`) 1 of its 32 yeses that could be judged was wrong, where 1 in 50 was the limit, 9 more could not be judged, and it found 31 of 127 twins. On 150 random doubtful pairs (`again-test.json`) it found 9 of 37, none wrong. Too few for the risk.
 
+## Another model (30 December 2026)
+
+Anthropic promised Claude Haiku 4.5 until "not sooner than October 15, 2026" and no longer, so Haiku 5.5 was tried on the same questions. Both started without any kept answer about the gold items.
+
+| | Haiku 4.5 | 4.5 again | Haiku 5.5 |
+|---|---|---|---|
+| Gold titles 1 to 4 (900): kind right | 95.6% | 95.7% | 95.8% |
+| wrong kind, no kind | 32, 8 | 33, 6 | 26, 12 |
+| size right (770) | 99.7% | 99.7% | 99.7% |
+| Pick questions about gold pairs: a yes to two different products | 14 of 45 | | **2 of 45** |
+| a yes to the same product | 35 of 40 | | 31 of 40 |
+| Last look, all else equal (267 gold pairs): wrong joins | 4 of 45 | | 2 of 39 |
+| found | 41 of 65 | | 37 of 65 |
+
+Most of these pairs were chosen because they are doubtful, so on ordinary days both do better. So 5.5 is as good at names and more careful with pairs: fewer wrong links, a few more twins missed. It leaves out an attribute that the title does not say (taped nappies,
+cow's milk formula) in about one title in eleven; 4.5 guessed these, not always the same way twice. The shelf question was not tried with 5.5. It thinks before it answers, so it
+writes about six times as many tokens for names, at a tenth of the price per token.
+
+To try a model: take a copy of the database (`TT_STATE`), delete the facts of the gold titles, run `classify.ts` with `TT_LLM_MODEL=<name>`, then `gold/score.ts`. For pairs delete
+the `pair:` answers that hold both sides of a gold pair and run `match.ts`. Run the old model twice too: two runs of 4.5 differed in the kind of 26 of 899 titles (4.5 and 5.5 in 72), so a point more or less says nothing.
+
 ## VAT
 
 `vat0` and `isVat0` follow the VAT Act, Schedule 2 Part B (brown bread, maize meal, samp, rice, dried beans, lentils, pilchards, milk, maas, milk powder, eggs, raw vegetables and fruit, cooking oil but not olive, cake flour, white bread flour, brown flour) and sanitary pads. Pads and pantyliners are both listed in Part C (tariff heading 9619); tampons are not. Bread, flour and oil depend on the attributes, and food that was cooked, seasoned or bottled is not free any more, so ask `isVat0(type, attrs, name)`.

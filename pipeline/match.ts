@@ -11,7 +11,7 @@ import { shownName, slugOf } from "./export/names.ts";
 import { STORES } from "./export/stores.ts";
 import { type BrandBook, brandKey, namesBrand } from "./facts/brands.ts";
 import { decide, type FullFacts, titleKey } from "./facts/decide.ts";
-import { type Asker, jsonArray, llmCommand, makeAsker, type Prompt, type Usage } from "./facts/llm.ts";
+import { type Asker, goneNote, jsonArray, llmCommand, makeAsker, type Prompt, type Usage } from "./facts/llm.ts";
 import { readType } from "./facts/rules.ts";
 import { candidatePairs, cluster, type Cluster, keepIds, toldPairs } from "./match/cluster.ts";
 import { goodBarcode, type Item, learnKin, prepare, priceGap } from "./match/compare.ts";
@@ -57,7 +57,7 @@ async function askAll<Q>(db: Database, kind: "shelf" | "pick" | "judge", all: Q[
     const u = await ask(round.map(build), (k, text) => db.transaction(() => {
       for (const a of read(text === null ? null : jsonArray(text), round[k]!) ?? []) { memory.add(a); put.run(`pair:${kind}:${Bun.hash(JSON.stringify("from" in a ? [a.line, a.from] : "lines" in a ? a.lines : [a.a, a.b])).toString(36)}`, JSON.stringify(a), TAXONOMY_VERSION, new Date().toISOString()); }
     })());
-    usage.calls += u.calls; usage.in += u.in; usage.out += u.out; usage.failed += u.failed;
+    usage.calls += u.calls; usage.in += u.in; usage.out += u.out; usage.failed += u.failed; if (u.gone) usage.gone = u.gone;
     log(`Haiku, ${kind}: ${Math.min(all.length, i + ROUND)} of ${all.length} calls, ${usage.in} tokens in, ${usage.out} out`);
   }
 }
@@ -195,6 +195,7 @@ if (import.meta.main) {
   const db = openDb(), cmd = process.argv.includes("--rules") ? null : llmCommand();
   const r = await match(db, { ask: cmd && makeAsker(cmd), log: console.log, dry: process.argv.includes("--dry") || process.argv.includes("--stats"), show: process.argv.includes("--sizes") });
   console.log(`${r.products} products from ${r.items} items; ${r.shared} sold at two or more shops (by number of shops: ${JSON.stringify(r.perStores)}); joined by ${JSON.stringify(r.methods)}; ${r.isNew} new`);
-  console.log(`Haiku: ${r.usage.calls} calls, ${r.usage.in} tokens in, ${r.usage.out} out`);
+  console.log(`Haiku: ${r.usage.calls} calls, ${r.usage.in} tokens in, ${r.usage.out} out, ${r.usage.failed} failed`);
+  const note = goneNote(r.usage); if (note) console.log(note);
   db.close();
 }

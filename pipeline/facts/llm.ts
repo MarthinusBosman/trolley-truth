@@ -1,10 +1,10 @@
 /**
  * Talks to a small language model (Claude Haiku) through any program that reads one JSON {system, user, max_tokens} per line
- * and answers one JSON {text, usage} or {error} per line, in the same order. Set the program with TT_LLM_CMD; without it
+ * and answers one JSON {text, usage} or {error, gone?} per line, in the same order. Set the program with TT_LLM_CMD; without it
  * `ask` is not available and everything runs on rules.
  */
 export interface Prompt { system: string; user: string; max_tokens: number }
-export interface Usage { calls: number; failed: number; in: number; out: number }
+export interface Usage { calls: number; failed: number; in: number; out: number; /** The name of the model, when it was refused: switched off by its maker, or a wrong name. */ gone?: string }
 export type Asker = (prompts: Prompt[], onAnswer: (i: number, text: string | null) => void) => Promise<Usage>;
 
 /** The program to call, or null when none is set up. `TT_LLM_CMD=off` switches it off. */
@@ -13,12 +13,17 @@ export function llmCommand(): string[] | null {
   return !c || c === "off" ? null : c.split(/\s+/);
 }
 
-/** Runs the prompts and hands over each answer as it arrives, so work done is kept when the run stops halfway. Failed ones are tried again. */
+/** The line for the daily message (daily.ts takes over every NOTE) when the model is gone, or null. Without it nobody would know why new names are read worse. */
+export const goneNote = (u: Usage): string | null =>
+  u.gone ? `NOTE the AI model "${u.gone}" is refused (switched off by its maker, or a wrong name), so new product names are read by the rules alone, with more mistakes, until a newer model is set: ask Hermes` : null;
+
+/** Runs the prompts and hands over each answer as it arrives, so work done is kept when the run stops halfway. Failed ones are tried again, unless the model is gone: then nothing more is asked. */
 export function makeAsker(cmd: string[], tries = 3, wait = 8000): Asker {
+  let gone: string | undefined;
   return async (prompts, onAnswer) => {
     const use: Usage = { calls: 0, failed: 0, in: 0, out: 0 };
     let todo = prompts.map((_, i) => i);
-    for (let t = 1; todo.length && t <= tries; t++) {
+    for (let t = 1; todo.length && t <= tries && !gone; t++) {
       if (t > 1) await Bun.sleep(wait * t);
       const p = Bun.spawn(cmd, { stdin: new TextEncoder().encode(todo.map((i) => JSON.stringify(prompts[i])).join("\n") + "\n"), stdout: "pipe", stderr: "ignore" });
       const again: number[] = []; let n = 0, rest = "";
@@ -26,8 +31,9 @@ export function makeAsker(cmd: string[], tries = 3, wait = 8000): Asker {
         if (!s.trim()) return;
         const i = todo[n++]; if (i === undefined) return;
         use.calls++;
-        let a: { text?: string; usage?: { in?: number; out?: number }; error?: string } = {};
+        let a: { text?: string; usage?: { in?: number; out?: number }; error?: string; gone?: string } = {};
         try { a = JSON.parse(s); } catch { a = { error: "not JSON" }; }
+        if (typeof a.gone === "string" && a.gone) gone = a.gone.slice(0, 80);
         use.in += a.usage?.in ?? 0; use.out += a.usage?.out ?? 0;
         if (typeof a.text === "string" && a.text) onAnswer(i, a.text); else { if (process.env.TT_LLM_LOG) console.error("llm:", a.error); again.push(i); }
       };
@@ -37,7 +43,7 @@ export function makeAsker(cmd: string[], tries = 3, wait = 8000): Asker {
       await p.exited;
       todo = [...again, ...todo.slice(n)];
     }
-    use.failed = todo.length;
+    use.failed = todo.length; if (gone) use.gone = gone;
     for (const i of todo) onAnswer(i, null);
     return use;
   };

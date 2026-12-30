@@ -103,8 +103,10 @@ export function steps(o: Options, root = ROOT, env: Record<string, string | unde
   return list;
 }
 const NO_HAIKU = "Haiku did not answer, so new product names were read by the rules alone";
-/** Haiku was asked and gave no answer at all. */
-const silent = (out: string): boolean => { const m = /Haiku read (\d+), .*?(\d+) failed/.exec(out); return !!m && m[1] === "0" && m[2] !== "0"; };
+/** Haiku was asked and gave no answer at all: the last lines of classify.ts and match.ts. */
+const silent = (out: string): boolean => { const m = /Haiku read (\d+), .*?(\d+) failed/.exec(out) ?? /^Haiku: \d+ calls, \d+ tokens in, (\d+) out, (\d+) failed/m.exec(out); return !!m && m[1] === "0" && m[2] !== "0"; };
+/** The model itself is refused. The step says so in a NOTE of its own, which tells more than NO_HAIKU. */
+const refused = (out: string): boolean => /^NOTE the AI model .* is refused/m.test(out);
 
 /** One line for the public in meta.json: which stores were read, and which prices are getting old. */
 export function addStatus(dir: string): void {
@@ -182,7 +184,7 @@ export async function daily(list: Step[], o: DayOptions): Promise<Outcome> {
         log(`\n== ${s.name}: failed, trying again\n`); await (o.pause ?? Bun.sleep)(n * 60_000);
       }
       if (r.code && s.instead) { log(`\n== ${s.name}: again without Haiku\n`); const again = await go(s.instead); r = { ...again, ms: r.ms + again.ms, mb: Math.max(r.mb, again.mb), output: again.output }; if (!r.code) { notes.push(NO_HAIKU); s.after?.(NO_HAIKU); } }
-      else if (!r.code) { if (silent(r.output)) notes.push(NO_HAIKU); s.after?.(r.output); }
+      else if (!r.code) { if (silent(r.output) && !refused(r.output)) notes.push(NO_HAIKU); s.after?.(r.output); }
     } catch (e) { const text = (e as Error).message || String(e); r = { ...r, code: r.code || 1, output: `${r.output}\n${text}` }; log(`${text}\n`); }
     peakMb = Math.max(peakMb, r.mb); out.set(s.name, r.output); times.push(`${s.name} ${Math.round(r.ms / 1000)} s`);
     for (const m of r.output.matchAll(/^NOTE (.+)$/gm)) if (!notes.includes(m[1]!)) notes.push(m[1]!);

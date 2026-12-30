@@ -55,6 +55,16 @@ test("an incomplete crawl does not stop the day; without Haiku the rules do it",
   const calls: string[] = [], r = await day({ crawl: true }, calls, ["crawl", "classify"]);
   expect(r.ok).toBe(true); expect(calls.slice(1, 6)).toEqual(["crawl", "backup", "classify", "classify-rules", "match-rules"]); expect(r.text).toContain("Note: reading the stores broke off"); expect(r.text).toContain("rules alone");
 });
+test("a model that is switched off: the day goes on by the rules, and the message says it once, with the name", async () => {
+  const note = 'NOTE the AI model "claude-haiku-4-5" is refused (switched off by its maker, or a wrong name), so new product names are read by the rules alone, with more mistakes, until a newer model is set: ask Hermes';
+  const said = "68110 titles; Haiku read 0, second look at 0; 4 calls, 0 tokens in, 0 out, 9 failed", asked = "Haiku: 3 calls, 0 tokens in, 0 out, 3 failed";
+  const go = async (classify: string, match: string) => { const calls: string[] = [], f = fake(calls); return { calls, r: await daily(steps({ crawl: false, deploy: false, resume: false }, root, {}), { root, day: "2026-12-23", resume: false, exec: async (c, o) => { const r = await f(c, o), l = c.join(" "); return { ...r, output: l.includes("classify.ts") ? classify : l.includes("match.ts") && !l.includes("--rules") ? match : r.output }; } }) }; };
+  const a = await go(`${said}\n${note}\n`, ""); expect([a.r.ok, a.calls.includes("match-rules")]).toEqual([true, true]); expect(a.r.text).toBe(`Trolley Truth 2026-12-23: done. Note: ${note.slice(5)}.`);
+  // No new names today, only pairs: then match.ts is the one that finds out.
+  const b = await go("68110 titles; Haiku read 0, second look at 0; 0 calls, 0 tokens in, 0 out, 0 failed", `${asked}\n${note}\n`); expect(b.r.text).toBe(`Trolley Truth 2026-12-23: done. Note: ${note.slice(5)}.`);
+  // Silence for another reason was missed there too.
+  expect((await go("", asked)).r.text).toContain("Note: Haiku did not answer"); expect((await go("", "Haiku: 3 calls, 900 tokens in, 20 out, 1 failed")).r.text).not.toContain("Note:");
+});
 test("--resume goes on where it stopped", async () => {
   await day({}, [], ["build"]);
   const calls: string[] = [];
