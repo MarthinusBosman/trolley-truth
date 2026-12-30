@@ -1,7 +1,9 @@
 /**
  * Is this special real? Works only from prices we saw ourselves. The rules are explained in docs/TRUTH.md; shared/history-cases.ts has examples worked out by hand.
  * Below MIN_DAYS of history it can only say "watching" or "beaten", never "genuine", "weak" or "fake".
- * When the evidence points both ways it says "watching" too: calling a store dishonest needs a clear case.
+ * "fake" is only the name in the data (old links and saved files have it). It says what we found, that you pay as much as before or more, and people read
+ * "No real saving". Why a store did it we can't see: a yearly price rise just before a planned special looks the same as a trick.
+ * When the evidence points both ways it says "watching" too: saying a special saves nothing needs a clear case.
  * Stores are read about every third day, so no sentence may claim to know the price of every single day.
  */
 import type { Truth } from "./types.ts";
@@ -16,6 +18,8 @@ export const RAISE_WINDOW = 30;
 /** A "special" that lasts longer than this is simply the price. */
 export const ALWAYS_ON_DAYS = 60;
 const REAL = 0.05;
+/** Less than this under the price from before is no saving. From here to REAL it is a tiny one, also when the price went up in between. */
+const NOTHING = 0.01;
 /** "No saving" needs this share of the days before to have been just as cheap. */
 const MOST = 2 / 3;
 /** A store's label that is gone for less than this was not really gone: one visit without it. */
@@ -129,7 +133,9 @@ export function checkSpecial(input: TruthInput): Truth {
   const usual = enough ? usualOf(before) : null, lowest = enough ? usualOf(low) : null;
   const saving = lowest == null ? null : 1 - now / lowest, real = saving != null && saving >= REAL;
   const asCheap = (xs: number[]) => xs.filter((e) => 1 - now / e < REAL).length;
-  const noSaving = enough && !real && asCheap(before) >= had * MOST;
+  /** With the card, or if you buy two, you do pay less than the shelf price of before: such an offer that comes back is nothing new, but not "no saving" either. */
+  const underShelf = (card || multi) && enough && 1 - now / usualOf(known(t.shelf.slice(from, start))) >= REAL;
+  const noSaving = enough && !real && !underShelf && asCheap(before) >= had * MOST;
   const was = input.was && input.was > now ? input.was : null;
 
   // Outages: with a long hole we can't say a price was "never" asked.
@@ -140,9 +146,15 @@ export function checkSpecial(input: TruthInput): Truth {
   /** Exact when it was so at every visit; "about" otherwise, because we don't see the days between visits. */
   const often = (at: number, end: string) => (at >= had ? `each time we looked in the ${days(start - from)} before the special${end}` : `on about ${at} of the ${days(had)} we watched before the special${end}`);
   const lasted = known(own.slice(start)).length;
+  /** What the sign claims, when we would have seen it. The store can also have put its price up on the day the special began, so on its own this is no proof. */
+  const notSeen = neverAsked ? ` But we never saw the "was ${rand(was!)}" price.` : "";
+  const tiny = (from: number) => { const off = 1 - now / from; return `The usual price was ${rand(from)}, so you save only ${rand(from - now)} (${off >= 0.045 ? "just under 5%" : off < NOTHING ? "less than 1%" : pct(off)}).`; };
+  /** You pay as much as before, or more. */
+  const sameAs = (before: number) => now > before * (1 - NOTHING);
 
+  /** Put up shortly before the special, still up when it began, and the special is about the old price again: compared with that one there is hardly a saving. */
+  let raised = null as { level: number; why: string } | null;
   const fake = ((): string | null => {
-    // Put up shortly before the special, still up when it began, and the special is about the old price again.
     for (let i = start - 1; i > Math.max(0, start - 1 - RAISE_WINDOW); i--) {
       const hi = own[i], lo = own[i - 1];
       if (hi == null || lo == null || hi < lo * (1 + REAL)) continue;
@@ -151,14 +163,16 @@ export function checkSpecial(input: TruthInput): Truth {
       if (old.length < MIN_DAYS) continue;
       const level = usualOf(old);
       if (lo > level * 0.99 && lo < level * 1.01 && now > level * (1 - REAL) && usualOf(known(own.slice(i, start))) >= lo * (1 + REAL)) {
-        return `The price went up from ${rand(level)} to ${rand(hi)} around ${shortDay(numDay(t.first + i), input.seen)}, about ${days(start - i)} before the special.`
-          + (now < level ? ` Against the old price you save only ${rand(level - now)}.` : "");
+        raised = { level, why: `The price went up from ${rand(level)} to ${rand(hi)} around ${shortDay(numDay(t.first + i), input.seen)}, about ${days(start - i)} before the special.`
+          + (now < level ? ` Against the old price you save only ${rand(level - now)}.` : "") };
+        if (sameAs(level)) return raised.why;
+        break;
       }
     }
-    if (noSaving) {
+    if (noSaving && sameAs(usual!)) {
       if (now > usual! * 1.005) return `The usual price was ${rand(usual!)}, so ${nowText} is ${rand(now - usual!)} more, not less.`;
-      if (now >= usual! * 0.995) return `${nowText} is the usual price: it cost that or less ${often(before.filter((p) => p <= now * 1.005).length, "")}.`;
-      if (neverAsked) return `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched. The usual price was ${rand(usual!)}.`;
+      if (now >= usual!) return `${nowText} is the usual price: it cost that or less ${often(before.filter((p) => p <= now).length, "")}.`;
+      return neverAsked ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched. The usual price was ${rand(usual!)}.` : tiny(usual!);
     }
     // With a card or a multi-buy you do pay less than others, however long it lasts.
     if (lasted > ALWAYS_ON_DAYS && !card && !multi) {
@@ -167,23 +181,21 @@ export function checkSpecial(input: TruthInput): Truth {
     }
     return null;
   })();
-  if (fake) return say("fake", fake, usual ?? now);
+  if (fake) return say("fake", fake, raised?.level ?? usual ?? now);
 
   const other = (input.others ?? []).filter((o) => o.price > 0 && o.price < now * 0.99).sort((a, b) => a.price - b.price)[0];
   if (other) {
     return say("beaten", `${other.store} sells the same product for ${rand(other.price)} without a special, ${rand(now - other.price)} less.`
-      + (real ? ` It is ${pct(saving!)} under its usual price here.` : ""), real ? lowest : noSaving ? usual : null);
+      + (real && !raised ? ` It is ${pct(saving!)} under its usual price here.` : ""), raised ? raised.level : real ? lowest : noSaving ? usual : null);
   }
   if (lasted > ALWAYS_ON_DAYS) return say("watching", `It has cost about ${nowText} for ${days(lasted)} now: a standing offer, not a short special.`, null);
+  if (raised) return say("weak", raised.why, raised.level);
   if (real) {
     const said = often(low.filter((p) => p >= lowest! * 0.995).length, ` it cost ${rand(lowest!)} or more`);
     return say("genuine", `${said[0]!.toUpperCase()}${said.slice(1)}, so ${nowText} is a real ${pct(saving!)} saving.`
-      + (neverAsked ? ` But we never saw the "was ${rand(was!)}" price.` : ""), lowest);
+      + notSeen, lowest);
   }
-  if (noSaving) {
-    const off = 1 - now / usual!;
-    return say("weak", `The usual price was ${rand(usual!)}, so you save only ${rand(usual! - now)} (${off >= 0.045 ? "just under 5%" : pct(off)}).`, usual);
-  }
+  if (noSaving) return say("weak", tiny(usual!) + notSeen, usual);
 
   if (input.packSince && had < MIN_DAYS && points[0]!.day === input.packSince) return say("watching", `The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`, null);
   if (start === 0) {

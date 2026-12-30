@@ -18,6 +18,20 @@ test("day 45: a shop that cheats is found, an honest one hardly ever accused, an
   expect(x.filter((y) => y.habit === "honest").length).toBeGreaterThan(80); expect(fake.length).toBeGreaterThan(honest.length); expect(x.filter((y) => y.habit !== "honest" && y.v === "genuine")).toEqual([]);
   expect(honest.length).toBeLessThan(x.length * 0.02); for (const y of honest) expect(y.why).toStartWith("The price went up");
 });
+/** Other guesses about the shops, the worst for honest ones: most prices go up in January, just before a special, and cheats that hide better. */
+test("whatever the habits: \"no real saving\" only when you pay as much as before, and a cheat is found or its rise is told", () => {
+  let honest = 0, specials = 0, cheats = 0, found = 0;
+  for (const seed of ["2", "3", "4", "5"]) for (const l of watch(demoSource(), [30, 37, 45], { seed, rises: 0.7, timed: true, mixed: true })) {
+    const items = new Map(l.source.items.map((i) => [`${i.productId} ${i.store}`, i]));
+    for (const s of build(l.source).specials) {
+      const i = items.get(`${s.id} ${s.store}`)!, h = l.shops.get(i.id)!, was = i.rows[0]!.price, t = s.truth; specials++;
+      if (h.habit !== "honest") { cheats++; if (t.verdict === "fake" || (t.verdict === "weak" && /went up|never saw/.test(t.why))) found++; continue; }
+      if (t.verdict !== "fake") continue;
+      honest++; expect([t.why, Math.min(s.price, s.deal ? s.deal.total / s.deal.n : s.price) > Math.min(was, t.usual!) * 0.99]).toEqual([t.why, true]);
+    }
+  }
+  expect(specials).toBeGreaterThan(1000); expect(honest).toBeLessThan(specials * 0.01); expect(cheats).toBeGreaterThan(15); expect(found).toBeGreaterThan(cheats * 0.7);
+});
 test("the parts with their own switch: off on day 20, on by day 45, and every export passes the check", () => {
   expect(at(20).built.usual).toBeUndefined(); expect(basketWeeks(at(20).built.basket)).toBeNull();
   expect(at(45).built.usual).toBeDefined(); expect(basketWeeks(at(45).built.basket)!.weeks.length).toBeGreaterThan(3);

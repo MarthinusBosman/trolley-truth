@@ -24,6 +24,7 @@ export const CASES: Case[] = [
   { name: "the first special we can judge: 21 days before it", seen: 22, points: [p(1, 3000), s(22, 2400)], x: { was: 3000 }, want: "genuine", usual: 3000 },
   { name: "one day too early to judge", seen: 21, points: [p(1, 3000), s(21, 2400)], x: { was: 3000 }, want: "watching", says: /only 20 days/ },
   { name: "real, though the was-price is invented", seen: 32, points: [p(1, 3500), s(30, 2500)], x: { was: 4500 }, want: "genuine", says: /R45\.00/ },
+  { name: "2% under the usual price, though the sign claims 30%: a small saving, and the sentence says what we never saw", seen: 32, points: [p(1, 2500), s(30, 2450)], x: { was: 3500 }, want: "weak", usual: 2500, says: /R0\.50 \(2%\).*"was R35\.00"/ },
   { name: "real and small", seen: 32, points: [p(1, 10000), s(30, 9700)], x: { was: 10000 }, want: "weak", says: /R3\.00/ },
   { name: "a hair under 5% is not \"5%\"", seen: 32, points: [p(1, 10000), s(30, 9530)], x: { was: 10000 }, want: "weak", never: /\(5%\)/ },
   { name: "a week on special every four weeks", seen: 51, points: [p(1, 3000), s(22, 2400), p(29, 3000), s(50, 2400)], x: { was: 3000 }, want: "genuine", usual: 3000 },
@@ -33,7 +34,7 @@ export const CASES: Case[] = [
   { name: "put up ten days before", seen: 41, points: [p(1, 2500), p(30, 3000), s(40, 2500)], x: { was: 3000 }, want: "fake", says: /went up from R25\.00 to R30\.00/ },
   { name: "put up before, but far below the old price too", seen: 41, points: [p(1, 2500), p(30, 3000), s(40, 2000)], x: { was: 3000 }, want: "genuine" },
   { name: "put up in two small steps", seen: 40, points: [p(1, 2500), p(30, 2600), p(33, 2700), s(38, 2550)], x: { was: 2700 }, want: "fake", says: /R0\.50 more/ },
-  { name: "the was-price was never asked and the saving is tiny", seen: 32, points: [p(1, 2500), s(30, 2450)], x: { was: 3500 }, want: "fake", says: /R35\.00/, never: /never sold/ },
+  { name: "the was-price was never asked and the special is a hair under the usual price", seen: 32, points: [p(1, 2500), s(30, 2480)], x: { was: 3500 }, want: "fake", says: /R35\.00/, never: /never sold/ },
   { name: "dearer than usual", seen: 42, points: [p(1, 2500), s(40, 2600)], x: { was: 3200 }, want: "fake", says: /R1\.00 more/ },
   { name: "only the label is new, the price is not", seen: 41, points: [p(1, 2500), s(40, 2500)], x: { was: 3500 }, want: "fake", usual: 2500, says: /usual price/ },
   { name: "on special three weeks out of four", seen: 86, points: [s(1, 2000), p(22, 3000), s(29, 2000), p(50, 3000), s(57, 2000), p(78, 3000), s(85, 2000)], x: { was: 3000 }, want: "fake", usual: 2000, says: /about 42 of the 60/ },
@@ -53,6 +54,19 @@ export const CASES: Case[] = [
   { name: "January sale after ten days of prices", seen: 12, points: [p(1, 10000), s(11, 7000)], x: { was: 10000 }, want: "watching", says: /only 10 days/ },
   { name: "January sale, normal price, next special", seen: 39, points: [p(1, 10000), s(11, 7000), p(25, 10000), s(38, 8000)], x: { was: 10000 }, want: "genuine", usual: 10000 },
   { name: "the yearly price rise in January, a special four weeks later at the old price", seen: 41, points: [p(1, 2500), p(12, 2750), s(40, 2500)], x: { was: 2750 }, want: "genuine", usual: 2750 },
+  // R89.99 to R98.49 is 9%; R86.57 is R3.42 (4%) under the old price: cheaper than it ever was, so a small saving, but not the 12% of the sign.
+  { name: "a rise in January, 15 days later a special a little under the old price", seen: 45, points: [p(1, 8999), p(24, 9849), s(39, 8657)], x: { was: 9849 }, want: "weak", usual: 8999, says: /went up from R89\.99 to R98\.49.*save only R3\.42/, never: /12%/ },
+  { name: "the same, and another store asks less", seen: 45, points: [p(1, 8999), p(24, 9849), s(39, 8657)], x: { was: 9849, others: [{ store: "Checkers", price: 8000 }] }, want: "beaten", usual: 8999, never: /under its usual price/ },
+  { name: "put up, then exactly 1% under the old price: a tiny saving", seen: 41, points: [p(1, 10000), p(30, 12000), s(40, 9900)], x: { was: 12000 }, want: "weak", usual: 10000, says: /save only R1\.00/ },
+  { name: "put up, then one cent less than 1% under the old price: no saving", seen: 41, points: [p(1, 10000), p(30, 12000), s(40, 9901)], x: { was: 12000 }, want: "fake", usual: 10000, says: /save only R0\.99/ },
+  // 23 days at R100, 28 days at R120: the middle price before the special is R120, but against the price before the rise it is R3.00, 3%, not 19%.
+  { name: "put up four weeks before: the saving counts from the old price, not from the raised one", seen: 53, points: [p(1, 10000), p(24, 12000), s(52, 9700)], x: { was: 12000 }, want: "weak", usual: 10000, says: /save only R3\.00/, never: /19%/ },
+  { name: "the same, and another store asks less: no word of 19% under the usual price", seen: 53, points: [p(1, 10000), p(24, 12000), s(52, 9700)], x: { was: 12000, others: [{ store: "Checkers", price: 9000 }] }, want: "beaten", usual: 10000, never: /under its usual price/ },
+  { name: "put up, and the special is still dearer than before", seen: 45, points: [p(1, 2500), p(25, 3000), s(40, 2700)], x: { was: 3000 }, want: "fake", usual: 2500, says: /went up from R25\.00 to R30\.00/ },
+  // 15 499 to 14 960 is R5.39, 3%. The store may have put its price up on the day the special began: we never see that, so the was-price proves nothing.
+  { name: "the new price and the special came on the same day, so we never saw the was-price", seen: 30, points: [p(1, 15499), s(27, 14960)], x: { was: 16847 }, want: "weak", usual: 15499, says: /R5\.39 \(3%\).*never saw the "was R168\.47" price/ },
+  // 17 of the 23 days before it cost R64.99, so that is the usual price. R64.80 is 19 cents less; it never cost R64.80 or less.
+  { name: "a rise too young to count, and a special 19 cents under the usual price", seen: 25, points: [p(1, 6499), p(18, 7255), s(24, 6480)], x: { was: 7255 }, want: "fake", usual: 6499, says: /R64\.99.*save only R0\.19 \(less than 1%\)/, never: /that or less/ },
   // ---- cards and multi-buys
   { name: "a new card price", seen: 42, points: [p(1, 3000), s(40, 3000, { best: 2400 })], want: "genuine", usual: 3000, says: /R24\.00 with the card/ },
   { name: "a card price for as long as we know: with the card you do pay less", seen: 65, points: [s(1, 3000, { best: 2400 })], want: "watching", never: /no saving|normal price/ },
@@ -62,6 +76,9 @@ export const CASES: Case[] = [
   { name: "the label was missing for one visit in the middle of a real special", seen: 52, points: [p(1, 3000), s(25, 2500), p(46, 2500), s(49, 2500)], x: { was: 3000 }, want: "genuine", usual: 3000 },
   { name: "a new multi-buy", seen: 42, points: [p(1, 3000), s(40, 3000, { dealEach: 2500 })], x: { dealN: 2 }, want: "genuine", usual: 3000, says: /if you buy 2/ },
   { name: "a multi-buy for as long as we know: two are cheaper than one", seen: 65, points: [s(1, 3000, { dealEach: 2500 })], x: { dealN: 2 }, want: "watching", never: /no saving|normal price/ },
+  // On days 1 to 40 of the 58 before it, two cost R9.00 each; one costs R11.99. Who buys two does pay less, so "no saving" is untrue; but it is nothing new either.
+  { name: "a multi-buy that was there for weeks, away for two weeks, and is back", seen: 60, points: [s(1, 1199, { dealEach: 900 }), p(41, 1199), s(59, 1199, { dealEach: 900 })], x: { dealN: 2, dealCard: true }, want: "watching", usual: null, says: /as cheap on about 40 of the 58/, never: /usual price/ },
+  { name: "the same with a card price", seen: 60, points: [s(1, 7999, { best: 5999 }), p(41, 8611), s(59, 7999, { best: 5999 })], want: "watching", says: /as cheap on about 40 of the 58/ },
   // ---- holes, new products, other packs
   { name: "three weeks without a visit", seen: 32, points: [p(1, 3000), s(31, 2400)], x: { was: 3000, gaps: [[on(6), on(23)]] }, want: "watching", says: /only 12 days/ },
   { name: "after two weeks without a visit we can't say \"never\"", seen: 62, points: [p(1, 2500), s(60, 2450)], x: { was: 3500, gaps: [[on(20), on(35)]] }, want: "weak", never: /R35\.00/ },

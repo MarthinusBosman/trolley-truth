@@ -39,9 +39,22 @@ describe("fake", () => {
   });
   test("put up beforehand, but the special is far below the old price too", () => expect(check([at(100, 2500), at(16, 3000), at(3, 1999)]).verdict).toBe("genuine"));
   test("the was-price was never charged", () => {
-    const t = check([at(100, 2500), at(3, 2450)], { was: 3500 });
+    const t = check([at(100, 2500), at(3, 2480, { special: true })], { was: 3500 });
     expect(t.verdict).toBe("fake"); expect(t.why).toBe("We never saw it at R35.00 in the 101 days we watched. The usual price was R25.00.");
   });
+  test("the was-price was never charged, but it is 2% cheaper than usual: tiny, and it says so", () => {
+    expect(check([at(100, 2500), at(3, 2450)], { was: 3500 })).toMatchObject({ verdict: "weak", usual: 2500, why: 'The usual price was R25.00, so you save only R0.50 (2%). But we never saw the "was R35.00" price.' });
+  });
+  test("put up first: no saving within 1% of the old price, tiny up to 5% under it, real below that", () => {
+    const t = (now: number) => check([at(100, 10000), at(16, 12000), at(3, now)], { was: 12000 });
+    for (const now of [11000, 10000, 9901]) expect([now, t(now).verdict]).toEqual([now, "fake"]);
+    for (const now of [9900, 9501]) expect([now, t(now).verdict, t(now).usual]).toEqual([now, "weak", 10000]);
+    expect(t(9501).why).toContain("went up from R100.00 to R120.00"); expect(t(9500).verdict).toBe("genuine");
+  });
+  test("a card price that went up first stays a standing offer after two months, not a tiny saving", () =>
+    expect(check([at(100, 10000), at(75, 12000), at(65, 12000, { best: 9700, special: true })]).verdict).toBe("watching"));
+  test("0.6% under the usual price is \"less than 1%\", not \"1%\": from 1% it is a tiny saving", () =>
+    expect(check([at(24, 4999), at(7, 5580), at(1, 4967, { special: true })], { was: 5580 })).toMatchObject({ verdict: "fake", why: "The usual price was R49.99, so you save only R0.32 (less than 1%)." }));
   test("no lower than usual", () => {
     expect(check([at(100, 2500, {}), at(3, 2500, { best: 2500 })], {}).verdict).not.toBe("genuine");
     const t = check([at(90, 2500), at(30, 2300), at(20, 2500), at(3, 2600)]);

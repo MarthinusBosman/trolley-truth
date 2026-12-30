@@ -39,7 +39,7 @@ const LINES: Line[] = [
 	line(`The size of the pack changed around ${DAY}, so older prices don't count and we can't tell yet\\.`, (d) => `Die pak se grootte het omstreeks ${day(d!)} verander, so ouer pryse tel nie en ons kan nog nie sê nie.`),
 	line(`It was also on special on about (\\d+) of the ${D} we watched before this, so we don't know its normal price yet\\.`, (a, n) => `Daar was op omtrent ${a} van die ${days(n!)} wat ons vooraf gekyk het, ook ’n aanbieding, so ons ken nog nie die gewone prys nie.`),
 	line(`It was about as cheap on about (\\d+) of the ${D} we watched before, so we can't call it a real saving\\.`, (a, n) => `Dit was op omtrent ${a} van die ${days(n!)} wat ons vooraf gekyk het, omtrent net so goedkoop, so ons kan dit nie ’n egte besparing noem nie.`),
-	line(`The usual price was ${P}, so you save only ${P} \\(${PCT}\\)\\.`, (a, b, c) => `Die gewone prys was ${money(a!)}, so jy spaar net ${money(b!)} (${pct(c!)}).`),
+	line(`The usual price was ${P}, so you save only ${P} \\(${PCT}\\)\\.(?: But we never saw the "was ${P}" price\\.)?`, (a, b, c, w) => `Die gewone prys was ${money(a!)}, so jy spaar net ${money(b!)} (${pct(c!)}).${w ? ` Maar ons het die “was ${money(w)}”-prys nooit gesien nie.` : ''}`),
 	// Buy now or wait
 	line(`It is dearer than usual now \\(usually ${P}\\), and we have not seen it much cheaper than that in ${D}\\.`, (a, n) => `Dit is nou duurder as gewoonlik (gewoonlik ${money(a!)}), en ons het dit in ${days(n!)} nie veel goedkoper as dit gesien nie.`),
 	line(`We have not seen it much cheaper in ${D}, so waiting is unlikely to help\\.`, (n) => `Ons het dit in ${days(n!)} nie veel goedkoper gesien nie, so om te wag, sal waarskynlik nie help nie.`),
