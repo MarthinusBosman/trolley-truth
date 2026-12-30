@@ -116,6 +116,8 @@ export interface Answer {
 	winner: Row | null;
 	/** A case or very big pack that is at least a tenth cheaper per unit than the winner; for a second line under it. */
 	bulk: Row | null;
+	/** A size was asked and the winner has it: the same thing in one pack of nearly that size, at least 5% cheaper at the till and per unit (near.ts). */
+	near: Row | null;
 	small: Row | null;
 	/** The best price at each store, cheapest first; the first one is the winner. Empty when there is no winner. */
 	stores: StoreBest[];

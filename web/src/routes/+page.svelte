@@ -17,6 +17,7 @@
 	import Head from '#lib/ui/Head.svelte';
 	import Home from '#lib/ui/Home.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import Needs from '#lib/ui/Needs.svelte';
 	import PriceRow from '#lib/ui/PriceRow.svelte';
 	import Store from '#lib/ui/Store.svelte';
 
@@ -143,7 +144,7 @@
 	const rows = $derived(answer?.rows.filter((r) => filters.sort?.length || r.id !== answer?.winner?.id) ?? []);
 	const small = $derived(answer?.small);
 	/** Prices of one branch outside the ticket; the ticket says it itself. */
-	const branch = $derived(!!answer && !(answer.winner && oneBranch(answer.stores.map((s) => s.offer.store))) && oneBranch([...rows.filter((r) => !r.offers[0]!.ended || r.offers[0]!.normal).map((r) => r.offers[0]!.store), ...answer.ask.map((c) => c.offer.store), ...[card?.offer, answer.bulk?.offers[0], small?.offers[0]].flatMap((o) => o?.store ?? [])]));
+	const branch = $derived(!!answer && !(answer.winner && oneBranch(answer.stores.map((s) => s.offer.store))) && oneBranch([...rows.filter((r) => !r.offers[0]!.ended || r.offers[0]!.normal).map((r) => r.offers[0]!.store), ...answer.ask.map((c) => c.offer.store), ...[card?.offer, answer.near?.offers[0], answer.bulk?.offers[0], small?.offers[0]].flatMap((o) => o?.store ?? [])]));
 	/** The best price and the first few rows are drawn first, the rest a moment later: on a cheap phone 40 rows take half a second. */
 	const FIRST = 8;
 	let drawn = $state(FIRST);
@@ -223,6 +224,10 @@
 				{#if answer.otherSize}<p class="mb-3 font-semibold">{tr().home.otherSize(answer.otherSize)}</p>{/if}
 				<AnswerTicket count={answer.count} title={tr().home.best(answer.unitLabel)} stores={answer.stores} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} asked={lookedIn} dear={answer.dear} also={answer.winner?.also} />
 				{#if card}<p class="mt-3 leading-snug"><Rich text={tr().home.withCard} values={{ card: card.name, price: `${rand((card.offer.unitPrice ?? 0) * answer.factor)} ${answer.unitLabel}`, buy: card.offer.needs.buy && card.offer.needs.buy > 1 ? ` ${tr().needs.buy(card.offer.needs.buy)}` : '' }} stores={{ store: card.offer.store }} /> <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. <Rich text={tr().home.haveCard} /></p>{/if}
+				{#if answer.near}
+					{const near = $derived(answer.near), o = $derived(near.offers[0]!)}
+					<a href="/product?id={near.id}" class="sheet mt-3 block px-4 py-3 leading-snug hover:bg-sunk">{tr().answer.near} <b>{near.name}</b>, {rand(o.each)} {forSize(near.size)} {tr().row.at} <Store id={o.store} />{#if o.needs.card}{' '}<Needs needs={o.needs} />{/if}, {rand((o.unitPrice ?? 0) * answer.factor)} {answer.unitLabel}.</a>
+				{/if}
 				{#if answer.bulk}
 					{const big = $derived(answer.bulk), o = $derived(big.offers[0]!)}
 					<a href="/product?id={big.id}" class="sheet mt-3 block px-4 py-3 leading-snug hover:bg-sunk">{tr().answer.bulk} <b>{big.name}</b>, {rand(o.each)} {forSize(big.size)} {tr().row.at} <Store id={o.store} />, {rand((o.unitPrice ?? 0) * answer.factor)} {answer.unitLabel}.</a>

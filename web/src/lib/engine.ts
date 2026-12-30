@@ -16,6 +16,7 @@ import { compared } from '@tt/shared/taxonomy/compare';
 import { brandFileOf, readKinds, readWords, UNKNOWN, weight, wordFileOf } from '@tt/shared/start';
 import { FLAG_NORMAL, type BrandFile, type IndexFile, type IndexPrice, type IndexRow, type KindFile, type ListItem, type Meta, type StartFile, type StoreId, type TaxonomyType, type TypesFile, type Unit, type WordFile } from '@tt/shared/types';
 import type { Answer, AskPrice, Choice, Facet, FacetOption, Filters, ListLine, Row, RowOffer, Shopper, Standing, StapleTag, StoreBest, Suggestion, SwapRow, WantRead } from './model.ts';
+import { nearSize } from './near.ts';
 import { nice } from './words.ts';
 import { packsFor } from './pieces.ts';
 
@@ -368,9 +369,10 @@ export class Engine {
 		const otherSize = winner && read.qty && fit.get(winner.id) === 1 ? packSize(sizeText(read.qty, read.unit), read.unit) : null;
 		// A case or a very big pack is no headline for a plain word, but worth a line when it saves a tenth per unit.
 		const bulk = (winner && sure.find((r) => cases.has(r.id) && r.offers[0]!.unitPrice! <= 0.9 * winner.offers[0]!.unitPrice!)) || null;
+		const near = winner && read.qty && fit.get(winner.id) === 0 ? nearSize(sure.filter((r) => fit.get(r.id) === 1), winner, read.qty) : null;
 		const cardWinner = winner && !byShelf ? this.#withCards(ranked.filter((r) => comparable(r) && fit.get(r.id)! === fit.get(winner.id)), winner, who, storeSet) : null;
 		return {
-			q, count: Math.min(99, read.count), missing, ask: asks ? this.#prices(this.#meant(q).text, open!, there ? { ...who, stores: [there] } : who).map((c) => (shop ? { ...c, q: `${c.q} ${shop}` } : c)) : [], parts, cardWinner, reading: [this.#title(read), shop].filter(Boolean).join(', ') || null, otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, bulk, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
+			q, count: Math.min(99, read.count), missing, ask: asks ? this.#prices(this.#meant(q).text, open!, there ? { ...who, stores: [there] } : who).map((c) => (shop ? { ...c, q: `${c.q} ${shop}` } : c)) : [], parts, cardWinner, reading: [this.#title(read), shop].filter(Boolean).join(', ') || null, otherSize, kinds: new Set(rows.map((r) => r.type)).size, mixed, unitLabel: show.label, factor: show.factor, winner, bulk, near, small: winner && this.#smallPack(sure.filter((r) => !read.qty || fit.get(r.id) === 0), winner, !!read.qty),
 			...(winner ? perStore(sure.filter((r) => fit.get(r.id) === fit.get(winner.id))) : { stores: [], dear: [] }),
 			rows: rows.slice(0, limit), total: rows.length, facets: this.#facets(all, main, passes, inStores, filters, mine),
 			tryThese: rows.length ? [] : parts.length ? parts : this.#near(q, who), ms: Math.round((performance.now() - t0) * 10) / 10
