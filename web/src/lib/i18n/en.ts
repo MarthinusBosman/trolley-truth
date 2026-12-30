@@ -150,8 +150,8 @@ export const en = {
 		} as Record<string, string>
 	},
 	verdicts: {
-		genuine: { name: 'Real saving', help: 'At least 5% under the usual price of up to 60 days before it.' }, fake: { name: 'Fake special', help: 'No lower than the usual price, or put up first and then “cut”.' },
-		weak: { name: 'Tiny saving', help: 'Lower than usual, but by less than 5%.' }, beaten: { name: 'Cheaper elsewhere', help: 'Another store’s normal price is lower right now.' },
+		genuine: { name: 'Real saving', help: 'At least 5% under the usual price of up to 60 days before it.' }, fake: { name: 'No real saving', help: 'You pay about the same as before, or more. Sometimes the price went up first and then came back down.' },
+		weak: { name: 'Tiny saving', help: 'Cheaper than before, but by less than 5%.' }, beaten: { name: 'Cheaper elsewhere', help: 'Another store’s normal price is lower right now.' },
 		watching: { name: 'Still checking', help: 'We only judge a special when we have at least 21 days of clear prices from before it.' }
 	},
 	/** The sentences that come with the prices (why a special is real, whether to wait). They are made in English; see evidence.af.ts. */
@@ -211,7 +211,7 @@ export const en = {
 		toGo: (price: string) => `${price} to go.`, done: 'Finish'
 	},
 	specials: {
-		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and fake ones, each with the evidence.', h1: 'Is that special any good?', lead: 'We compare each special with the other stores, and with the price before it started.',
+		title: 'Specials: which ones are real', description: 'Every special we can find, ranked by what you really save. Real savings, tiny ones and specials that save you nothing, each with the evidence.', h1: 'Is that special any good?', lead: 'We compare each special with the other stores, and with the price before it started.',
 		young: (day: string) => `The second part needs 21 days of prices, and we started on ${day}.`, early: (day: string) => `We started on ${day}. A special that was already running then can only be judged after two months, so many still say “Still checking”.`, find: 'Find a special', show: 'Show', all: 'All', store: 'Store', allStores: 'All my stores', aisle: 'Aisle', allAisles: 'All aisles',
 		/** `more`: a name was typed and smaller specials with it follow under this list. Never a bare number: this file has the biggest ones only. */
 		count: (n: number, more: boolean) => (more ? `${plural(n, 'big special')}, more below` : `${plural(n, 'special')} on this page, the biggest ones`), ends: (day: string) => `ends ${day}`, off: (pct: number) => `${pct}% off`, claims: (pct: number) => `${pct}% off, says the store`, sign: (price: string) => `sign says “was ${price}”`, need: (card: string) => `You need the ${card}`,
@@ -348,13 +348,13 @@ export const en = {
 		notOurs: 'That is not a Trolley Truth file', sure: 'Delete your list, alerts, stores and cards from this phone?', deleted: 'Everything is deleted', yes: 'Yes, delete it all', keep: 'Keep it', delete: 'Delete everything on this phone'
 	},
 	about: {
-		title: 'How it works', description: 'Where the prices come from, how products are compared, how we spot fake specials, what we get wrong, and why we know nothing about you.', h1: 'How Trolley Truth works',
+		title: 'How it works', description: 'Where the prices come from, how products are compared, how we judge specials, what we get wrong, and why we know nothing about you.', h1: 'How Trolley Truth works',
 		lead: 'Shops print the pack price big and the price per litre small. We turn that around. It is free, there are no adverts, and nobody pays to be at the top.', from: 'Where the prices come from',
 		fromText: 'We read each store’s web shop about once every three days, slowly and under our own name, so a price can be a few days old. The date is always next to it. We keep to each site’s robots.txt, never log in and never work around a block. Using this website never sends anything to a store: you only see our saved copy.',
 		products: (n: string) => `${n} products`, notRead: 'not read yet', online: 'These are online prices. Your own branch can differ, by a little or by a lot. The till is always right; tell us when we are not.', compare: 'How we compare',
 		compareText: 'Every product gets a kind (“full cream fresh milk”), a brand and a size. Two things are **the same product** only when brand, kind, flavour and size all match. For the price per litre or kilogram we compare everything of the **same kind**.',
 		unsure: 'When we are not sure about the size or the kind, we show the product but never call it the cheapest. Loyalty prices only count for cards you tick, and “2 for R56” always says that you must buy two.', judge: 'How we judge a special',
-		since: (day: string) => `We have watched prices since ${day}. We can’t know what something cost before that.`, wrong: 'What we get wrong',
+		since: (day: string) => `We have watched prices since ${day}. We can’t know what something cost before that, or why a store changed a price.`, wrong: 'What we get wrong',
 		wrongText: 'A computer reads thousands of product names, so some sizes and matches will be wrong. Every product page has a “Report a mistake” link. It opens a form on GitHub with the details already filled in.', privacy: 'Privacy',
 		privacyText: 'We don’t know who you are. There are no accounts, no cookies and no trackers. Your list, stores, cards and price alerts are kept in this browser only and never sent to us. If you clear your browser they are gone, so [save a copy](/settings#backup) if they matter to you. A shared list travels inside the link itself. When you scan a barcode, your phone reads the bars itself: the picture is not saved and not sent. As with any website, the company that hosts this one sees your internet address and which files you open, and a search in the address bar is part of that.',
 		owner: 'Do you run one of these stores?', ownerText: 'If you want your shop removed or something corrected, [open an issue on GitHub](https://github.com/MarthinusBosman/trolley-truth/issues/new?title=Store%20request) and we will do it. Trolley Truth is not connected to any store; names are used only to say where a price was seen.',

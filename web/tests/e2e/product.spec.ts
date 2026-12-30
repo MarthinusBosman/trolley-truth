@@ -39,12 +39,12 @@ test('a product that is gone says so', async ({ page }) => {
 test('specials filter by verdict and store, and the choice is in the address', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/specials');
-	await page.getByRole('button', { name: /Fake special/ }).click();
+	await page.getByRole('button', { name: /No real saving/ }).click();
 	await page.getByLabel('Store', { exact: true }).selectOption('checkers');
 	await expect(page).toHaveURL(/verdict=fake&store=checkers/);
 	const rows = page.locator('ol > li');
 	expect(await rows.count()).toBeGreaterThan(0);
-	for (const t of await rows.allTextContents()) { expect(t).toContain('Fake special'); expect(t).toContain('Checkers'); }
+	for (const t of await rows.allTextContents()) { expect(t).toContain('No real saving'); expect(t).toContain('Checkers'); }
 });
 
 test('find a special by name; when there is none, the search goes on', async ({ page }) => {

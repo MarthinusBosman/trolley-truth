@@ -144,8 +144,8 @@ export const af: Strings = {
 		}
 	},
 	verdicts: {
-		genuine: { name: 'Egte besparing', help: 'Minstens 5% laer as die gewone prys in die 60 dae of minder voor die aanbieding.' }, fake: { name: 'Vals aanbieding', help: 'Nie laer as die gewone prys nie, of eers opgestoot en toe “verlaag”.' },
-		weak: { name: 'Klein besparing', help: 'Laer as gewoonlik, maar met minder as 5%.' }, beaten: { name: 'Elders goedkoper', help: '’n Ander winkel se gewone prys is nou laer.' },
+		genuine: { name: 'Egte besparing', help: 'Minstens 5% laer as die gewone prys in die 60 dae of minder voor die aanbieding.' }, fake: { name: 'Geen egte besparing', help: 'Jy betaal omtrent dieselfde as voorheen, of meer. Soms het die prys eers gestyg en toe weer gedaal.' },
+		weak: { name: 'Klein besparing', help: 'Goedkoper as voorheen, maar met minder as 5%.' }, beaten: { name: 'Elders goedkoper', help: '’n Ander winkel se gewone prys is nou laer.' },
 		watching: { name: 'Ons kyk nog', help: 'Ons beoordeel ’n aanbieding net as ons duidelike pryse het vir minstens 21 dae voordat dit begin het.' }
 	},
 	evidence,
@@ -201,7 +201,7 @@ export const af: Strings = {
 		toGo: (price) => `Nog ${price} se goed om te koop.`, done: 'Klaar'
 	},
 	specials: {
-		title: 'Aanbiedings: watter is eg', description: 'Elke aanbieding wat ons kan kry, gerangskik volgens wat jy regtig spaar. Egte besparings, klein besparings en vals aanbiedings, elk met die bewyse.', h1: 'Is daardie aanbieding die moeite werd?', lead: 'Ons vergelyk elke aanbieding met die ander winkels, en met die prys van voor dit begin het.',
+		title: 'Aanbiedings: watter is eg', description: 'Elke aanbieding wat ons kan kry, gerangskik volgens wat jy regtig spaar. Egte besparings, klein besparings en aanbiedings wat jou niks spaar nie, elk met die bewyse.', h1: 'Is daardie aanbieding die moeite werd?', lead: 'Ons vergelyk elke aanbieding met die ander winkels, en met die prys van voor dit begin het.',
 		young: (day) => `Vir die tweede deel het ons 21 dae se pryse nodig, en ons het op ${day} begin.`, early: (day) => `Ons het op ${day} begin. ’n Aanbieding wat toe reeds aan die gang was, kan ons eers ná twee maande beoordeel, so by baie staan daar “Ons kyk nog”.`, find: 'Soek ’n aanbieding', show: 'Wys', all: 'Alles', store: 'Winkel', allStores: 'Al my winkels', aisle: 'Afdeling', allAisles: 'Alle afdelings',
 		count: (n, more) => (more ? `${plural(n, 'groot aanbieding')}, nog hieronder` : `${plural(n, 'aanbieding')} op hierdie bladsy, die grootste`), ends: (day) => `eindig op ${day}`, off: (pct) => `${pct}% af`, claims: (pct) => `${pct}% af, sê die winkel`, sign: (price) => `bordjie sê “was ${price}”`, need: (card) => `Jy het die ${card} nodig`,
 		more: (n) => `Wys meer (nog ${n})`, none: 'Geen sulke aanbiedings vandag nie', noneText: 'Dit word dalk sonder ’n aanbieding verkoop. Soek in alle pryse om te sien wie die goedkoopste is.', search: 'Soek in alle pryse', showAll: 'Wys alle aanbiedings',
@@ -332,13 +332,13 @@ export const af: Strings = {
 		notOurs: 'Dit is nie ’n Trolley Truth-lêer nie', sure: 'Vee jou lysie, waarskuwings, winkels en kaarte van hierdie foon af?', deleted: 'Alles is uitgevee', yes: 'Ja, vee alles uit', keep: 'Hou dit', delete: 'Vee alles op hierdie foon uit'
 	},
 	about: {
-		title: 'Hoe dit werk', description: 'Waar die pryse vandaan kom, hoe ons produkte vergelyk, hoe ons vals aanbiedings uitken, wat ons verkeerd kry, en hoekom ons niks van jou weet nie.', h1: 'Hoe Trolley Truth werk',
+		title: 'Hoe dit werk', description: 'Waar die pryse vandaan kom, hoe ons produkte vergelyk, hoe ons aanbiedings beoordeel, wat ons verkeerd kry, en hoekom ons niks van jou weet nie.', h1: 'Hoe Trolley Truth werk',
 		lead: 'Winkels druk die pakprys groot en die prys per liter klein. Ons draai dit om. Dit is gratis, daar is geen advertensies nie, en niemand betaal om boaan te staan nie.', from: 'Waar die pryse vandaan kom',
 		fromText: 'Ons lees elke winkel se aanlyn winkel omtrent een keer elke drie dae, stadig en onder ons eie naam, so ’n prys kan ’n paar dae oud wees. Die datum staan altyd daarby. Ons hou ons by elke webwerf se robots.txt, meld nooit aan nie en omseil nooit ’n blokkade nie. Hierdie webwerf stuur nooit iets na ’n winkel nie: jy sien net ons gestoorde kopie.',
 		products: (n) => `${n} produkte`, notRead: 'nog nie gelees nie', online: 'Dit is aanlyn pryse. Jou eie tak s’n kan ’n bietjie of baie verskil. Die betaalpunt is altyd reg; laat weet ons as ons verkeerd is.', compare: 'Hoe ons vergelyk',
 		compareText: 'Elke produk kry ’n soort (“volroom vars melk”), ’n handelsmerk en ’n grootte. Twee goed is **dieselfde produk** net as die handelsmerk, soort, geur en grootte almal klop. Vir die prys per liter of kilogram vergelyk ons alles van **dieselfde soort**.',
 		unsure: 'As ons nie seker is van die grootte of die soort nie, wys ons die produk, maar noem dit nooit die goedkoopste nie. Lojaliteitspryse tel net vir kaarte wat jy merk, en “2 vir R56” sê altyd dat jy twee moet koop.', judge: 'Hoe ons ’n aanbieding beoordeel',
-		since: (day) => `Ons hou pryse al sedert ${day} dop. Ons kan nie weet wat iets voor dit gekos het nie.`, wrong: 'Wat ons verkeerd kry',
+		since: (day) => `Ons hou pryse al sedert ${day} dop. Ons kan nie weet wat iets voor dit gekos het nie, of hoekom ’n winkel ’n prys verander het nie.`, wrong: 'Wat ons verkeerd kry',
 		wrongText: '’n Rekenaar lees duisende produkname, so party groottes en vergelykings sal verkeerd wees. Elke produkbladsy het ’n skakel “Rapporteer ’n fout”. Dit maak ’n vorm op GitHub oop met die besonderhede reeds ingevul.', privacy: 'Privaatheid',
 		privacyText: 'Ons weet nie wie jy is nie. Daar is geen rekeninge, koekies of spoorsnyers nie. Jou lysie, winkels, kaarte en pryswaarskuwings bly net in hierdie blaaier en word nooit na ons gestuur nie. As jy jou blaaier skoonmaak, is dit weg, so [stoor ’n kopie](/settings#backup) as dit vir jou saak maak. As jy ’n lysie deel, is die hele lysie in die skakel self. Wanneer jy ’n strepieskode skandeer, lees jou foon self die strepies: die prent word nie gestoor of gestuur nie. Soos by enige webwerf sien die maatskappy wat hierdie een huisves jou internetadres en watter lêers jy oopmaak, en ’n soektog in die adresbalk is deel daarvan.',
 		owner: 'Bestuur jy een van hierdie winkels?', ownerText: 'As jy jou winkel verwyder of iets reggestel wil hê, [maak ’n versoek op GitHub oop](https://github.com/MarthinusBosman/trolley-truth/issues/new?title=Store%20request) en ons sal dit doen. Trolley Truth is nie aan enige winkel verbonde nie; name word net gebruik om te sê waar ’n prys gesien is.',
