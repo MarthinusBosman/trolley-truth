@@ -3,6 +3,7 @@
 	import type { ShrinkRow } from '@tt/shared/types';
 	import { data, shrink } from '#lib/data.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { oneBranch } from '#lib/branch.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -20,7 +21,7 @@
 <Head title={tr().shrink.title} description={tr().shrink.description} path="/shrink" og="shrink" />
 <DataNote loud />
 <h1>{tr().shrink.h1}</h1>
-<p class="mt-2 mb-5 max-w-prose text-muted">{tr().shrink.intro}</p>
+<p class="mt-2 mb-5 max-w-prose text-muted">{tr().shrink.intro}{#if rows && oneBranch(rows.map((r) => r.store))}{' '}{tr().fresh.oneBranch}{/if}</p>
 {#if data.status === 'failed' || failed}<Failed what="list" again={() => { tries++; if (data.status === 'failed') location.reload(); }} />
 {:else if !rows}<div class="skeleton h-64" aria-hidden="true"></div>
 {:else if !rows.length}

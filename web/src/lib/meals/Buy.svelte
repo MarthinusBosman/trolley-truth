@@ -2,6 +2,7 @@
 	import { decimals, rand, shortDay, sizeText } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import { toItems } from '@tt/shared/meals/list';
 	import type { Bill } from '@tt/shared/meals/price';
 	import { data, storeName } from '../data.svelte.ts';
@@ -62,7 +63,7 @@
 			{/each}
 		</div>
 	{/if}
-	{#if seen.length}<p class="mt-3 text-sm text-muted">{seen.length > 1 ? tr().meals.seenFrom(shortDay(seen[0]!, data.today), shortDay(seen.at(-1)!, data.today)) : tr().meals.seenOn(shortDay(seen[0]!, data.today))} {tr().meals.tap}{guess ? ` ${tr().meals.guess}` : ''}</p>{/if}
+	{#if seen.length}<p class="mt-3 text-sm text-muted">{seen.length > 1 ? tr().meals.seenFrom(shortDay(seen[0]!, data.today), shortDay(seen.at(-1)!, data.today)) : tr().meals.seenOn(shortDay(seen[0]!, data.today))} {tr().meals.tap}{guess ? ` ${tr().meals.guess}` : ''}{#if oneBranch([bill, ...shown].map((b) => b.store))}{' '}{tr().fresh.oneBranch}{/if}</p>{/if}
 </section>
 
 <style>

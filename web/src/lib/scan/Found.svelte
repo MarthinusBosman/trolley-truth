@@ -7,6 +7,7 @@
 	import { cardName, data, product, rowsById, shopper, storeName, swaps } from '../data.svelte.ts';
 	import { rand, shortDay, sizeLine, sizeText, unitName, unitShow } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { oneBranch } from '../branch.ts';
 	import type { Row, SwapRow } from '../model.ts';
 	import { mine } from '../store.svelte.ts';
 	import { packSize } from '../words.ts';
@@ -132,6 +133,8 @@
 	const against = (list: SwapRow[]) => list.flatMap((s) => { const u = s.row.offers[0]?.unitPrice, base = unit ?? row?.offers[0]?.unitPrice; const save = u && base ? 1 - u / base : 0; return save >= 0.095 && !others.includes(s.row.id) ? [{ ...s, save }] : []; });
 	const onShelf = $derived(against(near));
 	const away = $derived(against(elsewhere).filter((s) => !onShelf.some((x) => x.row.id === s.row.id)).slice(0, onShelf.length ? 2 : 4));
+	/** Every store with a price of ours on this screen. */
+	const branch = $derived(oneBranch([...rivals.map((p) => p.store), ...(here.store && online ? [here.store] : []), ...(!answer && lowest ? [lowest.store] : []), ...[...onShelf, ...away].map((s) => s.row.offers[0]!.store)]));
 	const differs = $derived(typed !== null && online && each && shelf?.count === 1 && Math.abs(each - online) > online * 0.01 ? each - online : 0);
 	const special = $derived(offer && isSpecial(offer) ? offer : null);
 	/** The special price itself, with its card or its number, against the best that any other shop has in any way. */
@@ -230,5 +233,6 @@
 		<div class="mt-8"><p class="font-semibold">{tr().scan.unlike}</p>
 			<div class="mt-2 flex flex-wrap gap-2">{#each unlike as t (t.id)}<button class="btn text-left" onclick={() => onother(t.id)}>{t.name}</button>{/each}</div></div>
 	{/if}
-	<a class="link mt-6 inline-flex min-h-11 items-center font-semibold" href="/product?id={row.id}">{tr().scan.history}</a>
+	{#if branch}<p class="mt-6 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
+	<a class="link {branch ? 'mt-1' : 'mt-6'} inline-flex min-h-11 items-center font-semibold" href="/product?id={row.id}">{tr().scan.history}</a>
 {/if}

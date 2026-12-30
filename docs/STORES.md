@@ -26,7 +26,7 @@ What our own requests and the saved answers say, looked at on 30 December 2026. 
 
 On 30 December 2026 we compared 418 Pick n Pay products by title with another site that seems to show the lowest price of many branches: 251 were lower there, 165 the same,
 1 higher; where lower, by about 13%. That suggests that other branches are often cheaper than ours, and proves it for none. Pages that show a Pick n Pay price say
-"prices of one branch" (`web/src/lib/branch.ts`).
+"prices of one branch" (`web/src/lib/branch.ts`), once; a test looks for pages that forget it.
 
 ## As little load as possible
 - People using the website never cause a request to a store. They read our saved files.

@@ -28,6 +28,9 @@
 		if (s.kind === 'same') return w.sizeSame(unit);
 		return { yes: w.sizeYes, no: w.sizeNo, middle: w.sizeMiddle }[s.kind](amount(s.best), amount(s.other), s.pct, unit);
 	};
+	/** How many stores the heading names. A special that ends can take a store away; the heading turns with the page, only when the number changes. */
+	const count = (p: GroceryPage | null) => p?.stores.length ?? 0;
+	const counts = $derived((data.page.later ?? []).map((l) => ({ from: l.from, is: count(l.is) })).filter((l, i, all) => l.is !== (all[i - 1]?.is ?? count(data.page))));
 	const facts = $derived(pageFacts({ title, description, path: data.path, html: tr().html, day: data.changed, crumbs: [[w.groceriesH1, data.root], [w.h1(data.name, data.page.stores.length), data.path]] }));
 </script>
 
@@ -35,7 +38,7 @@
 {#snippet pay(l: Line)}<b class="whitespace-nowrap">{rand(l.each)}</b> {#if l.buy && l.buy > 1}<span class="block text-sm leading-tight text-muted">{w.buy(l.buy)}</span>{:else}<span class="block text-sm leading-tight whitespace-nowrap text-muted">{size(l)}</span>{/if}{/snippet}
 
 <Head {title} {description} path={data.path} og={tr().html === 'af-ZA' ? 'af-prices' : 'prices'} alternates={data.alternates} {facts} />
-<h1>{w.h1(data.name, data.page.stores.length)}</h1>
+<h1><Turning now={count(data.page)} later={counts} as="span">{#snippet children(n: number)}{n ? w.h1(data.name, n) : w.h1Few(data.name)}{/snippet}</Turning></h1>
 <Turning now={data.page} later={data.page.later}>
 {#snippet children(p: GroceryPage | null, ended)}
 {#if ended}<p class="mt-3 max-w-prose rounded bg-warn-bg px-4 py-3 text-warn">{p ? w.ended(longDay(ended)) : w.tooFew(longDay(ended))}</p>{/if}

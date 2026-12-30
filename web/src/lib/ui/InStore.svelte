@@ -2,6 +2,7 @@
 	import { aisleName, rand } from '../i18n/format.ts';
 	import { data, storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { oneBranch } from '../branch.ts';
 	import type { ListPlan } from '../listplan.svelte.ts';
 	import type { Buy } from '../model.ts';
 	import { mine, type SavedItem } from '../store.svelte.ts';
@@ -82,6 +83,7 @@
 		</section>
 	{:else}<p class="p-5 font-semibold">{tr().shop.allIn}</p>{/each}
 </div>
+{#if here?.picks.length && oneBranch(here.stores)}<p class="mb-3 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 <Dock>
 	<p class="total min-w-0 flex-1 leading-tight" role="status">
 		{#if here}<span class="fig block text-3xl leading-none">{rand(cost(true))}</span>{:else if plan.failed}{tr().list.needPrices}{:else if plan.busy}{data.status === 'loading' ? tr().list.getting : tr().list.working}{/if}

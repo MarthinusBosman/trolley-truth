@@ -35,6 +35,29 @@ test('a page without one says nothing', () => {
 	for (const [at, p] of Object.entries(out)) expect([at, count(p.body, EN)]).toEqual([at, 0]);
 	expect(oneBranch(['checkers', 'shoprite', 'woolworths', 'clicks', 'dischem'])).toBe(false);
 });
+test('recipes, the front page and "Where to shop" say it once when they have such a price, and only then', () => {
+	const price = (...stores: string[]) => ({ store: stores[0], serving: 1111, used: 4444, till: 5555, cupboard: 0, home: [], parts: {}, lines: [], stores: stores.map((store) => ({ store, till: 5555 })), from: '2026-12-28', to: '2026-12-28' });
+	const best = (store: string) => ({ id: 1, name: 'Milk 1L', size: '1 l', offer: { store, each: 1500, shelf: 1500, unitPrice: 1.5, needs: { card: null, buy: null }, special: false, onSpecial: false, stale: false, inStock: true, perKg: false, seen: '2026-12-28' } });
+	const tag = (q: string, ...stores: string[]) => ({ q, name: q, factor: 1000, unitLabel: 'per litre', unitPrice: 1500, stores: stores.map(best) });
+	const go = (a: string, b: string, hero: string[]) => {
+		const put = (f: string, x: unknown) => writeFileSync(path.join(dir, f), JSON.stringify(x));
+		put('recipes.json', [{ id: 'pap-mince-gravy', price: price('checkers', a), food: null }]);
+		put('front.json', { day: '2026-12-28', builtAt: 'x', historyFrom: '2026-12-01', mb: 1, traps: [], stores: [], staples: [tag('milk', ...hero), tag('bread', b)] });
+		put('plan.json', { items: [{ key: 'c', productId: 3, count: 1, label: 'Salt' }], lines: [{ key: 'c', pick: {} }], best: { stores: [a], total: 100, ranked: 100, picks: [{ key: 'c', name: 'Salt', packs: 1, cost: 100, store: a, needs: { card: null, buy: null } }], missing: [] }, nowhere: [] });
+		const out = pages({ day: '2026-12-28', historyFrom: '2026-12-23', groceries: [], pairs: [] } as unknown as Made, answer(['checkers']), ['/recipes', '/recipes/pap-mince-gravy', '/plan', '/']);
+		return Object.values(out).map((p) => count(p.body, EN));
+	};
+	expect(go('pnp', 'pnp', ['checkers', 'shoprite'])).toEqual([0, 1, 1, 1]); // the first recipe price is Checkers'
+	expect(go('shoprite', 'pnp', ['checkers', 'pnp'])).toEqual([0, 0, 0, 1]); // the ticket says it, the list next to it not again
+	expect(go('shoprite', 'shoprite', ['checkers', 'shoprite'])).toEqual([0, 0, 0, 0]);
+});
+/** Parts of a page: the page around them says it. */
+const PARTS = new Set(['lib/ui/PriceRow.svelte', 'lib/ui/ListRow.svelte', 'lib/ui/ListDock.svelte', 'lib/meals/Meal.svelte', 'lib/history/BasketWeeks.svelte', 'lib/ui/StepChart.svelte']);
+test('every file that shows a store with a price knows about the branch', () => {
+	const src = path.join(import.meta.dir, '../../src'), files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.svelte'));
+	const priced = files.filter((f) => { const s = readFileSync(path.join(src, f), 'utf8'); return /<Store |storeName\(/.test(s) && /<Price |\brand\(/.test(s); });
+	expect(priced.length).toBeGreaterThan(12); expect(priced.filter((f) => !PARTS.has(f) && !readFileSync(path.join(src, f), 'utf8').includes('oneBranch('))).toEqual([]);
+});
 test('the heading names how many stores we compared, not the whole country, and is no longer than it was', () => {
 	const made = { day: '2026-12-28', historyFrom: '2026-12-23', groceries: [grocery('full-cream-milk', ['pnp', 'checkers', 'shoprite'])], pairs: [] } as unknown as Made;
 	const out = pages(made, answer(['pnp']), ['/prices/full-cream-milk', '/af/pryse/volroommelk']);

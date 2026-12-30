@@ -3,6 +3,7 @@
 	import { rand } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import { matches, passes, toBuy } from '@tt/shared/meals/sort';
 	import Price from '../ui/Price.svelte';
 	import Filters from './Filters.svelte';
@@ -31,7 +32,7 @@
 		</div>
 	</div>
 </div>
-<p class="mt-4 mb-2 text-muted" role="status">{tr().meals.count(rows.length)}</p>
+<p class="mt-4 mb-2 text-muted" role="status">{tr().meals.count(rows.length)}{#if oneBranch(rows.slice(0, kitchen.limit).flatMap((d) => d.best?.store ?? []))}{' '}{tr().fresh.oneBranch}{/if}</p>
 {#if rows.length}
 	<ul class="grid gap-3 sm:grid-cols-2">
 		{#each rows.slice(0, kitchen.limit) as d (d.recipe.id)}

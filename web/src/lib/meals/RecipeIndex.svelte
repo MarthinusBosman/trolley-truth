@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { longDay, rand } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { oneBranch } from '../branch.ts';
 	import { pageFacts } from '../pages/facts.ts';
 	import Head from '../ui/Head.svelte';
 	import Turning from '../pages/Turning.svelte';
@@ -16,7 +17,7 @@
 
 <Head {title} {description} path={data.path} og="meals" alternates={data.alternates} {facts} />
 <h1>{w.h1}</h1>
-<p class="mt-2 max-w-prose text-muted">{w.intro(data.count, day)}<Turning now={data.until} later={data.later} as="span">{#snippet children(until)}{#if until}{' '}{w.until(longDay(until))}{/if}{/snippet}</Turning></p>
+<p class="mt-2 max-w-prose text-muted">{w.intro(data.count, day)}<Turning now={data.until} later={data.later} as="span">{#snippet children(until)}{#if until}{' '}{w.until(longDay(until))}{/if}{/snippet}</Turning>{#if oneBranch(data.stores)}{' '}{tr().fresh.oneBranch}{/if}</p>
 <p class="mt-3 mb-6 flex flex-wrap gap-2"><a class="btn btn-main" href="/meals">{w.search}</a><a class="btn" href="/meals?view=plan">{m.plan}</a></p>
 {#each data.kinds as k (k.kind)}
 	<section class="mb-7" aria-labelledby={k.kind}>

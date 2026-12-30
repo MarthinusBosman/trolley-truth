@@ -98,6 +98,8 @@
 		const { cheaper, of, what, unitLabel } = place, part = cheaper / of, s = tr().standing;
 		return cheaper === 0 ? s.best(of, what, unitLabel) : part <= 0.15 ? s.good(cheaper, of, what, unitLabel) : part <= 0.5 ? s.mid(cheaper, of, what, unitLabel) : s.poor(cheaper, of, what, unitLabel);
 	});
+	/** Where the line about one branch stands: once, at the first price it is about. */
+	const branch = $derived(oneBranch(lines.map((l) => l.o.store)) ? 'stores' : top && place?.cheaper && oneBranch([place.best.offer.store]) ? 'place' : oneBranch((better ?? []).map((s) => s.row.offers[0]!.store)) ? 'swaps' : null);
 	const checks = $derived(lines.filter((l) => l.o.truth && l.old !== 'ended'));
 	const hasCard = (o: Offer) => !o.card || shopper().cards.includes(o.card);
 	/** The history as this shopper would have paid it: a card price only with the card. */
@@ -194,12 +196,13 @@
 			<div class="mt-3 grid sm:flex">
 				<AddButton wide item={{ productId: p.id, count: 1, label: p.name }} name={p.name} />
 			</div>
-			{#if oneBranch(lines.map((l) => l.o.store))}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
+			{#if branch === 'stores'}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 			{#if place}
 				<section class="mt-7 max-w-prose" aria-labelledby="place">
 					<h2 id="place">{tr().standing.title}</h2>
 					<p class="mt-1">{placeWords}</p>
 					{#if place.cheaper}<p class="mt-1">{tr().standing.cheapest(place.unitLabel)} <a class="link font-semibold" href="/product?id={place.best.id}">{place.best.name}</a>, {rand((place.best.offer.unitPrice ?? 0) * place.factor)} {tr().row.at} <Store id={place.best.offer.store} /> <Needs needs={place.best.offer.needs} /></p>{/if}
+					{#if branch === 'place'}<p class="mt-1 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 				</section>
 			{:else if place === undefined && p.type}
 				<div class="mt-7 max-w-prose" aria-hidden="true"><div class="skeleton h-7 w-2/3"></div><div class="skeleton mt-2 h-11"></div><div class="skeleton mt-2 h-11"></div></div>
@@ -247,6 +250,7 @@
 							</a></li>
 						{/each}
 					</ul>
+					{#if branch === 'swaps'}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 				</section>
 			{/if}
 			{#if better || !p.type}

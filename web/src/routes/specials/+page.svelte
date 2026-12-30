@@ -3,6 +3,7 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { aisleName, dayYear, rand, shortDay, unitName } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { oneBranch } from '#lib/branch.ts';
 	import { daysBetween } from '@tt/shared/format';
 	import { ALWAYS_ON_DAYS } from '@tt/shared/truth';
 	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
@@ -126,6 +127,7 @@
 		{/each}
 	</div></div>
 	<p class="mt-2 mb-2 text-muted" role="status">{rows.length ? tr().specials.count(rows.length, others.length > 0) : ''}{rows.length && verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
+	{#if oneBranch([...rows.slice(0, limit).map((s) => s.store), ...others.map((r) => r.offers[0]!.store)])}<p class="mb-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 	{#if rows.length}
 		<ol class="sheet divide-y divide-line">
 			{#each rows.slice(0, limit) as s (`${s.id} ${s.store}`)}

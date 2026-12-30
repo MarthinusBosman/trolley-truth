@@ -13,6 +13,7 @@
 	import { dayYear, rand, shortDay, sizeText } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import type { Suggestion } from '../model.ts';
 	import { forSize, packSize } from '../words.ts';
 	import Answer from './Answer.svelte';
@@ -70,6 +71,8 @@
 	const per = (c: number) => (answer ? `${rand(c * answer.show.factor)} ${answer.show.label}` : '');
 	/** What the same amount costs at another price per unit. */
 	const same = (u: number) => (pack.ok ? rand((u * pack.qty) / (pack.unit === 'each' ? 1 : 1000)) : '');
+	/** `best.store` is a name, for the sentence. */
+	const branch = $derived(data.stores.some((s) => s.name === answer?.best?.store && oneBranch([s.id])));
 	const amount = $derived(pack.ok ? packSize(sizeText(pack.qty, pack.unit, pack.packs), pack.unit) : '');
 </script>
 
@@ -107,6 +110,7 @@
 		{#if answer.middle}<div class="line"><dt>{tr().scan.middle}<span>{tr().scan.half(answer.count, answer.anySize)}</span></dt><dd><b class="fig text-2xl">{per(answer.middle)}</b><span>{same(answer.middle)} {forSize(amount)}</span></dd></div>{/if}
 		{#if usual}<div class="line"><dt>{tr().scan.usual}<span>{tr().scan.usualOf(usual.count, dayYear(usual.from))}</span></dt><dd><b class="fig text-2xl">{per(usual.usual)}</b><span>{same(usual.usual)} {forSize(amount)}</span></dd></div>{/if}
 	</dl>
+	{#if branch}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 	{#if data.young && answer.middle && !usual}<p class="mt-2 text-[0.9375rem] text-muted">{tr().scan.young}</p>{/if}
 	<div class="mt-4 flex flex-wrap gap-2">
 		<a class="btn" href="/?q={encodeURIComponent(kind.find ?? kind.text)}">{tr().scan.seeAll}</a>

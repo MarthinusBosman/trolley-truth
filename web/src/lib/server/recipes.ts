@@ -42,7 +42,7 @@ const KINDS: [name: 'supper' | 'lunchbox' | 'breakfast' | 'side', of: Kind[]][] 
 export function recipeIndex(lang: Lang) {
 	/** After this day some of the prices are others. */
 	const first = file.map((m) => untilOf(m.price, m.later)).filter(Boolean).sort()[0] ?? '';
-	return { ...both((l) => RECIPES_AT[l], lang), day, changed: worked, until: first, later: first ? [{ from: addDays(first, 1), is: '' }] : [], count: RECIPES.length, kinds: KINDS.map(([kind, of]) => ({ kind, recipes: RECIPES.filter((r) => of.includes(r.kind)).map((r) => card(r, lang)).sort((a, b) => a.name.localeCompare(b.name, lang)) })) };
+	return { ...both((l) => RECIPES_AT[l], lang), day, /** where the prices per serving come from */ stores: [...new Set(file.flatMap((m) => m.price?.store ?? []))], changed: worked, until: first, later: first ? [{ from: addDays(first, 1), is: '' }] : [], count: RECIPES.length, kinds: KINDS.map(([kind, of]) => ({ kind, recipes: RECIPES.filter((r) => of.includes(r.kind)).map((r) => card(r, lang)).sort((a, b) => a.name.localeCompare(b.name, lang)) })) };
 }
 export function recipeData(slug: string, lang: Lang) {
 	const at = RECIPES.findIndex((r) => (lang === 'af' ? r.af.slug : r.id) === slug), r = RECIPES[at];

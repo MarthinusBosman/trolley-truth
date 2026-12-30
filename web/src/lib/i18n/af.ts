@@ -58,7 +58,7 @@ export const af: Strings = {
 		groceriesDescription: (n, day) => `Die laagste prys per liter, kilogram of item vir ${n} alledaagse kruideniersware by Suid-Afrikaanse winkels, gesien tot ${day}. Tik op een vir die beste prys by elke winkel.`,
 		groceriesIntro: (day) => `Die laagste prys per liter, kilogram of item wat ons tot ${day} gesien het, van alle handelsmerke en groottes. Tik op ’n naam vir die beste prys by elke winkel.`,
 		item: 'Item', store: 'Winkel',
-		title: (name, n, day) => `Goedkoopste ${name} by ${n} SA winkels, ${day}`, h1: (name, n) => `Goedkoopste ${name} by ${n} winkels`,
+		title: (name, n, day) => `Goedkoopste ${name} by ${n} SA winkels, ${day}`, h1: (name, n) => `Goedkoopste ${name} by ${n} winkels`, h1Few: (name) => `Pryse van ${name}`,
 		description: (price, unit, store, until, product, n, day) => `${price} ${unit} by ${store}${until ? ` tot ${until}` : ''}: ${product}. Ons het ${n} produkte vergelyk tot ${day}. Sien die beste prys by elke winkel en per pakgrootte.`,
 		intro: (n, s, day) => `Ons het ${plural(n, 'produk', 'produkte')} by ${stores(s)} vergelyk. Pryse gesien tot ${day}.`,
 		best: (unit) => `Beste prys ${unit}`, middle: (price, unit) => `Die helfte van al die produkte wat ons vergelyk het, kos ${price} ${unit} of meer.`,

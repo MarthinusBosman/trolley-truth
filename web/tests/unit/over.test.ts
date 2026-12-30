@@ -173,7 +173,8 @@ describe('the pages themselves', () => {
 	});
 	test('from the day after: another winner, the reason, and nothing of the old price', () => {
 		for (const [at, said] of [[EN, 'ended on 2 January 2027'], [AF, 'op 2 Januarie 2027 geëindig']] as const) {
-			const [one, two] = turns(at);
+			const [first, none, one, two] = turns(at); // the heading, then the page
+			expect([first!.text, none!.text].map((x) => x.trim())).toEqual(at === EN ? ['Cheapest full cream milk at 2 SA stores', 'Prices of full cream milk'] : ['Goedkoopste volroommelk by 2 winkels', 'Pryse van volroommelk']);
 			expect(one!.from).toBe('2027-01-03'); expect(one!.text).toContain(said); expect(one!.text).toMatch(/R15 [.,]67/); expect(one!.text).not.toMatch(/12 [.,]34|12[.,]34/);
 			expect(two!.from).toBe('2027-01-06'); expect(two!.text).not.toMatch(/R\d/);
 		}

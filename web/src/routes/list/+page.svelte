@@ -8,6 +8,7 @@
 	import { mine, packList, storageFailed, unpackList, type SavedItem } from '#lib/store.svelte.ts';
 	import { brief, say } from '#lib/toast.svelte.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
+	import { oneBranch } from '#lib/branch.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Head from '#lib/ui/Head.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -74,6 +75,8 @@
 	}
 	/** What was added last is on top, next to where it was typed. */
 	const rows = $derived(mine.items.toReversed());
+	/** On a phone the list stands alone, with the prices of the best store and, where that has none, of another. Next to it "Where to shop" says it. */
+	const branch = $derived(!wide.current && oneBranch([...(plan.best?.stores ?? []), ...plan.lines.flatMap((l) => { const here = plan.atBest.get(l.key); return plan.best && l.pick && (!here || (opened === l.key && l.pick.cost < here.cost)) ? [l.pick.store] : []; })]));
 	const regulars = $derived(mine.regulars.filter((r) => !mine.items.some((i) => i.key === r.item.key)).sort((a, b) => b.times - a.times || b.last.localeCompare(a.last)).slice(0, 10));
 	const undone = $derived(mine.before?.day === data.today ? mine.before : null);
 
@@ -144,6 +147,7 @@
 			{#if mine.items.length}
 				<ul class="sheet mb-3 divide-y divide-line"><!-- By place: "any brand" changes the key of a line, and it must stay open and keep the focus. -->
 					{#each rows as it, i (rows.length - i)}<ListRow item={it} {plan} open={opened === it.key} onopen={(k) => (opened = k)} onremove={() => remove(it)} />{/each}</ul>
+				{#if branch}<p class="mb-3 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 				{#if !wide.current}<ListDock {plan} oncompare={() => show('where')} onshop={shopAt} />{/if}
 				<div class="mt-3 flex flex-wrap gap-2">
 					<button class="btn" onclick={whatsapp}>{tr().list.whatsapp}</button>

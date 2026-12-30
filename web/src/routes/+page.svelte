@@ -4,6 +4,7 @@
 	import { decimals, rand } from '#lib/i18n/format.ts';
 	import { lang, tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
+	import { oneBranch } from '#lib/branch.ts';
 	import { cardName, data, search, shopper, storeName } from '#lib/data.svelte.ts';
 	import { FRONT } from '#lib/front.ts';
 	import type { Answer, Filters } from '#lib/model.ts';
@@ -141,6 +142,8 @@
 	/** The winner has its own ticket; saying it twice only pushes the rest down. */
 	const rows = $derived(answer?.rows.filter((r) => filters.sort?.length || r.id !== answer?.winner?.id) ?? []);
 	const small = $derived(answer?.small);
+	/** Prices of one branch outside the ticket; the ticket says it itself. */
+	const branch = $derived(!!answer && !(answer.winner && oneBranch(answer.stores.map((s) => s.offer.store))) && oneBranch([...rows.filter((r) => !r.offers[0]!.ended || r.offers[0]!.normal).map((r) => r.offers[0]!.store), ...answer.ask.map((c) => c.offer.store), ...[card?.offer, answer.bulk?.offers[0], small?.offers[0]].flatMap((o) => o?.store ?? [])]));
 	/** The best price and the first few rows are drawn first, the rest a moment later: on a cheap phone 40 rows take half a second. */
 	const FIRST = 8;
 	let drawn = $state(FIRST);
@@ -232,7 +235,7 @@
 		{/if}
 		<div class="min-w-0">
 			<h2>{answer.reading ?? tr().home.with(answer.q)}</h2>
-			<p class="mb-3 text-muted">{answer.total === 1 && answer.winner ? tr().home.only : `${rows.length < answer.rows.length ? tr().home.rest(answer.total - 1) : tr().home.products(answer.total)}, ${filters.sort?.[0] === 'shelf' ? tr().home.byShelf : answer.winner ? tr().home.byUnit(answer.unitLabel) : answer.mixed ? tr().home.byKind : tr().home.noSizes}`}</p>
+			<p class="mb-3 text-muted">{answer.total === 1 && answer.winner ? tr().home.only : `${rows.length < answer.rows.length ? tr().home.rest(answer.total - 1) : tr().home.products(answer.total)}, ${filters.sort?.[0] === 'shelf' ? tr().home.byShelf : answer.winner ? tr().home.byUnit(answer.unitLabel) : answer.mixed ? tr().home.byKind : tr().home.noSizes}`}{#if branch}<span class="block text-sm">{tr().fresh.oneBranch}</span>{/if}</p>
 			{#if answer.facets.length || filtered}<div class="mb-3"><FilterChips facets={answer.facets} {filters} onchange={(f) => { filters = f; limit = PAGE; }} /></div>{/if}
 			{#if rows.length}
 				<ol class="sheet">

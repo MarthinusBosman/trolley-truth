@@ -60,6 +60,7 @@ export const en = {
 		item: 'Grocery', store: 'Store',
 		/** `n` stores that sell it: we don't read every store in the country. */
 		title: (name: string, n: number, day: string) => `Cheapest ${name} at ${n} SA stores, ${day}`, h1: (name: string, n: number) => `Cheapest ${name} at ${n} SA stores`,
+		/** When too few prices are left to compare. */ h1Few: (name: string) => `Prices of ${name}`,
 		description: (price: string, unit: string, store: string, until: string, product: string, n: number, day: string) => `${price} ${unit} at ${store}${until ? ` until ${until}` : ''}: ${product}. We compared ${n} products up to ${day}. See the best price at each store and per pack size.`,
 		intro: (n: number, stores: number, day: string) => `We compared ${plural(n, 'product')} in ${plural(stores, 'store')}. Prices seen up to ${day}.`,
 		best: (unit: string) => `Best price ${unit}`, middle: (price: string, unit: string) => `Half of all the products we compared cost ${price} ${unit} or more.`,

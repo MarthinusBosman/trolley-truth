@@ -4,6 +4,7 @@
 	import { rand, shortDay, unitName } from '../i18n/format.ts';
 	import { lang, tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import type { MoverRow, SpecialRow } from '@tt/shared/types';
 	import { data, movers, rowsById, shopper, specials, staples } from '../data.svelte.ts';
 	import { FRONT, type FrontTag } from '../front.ts';
@@ -38,6 +39,8 @@
 	const hits = $derived(alertRows.flatMap((r) => { const a = mine.alerts.find((x) => x.id === r.id), o = r.offers[0]; return a && o && o.inStock && !o.stale && o.each <= a.below ? [{ r, o, a }] : []; }));
 	const regulars = $derived(mine.regulars.filter((r) => r.times > 1 && !mine.items.some((i) => i.key === r.item.key)).sort((a, b) => b.times - a.times).slice(0, 6));
 	const best = $derived(running(real, data.now).slice(0, 4));
+	/** The ticket says it itself when it has such a price. */
+	const branch = $derived(!oneBranch(hero?.stores.slice(0, 5).map((s) => s.offer.store) ?? []) && oneBranch([...(tags ?? []).filter((x) => x !== hero).map((x) => x.stores[0]!.offer.store), ...(best.length ? best : traps).map((s) => s.store), ...drops.map((m) => m.store)]));
 	const todo = $derived(mounted ? mine.items.filter((i) => !i.done).length : 0);
 
 	$effect(() => {
@@ -107,6 +110,7 @@
 					{/each}
 				</ul>
 			{:else}<div class="skeleton h-96" aria-hidden="true"></div>{/if}
+			{#if branch}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 			<a class="link mt-1 inline-flex min-h-11 items-center font-semibold" href={lang() === 'af' ? '/af/pryse' : '/prices'} data-sveltekit-reload>{tr().front.groceries}</a>
 		</section>
 
