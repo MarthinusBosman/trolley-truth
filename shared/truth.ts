@@ -152,7 +152,7 @@ export function checkSpecial(input: TruthInput): Truth {
   /** You pay as much as before, or more. */
   const sameAs = (before: number) => now > before * (1 - NOTHING);
 
-  /** Put up shortly before the special, still up when it began, and the special is about the old price again: compared with that one there is hardly a saving. */
+  /** Put up in one step shortly before the special, up for most of the days until it began, and the special is about the old price again: compared with that one there is hardly a saving. */
   let raised = null as { level: number; why: string } | null;
   /** What the saving is counted from: the usual price, or the price before such a rise when that was lower. */
   let base = lowest;
