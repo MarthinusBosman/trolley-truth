@@ -43,7 +43,7 @@ test('the heading names how many stores we compared, not the whole country, and 
 	expect(en.pages.groceriesH1.length).toBeLessThanOrEqual('Cheapest groceries in South Africa'.length); expect(af.pages.groceriesH1.length).toBeLessThanOrEqual('Goedkoopste kruideniersware in Suid-Afrika'.length);
 	for (const f of readdirSync(path.join(import.meta.dir, '../../src/lib/i18n')).filter((x) => /^(?:en|af)\.ts$/.test(x))) expect(readFileSync(path.join(import.meta.dir, '../../src/lib/i18n', f), 'utf8')).not.toMatch(/(?:cheapest|goedkoopste)[^'`]* in (?:South Africa|Suid-Afrika)/i);
 });
-test('the page about the shops: one branch is a fact, that others are cheaper is only suggested', () => {
-	expect(en.about.online).toContain('At Pick n Pay we read the prices of one branch. One comparison'); expect(en.about.online).toContain('suggests');
-	expect(af.about.online).toContain('By Pick n Pay lees ons die pryse van een tak. Een vergelyking'); expect(af.about.online).toContain('laat vermoed');
+test('the page about the shops says that it is one branch, and that others can differ both ways', () => {
+	expect(en.about.online).toContain('At Pick n Pay we read the prices of one branch, and other branches can be cheaper or dearer.');
+	expect(af.about.online).toContain('By Pick n Pay lees ons die pryse van een tak, en ander takke kan goedkoper of duurder wees.');
 });
