@@ -71,12 +71,12 @@ test.describe('a browser in Afrikaans', () => {
 test('someone who starts on an Afrikaans page goes on in Afrikaans', async ({ page }) => {
 	await setUp(page);
 	await page.goto('/af/pryse/volroommelk');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goedkoopste volroommelk in Suid-Afrika');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Goedkoopste volroommelk by [3-6] winkels$/);
 	await page.getByRole('link', { name: /Vergelyk al \d+/ }).click();
 	await expect(page.getByRole('article').first()).toContainText('Beste prys per liter');
 	await page.goBack();
 	await page.getByRole('link', { name: 'English' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cheapest full cream milk in South Africa');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Cheapest full cream milk at [3-6] SA stores$/);
 	await page.goto('/about');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('How Trolley Truth works');
 });

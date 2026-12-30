@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { aisleName, longDay, rand, shortDay, unitName } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { oneBranch } from '../branch.ts';
 	import Head from '../ui/Head.svelte';
 	import Icon from '../ui/Icon.svelte';
 	import Store from '../ui/Store.svelte';
@@ -35,6 +36,7 @@
 		</section>
 	{/each}
 </div>
+{#if oneBranch(data.aisles.flatMap((a) => a.items.map((i) => i.best.store)))}<p class="text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 
 <style>
 	@media (min-width: 768px) {

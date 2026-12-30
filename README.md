@@ -70,7 +70,8 @@ A shared list is in the part of the link after `#`, which a browser does not sen
 mistake" opens GitHub with the product and its prices filled in, and nothing about you.
 
 ## Good to know
-- Prices are online prices as last seen on the date shown; your branch can differ. Mistakes happen: every
+- Prices are online prices as last seen on the date shown; your branch can differ. At Pick n Pay we read one
+  branch (docs/STORES.md). Mistakes happen: every
   product page has a "Report a mistake" link with the details filled in, or [open an issue](https://github.com/MarthinusBosman/trolley-truth/issues).
 - Not connected to, or approved by, any store. Names are only used to say where a price was seen.
 - **Do you run one of these stores?** Open an issue to have your shop removed or something corrected, and it will be done.

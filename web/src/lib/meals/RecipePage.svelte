@@ -2,6 +2,7 @@
 	import { dayYear, longDay, rand, sizeText } from '../i18n/format.ts';
 	import { lang, tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import { storeName } from '../data.svelte.ts';
 	import Head from '../ui/Head.svelte';
 	import Icon from '../ui/Icon.svelte';
@@ -82,7 +83,7 @@
 					<h3 class="mt-4 mb-1 font-bold">{m.eachStore}</h3>
 					<ul>{#each p.stores as s (s.store)}<li class="flex items-end py-1"><Store id={s.store} /><span class="leader" aria-hidden="true"></span><b>{rand(s.till)}</b></li>{/each}</ul>
 				{/if}
-				<p class="mt-3 text-sm text-muted">{seen(p)} {w.anyone}{p.lines.some((l) => l.guess) ? ` ${m.guess}` : ''}</p>
+				<p class="mt-3 text-sm text-muted">{seen(p)} {w.anyone}{p.lines.some((l) => l.guess) ? ` ${m.guess}` : ''}{#if oneBranch(p.stores.map((s) => s.store))}{' '}{tr().fresh.oneBranch}{/if}</p>
 			</section>
 		{/if}{/snippet}</Turning>
 		{#if data.food}

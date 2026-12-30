@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { rand, shortDay, unitName } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { oneBranch } from '../branch.ts';
 	import { data, late, storeName } from '../data.svelte.ts';
 	import type { StoreBest } from '../model.ts';
 	import { forSize } from '../words.ts';
@@ -22,6 +23,7 @@
 	/** Of these we have no prices of the last days. That is another thing than not selling it. */
 	const old = $derived(data.stores.filter((s) => without.includes(s.id) && late(s)).map((s) => (s.lastDay ? `${s.name} (${shortDay(s.lastDay, data.today)})` : s.name)));
 	const none = $derived(without.filter((id) => !data.stores.some((s) => s.id === id && late(s))).map(storeName));
+	const branch = $derived(oneBranch(stores.slice(0, rows + 1).map((s) => s.offer.store)));
 	/** Less than 1% apart is the same price to anyone with a trolley; "R0.01 more" is noise. */
 	const extra = (s: StoreBest) => { const more = Math.round(unit(s)) - Math.round(unit(top)); return more * 100 >= unit(top) ? more : 0; };
 </script>
@@ -63,7 +65,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if (none.length || dear.length || old.length) && data.stores.length}<p class="border-t border-line px-4 py-2.5 text-sm text-muted">{#if dear.length}{tr().answer.dear(dear.map(storeName).join(', '))}{' '}{/if}{#if none.length}{tr().answer.none(none.join(', '))}{' '}{/if}{#if old.length}{tr().fresh.leftOut(old.join(', '))}{/if}</p>{/if}
+	{#if branch || ((none.length || dear.length || old.length) && data.stores.length)}<p class="border-t border-line px-4 py-2.5 text-sm text-muted">{#if dear.length}{tr().answer.dear(dear.map(storeName).join(', '))}{' '}{/if}{#if none.length}{tr().answer.none(none.join(', '))}{' '}{/if}{#if old.length}{tr().fresh.leftOut(old.join(', '))}{' '}{/if}{#if branch}{tr().fresh.oneBranch}{/if}</p>{/if}
 </article>
 
 <style>

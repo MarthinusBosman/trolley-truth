@@ -11,6 +11,7 @@
 	import { lowestEach, unitPrice } from '@tt/shared/price';
 	import { compared } from '@tt/shared/taxonomy/compare';
 	import { sawNormal, type Offer, type ProductDetail } from '@tt/shared/types';
+	import { oneBranch } from '#lib/branch.ts';
 	import { data, incomplete, product, rowsById, shopper, standing, storeName, storeNote, swaps } from '#lib/data.svelte.ts';
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
 	import { share } from '#lib/meals/share.ts';
@@ -193,6 +194,7 @@
 			<div class="mt-3 grid sm:flex">
 				<AddButton wide item={{ productId: p.id, count: 1, label: p.name }} name={p.name} />
 			</div>
+			{#if oneBranch(lines.map((l) => l.o.store))}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 			{#if place}
 				<section class="mt-7 max-w-prose" aria-labelledby="place">
 					<h2 id="place">{tr().standing.title}</h2>

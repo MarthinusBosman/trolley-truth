@@ -54,11 +54,12 @@ export const en = {
 	},
 	/** Pages made in advance: /prices, /compare and their Afrikaans twins. `day` is written out: "23 December 2026". */
 	pages: {
-		groceriesTitle: (day: string) => `Cheapest groceries in South Africa, ${day}`, groceriesH1: 'Cheapest groceries in South Africa',
+		groceriesTitle: (day: string) => `Cheapest groceries, store by store, ${day}`, groceriesH1: 'Cheapest groceries, store by store',
 		groceriesDescription: (n: number, day: string) => `The lowest price per litre, kilogram or item for ${n} everyday groceries at South African stores, seen up to ${day}. Tap one for the best price at each store.`,
 		groceriesIntro: (day: string) => `The lowest price per litre, kilogram or item that we saw up to ${day}, over all brands and sizes. Tap a name for the best price at each store.`,
 		item: 'Grocery', store: 'Store',
-		title: (name: string, day: string) => `Cheapest ${name} in South Africa, ${day}`, h1: (name: string) => `Cheapest ${name} in South Africa`,
+		/** `n` stores that sell it: we don't read every store in the country. */
+		title: (name: string, n: number, day: string) => `Cheapest ${name} at ${n} SA stores, ${day}`, h1: (name: string, n: number) => `Cheapest ${name} at ${n} SA stores`,
 		description: (price: string, unit: string, store: string, until: string, product: string, n: number, day: string) => `${price} ${unit} at ${store}${until ? ` until ${until}` : ''}: ${product}. We compared ${n} products up to ${day}. See the best price at each store and per pack size.`,
 		intro: (n: number, stores: number, day: string) => `We compared ${plural(n, 'product')} in ${plural(stores, 'store')}. Prices seen up to ${day}.`,
 		best: (unit: string) => `Best price ${unit}`, middle: (price: string, unit: string) => `Half of all the products we compared cost ${price} ${unit} or more.`,
@@ -134,7 +135,8 @@ export const en = {
 		/** Next to "Price not known", or to the normal price with `normal` after it. */ ended: (day: string) => `Special ended on ${day}.`, normal: 'This was the normal price during the special.', unknown: 'Price not known',
 		noNew: (stores: string) => `We have not seen a new price at ${stores} yet.`, noNewHere: 'No new price here yet:',
 		endedAt: (day: string, store: string) => `The special at ${store} ended on ${day}. We have not seen the new price yet.`,
-		gone: (day: string) => `not in the list we got on ${day}`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`
+		gone: (day: string) => `not in the list we got on ${day}`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`,
+		/** Under prices that Pick n Pay is part of; see branch.ts. */ oneBranch: 'Pick n Pay: prices of one branch.'
 	},
 	failed: {
 		prices: 'We could not load the prices', product: 'We could not load the product', specials: 'We could not load the specials', basket: 'We could not load the basket', meals: 'We could not load the meals', list: 'We could not load the list', stores: 'We could not load the stores',
@@ -351,7 +353,7 @@ export const en = {
 		title: 'How it works', description: 'Where the prices come from, how products are compared, how we judge specials, what we get wrong, and why we know nothing about you.', h1: 'How Trolley Truth works',
 		lead: 'Shops print the pack price big and the price per litre small. We turn that around. It is free, there are no adverts, and nobody pays to be at the top.', from: 'Where the prices come from',
 		fromText: 'We read each store’s web shop about once every three days, slowly and under our own name, so a price can be a few days old. The date is always next to it. We keep to each site’s robots.txt, never log in and never work around a block. Using this website never sends anything to a store: you only see our saved copy.',
-		products: (n: string) => `${n} products`, notRead: 'not read yet', online: 'These are online prices. Your own branch can differ, by a little or by a lot. The till is always right; tell us when we are not.', compare: 'How we compare',
+		products: (n: string) => `${n} products`, notRead: 'not read yet', online: 'These are online prices. Your own branch can differ, by a little or by a lot. At Pick n Pay we read the prices of one branch. One comparison of about 400 products, in December 2026, suggests that other branches are often cheaper. The till is always right; tell us when we are not.', compare: 'How we compare',
 		compareText: 'Every product gets a kind (“full cream fresh milk”), a brand and a size. Two things are **the same product** only when brand, kind, flavour and size all match. For the price per litre or kilogram we compare everything of the **same kind**.',
 		unsure: 'When we are not sure about the size or the kind, we show the product but never call it the cheapest. Loyalty prices only count for cards you tick, and “2 for R56” always says that you must buy two.', judge: 'How we judge a special',
 		since: (day: string) => `We have watched prices since ${day}. We can’t know what something cost before that, or why a store changed a price.`, wrong: 'What we get wrong',

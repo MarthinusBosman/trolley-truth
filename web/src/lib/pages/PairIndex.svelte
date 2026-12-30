@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { longDay } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
+	import { oneBranch } from '../branch.ts';
 	import { storeName } from '../data.svelte.ts';
 	import Head from '../ui/Head.svelte';
 	import { pageFacts } from './facts.ts';
@@ -21,4 +22,5 @@
 		<li><a href={p.href} class="sheet block px-4 py-3 hover:bg-sunk"><b class="text-lg leading-tight underline decoration-1 underline-offset-3">{w.pairH1(storeName(p.a), storeName(p.b))}</b><Turning now={p.now} later={p.later} as="span" class="mt-0.5 block text-[0.9375rem] text-muted">{#snippet children(n)}{#if n}{w.pairLine(storeName(p.a), thousands(n.aCheaper), storeName(p.b), thousands(n.bCheaper))}{/if}{/snippet}</Turning></a></li>
 	{/each}
 </ul>
+{#if oneBranch(data.pairs.flatMap((p) => [p.a, p.b]))}<p class="mt-3 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 <p class="mt-5"><a class="link inline-flex min-h-11 items-center font-semibold" href={data.prices}>{w.everything}</a></p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { oneBranch } from '../branch.ts';
 	import { rand, shortDay } from '../i18n/format.ts';
 	import { data, refresh, storeName } from '../data.svelte.ts';
 	import { tr } from '../i18n/index.svelte.ts';
@@ -110,6 +111,7 @@
 				<details class="mt-1"><summary class="flex min-h-11 items-center gap-1 font-semibold underline underline-offset-3">{tr().where.few(few.length)}<Icon name="down" size={18} class="turn" /></summary><ul class="sheet divide-y divide-line">{#each few as p (p.stores[0])}{@render row(p)}{/each}</ul></details>
 			{/if}
 			{#if a.singles.some((p) => p.missing.length)}<p class="mt-2 text-sm text-muted">{tr().where.ranked}</p>{/if}
+			{#if oneBranch(a.singles.flatMap((p) => p.stores))}<p class="mt-2 text-sm text-muted">{tr().fresh.oneBranch}</p>{/if}
 		</section>
 		<section class="sheet p-4" aria-labelledby="second">
 			<p class="font-semibold text-muted">{tr().where.worth}</p>

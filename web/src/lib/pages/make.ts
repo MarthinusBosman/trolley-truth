@@ -10,7 +10,7 @@ import type { Grocery } from './groceries.ts';
 import { basicsLead, pairLead } from './lead.ts';
 import type { GroceryMade, GroceryPage, Line, PairMade, PairPage } from './types.ts';
 
-/** Fewer stores or products than this and "cheapest in South Africa" would be an empty claim. */
+/** Fewer stores or products than this and "cheapest" would be an empty claim. */
 export const MIN_STORES = 3, MIN_PRODUCTS = 5;
 /** A price at under half of the next cheapest product's is more often a wrong size than a bargain: left out. */
 export const ODD = 0.5;

@@ -2,6 +2,7 @@
 	import { aisleName, dayYear, longDay, rand, shortDay, sizeText, unitName } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import { storeName } from '../data.svelte.ts';
 	import Head from '../ui/Head.svelte';
 	import Price from '../ui/Price.svelte';
@@ -14,7 +15,7 @@
 	let { data }: { data: ReturnType<typeof import('../server/made.ts').groceryData> } = $props();
 	const w = $derived(tr().pages);
 	const day = $derived(longDay(data.day));
-	const title = $derived(w.title(data.name, day));
+	const title = $derived(w.title(data.name, data.page.stores.length, day));
 	/** The last day of a special price, when the store says it. */
 	const until = (l: Line) => (l.special && l.until ? l.until : '');
 	/** Search engines and link previews keep this for days, so a special says when it ends. */
@@ -27,14 +28,14 @@
 		if (s.kind === 'same') return w.sizeSame(unit);
 		return { yes: w.sizeYes, no: w.sizeNo, middle: w.sizeMiddle }[s.kind](amount(s.best), amount(s.other), s.pct, unit);
 	};
-	const facts = $derived(pageFacts({ title, description, path: data.path, html: tr().html, day: data.changed, crumbs: [[w.groceriesH1, data.root], [w.h1(data.name), data.path]] }));
+	const facts = $derived(pageFacts({ title, description, path: data.path, html: tr().html, day: data.changed, crumbs: [[w.groceriesH1, data.root], [w.h1(data.name, data.page.stores.length), data.path]] }));
 </script>
 
 {#snippet ends(l: Line)}{#if until(l)}<span class="block text-sm leading-tight">{w.until(shortDay(until(l), data.day))}</span>{/if}{/snippet}
 {#snippet pay(l: Line)}<b class="whitespace-nowrap">{rand(l.each)}</b> {#if l.buy && l.buy > 1}<span class="block text-sm leading-tight text-muted">{w.buy(l.buy)}</span>{:else}<span class="block text-sm leading-tight whitespace-nowrap text-muted">{size(l)}</span>{/if}{/snippet}
 
 <Head {title} {description} path={data.path} og={tr().html === 'af-ZA' ? 'af-prices' : 'prices'} alternates={data.alternates} {facts} />
-<h1>{w.h1(data.name)}</h1>
+<h1>{w.h1(data.name, data.page.stores.length)}</h1>
 <Turning now={data.page} later={data.page.later}>
 {#snippet children(p: GroceryPage | null, ended)}
 {#if ended}<p class="mt-3 max-w-prose rounded bg-warn-bg px-4 py-3 text-warn">{p ? w.ended(longDay(ended)) : w.tooFew(longDay(ended))}</p>{/if}
@@ -88,7 +89,7 @@
 		{/each}
 	</ol>
 	<a class="btn btn-main mt-3" href="/?q={encodeURIComponent(data.q)}">{w.all(p.products)}</a>
-	<p class="mt-3 text-sm text-muted"><Rich text={w.note} /></p>
+	<p class="mt-3 text-sm text-muted"><Rich text={w.note} />{#if oneBranch(p.stores.map((l) => l.store))}{' '}{tr().fresh.oneBranch}{/if}</p>
 </section>
 {:else}<a class="btn btn-main mt-3" href="/?q={encodeURIComponent(data.q)}">{w.all(data.page.products)}</a>{/if}
 {/snippet}

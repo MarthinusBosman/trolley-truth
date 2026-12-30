@@ -4,7 +4,7 @@ import { cents, expect, setUp, test } from './help.ts';
 test('a grocery page answers without any script, and agrees with the search', async ({ page, browser, baseURL }) => {
 	const plain = await (await browser.newContext({ javaScriptEnabled: false, baseURL })).newPage();
 	await plain.goto('/prices/full-cream-milk');
-	await expect(plain.getByRole('heading', { level: 1 })).toHaveText('Cheapest full cream milk in South Africa');
+	await expect(plain.getByRole('heading', { level: 1 })).toHaveText(/^Cheapest full cream milk at [3-6] SA stores$/);
 	await expect(plain.getByRole('main')).toContainText('Prices seen up to 23 December 2026');
 	const best = cents((await plain.locator('main section .fig').first().textContent())!);
 	const units = (await plain.getByRole('table').first().locator('tbody td:last-child').allTextContents()).map(cents);

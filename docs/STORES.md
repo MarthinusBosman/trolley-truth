@@ -14,6 +14,20 @@ Prices are each store's online prices; a branch can differ.
 | Clicks | Algolia, per category, up to 1 000 a page | 6 s or more | about 50 | about 6 900 |
 | Dis-Chem | Klevu, per product group, 100 a page | 6 s or more | about 145 | about 10 250 |
 
+## One branch or the whole country?
+What our own requests and the saved answers say, looked at on 30 December 2026. None of the saved answers names a branch or a region.
+
+| Store | We ask for | So the price is |
+|---|---|---|
+| Pick n Pay | store code `WC44` | **of one branch.** Which one is not written down anywhere; "WC" may be Western Cape, but that is a guess |
+| Checkers, Shoprite | an empty list of branches (`storeContexts: []`) | what the site shows when no branch is chosen; whether that holds everywhere is unknown |
+| Woolworths | price zone `p10`, shown when no suburb is chosen | of one price zone; how the others differ is unknown |
+| Clicks, Dis-Chem | no branch or place | the online price; whether branches ask the same is unknown |
+
+On 30 December 2026 we compared 418 Pick n Pay products by title with another site that seems to show the lowest price of many branches: 251 were lower there, 165 the same,
+1 higher; where lower, by about 13%. That suggests that other branches are often cheaper than ours, and proves it for none. Pages that show a Pick n Pay price say
+"prices of one branch" (`web/src/lib/branch.ts`).
+
 ## As little load as possible
 - People using the website never cause a request to a store. They read our saved files.
 - `pipeline/turns.ts`: a store is read about once every three days and never sooner: at least three days lie between two visits, also after one

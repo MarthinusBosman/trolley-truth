@@ -2,6 +2,7 @@
 	import { aisleName, longDay, rand, shortDay, unitName } from '../i18n/format.ts';
 	import { tr } from '../i18n/index.svelte.ts';
 	import Rich from '../i18n/Rich.svelte';
+	import { oneBranch } from '../branch.ts';
 	import { data as live, storeName } from '../data.svelte.ts';
 	import Head from '../ui/Head.svelte';
 	import { pageFacts } from './facts.ts';
@@ -59,7 +60,7 @@
 			{/each}
 		</tbody>
 	</table>
-	<p class="mt-3 text-sm text-muted"><Rich text={w.pairNote} values={{ days }} />{#if !ended && data.until}{' '}{w.pairUntil(longDay(data.until))}{/if}</p>
+	<p class="mt-3 text-sm text-muted"><Rich text={w.pairNote} values={{ days }} />{#if !ended && data.until}{' '}{w.pairUntil(longDay(data.until))}{/if}{#if oneBranch([p.a, p.b])}{' '}{tr().fresh.oneBranch}{/if}</p>
 </section>
 {/if}
 {/snippet}

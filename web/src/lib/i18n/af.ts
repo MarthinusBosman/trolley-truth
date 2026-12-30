@@ -54,11 +54,11 @@ export const af: Strings = {
 		find: 'Soek ’n prys', how: 'Hoe dit werk', shrink: 'Pakke wat krimp', privacy: 'Privaatheid', source: 'Bronkode', all: 'Alle bladsye', groceries: 'Goedkoopste kruideniersware', compare: 'Winkels vergelyk', language: 'Taal', demo: 'Demonstrasie met uitgedinkte produkte en pryse.'
 	},
 	pages: {
-		groceriesTitle: (day) => `Goedkoopste kruideniersware in Suid-Afrika, ${day}`, groceriesH1: 'Goedkoopste kruideniersware in Suid-Afrika',
+		groceriesTitle: (day) => `Goedkoopste kruideniersware per winkel, ${day}`, groceriesH1: 'Goedkoopste kruideniersware per winkel',
 		groceriesDescription: (n, day) => `Die laagste prys per liter, kilogram of item vir ${n} alledaagse kruideniersware by Suid-Afrikaanse winkels, gesien tot ${day}. Tik op een vir die beste prys by elke winkel.`,
 		groceriesIntro: (day) => `Die laagste prys per liter, kilogram of item wat ons tot ${day} gesien het, van alle handelsmerke en groottes. Tik op ’n naam vir die beste prys by elke winkel.`,
 		item: 'Item', store: 'Winkel',
-		title: (name, day) => `Goedkoopste ${name} in Suid-Afrika, ${day}`, h1: (name) => `Goedkoopste ${name} in Suid-Afrika`,
+		title: (name, n, day) => `Goedkoopste ${name} by ${n} SA winkels, ${day}`, h1: (name, n) => `Goedkoopste ${name} by ${n} winkels`,
 		description: (price, unit, store, until, product, n, day) => `${price} ${unit} by ${store}${until ? ` tot ${until}` : ''}: ${product}. Ons het ${n} produkte vergelyk tot ${day}. Sien die beste prys by elke winkel en per pakgrootte.`,
 		intro: (n, s, day) => `Ons het ${plural(n, 'produk', 'produkte')} by ${stores(s)} vergelyk. Pryse gesien tot ${day}.`,
 		best: (unit) => `Beste prys ${unit}`, middle: (price, unit) => `Die helfte van al die produkte wat ons vergelyk het, kos ${price} ${unit} of meer.`,
@@ -128,7 +128,8 @@ export const af: Strings = {
 		ended: (day) => `Aanbieding het op ${day} geëindig.`, normal: 'Dit was die gewone prys tydens die aanbieding.', unknown: 'Prys onbekend',
 		noNew: (stores) => `Ons het nog nie ’n nuwe prys by ${stores} gesien nie.`, noNewHere: 'Nog geen nuwe prys hier nie:',
 		endedAt: (day, store) => `Die aanbieding by ${store} het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie.`,
-		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`
+		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`,
+		oneBranch: 'Pick n Pay: pryse van een tak.'
 	},
 	failed: {
 		prices: 'Ons kon nie die pryse laai nie', product: 'Ons kon nie die produk laai nie', specials: 'Ons kon nie die aanbiedings laai nie', basket: 'Ons kon nie die mandjie laai nie', meals: 'Ons kon nie die etes laai nie', list: 'Ons kon nie die lys laai nie', stores: 'Ons kon nie die winkels laai nie',
@@ -335,7 +336,7 @@ export const af: Strings = {
 		title: 'Hoe dit werk', description: 'Waar die pryse vandaan kom, hoe ons produkte vergelyk, hoe ons aanbiedings beoordeel, wat ons verkeerd kry, en hoekom ons niks van jou weet nie.', h1: 'Hoe Trolley Truth werk',
 		lead: 'Winkels druk die pakprys groot en die prys per liter klein. Ons draai dit om. Dit is gratis, daar is geen advertensies nie, en niemand betaal om boaan te staan nie.', from: 'Waar die pryse vandaan kom',
 		fromText: 'Ons lees elke winkel se aanlyn winkel omtrent een keer elke drie dae, stadig en onder ons eie naam, so ’n prys kan ’n paar dae oud wees. Die datum staan altyd daarby. Ons hou ons by elke webwerf se robots.txt, meld nooit aan nie en omseil nooit ’n blokkade nie. Hierdie webwerf stuur nooit iets na ’n winkel nie: jy sien net ons gestoorde kopie.',
-		products: (n) => `${n} produkte`, notRead: 'nog nie gelees nie', online: 'Dit is aanlyn pryse. Jou eie tak s’n kan ’n bietjie of baie verskil. Die betaalpunt is altyd reg; laat weet ons as ons verkeerd is.', compare: 'Hoe ons vergelyk',
+		products: (n) => `${n} produkte`, notRead: 'nog nie gelees nie', online: 'Dit is aanlyn pryse. Jou eie tak s’n kan ’n bietjie of baie verskil. By Pick n Pay lees ons die pryse van een tak. Een vergelyking van omtrent 400 produkte, in Desember 2026, laat vermoed dat ander takke dikwels goedkoper is. Die betaalpunt is altyd reg; laat weet ons as ons verkeerd is.', compare: 'Hoe ons vergelyk',
 		compareText: 'Elke produk kry ’n soort (“volroom vars melk”), ’n handelsmerk en ’n grootte. Twee goed is **dieselfde produk** net as die handelsmerk, soort, geur en grootte almal klop. Vir die prys per liter of kilogram vergelyk ons alles van **dieselfde soort**.',
 		unsure: 'As ons nie seker is van die grootte of die soort nie, wys ons die produk, maar noem dit nooit die goedkoopste nie. Lojaliteitspryse tel net vir kaarte wat jy merk, en “2 vir R56” sê altyd dat jy twee moet koop.', judge: 'Hoe ons ’n aanbieding beoordeel',
 		since: (day) => `Ons hou pryse al sedert ${day} dop. Ons kan nie weet wat iets voor dit gekos het nie, of hoekom ’n winkel ’n prys verander het nie.`, wrong: 'Wat ons verkeerd kry',
