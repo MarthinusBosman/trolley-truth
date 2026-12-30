@@ -59,6 +59,13 @@ test("false winners of the cheapest per kilogram: a dog's weight, a stop in the 
   expect(read("Blistex Mint Lip Balm 194ml")).toMatchObject({ type: "lip-balm", qty: null, sizeDoubt: "more than there can be" }); expect(read("Blistex Mint Lip Balm 7ml")).toMatchObject({ qty: 7, sizeDoubt: null });
 });
 
+test("nappies are taped unless their title or shelf says pants, whatever Haiku guessed; formula is not called cow's milk by some and nothing by others", () => {
+  const form = (name: string, attrs = {}, category: string[] = []) => decide({ store: "dischem", name, brand: null, category }, book, told("nappies", { attrs })).attrs["nappyForm"];
+  expect(form("Pampers Active Baby Size 3 Value Pack 58's", { nappyForm: "pants" })).toBe("taped"); expect(form("Made 4 Baby Dryprotect Value Pack Nappies Size 1-2 Newborn 42's")).toBe("taped");
+  expect(form("Huggies Pull-Ups Training Pants Size 5 20's", { nappyForm: "taped" })).toBe("pants"); expect(form("Huggies Little Swimmers Nappies Size 3-4 12's", { nappyForm: "taped" })).toBe("pants"); expect(form("Pampers Size 5 44's", {}, ["Baby", "Nappy Pants"])).toBe("pants");
+  for (const x of ["Made 4 Baby Disposable Nappy Sacks Fragranced 150 Sacks", "MyEarth Re-usable Diaper Cloth", "Jolly Tots Grey Potty Training Seat Ladder 18 Months +"]) expect([x, form(x, { nappyForm: "taped" })]).toEqual([x, undefined]);
+  const milk = (name: string, formula: string) => read(name, told("baby-formula", { attrs: { formula } })).attrs["formula"]; expect(milk("Lactogen Stage 1 Starter Infant Formula 900g", "cow")).toBeUndefined(); expect(milk("Infasoy Stage 1 Soya Infant Formula 850g", "soy")).toBe("soy");
+});
 test("a duo pack that also says how many is not doubled", () => {
   expect(decide({ store: "clicks", name: "Kotex Designer Ultra Thin Pads Duo Pack Normal 20 Pads", brand: "Kotex", category: [] }, new Book())).toMatchObject({ type: "pads", qty: 20 });
   expect(sizeText("Colgate 360 Toothbrush Twin Pack Medium", "toothbrush", "each")).toContain("2 pack");

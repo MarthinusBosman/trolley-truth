@@ -111,6 +111,7 @@ const MISREAD: [type: string, attr: string, value: string, says: RegExp, to?: st
   ...["roll-on", "spray", "stick", "cream"].map((v): [string, string, string, RegExp] => ["deodorant", "deoForm", v, /^(?=.*\bgel\b)(?!.*(?:\broll|\bstick|spray|aerosol|\bcream)).*$/i]), // a gel is none of these: each shop files it elsewhere
   ["shampoo", "kind", "dry", /^(?!.*(?:dry shampoo|batiste)).*$/i], ["pickles", "kind", "jalapenos", /atchar|acha*r\b|atjar/i, "atchar"], ["pickles", "kind", "olives", /^(?!.*olive).*$/i], ["eye-ear", "kind", "ear-drops", /\beye/i, "eye-drops"], ["eye-ear", "kind", "eye-drops", /\beye (?:wash|bath)/i, "lens-solution"], ["eye-ear", "kind", "eye-drops", /\bpatch(?:es)?\b/i],
   ["juice", "flavour", "orange", /^(?=.*orange grove)(?!.*orange.*orange).*$/i], ["cereal", "kind", "all-bran", /^(?!.*bran).*$/i], ...["pronutro", "special-k", "corn-flakes", "wheat-biscuits"].map((v): [string, string, string, RegExp] => ["cereal", "kind", v, /(?:future ?life|f\/life).*smart ?food|smart ?food.*future ?life/i]), ["deodorant", "deoForm", "roll-on", /roll.?on.*\b1[25]0 ?ml/i, "spray"],
+  ["baby-formula", "formula", "cow", /^(?!.*\bcow).*$/i], // said of 1 in 10 and true of nearly all: it is cow's milk unless the title says otherwise
   ["supplements-other", "medForm", "tablets", /\bpatch(?:es)?\b/i], ["shaving", "kind", "cartridges", /\bdisposables?\b|simply venus/i, "disposable"], ["herbs-dried", "herb", "parsley", /^(?!.*parsley).*$|garlic/i], ["baking-extras", "kind", "cherries", /^(?!.*cherr).*$/i],
 ];
 /** More than this is a typing error ("Lip Balm 194ml") or not a size ("Aquafresh Advance Toothbrush 12s" at the price of one is for twelve-year-olds). */
@@ -159,6 +160,8 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
 
   const title = t.name;
   for (const [of, k, v, says, to] of MISREAD) if (of === type && attrs[k] === v && says.test(title)) { if (to) attrs[k] = to; else delete attrs[k]; }
+  // Pants say so in their title or on their shelf; the others are taped. Haiku only guesses, and not always the same way ("Pampers Active Baby" became pants).
+  if (type === "nappies") { const says = readAttrs(d!, t.name, t.category).attrs["nappyForm"] ?? (PANTS.test(t.name) ? "pants" : NO_NAPPY.test(t.name) ? null : "taped"); if (says) attrs["nappyForm"] = says; else delete attrs["nappyForm"]; }
   if (attrs["nappySize"] && /\d\s*(?:-|to)\s*\d+\s*(?:y|j)/i.test(t.name)) delete attrs["nappySize"]; // "4-7 years" is an age
 
   // Size: the text decides; Haiku only chooses between readings the text allows.
@@ -183,6 +186,8 @@ export function decide(t: Title, book: BrandBook, told?: Told | null, tie?: stri
 /** "Size1 New Baby 96 Nappies (Up to 6kg)" is size 1: the kilograms are the baby's. */
 const nappyText = (s: string): string => s.replace(/\bsize(\d)/gi, "size $1").replace(/\(?\s*(?:(?:up to|from|over)\s*)?\d+(?:[.,]\d+)?(?:\s*(?:-|–|to)\s*\d+(?:[.,]\d+)?)?\s*\+?\s*kg\s*\+?\s*\)?/gi, " ");
 
+/** Pants by name; and what stands between the nappies and is none, or is washed. */
+const PANTS = /\bswim|\bdry ?nites\b/i, NO_NAPPY = /\b(?:sacks?|train(?:er|ing)|potty|seat|cloth(?![- ]?like)|re-?usable|washable|system|liners?)\b/i;
 const EMPTY = /^(null|none|original|regular|plain|classic|standard|assorted|n\/a)$/;
 function cleanVariant(v: string | null, attrs: Record<string, string>): string | null {
   if (!v) return null;
