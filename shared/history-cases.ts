@@ -76,6 +76,8 @@ export const CASES: Case[] = [
   { name: "the new price and the special came on the same day, so we never saw the was-price", seen: 30, points: [p(1, 15499), s(27, 14960)], x: { was: 16847 }, want: "weak", usual: 15499, says: /R5\.39 \(3%\).*never saw the "was R168\.47" price/ },
   // 17 of the 23 days before it cost R64.99, so that is the usual price. R64.80 is 19 cents less; it never cost R64.80 or less.
   { name: "a rise too young to count, and a special 19 cents under the usual price", seen: 25, points: [p(1, 6499), p(18, 7255), s(24, 6480)], x: { was: 7255 }, want: "fake", usual: 6499, says: /R64\.99.*save only R0\.19 \(less than 1%\)/, never: /that or less/ },
+  // The same rise; R95.00 is 5% under what it cost before. 21% is only against the price of the last four weeks.
+  { name: "put up four weeks before, and 5% under the old price: a real saving of 5%, not of 21%", seen: 53, points: [p(1, 10000), p(24, 12000), s(52, 9500)], x: { was: 12000 }, want: "genuine", usual: 10000, says: /^Each time we looked in the 51 days.*R100\.00 or more.*real 5% saving/, never: /21%/ },
   // Days 1 to 5 at R29.99, days 6 to 39 at R30.00: 34 of 39.
   { name: "it was a cent cheaper once, so not \"R30.00 or more each time\"", seen: 41, points: [p(1, 2999), p(6, 3000), s(40, 2400)], want: "genuine", usual: 3000, says: /^On about 34 of the 39 days/ },
   // ---- cards and multi-buys

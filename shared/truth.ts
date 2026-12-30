@@ -154,8 +154,8 @@ export function checkSpecial(input: TruthInput): Truth {
 
   /** Put up shortly before the special, still up when it began, and the special is about the old price again: compared with that one there is hardly a saving. */
   let raised = null as { level: number; why: string } | null;
-  /** What the saving is counted from. */
-  const base = lowest;
+  /** What the saving is counted from: the usual price, or the price before such a rise when that was lower. */
+  let base = lowest;
   /** The sentence, and the price it is about. */
   const fake = ((): [string, number] | null => {
     for (let i = start - 1; i > Math.max(0, start - 1 - RAISE_WINDOW); i--) {
@@ -171,7 +171,7 @@ export function checkSpecial(input: TruthInput): Truth {
       if (old.length < MIN_DAYS) continue;
       const level = usualOf(old);
       if (lo > level * 0.99 && lo < level * 1.01 && usualOf(known(own.slice(i, start))) >= lo * (1 + REAL)) {
-        if (now <= level * (1 - REAL)) continue;
+        if (now <= level * (1 - REAL)) { if (base != null) base = Math.min(base, level); continue; }
         raised = { level, why: `The price went up from ${rand(level)} to ${rand(hi)} around ${shortDay(numDay(t.first + up), input.seen)}, about ${days(start - up)} before the special.`
           + (now < level ? ` Against the old price you save only ${rand(level - now)}.` : "") };
         if (sameAs(level)) return [raised.why, level];

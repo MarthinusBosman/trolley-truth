@@ -17,7 +17,8 @@ The labels say what we found, never what a store meant by it. The third one used
 links (`/specials?verdict=fake`) stayed, so that old links and files saved on phones keep working.
 
 **The usual price** is the middle price (median) of the last 60 days before the special started, always one that was really asked. A few cheap
-or dear days don't move it. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
+or dear days don't move it. When the price went up by 5% or more in the 30 days before the special, the saving is counted from the price before that
+rise, if that is lower: who puts a price up for four weeks doesn't get a bigger saving for it. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
 of the 60: a product that was on a Christmas special when we started has no known normal price yet.
 
 **The special price** is the lowest the store offers: the shelf price, the card price, or the price each in a multi-buy. The sentence says when it
@@ -53,7 +54,7 @@ also when the price here went up first.
 **When in doubt we give no verdict.** If the special is less than 5% under the usual price and the price was about this low (as in rule 2) on fewer than two
 days out of three before it, we say just how often it was. So a special of 1 to 5% under the usual price can get this too, when the price moved a lot. A special of 5% or more
 under the usual price is a real saving, also when it was on special often: the sentence then says on how many days it was dearer.
-`shared/history-cases.ts` has 66 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+`shared/history-cases.ts` has 67 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
 invented shops whose habits we know over a copy of the real data and counts how often an honest one gets this label. Its habits are guesses, so try others too:
 `--seed=2`, `--rises=0.7`, `--timed`, `--cheats=mixed`.
 
