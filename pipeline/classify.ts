@@ -43,7 +43,7 @@ export function loadWork(db: Database): { work: Work[]; book: BrandBook } {
   return { work: [...by.values()], book };
 }
 
-export interface ClassifyReport { titles: number; asked: number; ties: number; usage: Usage }
+export interface ClassifyReport { titles: number; /** new titles there were to ask about */ wanted: number; /** and how many got a usable answer */ asked: number; ties: number; usage: Usage }
 const add = (a: Usage, b: Usage) => { a.calls += b.calls; a.failed += b.failed; a.in += b.in; a.out += b.out; if (b.gone) a.gone = b.gone; };
 const chunk = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
@@ -59,11 +59,12 @@ export async function classify(db: Database, o: { ask?: Asker | null; limit?: nu
     }
   })();
 
-  let asked = 0, ties = 0;
+  let wanted = 0, asked = 0, ties = 0;
   if (o.ask) {
     // Sorted by aisle, so that each request needs the details of few types.
     const todo = work.filter((w) => !w.stored?.told).slice(0, o.limit ?? Infinity)
       .sort((a, b) => (a.rule.aisles.join() + a.title.category.join()).localeCompare(b.rule.aisles.join() + b.title.category.join()));
+    wanted = todo.length;
     const run = async (list: Work[], size: number) => {
       const t0 = Date.now(); let done = 0;
       for (const round of chunk(chunk(list, size), ROUND)) {
@@ -94,7 +95,7 @@ export async function classify(db: Database, o: { ask?: Asker | null; limit?: nu
     }
   }
   save(work);
-  return { titles: work.length, asked, ties, usage };
+  return { titles: work.length, wanted, asked, ties, usage };
 }
 const toAsk = (w: Work): Ask => ({ name: w.title.name, brand: w.title.brand, category: w.title.category, aisles: w.rule.aisles, candidates: w.rule.candidates });
 
@@ -116,7 +117,7 @@ if (import.meta.main) {
   if (!process.argv.includes("--stats")) {
     if (!cmd) console.log("No TT_LLM_CMD: rules only.");
     const r = await classify(db, { ask: cmd && makeAsker(cmd), limit: arg("--limit") ? Number(arg("--limit")) : undefined, log: console.log });
-    console.log(`${r.titles} titles; Haiku read ${r.asked}, second look at ${r.ties}; ${r.usage.calls} calls, ${r.usage.in} tokens in, ${r.usage.out} out, ${r.usage.failed} failed`);
+    console.log(`${r.titles} titles; Haiku read ${r.asked} of ${r.wanted}, second look at ${r.ties}; ${r.usage.calls} calls, ${r.usage.in} tokens in, ${r.usage.out} out, ${r.usage.failed} failed`);
     const note = goneNote(r.usage); if (note) console.log(note);
   }
   console.log(stats(db));

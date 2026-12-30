@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { daily, readOptions, run, steps, takeLock, writeLine, type Result, type Run } from "./daily.ts";
+import { quiet, daily, readOptions, run, steps, takeLock, writeLine, type Result, type Run } from "./daily.ts";
 import { sentence, statusOf } from "./daily-text.ts";
 
 let root: string;
@@ -57,13 +57,20 @@ test("an incomplete crawl does not stop the day; without Haiku the rules do it",
 });
 test("a model that is switched off: the day goes on by the rules, and the message says it once, with the name", async () => {
   const note = 'NOTE the AI model "claude-haiku-4-5" is refused (switched off by its maker, or a wrong name), so new product names are read by the rules alone, with more mistakes, until a newer model is set: ask Hermes';
-  const said = "68110 titles; Haiku read 0, second look at 0; 4 calls, 0 tokens in, 0 out, 9 failed", asked = "Haiku: 3 calls, 0 tokens in, 0 out, 3 failed";
+  const said = "68110 titles; Haiku read 0 of 25, second look at 0; 4 calls, 0 tokens in, 0 out, 9 failed", asked = "Haiku: 3 calls, 0 tokens in, 0 out, 3 failed";
   const go = async (classify: string, match: string) => { const calls: string[] = [], f = fake(calls); return { calls, r: await daily(steps({ crawl: false, deploy: false, resume: false }, root, {}), { root, day: "2026-12-23", resume: false, exec: async (c, o) => { const r = await f(c, o), l = c.join(" "); return { ...r, output: l.includes("classify.ts") ? classify : l.includes("match.ts") && !l.includes("--rules") ? match : r.output }; } }) }; };
   const a = await go(`${said}\n${note}\n`, ""); expect([a.r.ok, a.calls.includes("match-rules")]).toEqual([true, true]); expect(a.r.text).toBe(`Trolley Truth 2026-12-23: done. Note: ${note.slice(5)}.`);
   // No new names today, only pairs: then match.ts is the one that finds out.
-  const b = await go("68110 titles; Haiku read 0, second look at 0; 0 calls, 0 tokens in, 0 out, 0 failed", `${asked}\n${note}\n`); expect(b.r.text).toBe(`Trolley Truth 2026-12-23: done. Note: ${note.slice(5)}.`);
+  const b = await go("68110 titles; Haiku read 0 of 0, second look at 0; 0 calls, 0 tokens in, 0 out, 0 failed", `${asked}\n${note}\n`); expect(b.r.text).toBe(`Trolley Truth 2026-12-23: done. Note: ${note.slice(5)}.`);
   // Silence for another reason was missed there too.
   expect((await go("", asked)).r.text).toContain("Note: Haiku did not answer"); expect((await go("", "Haiku: 3 calls, 900 tokens in, 20 out, 1 failed")).r.text).not.toContain("Note:");
+});
+test("what is said about Haiku is true: silent, half silent, silent about pairs only, or nothing to ask", () => {
+  const names = (got: number, of: number, failed: number) => quiet("68110 titles; Haiku read " + got + " of " + of + ", second look at 0; 4 calls, 900 tokens in, 20 out, " + failed + " failed\n");
+  expect(names(0, 25, 3)).toContain("Haiku did not answer, so new product names were read by the rules alone"); expect(names(0, 25, 0)).toContain("did not answer"); // answers, but none that can be used
+  expect(names(3, 25, 1)).toBe("Haiku read only 3 of 25 new product names; the rules read the others, and Haiku is asked again on the next day"); expect(names(24, 25, 0)).toBeNull(); expect(names(0, 0, 0)).toBeNull();
+  expect(quiet("Haiku: 3 calls, 0 tokens in, 0 out, 3 failed")).toBe("Haiku did not answer, so new products were compared by the rules alone"); expect(quiet("Haiku: 0 calls, 0 tokens in, 0 out, 0 failed")).toBeNull();
+  expect(quiet('68110 titles; Haiku read 3 of 25, second look at 0; 4 calls, 9 tokens in, 9 out, 9 failed\nNOTE the AI model "x" is refused (...)')).toBeNull();
 });
 test("--resume goes on where it stopped", async () => {
   await day({}, [], ["build"]);

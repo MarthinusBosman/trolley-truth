@@ -175,8 +175,9 @@ full("Haiku is not there, dies, or only gives errors: the rules do it", async ()
   // New names, so that there is something to ask.
   const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM facts"); db.close();
   s.put("dead.sh", "cat >/dev/null; exit 1\n"); s.put("rubbish.sh", "while read l; do echo '{\"error\":\"overloaded\"}'; done\n");
-  for (const cmd of ["/nowhere/haiku", "sh dead.sh", "sh rubbish.sh"]) {
-    const r = await s.day([], { TT_LLM_CMD: cmd, FAKE_FAST: "1" }); plain(r.text); expect([cmd, r.code]).toEqual([cmd, 0]); expect(r.text).toContain("Haiku did not answer"); allTrue();
+  s.put("page.sh", "cat >/dev/null; echo '<html>'; echo '<h1>502 Bad Gateway</h1>'\n"); s.put("login.sh", "while read l; do echo '{\"error\":\"AuthenticationError: 401 OAuth token has expired\"}'; done\n"); s.put("limit.sh", "while read l; do echo '{\"error\":\"RateLimitError: 429\"}'; done\n"); s.put("empty.sh", "while read l; do echo '{\"text\":\"[]\"}'; done\n");
+  for (const cmd of ["/nowhere/haiku", "sh dead.sh", "sh rubbish.sh", "sh page.sh", "sh login.sh", "sh limit.sh", "sh empty.sh"]) {
+    const r = await s.day([], { TT_LLM_CMD: cmd, FAKE_FAST: "1" }); plain(r.text); expect([cmd, r.code]).toEqual([cmd, 0]); expect(r.text).toContain("Haiku did not answer"); expect(r.text).not.toContain("refused"); allTrue();
   }
 });
 
@@ -186,6 +187,14 @@ test("the model is switched off: a real day ends well by the rules and says so i
   s.put("gone.sh", "while read -r l; do echo '{\"error\":\"NotFoundError: 404\",\"gone\":\"claude-haiku-4-5\"}'; done\n");
   const r = await s.day([], { TT_LLM_CMD: "sh gone.sh", FAKE_FAST: "1" }); plain(r.text); expect(r.code).toBe(0); expect(allTrue().day).toBe(D);
   expect(r.text).toMatch(/done\. .* Note: the AI model "claude-haiku-4-5" is refused .*ask Hermes\.$/); expect(r.text).not.toContain("did not answer");
+});
+test("switched off halfway through the day: what was read stays, the day ends well, one line", async () => {
+  s = fresh().at(D);
+  const db = new Database(join(s.root, "work/state.sqlite")); db.exec("DELETE FROM facts"); db.close();
+  s.put("half.sh", "if [ -e half.on ]; then while read -r l; do echo '{\"error\":\"404\",\"gone\":\"claude-haiku-4-5\"}'; done; else touch half.on; cat >/dev/null; echo '{\"n\":0,\"text\":\"[[1,null,{},null,null,null,null]]\"}'; fi\n");
+  const r = await s.day([], { TT_LLM_CMD: "sh half.sh", FAKE_FAST: "1" }); plain(r.text); expect(r.code).toBe(0); expect(allTrue().day).toBe(D);
+  expect(r.text.match(/is refused/g)).toHaveLength(1); expect(r.text).not.toMatch(/did not answer|read only/);
+  const after = new Database(join(s.root, "work/state.sqlite"), { readonly: true }); expect((after.query("SELECT count(*) n FROM facts WHERE json LIKE '%\"told\"%'").get() as { n: number }).n).toBe(1); after.close();
 });
 test("the build or the upload fails halfway: the old site stays, and the sentence says so", async () => {
   fresh();

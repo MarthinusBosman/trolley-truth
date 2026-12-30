@@ -71,7 +71,7 @@ export function steps(o: Options, root = ROOT, env: Record<string, string | unde
   list.push(
     // Right after the prices came in: they can never be collected again. The copy is unpacked and checked before it counts.
     { name: "backup", minutes: 15, soft: true, cmd: [bun, "pipeline/daily-backup.ts", ...day] },
-    { name: "classify", minutes: 45, heavy: true, cmd: [bun, "pipeline/classify.ts"], instead: [bun, "pipeline/classify.ts", "--rules"], after: (t) => { noHaiku = t === NO_HAIKU || silent(t); } },
+    { name: "classify", minutes: 45, heavy: true, cmd: [bun, "pipeline/classify.ts"], instead: [bun, "pipeline/classify.ts", "--rules"], after: (t) => { noHaiku = t === NO_HAIKU || refused(t) || quiet(t) === NO_HAIKU; } },
     { name: "match", minutes: 45, heavy: true, cmd: () => [bun, "pipeline/match.ts", ...(noHaiku ? ["--rules"] : [])], instead: [bun, "pipeline/match.ts", "--rules"] },
     { name: "export", minutes: 10, heavy: true, cmd: [bun, "pipeline/export.ts", "--out", next, ...day], after: () => addStatus(next) },
     { name: "check", minutes: 5, heavy: true, always: true, before: undo, cmd: [bun, "pipeline/check-data.ts", next, ...(o.accept ? [] : ["--against", data])] },
@@ -103,10 +103,16 @@ export function steps(o: Options, root = ROOT, env: Record<string, string | unde
   return list;
 }
 const NO_HAIKU = "Haiku did not answer, so new product names were read by the rules alone";
-/** Haiku was asked and gave no answer at all: the last lines of classify.ts and match.ts. */
-const silent = (out: string): boolean => { const m = /Haiku read (\d+), .*?(\d+) failed/.exec(out) ?? /^Haiku: \d+ calls, \d+ tokens in, (\d+) out, (\d+) failed/m.exec(out); return !!m && m[1] === "0" && m[2] !== "0"; };
-/** The model itself is refused. The step says so in a NOTE of its own, which tells more than NO_HAIKU. */
+const NO_PAIRS = "Haiku did not answer, so new products were compared by the rules alone";
+/** What to say when Haiku was asked and gave no usable answer, or few: from the last lines of classify.ts and match.ts. A refused model has a NOTE of its own, which tells more. */
 const refused = (out: string): boolean => /^NOTE the AI model .* is refused/m.test(out);
+export function quiet(out: string): string | null {
+  if (refused(out)) return null;
+  const c = /Haiku read (\d+) of (\d+),/.exec(out), got = Number(c?.[1]), of = Number(c?.[2]);
+  if (c) return got * 2 >= of ? null : got ? `Haiku read only ${got} of ${of} new product names; the rules read the others, and Haiku is asked again on the next day` : NO_HAIKU;
+  const m = /^Haiku: \d+ calls, \d+ tokens in, (\d+) out, (\d+) failed/m.exec(out);
+  return m && m[1] === "0" && m[2] !== "0" ? NO_PAIRS : null;
+}
 
 /** One line for the public in meta.json: which stores were read, and which prices are getting old. */
 export function addStatus(dir: string): void {
@@ -183,8 +189,8 @@ export async function daily(list: Step[], o: DayOptions): Promise<Outcome> {
         if (!r.code || n >= (s.tries ?? 1)) break;
         log(`\n== ${s.name}: failed, trying again\n`); await (o.pause ?? Bun.sleep)(n * 60_000);
       }
-      if (r.code && s.instead) { log(`\n== ${s.name}: again without Haiku\n`); const again = await go(s.instead); r = { ...again, ms: r.ms + again.ms, mb: Math.max(r.mb, again.mb), output: again.output }; if (!r.code) { notes.push(NO_HAIKU); s.after?.(NO_HAIKU); } }
-      else if (!r.code) { if (silent(r.output) && !refused(r.output)) notes.push(NO_HAIKU); s.after?.(r.output); }
+      if (r.code && s.instead) { log(`\n== ${s.name}: again without Haiku\n`); const again = await go(s.instead); r = { ...again, ms: r.ms + again.ms, mb: Math.max(r.mb, again.mb), output: again.output }; if (!r.code) { const n = s.name === "match" ? NO_PAIRS : NO_HAIKU; notes.push(n); s.after?.(n); } }
+      else if (!r.code) { const n = quiet(r.output); if (n) notes.push(n); s.after?.(r.output); }
     } catch (e) { const text = (e as Error).message || String(e); r = { ...r, code: r.code || 1, output: `${r.output}\n${text}` }; log(`${text}\n`); }
     peakMb = Math.max(peakMb, r.mb); out.set(s.name, r.output); times.push(`${s.name} ${Math.round(r.ms / 1000)} s`);
     for (const m of r.output.matchAll(/^NOTE (.+)$/gm)) if (!notes.includes(m[1]!)) notes.push(m[1]!);

@@ -30,6 +30,10 @@ Makers switch their models off after a year or two. Then every question is refus
 `Note: the AI model "..." is refused`. Put the new name in `pipeline/llm/haiku.py` (one line, `MODEL`). Everything read before stays: answers are kept by title and not by
 model, so the first day with another model asks only the names that were new since the old one stopped. Try the new one on the gold titles first (docs/MATCHING.md).
 
+Only a 404 from the maker that names the model counts as switched off. A full limit, an expired login, an error page or an empty answer gives `Note: Haiku did not answer`; when less than
+half of the new names were read, `Note: Haiku read only 3 of 25 new product names`. Names that were not read are asked again on the next day. If the first of these comes back day after
+day, look at the login. `haiku.py` numbers its answers (`n`), so a stray line in between can't give an answer to the wrong question.
+
 ## When specials end
 Which stores are read on a day is planned anew every morning from the database (`pipeline/turns.ts`, rules in docs/STORES.md). The log says why a store is left
 alone: `clicks left alone: not its turn: planned for 2026-12-29, when 2834 specials have ended`.
