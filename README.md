@@ -25,7 +25,7 @@ those files plus a static app, so **visitors never cause a request to a store's 
 
 `shared/` types and logic · `pipeline/` collecting, matching, export · `web/` the site (SvelteKit)
 
-More: [plan](PLAN.md), [matching](docs/MATCHING.md), [fake-special check](docs/TRUTH.md), [stores](docs/STORES.md), [the daily job](docs/DAILY.md).
+More: [plan](PLAN.md), [matching](docs/MATCHING.md), [how we judge specials](docs/TRUTH.md), [stores](docs/STORES.md), [the daily job](docs/DAILY.md).
 
 ## How the numbers are made
 - **Price per litre, kilogram or item**: what you pay, divided by what is in the whole pack. It is worked out exactly and only rounded to a cent on
@@ -35,7 +35,7 @@ More: [plan](PLAN.md), [matching](docs/MATCHING.md), [fake-special check](docs/T
   gap never makes a store look cheap. A second stop is only advised when it saves more than the trip costs (R30 unless you change it).
 - **The basic basket**: the same things at every store, scaled to the same size. Only what every ranked store sells is added up; a store that lacks more than a
   fifth of the list is left out.
-- **Real or fake special**: against the middle price of the 60 days before it, from prices we saw ourselves. The rules are in [docs/TRUTH.md](docs/TRUTH.md).
+- **Is a special a real saving**: against the middle price of the 60 days before it, from prices we saw ourselves. The rules are in [docs/TRUTH.md](docs/TRUTH.md).
 - A price is left out of every comparison when the store has not been read for more than four days, when the product was missing at the last visit, or when its
   special has ended since.
 

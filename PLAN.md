@@ -1,7 +1,7 @@
 # Trolley Truth: plan and contracts
 
 Free, open-source, no ads, no accounts. Compare grocery prices across South African stores by the price that
-matters (per litre, per kg, per item), keep price history, and call out fake specials.
+matters (per litre, per kg, per item), keep price history, and show which specials save you nothing.
 
 Live: https://trolleytruth.pages.dev (Cloudflare Pages, free). Code: github.com/MarthinusBosman/trolley-truth (AGPL-3.0).
 
@@ -61,14 +61,14 @@ cooldrink, rusks, biltong, boerewors, washing powder, amasi/maas, Afrikaans name
 - `deal` = parsed multi-buy `{n, totalCents}` ("Buy 2 for R56") -> effective price each when buying n.
 - Users tick the cards they have; every comparison uses the best price they can get, and says which card or quantity it needs.
 
-## Truth check (fake specials), `shared/truth.ts`
-Verdict per special, with the evidence sentence shown:
+## Truth check (is a special a real saving), `shared/truth.ts`
+Verdict per special, with the evidence sentence shown. The labels people see say what we found, not what a store meant; `fake` is "No real saving":
 - `genuine`: price at least 5% under the median of the last 60 days before the promo (needs 21+ days of history).
-- `fake`: the price was put up within 30 days before the special, or the special is no lower than the usual price, or it
-  never ends (more than 60 days, not for card prices and multi-buys), or we never saw the "was" price and the real saving is under 5% (needs 21+ days,
-  and two days out of three that say so; prices that point both ways give `watching`). A special that really is
+- `fake`: you pay as much as before (less than 1% under it) or more: before the price was put up within 30 days before the special, or the usual price;
+  or it never ends (more than 60 days, not for card prices and multi-buys). Needs 21+ days, and two days out of three that say so; prices that point
+  both ways give `watching`. A special that really is
   5% or more under the usual price is `genuine` even when its "was" price is wrong; the sentence then says that it is wrong.
-- `weak`: real but under 5%.
+- `weak`: cheaper than before, but by under 5%, also when the price went up in between.
 - `beaten`: another store's normal price per unit is lower right now (needs no history).
 - `watching`: not enough history yet; show how many days we have.
 

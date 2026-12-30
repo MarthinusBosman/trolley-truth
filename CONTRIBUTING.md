@@ -25,7 +25,7 @@ Before a pull request: `bun test shared pipeline`, `bun test ./web/tests/unit`, 
 
 What we hold on to:
 - A wrong comparison is worse than a missing one. When it is unclear, leave it out of "cheapest".
-- Never say a special is fake or real without the prices to show it.
+- Never say a special is a real saving, or none, without the prices to show it, and never say why a store did something.
 - Nothing about the visitor leaves the browser: no trackers, no cookies, nothing loaded from another site.
 - No store logos or product photos. No secrets, personal data or private paths in the repository.
 - New logic comes with a test that fails without it. Don't loosen a check to get past it.

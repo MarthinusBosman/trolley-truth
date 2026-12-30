@@ -5,13 +5,16 @@ taken to have stayed the same, and our sentences say "each time we looked" or "a
 
 ## The words we use
 
-| Verdict | What it means | History needed |
-|---|---|---|
-| **Genuine** | At least 5% under the usual price before the special | 21 days before the special |
-| **Weak** | Really cheaper, but by less than 5% | 21 days before the special |
-| **Fake** | See below | 21 days before the special, or more than 60 days at the same price |
-| **Beaten** | Another store sells exactly the same product for less, without a special | none |
-| **Watching** | We can't tell yet, or the prices point both ways | - |
+| Label | In the data | What it means | History needed |
+|---|---|---|---|
+| **Real saving** | `genuine` | At least 5% under the usual price before the special | 21 days before the special |
+| **Tiny saving** | `weak` | Cheaper than before, but by less than 5%, also when the price went up in between | 21 days before the special |
+| **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days at the same price |
+| **Cheaper elsewhere** | `beaten` | Another store sells exactly the same product for less, without a special | none |
+| **Still checking** | `watching` | We can't tell yet, or the prices point both ways | - |
+
+The labels say what we found, never what a store meant by it. The third one used to be called "Fake special". The name in the data and in
+links (`/specials?verdict=fake`) stayed, so that old links and files saved on phones keep working.
 
 **The usual price** is the middle price (median) of the last 60 days before the special started, always one that was really asked. A few cheap
 or dear days don't move it. The days before only count as evidence when at least 21 of them were without a special, or when we have about two
@@ -22,26 +25,32 @@ needs a card or how many you must buy. A special for everybody is compared with 
 
 **The special starts** when the price got to where it is now, or when the store put its label on, whichever is later. A label that was gone for less than a week was not gone.
 
-## When we say "fake"
+## When we say "No real saving"
 
-Any one of these:
+For a shop owner in one sentence: **we say it when people pay as much for your special as they paid before it, or more.** "As much" is less than 1% under
+the price from before. Any one of these:
 
-1. **Put up first.** The price rose by 5% or more in the 30 days before the special, was still up when it began, and the special is less than 5%
-   under the old price. The old price must have held for at least 21 days, and earlier specials don't count, so a normal special that comes back
+1. **The price went up first.** It rose by 5% or more in the 30 days before the special, was still up when it began, and the special is no cheaper than
+   the price before the rise. The old price must have held for at least 21 days, and earlier specials don't count, so a normal special that comes back
    every month is not caught by this.
 2. **No lower than usual.** The special price is the usual price, or more, and on at least two days out of three before it the price was about that low.
-3. **The "was" price was never seen** in all the days we watched, and on at least two days out of three the saving would have been under 5%.
-4. **It never ends.** It has cost the same for more than 60 days. This is not said of card prices and multi-buys: with the card you do pay less
-   than others, however long it lasts. Those are called a standing offer, without a verdict.
+3. **It never ends.** It has cost the same for more than 60 days. This is not said of card prices and multi-buys: with the card you do pay less
+   than others, however long it lasts. Those are called a standing offer, without a verdict. One that was away for a while and came back gets no verdict either.
 
-If we never saw the "was" price but the special really is 5% or more under the usual price, we call it genuine and say in the
-sentence that we never saw it. You do save money, only less than the sign says.
+From 1% to 5% under the price from before it is a **tiny saving**. The sentence still tells the whole story: that the price went up first, from what to what
+and when, or that we never saw the "was" price. That matters in January. A shop that puts its prices up once a year and then holds a planned special ends
+up a little under the old price; to us that looks the same as a trick, so we give the prices and don't guess.
 
-Fake comes first, then beaten, then genuine or weak. A special can be real and still be beaten: the sentence then says both.
+If we never saw the "was" price but the special really is 5% or more under the usual price, we call it a real saving and say in the
+sentence that we never saw it. You do save money, only less than the sign says. A "was" price we never saw is no proof on its own: when a new price and
+the special start on the same day, we only see the special.
 
-**When in doubt we don't accuse.** If the price was this low on a third to two thirds of the days before, we say that and give no verdict.
-`shared/history-cases.ts` has 46 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
-invented shops whose habits we know over a copy of the real data and counts how often an honest one is called fake.
+"No real saving" comes first, then "Cheaper elsewhere", then real or tiny. A special can be real and still be beaten: the sentence then says both.
+
+**When in doubt we give no verdict.** If the price was this low on a third to two thirds of the days before, we say just that.
+`shared/history-cases.ts` has 58 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+invented shops whose habits we know over a copy of the real data and counts how often an honest one gets this label. Its habits are guesses, so try others too:
+`--seed=2`, `--rises=0.7`, `--timed`, `--cheats=mixed`.
 
 ## What we do about holes in our data
 
