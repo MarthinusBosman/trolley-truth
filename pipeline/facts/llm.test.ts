@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { classify } from "../classify.ts";
@@ -24,6 +24,30 @@ test("a model that is gone is asked once, not three times, and never again in th
 test("any other error is tried again, and is no reason to say that the model is gone", async () => {
   const u = await makeAsker(program(`while read -r l; do echo '{"error":"overloaded"}'; done`), 3, 1)(ask(1), () => {});
   expect([u.failed, u.gone, goneNote(u), await starts()]).toEqual([1, undefined, null, 3]);
+});
+test("an answer never goes to the wrong question: a stray line, an error page, an empty answer", async () => {
+  const go = async (body: string, n = 3) => { const got: (string | null)[] = [], u = await makeAsker(program(body), 1, 1)(ask(n), (i, t) => { got[i] = t; }); return [got, u.failed, u.gone]; };
+  const say = (...l: string[]) => "cat >/dev/null\n" + l.map((x) => "echo '" + x + "'").join("\n");
+  expect(await go(say("Warning: slow", '{"n":0,"text":"a"}', '{"n":1,"text":"b"}', '{"n":2,"text":"c"}'))).toEqual([["a", "b", "c"], 0, undefined]);
+  // Without numbers nobody can tell any more: then no answer is better than another one's.
+  expect(await go(say('{"text":"a"}', "Warning: slow", '{"text":"b"}', '{"text":"c"}'))).toEqual([["a", null, null], 2, undefined]);
+  expect(await go(say("<html>", "<h1>502 Bad Gateway</h1>", "</html>"))).toEqual([[null, null, null], 3, undefined]);
+  expect(await go(say("null", "7", "[]"))).toEqual([[null, null, null], 3, undefined]);
+  expect(await go(say('{"n":0,"text":""}', '{"n":1,"text":"  "}', '{"n":2,"text":"c"}', '{"n":2,"text":"d"}', '{"n":9,"text":"e"}'))).toEqual([[null, null, "c"], 2, undefined]);
+});
+test("refused halfway: what was answered is kept and nothing more is asked; a refusal before an answer was a hiccup", async () => {
+  const got: (string | null)[] = [], a = makeAsker(program('cat >/dev/null\necho \'{"n":0,"text":"a"}\'\necho \'{"n":1,"error":"404","gone":"m"}\'\necho \'{"n":2,"error":"404","gone":"m"}\''), 3, 1);
+  const u = await a(ask(3), (i, t) => { got[i] = t; }); expect([got, u.failed, u.gone, await starts()]).toEqual([["a", null, null], 2, "m", 1]);
+  const h = makeAsker(program('cat >/dev/null\necho \'{"n":0,"error":"404","gone":"m"}\'\necho \'{"n":1,"text":"b"}\''), 1, 1), v = await h(ask(2), () => {}); expect([v.failed, v.gone, goneNote(v)]).toEqual([1, undefined, null]);
+});
+const python = Bun.which("python3");
+(python ? test : test.skip)("haiku.py says that the model is gone only when its maker says so", async () => {
+  mkdirSync(join(dir, "agent")); writeFileSync(join(dir, "hermes_bootstrap.py"), ""); writeFileSync(join(dir, "agent/__init__.py"), "");
+  writeFileSync(join(dir, "agent/auxiliary_client.py"), "class E(Exception):\n    pass\ndef call_llm(messages, **k):\n    code, text = messages[1]['content'].split(' ', 1)\n    e = E(text)\n    e.status_code = int(code)\n    raise e\n");
+  const cases: [string, boolean][] = [["404 {'type': 'not_found_error', 'message': 'model: claude-x-1'}", true], ["404 <html>Not Found</html>", false], ["404 {'type': 'not_found_error', 'message': 'Not found'}", false], ["429 rate_limit_error for model claude-x-1", false], ["401 authentication_error: OAuth token has expired", false], ["529 overloaded_error", false], ["400 claude-x-1: prompt is too long", false]];
+  const p = Bun.spawnSync([python!, join(import.meta.dir, "../llm/haiku.py")], { env: { ...process.env, HERMES_AGENT_DIR: dir, TT_LLM_MODEL: "claude-x-1" }, stdin: new TextEncoder().encode(cases.map(([user]) => JSON.stringify({ system: "s", user })).join("\n")) });
+  const out = p.stdout.toString().trim().split("\n").map((l) => JSON.parse(l) as { n: number; error: string; gone?: string }); expect(out.map((o) => o.n)).toEqual(cases.map((_, i) => i));
+  expect(out.map((o) => o.gone ?? null)).toEqual(cases.map(([, yes]) => (yes ? "claude-x-1" : null)));
 });
 test("the model is named in one place", () => {
   const root = join(import.meta.dir, ".."), files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.(?:ts|py)$/.test(f) && !/\.test\.ts$|node_modules/.test(f));
