@@ -107,8 +107,7 @@ under R25", checked when the app opens)   5. Staple basket index (which store is
 6. Share a list by link or WhatsApp   7. In-store mode: works offline, big tick boxes, sorted by aisle, running total
 8. "Buy now or wait" from the special cycle   9. Regulars: learns what the user buys and suggests the next list
 10. Zero-VAT staples marked   11. Report a wrong match (prefilled GitHub issue, or copy it: GitHub needs an account)
-12. What the list costs since the last visit on another day (`web/src/lib/visit.ts`: only for the same question, the same products and newer prices)
-13. A pack of almost the size asked, for less (`web/src/lib/near.ts`)
+12. A pack of almost the size asked, for less (`web/src/lib/near.ts`)
 
 ## Quality gates
 - `bun test` (parsers on recorded fixtures, sizes, matching, truth, optimiser), `bun run check` (tsc + svelte-check), `bun run lint`, build.
