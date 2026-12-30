@@ -67,7 +67,7 @@ a visitor and which files are asked for. That can say something:
 - Opening a product fetches a file with about a hundred products, one of which is yours.
 
 A shared list is in the part of the link after `#`, which a browser does not send to a website. The app you share it with does get the whole link. "Report a
-mistake" opens GitHub with the product and its prices filled in, and nothing about you.
+mistake" opens GitHub (which asks for a free account) with the product and its prices filled in, and nothing about you. "Copy the report" needs no account.
 
 ## Good to know
 - Prices are online prices as last seen on the date shown; your branch can differ. At Pick n Pay we read one

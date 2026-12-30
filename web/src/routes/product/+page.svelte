@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { buyOrWait, historyPoints } from '@tt/shared/cycle';
-	import { rand as plainRand } from '@tt/shared/format';
 	import { dayYear, rand, shortDay, sizeText, unitName, unitShow } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import Rich from '#lib/i18n/Rich.svelte';
@@ -16,6 +15,7 @@
 	import type { Row, Standing, SwapRow } from '#lib/model.ts';
 	import { share } from '#lib/meals/share.ts';
 	import { oncePerStore } from '#lib/offers.ts';
+	import { copy, reportLink, reportText } from '#lib/report.ts';
 	import { mine, nowId } from '#lib/store.svelte.ts';
 	import { say } from '#lib/toast.svelte.ts';
 	import { forSize, packSize } from '#lib/words.ts';
@@ -124,12 +124,12 @@
 		say(now && now <= n ? tr().product.already(rand(now)) : tr().product.willTell(rand(n)));
 		below = '';
 	}
-	const report = $derived.by(() => {
-		if (!p) return '';
-		const body = ['What is wrong? (wrong size, wrong price, two different products shown as one, ...)', '', '', '---', `Product: ${p.name} (id ${p.id})`, `Read as: ${p.type ?? 'unknown kind'}, ${sizeText(p.qty, p.unit, p.packs) || 'unknown size'}, brand ${p.brand ?? 'unknown'}`,
-			...p.offers.map((o) => `${storeName(o.store)}: ${o.name}, ${plainRand(o.price)}, seen ${o.seen}, ${o.url}`)].join('\n');
-		return `https://github.com/MarthinusBosman/trolley-truth/issues/new?title=${encodeURIComponent(`Mistake: ${p.name}`)}&body=${encodeURIComponent(body)}`;
-	});
+	/** The report as text, only when the browser would not copy it. Of one product: on the next one it is gone. */
+	let byHand = $state<{ id: number; text: string } | null>(null);
+	async function copyReport() {
+		const of = p!, text = reportText(of, storeName);
+		if (await copy(text)) { byHand = null; say(tr().product.reportCopied); } else byHand = { id: of.id, text };
+	}
 	const send = () => share(p!.name, '', `/product?id=${id}`);
 	const safe = (u: string) => (u.startsWith('https://') ? u : undefined);
 </script>
@@ -271,7 +271,16 @@
 					</div>
 				</section>
 			{/if}
-			<a class="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-3" href={report} rel="noopener"><Icon name="flag" size={18} />{tr().product.report}</a>
+			<div>
+				<p class="flex flex-wrap items-center gap-x-5 gap-y-1">
+					<a class="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-3" href={reportLink(p, storeName)} rel="noopener"><Icon name="flag" size={18} />{tr().product.report}</a>
+					<button class="btn" onclick={copyReport}>{tr().product.copyReport}</button>
+				</p>
+				<p class="mt-1 text-sm text-muted">{tr().product.reportNote}</p>
+				{#if byHand?.id === p.id}
+					{#key byHand}<label class="mt-3 block text-[0.9375rem] font-semibold">{tr().product.copyYourself}<textarea class="field mt-1 h-40 py-2 text-sm font-normal" readonly value={byHand.text} {@attach (t) => { t.focus(); t.select(); }}></textarea></label>{/key}
+				{/if}
+			</div>
 			{/if}
 		</div>
 	</div>

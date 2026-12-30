@@ -10,6 +10,8 @@ import type { Row, RowOffer } from './model.ts';
 const NEAR = 0.05;
 /** At least this much cheaper, at the till and per kilogram or litre. */
 const LESS = 0.05;
+/** Less than half the price is not the same thing any more, as in `perStore` of engine.ts: plain peanut butter next to one from the health shelf. */
+const HALF = 0.5;
 /** Here people choose a brand, and two titles with the same words are still two things (a scent, a formula, Red Bull). */
 const BRANDS = new Set(['Cold drinks', 'Toiletries', 'Health', 'Baby', 'Pets']);
 /** Words that say nothing about what is in the pack; "pnp" is a brand that is filed as "Pick n Pay". */
@@ -36,7 +38,7 @@ export function nearSize(rows: readonly Row[], winner: Row, asked: number): Row 
 	for (const r of rows) {
 		if (r.type !== winner.type || r.unit !== winner.unit || r.packs !== 1 || !r.qty || r.qty === asked || Math.abs(r.qty / asked - 1) > NEAR + 1e-9 || r.apart || r.also || r.unsure.length) continue;
 		const offers = r.offers.filter(single), o = offers[0];
-		if (!o || o.each > w.each * (1 - LESS) || o.unitPrice! > w.unitPrice * (1 - LESS) || (best && o.each >= best.offers[0]!.each)) continue;
+		if (!o || o.each > w.each * (1 - LESS) || o.unitPrice! > w.unitPrice * (1 - LESS) || o.unitPrice! < w.unitPrice * HALF || (best && o.each >= best.offers[0]!.each)) continue;
 		if (!same(r.attrs, winner.attrs) || restOf(r) !== rest || !alike(r, winner, rest)) continue;
 		best = { ...r, offers };
 	}

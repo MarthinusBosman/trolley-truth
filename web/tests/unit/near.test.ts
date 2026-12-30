@@ -23,6 +23,7 @@ describe('no line', () => {
 		expect(line({ qty: 390, name: 'Pantry Pride Baked Beans in Tomato Sauce 390g', price: [1, 1135, 0, 0, 0, 0] })).toBeNull(); // 5.3% less money, for 4.9% less beans
 		expect(line({ qty: 430, name: 'Pantry Pride Baked Beans in Tomato Sauce 430g', price: [1, 1150, 0, 0, 0, 0] })).toBeNull(); // 8.5% less per kilogram, but only 49c less to pay
 	});
+	test('for less than half the price: that is another thing', () => expect(line({ price: [1, 580, 0, 0, 0, 0] })).toBeNull());
 	test('for a size more than 5% away', () => expect(line({ qty: 385, name: 'Pantry Pride Baked Beans in Tomato Sauce 385g', price: [1, 800, 0, 0, 0, 0] })).toBeNull());
 	test('for several packs, or a price for two', () => { expect(line({ packs: 2 })).toBeNull(); expect(line({ price: [1, 1190, 0, 2, 1800, 0] })).toBeNull(); });
 	test('when it is sold out, or the price is old', () => { for (const f of [2, 8]) expect(line({ price: [1, 999, 0, 0, 0, f] })).toBeNull(); });
