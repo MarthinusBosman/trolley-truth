@@ -168,10 +168,12 @@ function specialRow(p: SrcProduct, o: Offer): SpecialRow {
   const usual = o.truth!.usual ?? o.was ?? o.price, by = compared(p);
   return {
     id: p.id, store: o.store, name: p.name, type: p.type, price: single, was: o.was, card: o.card ?? o.deal?.card ?? null, deal: o.deal,
-    savePct: Math.max(0, Math.round((1 - now / usual) * 1000) / 10), truth: o.truth!, ends: o.promoEnds,
+    savePct: tenths((1 - now / usual) * 100), truth: o.truth!, ends: o.promoEnds,
     unitPrice: round1(unitPrice(now, by.qty, by.unit, o.perKg)), unit: o.perKg ? "g" : by.unit,
   };
 }
+/** One decimal, but never one that rounds to another whole percentage than the sentence has: 32.49 is 32.4, not 32.5, or "33% off" stands next to "a real 32% saving". */
+export const tenths = (p: number): number => { const t = Math.round(p * 10) / 10; return Math.max(0, Math.round(t) > Math.round(p) ? Math.floor(p * 10) / 10 : t); };
 const round1 = (n: number | null) => (n == null ? null : Math.round(n * 10) / 10);
 const ORDER = { genuine: 0, watching: 1, beaten: 2, weak: 3, fake: 4 } as const;
 /** Proven savings first, then unproven, then the ones to avoid; biggest saving first inside each. */

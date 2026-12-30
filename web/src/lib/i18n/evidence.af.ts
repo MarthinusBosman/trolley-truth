@@ -26,6 +26,8 @@ const LINES: Line[] = [
 	line(`It has cost about ${NOW} for ${D} now, so this is the normal price\\.`, (a, n) => `Dit kos nou al ${days(n!)} lank omtrent ${now(a!)}, so dit is die gewone prys.`),
 	line(`The price went up from ${P} to ${P} around ${DAY}, about ${D} before the special\\.(?: Against the old price you save only ${P}\\.)?`,
 		(a, b, d, n, e) => `Die prys het omstreeks ${day(d!)} van ${money(a!)} na ${money(b!)} gestyg, omtrent ${days(n!)} voor die aanbieding.${e ? ` Teenoor die ou prys spaar jy net ${money(e)}.` : ''}`),
+	line(`(.+? less\\.) The price here went up from ${P} to ${P} around ${DAY}, about ${D} before the special\\.(?: Against the old price you save only ${P}\\.)?`,
+		(s, a, b, d, n, e) => `${known(s!)} Hier het die prys omstreeks ${day(d!)} van ${money(a!)} na ${money(b!)} gestyg, omtrent ${days(n!)} voor die aanbieding.${e ? ` Teenoor die ou prys spaar jy net ${money(e)}.` : ''}`),
 	line(`The usual price was ${P}, so ${NOW} is ${P} more, not less\\.`, (a, b, c) => `Die gewone prys was ${money(a!)}, so ${now(b!)} is ${money(c!)} meer, nie minder nie.`),
 	line(`${NOW} is the usual price: it cost that or less ${OFTEN}\\.`, (a, s) => `${now(a!)} is die gewone prys: dit het ${often(s!)}, soveel of minder gekos.`),
 	line(`We never saw it at ${P} in the ${D} we watched\\. The usual price was ${P}\\.`, (a, n, b) => `Ons het dit in die ${days(n!)} wat ons dit dophou, nooit teen ${money(a!)} gesien nie. Die gewone prys was ${money(b!)}.`),

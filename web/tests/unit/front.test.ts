@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { IndexFile, Meta, SpecialRow, TypesFile } from '@tt/shared/types';
 import { Engine } from '../../src/lib/engine.ts';
 import { oncePerStore } from '../../src/lib/offers.ts';
-import { gap, pickTraps } from '../../src/lib/traps.ts';
+import { gap, onlyClaimed, pickTraps } from '../../src/lib/traps.ts';
 
 const meta = { builtAt: 'x', day: '2026-12-23', historyFrom: '2026-12-23', counts: { items: 0, products: 0, specials: 0 },
 	stores: ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), colour: '#000', items: 1, lastDay: '2026-12-23', ok: true, note: '', cards: [] })) } as Meta;
@@ -12,6 +12,11 @@ const types: TypesFile = { v: 1, types: [{ slug: 'rice', name: 'Rice', aisle: 'F
 const rice = (id: number, name: string, prices: [number, number][]) => [id, `${name} Rice 1kg`, name, 0, '', '', 1000, 1, 1, prices.map(([s, p]) => [s, p, 0, 0, 0, 0])];
 const engine = (rows: unknown[]) => new Engine({ v: 1, products: rows } as IndexFile, types, meta);
 const all = { stores: [], cards: [] };
+
+test('"30% off" is only our word when we know the usual price; also when another store is cheaper', () => {
+	const s = (verdict: string, usual: number | null) => ({ truth: { verdict, why: '', daysWatched: 7, usual } }) as SpecialRow;
+	expect([s('beaten', null), s('watching', null), s('beaten', 3000), s('genuine', 3000), s('weak', 3000)].map(onlyClaimed)).toEqual([true, true, false, false, false]);
+});
 
 describe('the best price at each store', () => {
 	test('is the cheapest product there, cheapest store first, and starts with the winner', () => {

@@ -9,6 +9,7 @@
 	import { cardName, data, search, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
 	import type { Row } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
+	import { onlyClaimed } from '#lib/traps.ts';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
 	import Head from '#lib/ui/Head.svelte';
@@ -97,7 +98,7 @@
 	const aisleNames = $derived([...new Set(mineOnly.map(aisleOf))].sort());
 	const each = (s: SpecialRow) => (s.deal ? Math.min(s.price, s.deal.total / s.deal.n) : s.price);
 	const UNITS = { ml: 'per litre', g: 'per kg', each: 'per item' } as const;
-	const saved = (s: SpecialRow) => (s.savePct > 0 && s.truth.verdict !== 'fake' ? (s.truth.verdict === 'watching' ? tr().specials.claims(Math.round(s.savePct)) : tr().specials.off(Math.round(s.savePct))) : '');
+	const saved = (s: SpecialRow) => (s.savePct > 0 && s.truth.verdict !== 'fake' ? (onlyClaimed(s) ? tr().specials.claims(Math.round(s.savePct)) : tr().specials.off(Math.round(s.savePct))) : '');
 	const small = (s: SpecialRow) => [saved(s), s.was && s.was > s.price ? tr().specials.sign(rand(s.was)) : '', s.ends ? tr().specials.ends(shortDay(s.ends, data.today)) : ''].filter(Boolean).join(', ');
 </script>
 

@@ -13,7 +13,7 @@ import { DEMO_DAY, demoSource, sampleSource } from "../demo.ts";
 import { DEFAULT_STORES, exportStores, extraStores } from "../config.ts";
 import { exportData, exportSample, todaySast } from "../export.ts";
 import { findShrink } from "../shrink.ts";
-import { build, readRow } from "./build.ts";
+import { tenths, build, readRow } from "./build.ts";
 import { demoDb } from "./demo-db.ts";
 import { goodDays, holes } from "./load.ts";
 import { clean } from "./sanity.ts";
@@ -256,4 +256,9 @@ describe("the sample without store data", () => {
   });
   test("every kind and attribute exists in the real list, so searches work", () => { const s = sampleSource(), kinds = new Map(s.types.map((t) => [t.slug, t])); for (const p of s.products) if (p.type) { expect(kinds.has(p.type)).toBe(true); for (const [k, v] of Object.entries(p.attrs)) expect(kinds.get(p.type)!.attrs[k]!.values).toContain(v); } });
   test("real and invented stores never mix", () => { const b = copy(); b.meta.stores[0]!.id = "sample-market"; expect(checkBuilt(b).errors.join()).toContain("invented and real"); });
+});
+
+test("the percentage on the page rounds to the one in the sentence", () => {
+  expect([32.49, 32.5, 0.04, 0.5, 20, -3].map(tenths)).toEqual([32.4, 32.5, 0, 0.5, 20, 0]);
+  for (let usual = 1000; usual < 1100; usual++) for (let now = 500; now < usual; now++) { const p = (1 - now / usual) * 100; if (Math.round(tenths(p)) !== Math.round(p)) throw new Error(`${usual} ${now}`); }
 });

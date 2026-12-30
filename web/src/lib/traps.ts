@@ -1,6 +1,9 @@
 /** Which specials the front page shows as "not the best price". Pure, so it can be tested. */
 import type { SpecialRow } from '@tt/shared/types';
 
+/** The saving is only what the store says: we know no usual price yet. Then the page may not say "30% off" as if we had seen it. */
+export const onlyClaimed = (s: SpecialRow): boolean => s.truth.usual == null;
+
 const FOOD = /dairy|fruit|veg|meat|bakery|breakfast|cupboard|oils|drinks|tea|household/i;
 /** "R15.00 without a special, R5.00 less" -> 0.25 of the special's own price. */
 export function gap(s: SpecialRow): number | null {
