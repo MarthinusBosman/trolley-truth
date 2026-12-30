@@ -159,8 +159,18 @@ Anthropic promised Claude Haiku 4.5 until "not sooner than October 15, 2026" and
 | found | 41 of 65 | | 37 of 65 |
 
 Most of these pairs were chosen because they are doubtful, so on ordinary days both do better. So 5.5 is as good at names and more careful with pairs: fewer wrong links, a few more twins missed. It leaves out an attribute that the title does not say (taped nappies,
-cow's milk formula) in about one title in eleven; 4.5 guessed these, not always the same way twice. The shelf question was not tried with 5.5. It thinks before it answers, so it
+cow's milk formula) in about one title in eleven; 4.5 guessed these, not always the same way twice. It thinks before it answers, so it
 writes about six times as many tokens for names, at a tenth of the price per token.
+
+A second look by somebody else, the same day:
+
+| | Haiku 4.5 | 4.5 again | Haiku 5.5 |
+|---|---|---|---|
+| 240 random titles in no gold file, judged without knowing whose answer it was: alone right (both right 178, both wrong 6) | 16 | | **40** |
+| Shelf question, 120 shelves with 381 labelled pairs: yes to two different products (215) | 11 | 14 | **1** |
+| yes to the same product (166) | 97 | 99 | 91 |
+
+Nappies no longer depend on the model: a title or shelf that says pants (or swim) is pants, the rest is taped. "Cow's milk" is left out for formula, as it already was for nine in ten.
 
 To try a model: take a copy of the database (`TT_STATE`), delete the facts of the gold titles, run `classify.ts` with `TT_LLM_MODEL=<name>`, then `gold/score.ts`. For pairs delete
 the `pair:` answers that hold both sides of a gold pair and run `match.ts`. Run the old model twice too: two runs of 4.5 differed in the kind of 26 of 899 titles (4.5 and 5.5 in 72), so a point more or less says nothing.
