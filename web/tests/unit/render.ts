@@ -46,6 +46,7 @@ for (const at of wanted) {
 	if (what === 'sitemap.xml') { out[at] = { head: '', body: await (await import(path.join(src, 'routes/sitemap.xml/+server.ts'))).GET().text() }; continue; }
 	if (what === 'plan') { out[at] = await shopPlan(); continue; }
 	if (what === 'answer') { const r = render(await view('ui/Answer.svelte'), { props: JSON.parse(readFileSync(path.join(folder, 'answer.json'), 'utf8')) }); out[at] = { head: r.head, body: r.body }; continue; }
+	if (what === 'pack') { const r = render(await view('ui/OtherPack.svelte'), { props: JSON.parse(readFileSync(path.join(folder, 'pack.json'), 'utf8')) }); out[at] = { head: r.head, body: r.body }; continue; }
 	if (what === 'row') { const r = render(await view('ui/PriceRow.svelte'), { props: JSON.parse(readFileSync(path.join(folder, 'row.json'), 'utf8')) }); out[at] = { head: r.head, body: r.body }; continue; }
 	const [file, data] = what === '' ? ['ui/Home.svelte', null]
 		: what === 'prices' || what === 'pryse' ? (slug ? ['pages/GroceryPage.svelte', made.groceryData(slug, lang)] : ['pages/GroceryIndex.svelte', made.groceryIndex(lang)])

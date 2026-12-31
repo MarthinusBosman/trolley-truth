@@ -9,7 +9,6 @@
 	import { FRONT } from '#lib/front.ts';
 	import type { Answer, Filters } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
-	import { forSize } from '#lib/words.ts';
 	import AnswerTicket from '#lib/ui/Answer.svelte';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
@@ -17,9 +16,8 @@
 	import Head from '#lib/ui/Head.svelte';
 	import Home from '#lib/ui/Home.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import Needs from '#lib/ui/Needs.svelte';
+	import OtherPack from '#lib/ui/OtherPack.svelte';
 	import PriceRow from '#lib/ui/PriceRow.svelte';
-	import Store from '#lib/ui/Store.svelte';
 
 	const PAGE = 40;
 	let q = $state('');
@@ -224,18 +222,9 @@
 				{#if answer.otherSize}<p class="mb-3 font-semibold">{tr().home.otherSize(answer.otherSize)}</p>{/if}
 				<AnswerTicket count={answer.count} title={tr().home.best(answer.unitLabel)} stores={answer.stores} factor={answer.factor} unitLabel={answer.unitLabel} day={data.meta?.day ?? ''} asked={lookedIn} dear={answer.dear} also={answer.winner?.also} />
 				{#if card}<p class="mt-3 leading-snug"><Rich text={tr().home.withCard} values={{ card: card.name, price: `${rand((card.offer.unitPrice ?? 0) * answer.factor)} ${answer.unitLabel}`, buy: card.offer.needs.buy && card.offer.needs.buy > 1 ? ` ${tr().needs.buy(card.offer.needs.buy)}` : '' }} stores={{ store: card.offer.store }} /> <a class="link" href="/product?id={card.row.id}">{card.row.name}</a>. <Rich text={tr().home.haveCard} /></p>{/if}
-				{#if answer.near}
-					{const near = $derived(answer.near), o = $derived(near.offers[0]!)}
-					<a href="/product?id={near.id}" class="sheet mt-3 block px-4 py-3 leading-snug hover:bg-sunk">{tr().answer.near} <b>{near.name}</b>, {rand(o.each)} {forSize(near.size)} {tr().row.at} <Store id={o.store} />{#if o.needs.card}{' '}<Needs needs={o.needs} />{/if}, {rand((o.unitPrice ?? 0) * answer.factor)} {answer.unitLabel}.</a>
-				{/if}
-				{#if answer.bulk}
-					{const big = $derived(answer.bulk), o = $derived(big.offers[0]!)}
-					<a href="/product?id={big.id}" class="sheet mt-3 block px-4 py-3 leading-snug hover:bg-sunk">{tr().answer.bulk} <b>{big.name}</b>, {rand(o.each)} {forSize(big.size)} {tr().row.at} <Store id={o.store} />, {rand((o.unitPrice ?? 0) * answer.factor)} {answer.unitLabel}.</a>
-				{/if}
-				{#if small}
-					{const o = $derived(small.offers[0]!)}
-					<a href="/product?id={small.id}" class="sheet mt-3 block px-4 py-3 leading-snug hover:bg-sunk">{tr().answer.small} <b>{small.name}</b>, {rand(o.each)} {forSize(small.size)} {tr().row.at} <Store id={o.store} />, {rand((o.unitPrice ?? 0) * answer.factor)} {answer.unitLabel}.</a>
-				{/if}
+				{#if answer.near}<OtherPack words={tr().answer.near} row={answer.near} factor={answer.factor} unitLabel={answer.unitLabel} />{/if}
+				{#if answer.bulk}<OtherPack words={tr().answer.bulk} row={answer.bulk} factor={answer.factor} unitLabel={answer.unitLabel} />{/if}
+				{#if small}<OtherPack words={tr().answer.small} row={small} factor={answer.factor} unitLabel={answer.unitLabel} />{/if}
 			</div>
 		{/if}
 		<div class="min-w-0">
