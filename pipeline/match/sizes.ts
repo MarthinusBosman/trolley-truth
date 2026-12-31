@@ -17,6 +17,9 @@ const SAME_PRICE = 1.6;
 /** Three times the usual price, or a third of it, is another number of packs. */
 const FAR = 2.8;
 
+/** So near is the price of the same size in one range, and so many are enough to call it usual (and so many times more than of the other size). */
+const USUAL_PRICE = 1.25, MANY = 5;
+
 const ratio = (a: number, b: number) => Math.max(a / b, b / a);
 const show = (qty: number | null, unit: string | null) => (qty ? `${qty}${unit}` : "?");
 function set(i: Item, qty: number | null, packs: number, why: string): void {
@@ -31,12 +34,16 @@ export function fixSizes(items: readonly Item[]): SizeFix[] {
   const alike = (a: Item, b: Item) => { const d = difference(a, b); return !d.a.length && !d.b.length; };
 
   // One barcode, about one price, two sizes: one of the titles is wrong. Most shops win; at a draw the smaller size, because that
-  // never makes a false bargain. Two exceptions: "1.25g" for 1.25 kg, and "one item" that only stands for a title without a number.
+  // never makes a false bargain. Three exceptions: "1.25g" for 1.25 kg, "one item" that only stands for a title without a number, and a size that
+  // the brand sells many of at this price while the other one costs something else ("Nivea Men spray" for R52.99 is 150 ml, not 50 ml).
   // Not for medicine and baby milk: there two sizes under one barcode stay two products (disputed.ts).
+  const range = groups((i) => (usable(i) && i.brand && i.facts.unit !== "each" ? `${i.brand}|${i.facts.type}|${i.facts.unit}` : null));
   for (const g of groups((i) => (i.barcode && usable(i) ? `${i.barcode}|${i.facts.unit}` : null)).values()) {
     if (new Set(g.map((i) => i.facts.qty)).size < 2) continue;
+    const like = new Map(g.map((i) => [i, new Set([...new Set(g.map((x) => x.brand))].flatMap((b) => range.get(`${b}|${i.facts.type}|${i.facts.unit}`) ?? []).filter((x) => !g.includes(x) && ratio(x.facts.qty!, i.facts.qty!) < 1.1 && ratio(x.price!, i.price!) <= USUAL_PRICE)).size]));
+    const usual = (i: Item) => like.get(i)! >= MANY && g.every((x) => ratio(x.facts.qty!, i.facts.qty!) < 1.1 || like.get(i)! >= MANY * like.get(x)!);
     const votes = (i: Item) => new Set(g.filter((x) => ratio(x.facts.qty!, i.facts.qty!) < 1.1).map((x) => x.store)).size, vague = (i: Item) => i.facts.unit === "each" && i.facts.qty === 1;
-    const best = [...g].sort((a, b) => Number(vague(a)) - Number(vague(b)) || votes(b) - votes(a) || (ratio(a.facts.qty!, b.facts.qty!) > 900 ? b.facts.qty! - a.facts.qty! : a.facts.qty! - b.facts.qty!) || a.id - b.id)[0]!;
+    const best = [...g].sort((a, b) => Number(vague(a)) - Number(vague(b)) || votes(b) - votes(a) || Number(usual(b)) - Number(usual(a)) || (ratio(a.facts.qty!, b.facts.qty!) > 900 ? b.facts.qty! - a.facts.qty! : a.facts.qty! - b.facts.qty!) || a.id - b.id)[0]!;
     for (const i of g) if (i.store !== best.store && !CARE.has(i.facts.type!) && i.facts.type === best.facts.type && ratio(i.facts.qty!, best.facts.qty!) >= OTHER_PACK && ratio(i.price!, best.price!) <= SAME_PRICE)
       fix(i, best.facts.qty!, best.facts.packs, `the same barcode is ${show(best.facts.qty, i.facts.unit)} at ${best.store}`);
   }

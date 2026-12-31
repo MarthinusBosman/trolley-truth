@@ -109,6 +109,15 @@ test("one barcode and price, two sizes", () => {
   expect(sizes(nivea("checkers", "Nivea Body Lotion 400ml"), nivea("dischem", "Nivea Body Lotion 200ml", { price: 5000 }))).toEqual(["400ml", "200ml"]); // two prices: two packs
   expect(sizes(nivea("checkers", "Nivea Body Lotion 400ml"), nivea("dischem", "Nivea Body Lotion 380ml"))).toEqual(["400ml", "380ml"]);
 });
+test("one barcode, two shops, two sizes: the one that the brand sells at this price, when that is clear", () => {
+  const spray = (store: string, name: string, x = {}) => item(store, name, "Nivea", { price: 5299, ...x }), b = { barcode: "6001007033323" };
+  const pair = () => [spray("checkers", "Nivea Men Silver Protect Spray Deodorant 150ml", b), spray("woolworths", "Nivea Men Silver Protect Spray Deodorant 50 ml", b)];
+  const range = (n: number, ml: number, price: number) => Array.from({ length: n }, (_, i) => spray(["pnp", "clicks", "dischem"][i % 3]!, `Nivea Spray Deodorant ${["Cool", "Fresh", "Dry", "Deep", "Black", "Pearl", "Sport"][i]} ${ml}ml`, { price }));
+  expect(pair().map((i) => i.facts.type)).toEqual(["deodorant", "deodorant"]);
+  expect(sizes(...pair(), ...range(6, 150, 5499), ...range(7, 50, 3499)).slice(0, 2)).toEqual(["150ml", "150ml*"]); // 50 ml of it costs R35
+  expect(sizes(...pair(), ...range(6, 150, 5499), ...range(3, 50, 5299)).slice(0, 2)).toEqual(["50ml*", "50ml"]); // both are sold at this price: the size that makes no false bargain
+  expect(sizes(...pair(), ...range(3, 150, 5499)).slice(0, 2)).toEqual(["50ml*", "50ml"]); // too few to know
+});
 test("sister shops share house brands, by barcode only", () => {
   const h = (store: string, barcode: string) => { const i = item(store, "Medirite Vitamin C Tablets 30 Pack", "Medirite", { barcode, price: 3999 }); i.facts = { ...i.facts, house: "shoprite" }; return i; };
   const ask = (a: Item, b: Item) => compare(prepare(a), prepare(b)).v;
