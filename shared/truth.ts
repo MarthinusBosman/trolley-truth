@@ -42,6 +42,8 @@ export interface TruthInput {
   points: readonly Point[];
   /** Last day we saw the item. */
   seen: string;
+  /** The day the sentence is read, when that is later than `seen`: a store is read every third day. */
+  today?: string;
   /** The store's claimed previous price, now. */
   was?: number | null;
   /** Days we have no prices for (store-wide outages), both ends included. */
@@ -228,8 +230,9 @@ export function checkSpecial(input: TruthInput): Truth {
   const unsure = (why: string): Truth => ({ ...say("watching", why, null), ...(open ? { open } : {}) });
   if (input.packSince && had < MIN_DAYS && points[0]!.day === input.packSince) return unsure(`The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`);
   if (start === 0) {
+    const ago = dayNum(input.today ?? input.seen) - t.first;
     return unsure(t.watched <= 1 ? "It was already on special the first time we saw it, so we can't tell yet."
-      : `It was already at this price when we started watching ${days(n - 1)} ago, so we can't tell yet.`);
+      : `It was already at this price when we started watching ${days(ago)} ago, so we can't tell yet.`);
   }
   if (had < MIN_DAYS) return unsure(`We have only ${days(had)} of prices from before this special and need ${MIN_DAYS} to judge it.`);
   if (!enough) return unsure(`It was also on special on about ${had - unlabelled} of the ${days(had)} we watched before this, so we don't know its normal price yet.`);

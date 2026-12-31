@@ -105,7 +105,7 @@ export function build(all: Source): Built {
     lives.sort((a, b) => cheapest(a.offer) - cheapest(b.offer) || storeNo.get(a.item.store)! - storeNo.get(b.item.store)!);
     for (const l of lives) if (isSpecial(l.offer)) {
       l.offer.truth = checkSpecial({
-        points: l.points, seen: l.item.lastSeen, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null, dealCard: !!l.offer.deal?.card, packSince: packs.get(l.item.id) ?? null,
+        points: l.points, seen: l.item.lastSeen, today: src.day, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null, dealCard: !!l.offer.deal?.card, packSince: packs.get(l.item.id) ?? null,
         others: lives.filter((o) => o.item.store !== l.item.store && !o.stale && o.offer.inStock !== false && !isSpecial(o.offer) && o.offer.perKg === l.offer.perKg)
           .map((o) => ({ store: names.get(o.item.store)!, price: o.offer.price })),
       });

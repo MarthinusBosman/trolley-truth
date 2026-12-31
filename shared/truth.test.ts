@@ -99,6 +99,12 @@ describe("beaten", () => {
 
 describe("gaps and new products", () => {
   test("a new product on an opening special is only watched", () => expect(check([at(10, 3000), at(3, 2000)], { was: 3000 })).toMatchObject({ verdict: "watching", daysWatched: 11 }));
+  test("the days since we started count to today, not to our last visit to that store", () => {
+    const x = { points: [at(5, 2000, { special: true })], seen: TODAY, was: 3000 };
+    expect(checkSpecial({ ...x, today: addDays(TODAY, 2) }).why).toBe("It was already at this price when we started watching 7 days ago, so we can't tell yet.");
+    // Seen once, or on special since our first visit: nothing changes there.
+    expect(checkSpecial({ ...x, points: [at(0, 2000, { special: true })], today: addDays(TODAY, 2) }).why).toStartWith("It was already on special the first time we saw it");
+  });
   test("first seen while on special: we can't know", () => expect(check([at(5, 2000)], { was: 3000 }).why).toContain("already at this price when we started watching 5 days ago"));
   test("started yesterday is one day ago", () => expect(check([at(1, 2000)], { was: 3000 }).why).toContain("started watching 1 day ago"));
   test("first seen today: says so", () => expect(check([at(0, 2000)], { was: 3000 }).why).toBe("It was already on special the first time we saw it, so we can't tell yet."));
