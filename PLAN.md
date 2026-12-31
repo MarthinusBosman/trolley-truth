@@ -70,7 +70,7 @@ Verdict per special, with the evidence sentence shown. The labels people see say
   5% or more under the usual price is `genuine` even when its "was" price is wrong; the sentence then says that it is wrong.
 - `weak`: cheaper than before, but by under 5%, also when the price went up in between.
 - `beaten`: another store's normal price per unit is lower right now (needs no history).
-- `watching`: not enough history yet; show how many days we have.
+- `watching`: we can't judge it, and the sentence says why. The site says "No verdict", or "Still checking" when `open` is there: only then can an answer come while the special lasts.
 
 ## Static data contract (`web/static/data/`, written by `pipeline/export.ts`)
 Fewer than 15 000 files, each under 5 MB, compact keys documented in `shared/types.ts`.

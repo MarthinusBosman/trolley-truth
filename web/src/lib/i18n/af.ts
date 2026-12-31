@@ -148,7 +148,8 @@ export const af: Strings = {
 	verdicts: {
 		genuine: { name: 'Egte besparing', help: 'Minstens 5% laer as die gewone prys in die 60 dae of minder voor die aanbieding.' }, fake: { name: 'Geen egte besparing', help: 'Jy betaal omtrent dieselfde as voorheen, of meer. Soms het die prys eers gestyg en toe weer gedaal.' },
 		weak: { name: 'Klein besparing', help: 'Goedkoper as voorheen, maar met minder as 5%.' }, beaten: { name: 'Elders goedkoper', help: '’n Ander winkel se gewone prys is nou laer.' },
-		watching: { name: 'Ons kyk nog', help: 'Ons beoordeel ’n aanbieding net as ons duidelike pryse het vir minstens 21 dae voordat dit begin het.' }
+		watching: { name: 'Ons kyk nog', help: 'Ons beoordeel ’n aanbieding net as ons duidelike pryse het vir minstens 21 dae voordat dit begin het.' },
+		none: { name: 'Geen uitspraak', help: 'Ons kan nie sê of jy spaar nie. Ons het te min duidelike pryse van voor die aanbieding (gewoonlik het ons 21 dae nodig), of dit is al langer as 60 dae aan die gang.' }
 	},
 	evidence,
 	chart: { oneDay: (day) => `Tot dusver een dag se pryse, ${day}. Dit word ’n lyngrafiek namate ons meer pryse sien.`, usual: (price, store) => `Die stippellyn is die gewone prys${store ? ` by ${store}` : ''}, ${price}.` },
@@ -291,7 +292,7 @@ export const af: Strings = {
 		badPrice: 'Tik ’n prys soos 54,99, of 2 vir R90.', more: (diff, store, price) => `${diff} meer as aanlyn by ${store} (${price}).`, less: (diff, store, price) => `${diff} minder as aanlyn by ${store} (${price}).`,
 		online: (store, card, day) => `Die aanlyn prys by ${store}${card ? ` met ${card}` : ''}, gesien ${day}. As die rak iets anders sê, tik dit.`, noPrice: (store) => `Ons het nie ’n prys hiervoor by ${store} nie. Tik wat die rak sê.`,
 		forOne: 'vir een', with: (card) => `met ${card}`, manyFor: (n, price) => `${n} vir ${price}`, next: 'Skandeer die volgende een', worth: 'Is die aanbieding die moeite werd?',
-		special: { real: 'Die moeite werd: ’n egte besparing', realNotLowest: '’n Egte besparing, maar nie die laagste prys nie', fake: 'Nie ’n egte besparing nie', weak: 'Skaars ’n besparing', lower: 'Nie die moeite werd nie: daar is ’n laer prys', low: '’n Lae prys, maar ons kan nog nie sê of die aanbieding eg is nie', unsure: 'Ons kan nog nie sê of hierdie aanbieding eg is nie' },
+		special: { real: 'Die moeite werd: ’n egte besparing', realNotLowest: '’n Egte besparing, maar nie die laagste prys nie', fake: 'Nie ’n egte besparing nie', weak: 'Skaars ’n besparing', lower: 'Nie die moeite werd nie: daar is ’n laer prys', low: '’n Lae prys, maar ons kan nie sê of die aanbieding eg is nie', unsure: 'Ons kan nie sê of hierdie aanbieding eg is nie' },
 		was: (price) => `was ${price}`, ends: (day) => `Eindig op ${day}.`, noProof: 'Hier is ’n aanbieding daarvoor, maar sonder sein kan ons nie wys of die aanbieding eg is nie.', others: 'By ander winkels', each: 'By elke winkel', ifMany: (n) => `, elk as jy ${n} koop`,
 		someTime: '’n ruk gelede gesien', changed: ', het dalk verander', out: 'uit voorraad', near: (store) => `Goedkoper, ook by ${store}`, away: 'Goedkoper by ander winkels', swaps: 'Goedkoper keuses', unlike: 'Winkels gebruik hierdie strepieskode ook vir ’n ander grootte. Is dit wat jy vashou?', history: 'Prysgeskiedenis en meer',
 		whatIsIt: 'Wat is dit?', whatHint: 'wit suiker', kind: 'Soort produk', comparedWith: (what) => `Vergelyk met: ${what}, enige handelsmerk`, dontKnow: 'Ons ken dit nie. Gebruik ’n eenvoudige woord, soos “rys” of “skottelgoedseep”.', priceOnly: 'Prys', priceOnlyHint: '54,99', size: 'Grootte van een pak', multi: 'As jy meer as een moet koop, tik “2 vir R90”.',

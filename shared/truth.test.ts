@@ -137,4 +137,19 @@ describe("properties, 20 000 random histories", () => {
     }
     for (const v of ["genuine", "fake", "weak", "beaten", "watching"]) expect(seen[v] ?? 0).toBeGreaterThan(50);
   });
+  test("\"open\" says exactly when an answer can still come: the special simply goes on, up to 100 more days", () => {
+    const count = { open: 0, shut: 0 };
+    for (let i = 0; i < 6000; i++) {
+      const x = { ...make(i % 2 ? 40 : 110), others: [] }, last = x.points.at(-1)!;
+      // Half of them with prices that hardly move: there the answer can come.
+      if (i % 4 < 2) x.points = x.points.map((p) => ({ ...p, price: Math.round(3000 * (1 + (p.price % 7) / 100)), best: undefined, dealEach: null }));
+      x.points = [...x.points.slice(0, -1), { ...x.points.at(-1)!, special: last.special || i % 5 > 0 }];
+      const t = checkSpecial(x);
+      if (t.verdict !== "watching") { expect(t.open).toBeUndefined(); continue; }
+      const later = [1, 7, 20, 40, 62, 80, 100].map((k) => checkSpecial({ ...x, seen: addDays(TODAY, k) }).verdict), comes = later.some((v) => v !== "watching");
+      if (comes !== !!t.open) throw new Error(JSON.stringify([x, t, later]));
+      count[t.open ? "open" : "shut"]++;
+    }
+    expect(count.open).toBeGreaterThan(100); expect(count.shut).toBeGreaterThan(100);
+  });
 });

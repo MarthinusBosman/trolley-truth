@@ -184,6 +184,7 @@ function checkOffer(o: Offer, what: string, stores: Set<string>, errors: string[
   }
   const t = o.truth;
   if (t && (!VERDICTS.has(t.verdict) || !t.why || /NaN|undefined|Infinity/.test(t.why))) errors.push(`${what}: bad verdict ${JSON.stringify(t)}`);
+  if (t?.open && t.verdict !== "watching") errors.push(`${what}: "${t.verdict}" can't be open`);
   if (t && t.daysWatched < 21 && !["watching", "beaten"].includes(t.verdict)) errors.push(`${what}: "${t.verdict}" on ${t.daysWatched} days of history`);
 }
 

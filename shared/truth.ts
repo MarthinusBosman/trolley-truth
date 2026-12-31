@@ -163,6 +163,13 @@ export function checkSpecial(input: TruthInput): Truth {
   let base = lowest;
   /** It rose like that, and before it the price was about this low, but we saw that for less than 21 days, or it had a label just before the rise: too thin to say "no saving", too much to say "real". */
   let sawLower = false;
+  // With a card or a multi-buy you do pay less than others, however long it lasts. And only when we saw that it cost no more without the label: a product that was on special
+  // when we started may well have been dearer the week before, and on one day in February that would be every special that has gone on since Christmas.
+  // A label that was away for less than a week was not gone: one visit without the signs of a store must not accuse all it sells.
+  const bare = known(own.filter((_, i) => !t.special[i]));
+  let away = 0, longestAway = 0;
+  own.forEach((e, i) => { if (e != null) longestAway = Math.max(longestAway, (away = t.special[i] ? 0 : away + 1)); });
+  const noDearer = !card && !multi && Math.max(...bare) < now * (1 + REAL);
   /** The sentence, and the price it is about. */
   const fake = ((): [string, number] | null => {
     for (let i = start - 1; i > Math.max(0, start - 1 - RAISE_WINDOW); i--) {
@@ -193,13 +200,7 @@ export function checkSpecial(input: TruthInput): Truth {
       if (cents === normal) return [`${nowText} is the usual price: it cost that or less ${often(before.filter((p) => Math.round(p) <= cents).length, "")}.`, normal];
       return [neverAsked ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched. The usual price was ${rand(normal)}.` : tiny(normally!), normal];
     }
-    // With a card or a multi-buy you do pay less than others, however long it lasts. And only when we saw that it cost no more without the label: a product that was on special
-    // when we started may well have been dearer the week before, and on one day in February that would be every special that has gone on since Christmas.
-    // A label that was away for less than a week was not gone: one visit without the signs of a store must not accuse all it sells.
-    const bare = known(own.filter((_, i) => !t.special[i]));
-    let away = 0, longestAway = 0;
-    own.forEach((e, i) => { if (e != null) longestAway = Math.max(longestAway, (away = t.special[i] ? 0 : away + 1)); });
-    if (lasted > ALWAYS_ON_DAYS && !card && !multi && longestAway >= LABEL_GAP && Math.max(...bare) < now * (1 + REAL)) {
+    if (lasted > ALWAYS_ON_DAYS && noDearer && longestAway >= LABEL_GAP) {
       return [neverAsked && start === 0 ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched; it was about ${nowText} the whole time.`
         : `It has cost about ${nowText} for ${days(lasted)} now, so this is the normal price.`, now];
     }
@@ -222,12 +223,15 @@ export function checkSpecial(input: TruthInput): Truth {
   }
   if (noSaving) return say("weak", tiny(normally!) + notSeen, normally);
 
-  if (input.packSince && had < MIN_DAYS && points[0]!.day === input.packSince) return say("watching", `The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`, null);
+  // What we know from before a special doesn't grow while it lasts, so mostly no answer comes any more. The exception: after ALWAYS_ON_DAYS it can turn out to be the normal price.
+  const open = noDearer && (longestAway >= LABEL_GAP || !latest.special);
+  const unsure = (why: string): Truth => ({ ...say("watching", why, null), ...(open ? { open } : {}) });
+  if (input.packSince && had < MIN_DAYS && points[0]!.day === input.packSince) return unsure(`The size of the pack changed around ${shortDay(input.packSince, input.seen)}, so older prices don't count and we can't tell yet.`);
   if (start === 0) {
-    return say("watching", t.watched <= 1 ? "It was already on special the first time we saw it, so we can't tell yet."
-      : `It was already at this price when we started watching ${days(n - 1)} ago, so we can't tell yet.`, null);
+    return unsure(t.watched <= 1 ? "It was already on special the first time we saw it, so we can't tell yet."
+      : `It was already at this price when we started watching ${days(n - 1)} ago, so we can't tell yet.`);
   }
-  if (had < MIN_DAYS) return say("watching", `We have only ${days(had)} of prices from before this special and need ${MIN_DAYS} to judge it.`, null);
-  if (!enough) return say("watching", `It was also on special on about ${had - unlabelled} of the ${days(had)} we watched before this, so we don't know its normal price yet.`, null);
-  return say("watching", `It was about as cheap on about ${asCheap(low)} of the ${days(had)} we watched before, so we can't call it a real saving.`, null);
+  if (had < MIN_DAYS) return unsure(`We have only ${days(had)} of prices from before this special and need ${MIN_DAYS} to judge it.`);
+  if (!enough) return unsure(`It was also on special on about ${had - unlabelled} of the ${days(had)} we watched before this, so we don't know its normal price yet.`);
+  return unsure(`It was about as cheap on about ${asCheap(low)} of the ${days(had)} we watched before, so we can't call it a real saving.`);
 }

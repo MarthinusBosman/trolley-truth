@@ -1,0 +1,58 @@
+/** "No verdict" is made on the phone from a value the files always had, so old files and an old site keep working. Run with: bun test ./web/tests/unit */
+import { expect, test } from 'bun:test';
+import { CASES, on } from '@tt/shared/history-cases';
+import { checkSpecial, type TruthInput } from '@tt/shared/truth';
+import type { Truth } from '@tt/shared/types';
+import { af } from '../../src/lib/i18n/af.ts';
+import { en } from '../../src/lib/i18n/en.ts';
+import { known } from '../../src/lib/i18n/evidence.af.ts';
+import { filterFrom, labelOf, whyOf } from '../../src/lib/verdict.ts';
+
+const label = (points: TruthInput['points'], seen: number, x: Partial<TruthInput> = {}) => labelOf(checkSpecial({ points, seen: on(seen), was: 3500, ...x }));
+const plain = (day: number, price: number) => ({ day: on(day), price }), special = (day: number, price: number) => ({ ...plain(day, price), special: true });
+const all = CASES.map((c) => checkSpecial({ points: c.points, seen: on(c.seen), ...c.x }));
+
+test('no promise where no answer comes', () => {
+	expect(label([special(1, 2500)], 5)).toBe('none'); // on since before we started
+	expect(label([special(1, 2500)], 75)).toBe('none'); // a standing offer
+	expect(label([plain(1, 3000), special(21, 2400)], 22)).toBe('none'); // 20 days before it; that number never grows while it is on
+	expect(label([plain(1, 3000), special(2, 2400)], 80)).toBe('none');
+});
+test('"Still checking" only where an answer can come: seen at this price without the special for a week, and on for 60 days or less', () => {
+	const points = [plain(1, 2500), special(11, 2500)];
+	expect([label(points, 30), label(points, 70), label(points, 71)]).toEqual(['watching', 'watching', 'fake']);
+});
+test('the other labels are the values in the files', () => {
+	for (const verdict of ['genuine', 'fake', 'weak', 'beaten'] as const) expect(labelOf({ verdict, why: '', daysWatched: 30 })).toBe(verdict);
+});
+test('the words promise nothing', () => {
+	expect([en.verdicts.none.name, af.verdicts.none.name]).toEqual(['No verdict', 'Geen uitspraak']);
+	for (const s of [en.verdicts.none.help, en.scan.special.low, en.scan.special.unsure]) expect(s).not.toMatch(/\byet\b|still/);
+	for (const s of [af.verdicts.none.help, af.scan.special.low, af.scan.special.unsure]) expect(s).not.toMatch(/\bnog\b/);
+	const none = all.filter((t) => labelOf(t) === 'none');
+	expect(none.length).toBeGreaterThan(20);
+	for (const t of none) { expect(whyOf(t)).not.toMatch(/\byet\b/); expect(known(whyOf(t))).not.toBeNull(); expect(known(whyOf(t))).not.toMatch(/kan nog nie|ken nog nie/); }
+});
+test('no label is longer than the longest there was, so nothing gets wider', () => {
+	for (const t of [en, af]) expect(t.verdicts.none.name.length).toBeLessThan(Math.max(...Object.entries(t.verdicts).filter(([k]) => k !== 'none').map(([, v]) => v.name.length)));
+});
+test('new files on an old site: the five values it knows, and an extra field it never looks at', () => {
+	for (const t of all) {
+		expect(['genuine', 'fake', 'weak', 'beaten', 'watching']).toContain(t.verdict);
+		expect(Object.keys(t).filter((k) => !['verdict', 'why', 'daysWatched', 'usual', 'open'].includes(k))).toEqual([]);
+	}
+});
+test('old files on the new site: without the field no promise is made, and yesterday\'s sentences read well in both languages', () => {
+	const old = (why: string): Truth => JSON.parse(JSON.stringify({ verdict: 'watching', why, daysWatched: 9, usual: null }));
+	const t = old("It was already at this price when we started watching 8 days ago, so we can't tell yet.");
+	expect(labelOf(t)).toBe('none');
+	expect(whyOf(t)).toBe("It was already at this price when we started watching 8 days ago, so we can't tell.");
+	expect(known(whyOf(t))).toBe('Dit was reeds teen hierdie prys toe ons 8 dae gelede begin kyk het, so ons kan nie sê nie.');
+	expect(known(t.why)).toEndWith('so ons kan nog nie sê nie.');
+	expect(known('It has cost about R25.00 for 65 days now: a standing offer, not a short special.')).toBe('Dit kos nou al 65 dae lank omtrent R25,00: ’n vaste aanbod, nie ’n kort aanbieding nie.');
+});
+test('an old link to "still checking" shows what it showed then, when nothing has that label now', () => {
+	const none: Truth = { verdict: 'watching', why: '', daysWatched: 9 }, open: Truth = { ...none, open: true };
+	expect([filterFrom('watching', [none]), filterFrom('watching', [none, open]), filterFrom('watching', [])]).toEqual(['none', 'watching', 'watching']);
+	expect([filterFrom('fake', [none]), filterFrom('none', [open]), filterFrom('', [none])]).toEqual(['fake', 'none', '']);
+});

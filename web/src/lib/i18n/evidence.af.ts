@@ -12,6 +12,8 @@ const pct = (s: string) => ({ 'less than 1%': 'minder as 1%', 'just under 5%': '
 /** "each time we looked in the 40 days before the special" or "on about 31 of the 40 days we watched before the special", with what goes before the verb "gekos" */
 const often = (s: string) => s.replace(/^each time we looked in the (\d+) days? before the special$/i, (_, n: string) => `elke keer dat ons in die ${days(n)} voor die aanbieding gekyk het`)
 	.replace(/^on about (\d+) of the (\d+) days? we watched before the special$/i, (_, a: string, n: string) => `op omtrent ${a} van die ${days(n)} wat ons voor die aanbieding gekyk het`);
+/** "We can't tell yet"; without the "yet" where no answer comes (lib/verdict.ts). */
+const yet = (s?: string) => (s ? 'nog ' : '');
 const big = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const every = (s: string) => s.replace(/(\d+) days$/, (_, n: string) => days(n)).replace(/(\d+) weeks$/, (_, n: string) => (n === '1' ? 'week' : `${n} weke`));
 const times = (s: string) => ({ once: 'een keer', twice: 'twee keer' })[s] ?? s.replace(/ times$/, ' keer');
@@ -35,12 +37,12 @@ const LINES: Line[] = [
 	line(`(.+?) sells the same product for ${P} without a special, ${P} less\\.(?: It is ${PCT} under its usual price here\\.)?`,
 		(s, a, b, c) => `${s} verkoop dieselfde produk vir ${money(a!)} sonder ’n aanbieding, ${money(b!)} minder.${c ? ` Hier is dit ${pct(c)} onder die gewone prys.` : ''}`),
 	line(`We have only ${D} of prices from before this special and need (\\d+) to judge it\\.`, (n, m) => `Ons het net ${days(n!)} se pryse van voor hierdie aanbieding en het ${m} nodig om dit te beoordeel.`),
-	line(`It was already at this price when we started watching ${D} ago, so we can't tell yet\\.`, (n) => `Dit was reeds teen hierdie prys toe ons ${days(n!)} gelede begin kyk het, so ons kan nog nie sê nie.`),
-	line("It was already on special the first time we saw it, so we can't tell yet\\.", () => 'Daar was reeds ’n aanbieding toe ons dit die eerste keer gesien het, so ons kan nog nie sê nie.'),
+	line(`It was already at this price when we started watching ${D} ago, so we can't tell( yet)?\\.`, (n, y) => `Dit was reeds teen hierdie prys toe ons ${days(n!)} gelede begin kyk het, so ons kan ${yet(y)}nie sê nie.`),
+	line("It was already on special the first time we saw it, so we can't tell( yet)?\\.", (y) => `Daar was reeds ’n aanbieding toe ons dit die eerste keer gesien het, so ons kan ${yet(y)}nie sê nie.`),
 	line(`${OFTEN} it cost ${P} or more, so ${NOW} is a real ${PCT} saving\\.(?: But we never saw the "was ${P}" price\\.)?`,
 		(s, a, b, c, w) => `${big(often(s!))}, het dit ${money(a!)} of meer gekos, so ${now(b!)} is ’n egte besparing van ${pct(c!)}.${w ? ` Maar ons het die “was ${money(w)}”-prys nooit gesien nie.` : ''}`),
-	line(`The size of the pack changed around ${DAY}, so older prices don't count and we can't tell yet\\.`, (d) => `Die pak se grootte het omstreeks ${day(d!)} verander, so ouer pryse tel nie en ons kan nog nie sê nie.`),
-	line(`It was also on special on about (\\d+) of the ${D} we watched before this, so we don't know its normal price yet\\.`, (a, n) => `Daar was op omtrent ${a} van die ${days(n!)} wat ons vooraf gekyk het, ook ’n aanbieding, so ons ken nog nie die gewone prys nie.`),
+	line(`The size of the pack changed around ${DAY}, so older prices don't count and we can't tell( yet)?\\.`, (d, y) => `Die pak se grootte het omstreeks ${day(d!)} verander, so ouer pryse tel nie en ons kan ${yet(y)}nie sê nie.`),
+	line(`It was also on special on about (\\d+) of the ${D} we watched before this, so we don't know its normal price( yet)?\\.`, (a, n, y) => `Daar was op omtrent ${a} van die ${days(n!)} wat ons vooraf gekyk het, ook ’n aanbieding, so ons ken ${yet(y)}nie die gewone prys nie.`),
 	line(`It was about as cheap on about (\\d+) of the ${D} we watched before, so we can't call it a real saving\\.`, (a, n) => `Dit was op omtrent ${a} van die ${days(n!)} wat ons vooraf gekyk het, omtrent net so goedkoop, so ons kan dit nie ’n egte besparing noem nie.`),
 	line(`The usual price was ${P}, so you save only ${P} \\(${PCT}\\)\\.(?: But we never saw the "was ${P}" price\\.)?`, (a, b, c, w) => `Die gewone prys was ${money(a!)}, so jy spaar net ${money(b!)} (${pct(c!)}).${w ? ` Maar ons het die “was ${money(w)}”-prys nooit gesien nie.` : ''}`),
 	// Buy now or wait

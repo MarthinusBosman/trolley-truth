@@ -11,7 +11,13 @@ taken to have stayed the same, and our sentences say "each time we looked" or "a
 | **Tiny saving** | `weak` | Cheaper than before, but by less than 5%, also when the price went up in between | 21 days before the special |
 | **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days on special at the price it had without the label |
 | **Cheaper elsewhere** | `beaten` | Another store sells exactly the same product for more than 1% less, without a special | none |
-| **Still checking** | `watching` | We can't tell yet, or the prices point both ways | - |
+| **Still checking** | `watching` with `open` | We saw it for about this price, or less, without the special too, but not long enough to judge it now. The answer comes when it has been on for more than 60 days: then it is the normal price | a week at that price without the label |
+| **No verdict** | `watching` | We can't tell, or the prices point both ways, and that doesn't change while this special lasts | - |
+
+"Still checking" is a promise, so it only stands where an answer can come. What we know from before a special doesn't grow while it lasts: with 20 days before it there will never be 21.
+So a special that was on when we started, one with too few days before it, a standing offer and a price that points both ways all say "No verdict". The next special of the same product
+can get an answer, and "Cheaper elsewhere" can come on any day, to these too. The two labels are one value in the data, `watching`; the extra field `open` tells them apart on the phone
+(`web/src/lib/verdict.ts`). Files from before that field say "No verdict", and a site from before it goes on saying "Still checking". `/specials?verdict=none` is the link to the new one.
 
 The labels say what we found, never what a store meant by it. The third one used to be called "Fake special". The name in the data and in
 links (`/specials?verdict=fake`) stayed, so that old links and files saved on phones keep working.
@@ -19,8 +25,8 @@ links (`/specials?verdict=fake`) stayed, so that old links and files saved on ph
 **The usual price** is the middle price (median) of the last 60 days before the special started, always one that was really asked. A few cheap
 or dear days don't move it. When the price went up by 5% or more in the 30 days before the special, the saving is counted from the price before that
 rise, if that is lower: who puts a price up for four weeks doesn't get a bigger saving for it. That also holds when we saw the old price for less than 21 days,
-as for every rise before about 13 January. That is too short to say "no real saving", but when a special is 5% or more under the new price and less than 5% under such an old one we don't call it real either: it stays
-on "still checking", and the sentence says on how many days it was about as cheap. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
+as for every rise before about 13 January. That is too short to say "no real saving", but when a special is 5% or more under the new price and less than 5% under such an old one we don't call it real either: it gets
+no verdict, and the sentence says on how many days it was about as cheap. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
 of the 60: a product that was on a Christmas special when we started has no known normal price yet.
 
 **The special price** is the lowest the store offers: the shelf price, the card price, or the price each in a multi-buy. The sentence says when it
@@ -74,7 +80,7 @@ invented shops whose habits we know over a copy of the real data and counts how 
 - When there are more than five days between two good visits, the days between them are **unknown**. They are not counted as days of history, and not taken as "the price stayed the same".
   A run that found less than half of the store's normal number of products counts as a failed day.
 - If we missed a week or more in a row, or more than 15% of the days, we never say that we "never" saw a price.
-- A product we first saw while it was already on special stays on "watching" for as long as that special lasts. On 23 December about 3 000 Dis-Chem prices were a steady 10% or so under
+- A product we first saw while it was already on special says "No verdict" for as long as that special lasts. On 23 December about 3 000 Dis-Chem prices were a steady 10% or so under
   their "was" price: without this rule they would all be called "no real saving" on one day in February, on the strength of a price we never saw.
 - When the pack on the same product page gets another size, its history starts again: older prices were for another amount.
 - Prices from a store we have not read for more than four days are marked as old (each store is read every third day), and are not used to call another store's special beaten.

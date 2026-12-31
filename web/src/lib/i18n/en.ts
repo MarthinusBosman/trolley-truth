@@ -156,7 +156,9 @@ export const en = {
 	verdicts: {
 		genuine: { name: 'Real saving', help: 'At least 5% under the usual price of up to 60 days before it.' }, fake: { name: 'No real saving', help: 'You pay about the same as before, or more. Sometimes the price went up first and then came back down.' },
 		weak: { name: 'Tiny saving', help: 'Cheaper than before, but by less than 5%.' }, beaten: { name: 'Cheaper elsewhere', help: 'Another store’s normal price is lower right now.' },
-		watching: { name: 'Still checking', help: 'We only judge a special when we have at least 21 days of clear prices from before it.' }
+		watching: { name: 'Still checking', help: 'We only judge a special when we have at least 21 days of clear prices from before it.' },
+		/** Not in the data: "watching" where no answer comes while the special lasts (lib/verdict.ts). No "yet" and no "still" here. */
+		none: { name: 'No verdict', help: 'We can’t say whether you save. We have too few clear prices from before the special (we usually need 21 days), or it has been on for more than 60 days.' }
 	},
 	/** The sentences that come with the prices (why a special is real, whether to wait). They are made in English; see evidence.af.ts. */
 	evidence: (sentence: string): string => sentence,
@@ -313,7 +315,7 @@ export const en = {
 		badPrice: 'Type a price like 54.99, or 2 for R90.', more: (diff: string, store: string, price: string) => `${diff} more than online at ${store} (${price}).`, less: (diff: string, store: string, price: string) => `${diff} less than online at ${store} (${price}).`,
 		online: (store: string, card: string, day: string) => `The online price at ${store}${card ? ` with ${card}` : ''}, seen ${day}. If the shelf says something else, type that.`, noPrice: (store: string) => `We have no price for this at ${store}. Type what the shelf says.`,
 		forOne: 'for one', with: (card: string) => `with ${card}`, manyFor: (n: number, price: string) => `${n} for ${price}`, next: 'Scan the next one', worth: 'Is the special worth it?',
-		special: { real: 'Worth it: a real saving', realNotLowest: 'A real saving, but not the lowest price', fake: 'Not a real saving', weak: 'Hardly a saving', lower: 'Not worth it: there is a lower price', low: 'A low price, though we can’t yet say if the special is real', unsure: 'We can’t yet say if this special is real' },
+		special: { real: 'Worth it: a real saving', realNotLowest: 'A real saving, but not the lowest price', fake: 'Not a real saving', weak: 'Hardly a saving', lower: 'Not worth it: there is a lower price', low: 'A low price, though we can’t say if the special is real', unsure: 'We can’t say if this special is real' },
 		was: (price: string) => `was ${price}`, ends: (day: string) => `Ends ${day}.`, noProof: 'It is on special here, but without signal we can’t show if the special is real.', others: 'At other shops', each: 'At each shop', ifMany: (n: number) => `, each if you buy ${n}`,
 		someTime: 'seen some time ago', changed: ', may have changed', out: 'out of stock', near: (store: string) => `Cheaper, also at ${store}`, away: 'Cheaper at other shops', swaps: 'Cheaper swaps', unlike: 'Shops give this barcode to another size too. Is this what you hold?', history: 'Price history and more',
 		// Typed by hand

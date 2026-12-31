@@ -17,6 +17,7 @@
 	import Price from '../ui/Price.svelte';
 	import Store from '../ui/Store.svelte';
 	import Verdict, { VERDICTS } from '../ui/Verdict.svelte';
+	import { labelOf, whyOf } from '../verdict.ts';
 	import Answer from './Answer.svelte';
 	import { here } from './here.svelte.ts';
 	import { kindPrices } from './kind.ts';
@@ -196,9 +197,9 @@
 			<h3 id="worth" class="mb-2 text-xl font-bold [font-stretch:88%]">{tr().scan.worth}</h3>
 			<div class="sheet p-4">
 				<p class="text-lg font-bold">{tr().scan.special[specialSays(special.truth.verdict, answer.level, specialLowest)]}</p>
-				<p class="mt-1.5 flex flex-wrap items-center gap-2"><Verdict verdict={special.truth.verdict} />{#if special.promo}<span class="text-[0.9375rem] text-muted">“{special.promo}”</span>{:else if special.was}<span class="text-[0.9375rem] text-muted">“{tr().scan.was(rand(special.was))}”</span>{/if}</p>
-				<p class="mt-1.5">{tr().evidence(special.truth.why)}</p>
-				{#if special.truth.verdict === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}
+				<p class="mt-1.5 flex flex-wrap items-center gap-2"><Verdict label={labelOf(special.truth)} />{#if special.promo}<span class="text-[0.9375rem] text-muted">“{special.promo}”</span>{:else if special.was}<span class="text-[0.9375rem] text-muted">“{tr().scan.was(rand(special.was))}”</span>{/if}</p>
+				<p class="mt-1.5">{tr().evidence(whyOf(special.truth))}</p>
+				{#if labelOf(special.truth) === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}
 				{#if special.promoEnds}<p class="mt-1 text-sm text-muted">{tr().scan.ends(shortDay(special.promoEnds, data.today))}</p>{/if}
 			</div>
 		</section>

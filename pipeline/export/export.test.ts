@@ -119,6 +119,7 @@ describe("check-data stops nonsense", () => {
     ["zero price", (b) => { first(b).offers[0]!.price = 0; }, /price 0/], ["unknown store", (b) => { b.meta.stores[0]!.id = "corner-cafe"; }, /unknown store "corner-cafe"/],
     ["broken link", (b) => { first(b).offers[0]!.url = "/p/123"; }, /broken link/], ["size 10x off", (b) => { first(b).qty! /= 20; }, /off the middle/],
     ["missing product file", (b) => { b.index.products[0]![0] = 99999; }, /no product file/], ["verdict without history", (b) => { const d = [...b.shards.values()].flatMap((s) => Object.values(s)).flatMap((x) => x.offers).find((o) => o.truth?.verdict === "genuine")!; d.truth!.daysWatched = 9; }, /9 days of history/],
+    ["a verdict that is still open", (b) => { [...b.shards.values()].flatMap((s) => Object.values(s)).flatMap((x) => x.offers).find((o) => o.truth?.verdict === "genuine")!.truth!.open = true; }, /"genuine" can't be open/],
     ["card dearer than shelf", (b) => { first(b).offers[0]!.cardPrice = 999999; first(b).offers[0]!.card = "x"; }, /card price/],
   ];
   for (const [name, spoil, want] of cases) test(name, () => { const b = copy(); spoil(b); expect(checkBuilt(b).errors.join("\n")).toMatch(want); });

@@ -29,6 +29,7 @@
 	import StepChart from '#lib/ui/StepChart.svelte';
 	import Store from '#lib/ui/Store.svelte';
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
+	import { labelOf, whyOf } from '#lib/verdict.ts';
 	import { aisleIcon } from '#lib/ui/icons.ts';
 
 	let id = $state<number | null>(null);
@@ -219,8 +220,8 @@
 					<h2 id="truth" class="mb-2">{tr().product.real}</h2>
 					<ul class="sheet divide-y divide-line">
 						{#each checks as l (l.o.store)}
-							<li class="p-4"><p class="flex flex-wrap items-center gap-2"><Verdict verdict={l.o.truth!.verdict} /><Store id={l.o.store} />{#if l.o.promo}<span class="text-[0.9375rem] text-muted">“{l.o.promo}”</span>{/if}</p><p class="mt-1.5">{tr().evidence(l.o.truth!.why)}</p>
-							{#if l.o.truth!.verdict === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}</li>
+							<li class="p-4"><p class="flex flex-wrap items-center gap-2"><Verdict label={labelOf(l.o.truth!)} /><Store id={l.o.store} />{#if l.o.promo}<span class="text-[0.9375rem] text-muted">“{l.o.promo}”</span>{/if}</p><p class="mt-1.5">{tr().evidence(whyOf(l.o.truth!))}</p>
+							{#if labelOf(l.o.truth!) === 'watching'}<p class="mt-1 text-sm text-muted">{VERDICTS.watching.help}</p>{/if}</li>
 						{/each}
 					</ul>
 				</section>

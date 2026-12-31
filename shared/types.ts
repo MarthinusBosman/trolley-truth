@@ -76,6 +76,8 @@ export interface Truth {
   why: string;
   daysWatched: number;
   usual?: number | null;
+  /** Only with "watching": an answer can still come while this special lasts. Without it the site says "No verdict" (web/src/lib/verdict.ts). */
+  open?: true;
 }
 
 // ---------------------------------------------------------------- web/static/data

@@ -6,7 +6,7 @@
 	import { oneBranch } from '#lib/branch.ts';
 	import { daysBetween } from '@tt/shared/format';
 	import { ALWAYS_ON_DAYS } from '@tt/shared/truth';
-	import type { SpecialRow, Verdict as V } from '@tt/shared/types';
+	import type { SpecialRow } from '@tt/shared/types';
 	import { cardName, data, search, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
 	import type { Row } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
@@ -20,12 +20,13 @@
 	import PriceRow from '#lib/ui/PriceRow.svelte';
 	import Store from '#lib/ui/Store.svelte';
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
+	import { filterFrom, labelOf, whyOf, type Label } from '#lib/verdict.ts';
 
 	let all = $state.raw<SpecialRow[] | null>(null);
 	let aisles = $state.raw<Record<string, string>>({});
 	let failed = $state(false);
 	let tries = $state(0);
-	let verdict = $state<V | ''>('');
+	let verdict = $state<Label | ''>('');
 	let store = $state('');
 	let aisle = $state('');
 	let q = $state('');
@@ -37,7 +38,7 @@
 	onMount(() => {
 		const p = new URL(location.href).searchParams;
 		const v = p.get('verdict');
-		if (v && v in VERDICTS) verdict = v as V;
+		if (v && v in VERDICTS) verdict = v as Label;
 		store = p.get('store') ?? '';
 		aisle = p.get('aisle') ?? '';
 		q = p.get('q') ?? '';
@@ -52,6 +53,7 @@
 			const once = s.filter((x) => { const k = `${x.id} ${x.store}`; return !seen.has(k) && seen.add(k); });
 			// What we can judge first. The order inside each half stays: most saved on top.
 			all = [...once.filter((x) => x.truth.verdict !== 'watching'), ...once.filter((x) => x.truth.verdict === 'watching')];
+			verdict = filterFrom(verdict, all.map((x) => x.truth));
 			failed = false;
 		}, () => (failed = !all));
 		typeAisles().then((a) => (aisles = a)).catch(() => {});
@@ -73,7 +75,7 @@
 	const over = (s: SpecialRow) => !!s.ends && s.ends >= data.day && s.ends < data.now;
 	const mineOnly = $derived((all ?? []).filter((s) => !over(s) && (!who.stores.length || who.stores.includes(s.store))));
 	const near = $derived(mineOnly.filter((s) => (!store || s.store === store) && (!aisle || aisleOf(s) === aisle) && (!words.length || words.every((w) => fold(s.name).includes(w)))));
-	const rows = $derived(near.filter((s) => !verdict || s.truth.verdict === verdict));
+	const rows = $derived(near.filter((s) => !verdict || labelOf(s.truth) === verdict));
 	/** The file has the biggest specials only. For a name, look through every price, so we never say "none" about a special that is there. */
 	let found = $state.raw<Row[]>([]);
 	let unit = $state.raw({ factor: 1, label: '' });
@@ -94,7 +96,7 @@
 		return () => { old = true; };
 	});
 	const others = $derived(verdict || aisle ? [] : found.filter((r) => !rows.some((s) => s.id === r.id)).slice(0, 30));
-	const count = (v: V) => near.filter((s) => s.truth.verdict === v).length;
+	const count = (v: Label) => near.filter((s) => labelOf(s.truth) === v).length;
 	const stores = $derived(data.stores.filter((s) => mineOnly.some((x) => x.store === s.id)));
 	const aisleNames = $derived([...new Set(mineOnly.map(aisleOf))].sort());
 	const each = (s: SpecialRow) => (s.deal ? Math.min(s.price, s.deal.total / s.deal.n) : s.price);
@@ -122,8 +124,8 @@
 	<div class="-mx-4 md:mx-0"><div class="rail-scroll px-4 md:flex-wrap md:overflow-visible md:px-0" role="group" aria-label={tr().specials.show}>
 		<button class="chip" aria-pressed={verdict === ''} onclick={() => (verdict = '')}>{tr().specials.all} <span class="text-sm opacity-75">{near.length}</span></button>
 		{#each Object.entries(VERDICTS) as [v, x] (v)}
-			{const n = $derived(count(v as V))}
-			{#if n || verdict === v}<button class="chip" aria-pressed={verdict === v} onclick={() => { verdict = verdict === v ? '' : (v as V); limit = 50; }}><Icon name={x.icon} size={16} />{x.name} <span class="text-sm opacity-75">{n}</span></button>{/if}
+			{const n = $derived(count(v as Label))}
+			{#if n || verdict === v}<button class="chip" aria-pressed={verdict === v} onclick={() => { verdict = verdict === v ? '' : (v as Label); limit = 50; }}><Icon name={x.icon} size={16} />{x.name} <span class="text-sm opacity-75">{n}</span></button>{/if}
 		{/each}
 	</div></div>
 	<p class="mt-2 mb-2 text-muted" role="status">{rows.length ? tr().specials.count(rows.length, others.length > 0) : ''}{rows.length && verdict ? `. ${VERDICTS[verdict].help}` : ''}</p>
@@ -143,7 +145,7 @@
 							<Needs needs={{ card: s.card, buy: s.deal && s.deal.n > 1 ? s.deal.n : null }} class="block max-w-36 text-sm leading-tight" />
 						</div>
 					</div>
-					<p class="why mt-2 max-w-prose leading-snug"><Verdict verdict={s.truth.verdict} /> {tr().evidence(s.truth.why)}</p>
+					<p class="why mt-2 max-w-prose leading-snug"><Verdict label={labelOf(s.truth)} /> {tr().evidence(whyOf(s.truth))}</p>
 					{#if small(s)}<p class="mt-1 text-sm text-muted">{small(s)}</p>{/if}
 					{#if s.card && !mine.prefs.cards.includes(s.card)}<p class="mt-0.5 text-sm font-semibold">{tr().specials.need(cardName(s.card))}</p>{/if}
 				</li>

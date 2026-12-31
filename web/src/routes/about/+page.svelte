@@ -6,7 +6,7 @@
 	import Head from '#lib/ui/Head.svelte';
 	import Store from '#lib/ui/Store.svelte';
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
-	import type { Verdict as V } from '@tt/shared/types';
+	import type { Label } from '#lib/verdict.ts';
 	const n = (x: number) => String(x).replace(/\B(?=(\d{3})+$)/g, ' ');
 	const newest = $derived(data.stores.filter((s) => s.lastDay && s.lastDay === data.seen).map((s) => s.name).join(', '));
 </script>
@@ -34,7 +34,7 @@
 
 	<h2 id="specials">{tr().about.judge}</h2>
 	<dl>
-		{#each Object.entries(VERDICTS) as [v, x] (v)}<dt><Verdict verdict={v as V} /></dt><dd>{x.help}</dd>{/each}
+		{#each Object.entries(VERDICTS) as [v, x] (v)}<dt><Verdict label={v as Label} /></dt><dd>{x.help}</dd>{/each}
 	</dl>
 	{#if data.since}<p>{tr().about.since(dayYear(data.since))}</p>{/if}
 
