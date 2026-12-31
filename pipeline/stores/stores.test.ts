@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { barcode, lower, saDay, SKIP_CATEGORY, SKIP_NAME } from "./adapter.ts";
+import { barcode, lastDayOf, lower, saDay, SKIP_CATEGORY, SKIP_NAME } from "./adapter.ts";
 import { clicksUnits, findClicksKey, keepClicks, parseClicks, validUntil } from "./clicks.ts";
 import { dischem, klevuPath, parseDischem } from "./dischem.ts";
 import { parsePnp, pnpPage, pnpUnits } from "./pnp.ts";
@@ -47,6 +47,7 @@ describe("Pick n Pay", () => {
   test("Smart Shopper percentage", () => expect(promo(/Save 10%/)).toMatchObject({ price: 4999, cardPrice: 4499 }));
   test("a club inside Smart Shopper keeps its own name", () => expect(promo(/^Coffee Club/)).toMatchObject({ price: 13999, cardPrice: 11999, card: "coffee-club" }));
   test("a was-price", () => { const x = items.find((i) => i.was)!; expect(x.was!).toBeGreaterThan(x.price); expect(x.cardPrice).toBeNull(); });
+  test("an offer until 23:59 UTC on 24 December is over on the 25th", () => expect(promo(/1 For R159\.99/)).toMatchObject({ promoEnds: "2026-12-24" }));
   test("a combo is never a price for one", () => expect(promo(/Combo/)).toMatchObject({ cardPrice: null }));
   test("an offer for one without a card is what everyone pays", () => {
     const d = load("pnp.json"); d.products = [d.products[0]];
@@ -138,6 +139,11 @@ describe("shared helpers", () => {
     expect(lower(100, 7999)).toBeNull();
   });
   test("South African day", () => expect(saDay(Date.parse("2026-12-22T22:30:00Z"))).toBe("2026-12-23"));
+  // Both spellings are in one answer of Pick n Pay: 21:59:59 UTC is midnight here, and offers from 00:00:00 to 23:59:59 UTC mean the days they name.
+  test("the last day of a special, however the store writes midnight", () => {
+    for (const end of ["2026-12-24T21:59:00+0000", "2026-12-24T21:59:59+0000", "2026-12-24T22:00:00+0000", "2026-12-24T23:59:59+0000", "2026-12-24T23:59:59+0200", 1798149599000]) expect([end, lastDayOf(end)]).toEqual([end, "2026-12-24"]);
+    for (const none of [null, "", "soon", 0]) expect(lastDayOf(none)).toBeNull();
+  });
   test("machines between the groceries", () => {
     for (const n of ["Oral-B iO Series 3 Rechargeable Toothbrush", "Momcozy M5 Smart Red Double Breast Pump", "Nuk Vario Express Electric Steriliser", "Baby Brezza Bottle Sterilizer Dryer Advanced"]) expect(SKIP_NAME.test(n)).toBe(true);
     for (const n of ["Oral-B Medium Toothbrush 2 Pack", "Milton Sterilising Fluid 1L", "Bennetts Cat Litter 5kg", "Aquafresh Toothpaste 100ml"]) expect(SKIP_NAME.test(n)).toBe(false);

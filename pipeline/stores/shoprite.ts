@@ -2,7 +2,7 @@
  * Checkers and Shoprite: the catalogue call their own websites make, one department at a time, sorted by name (the
  * default order is random, so pages would overlap and products would go missing). See docs/STORES.md.
  */
-import { barcode, cents, lower, promoText, saDayOf, SKIP_CATEGORY, squash, type Adapter, type StoreItem, type Unit } from "./adapter.ts";
+import { barcode, cents, lower, promoText, lastDayOf, SKIP_CATEGORY, squash, type Adapter, type StoreItem, type Unit } from "./adapter.ts";
 
 /** Smaller than the site allows: 700 at a time made answers of 10-14 MB. */
 const PAGE = 200;
@@ -73,7 +73,7 @@ export function parseShoprite(d: any, store: string, base: string): StoreItem[] 
     out.push({
       store, sku, name, brand: squash(p.brand) || null, sizeText: perKg ? "per kg" : null, category, price, was, cardPrice,
       card: member ? "xtra-savings" : null, promo: promoText([label(main)]),
-      promoEnds: main ? saDayOf(main.endDate) : null, perKg, inStock: typeof p.outOfStock === "boolean" ? !p.outOfStock : null,
+      promoEnds: main ? lastDayOf(main.endDate) : null, perKg, inStock: typeof p.outOfStock === "boolean" ? !p.outOfStock : null,
       url: shopriteUrl(base, p), barcode: codes[0] ?? null, ...(codes.length > 1 ? { barcodes: codes } : {}),
     });
   }

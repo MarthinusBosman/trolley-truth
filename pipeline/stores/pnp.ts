@@ -3,7 +3,7 @@
  * robots.txt: 1 request per 10 s, visits between 04:00 and 08:45 UTC only (enforced in http.ts).
  */
 import type { CardId } from "../../shared/types.ts";
-import { cents, lower, promoText, saDayOf, SKIP_CATEGORY, squash, type Adapter, type PageResult, type StoreItem, type Unit } from "./adapter.ts";
+import { cents, lower, promoText, lastDayOf, SKIP_CATEGORY, squash, type Adapter, type PageResult, type StoreItem, type Unit } from "./adapter.ts";
 
 const BASE = "https://www.pnp.co.za";
 const STORE_CODE = "WC44";
@@ -52,7 +52,7 @@ export function parsePnp(d: any): StoreItem[] {
     let was = old != null && old > price ? old : null;
     const offers = (Array.isArray(p.potentialPromotions) ? p.potentialPromotions : []).map((x: any) => {
       const o = offer(x, price!);
-      return o && { ...o, ends: saDayOf(x.endDate) };
+      return o && { ...o, ends: lastDayOf(x.endDate) };
     }).filter(Boolean) as { text: string; card: CardId | null; one: number | null; ends: string | null }[];
     const best = (l: typeof offers) => l.filter((o) => o.one != null).sort((a, b) => a.one! - b.one!)[0];
     const open = best(offers.filter((o) => !o.card)), carded = best(offers.filter((o) => o.card));

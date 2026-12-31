@@ -36,9 +36,13 @@ export const titleCase = (s: string) => s.replace(/(^|[\s\-/&(])([a-z])/g, (_, a
 
 /** The day in South Africa (UTC+2, no daylight saving). */
 export const saDay = (ms: number): string => new Date(ms + 2 * 3600_000).toISOString().slice(0, 10);
-export const saDayOf = (v: unknown): string | null => {
+/**
+ * The last day of a special, from the moment the store says it ends. Midnight here is 21:59:59 or 22:00 UTC, but some offers of Pick n Pay run from 00:00:00 to 23:59:59 UTC:
+ * days typed in without a time zone. Read as a moment that is two in the morning here, a day too late. The date in UTC is the right one for all of these.
+ */
+export const lastDayOf = (v: unknown): string | null => {
   const ms = typeof v === "number" ? v : typeof v === "string" ? Date.parse(v.replace(/([+-]\d\d)(\d\d)$/, "$1:$2")) : NaN;
-  return Number.isFinite(ms) && ms > 0 ? saDay(ms) : null;
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString().slice(0, 10) : null;
 };
 
 /** Machines and gear that stores file between the groceries. Matched against product names. */
