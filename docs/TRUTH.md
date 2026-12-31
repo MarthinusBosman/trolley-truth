@@ -9,8 +9,8 @@ taken to have stayed the same, and our sentences say "each time we looked" or "a
 |---|---|---|---|
 | **Real saving** | `genuine` | At least 5% under the usual price before the special | 21 days before the special |
 | **Tiny saving** | `weak` | Cheaper than before, but by less than 5%, also when the price went up in between | 21 days before the special |
-| **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days at the same price, with and without the label |
-| **Cheaper elsewhere** | `beaten` | Another store sells exactly the same product for at least 1% less, without a special | none |
+| **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days on special at the price it had without the label |
+| **Cheaper elsewhere** | `beaten` | Another store sells exactly the same product for more than 1% less, without a special | none |
 | **Still checking** | `watching` | We can't tell yet, or the prices point both ways | - |
 
 The labels say what we found, never what a store meant by it. The third one used to be called "Fake special". The name in the data and in
@@ -19,7 +19,7 @@ links (`/specials?verdict=fake`) stayed, so that old links and files saved on ph
 **The usual price** is the middle price (median) of the last 60 days before the special started, always one that was really asked. A few cheap
 or dear days don't move it. When the price went up by 5% or more in the 30 days before the special, the saving is counted from the price before that
 rise, if that is lower: who puts a price up for four weeks doesn't get a bigger saving for it. That also holds when we saw the old price for less than 21 days,
-as for every rise before about 13 January. That is too short to say "no real saving", but when the special is less than 5% under such an old price we don't call it real either: it stays
+as for every rise before about 13 January. That is too short to say "no real saving", but when a special is 5% or more under the new price and less than 5% under such an old one we don't call it real either: it stays
 on "still checking", and the sentence says on how many days it was about as cheap. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
 of the 60: a product that was on a Christmas special when we started has no known normal price yet.
 
@@ -27,7 +27,8 @@ of the 60: a product that was on a Christmas special when we started has no know
 needs a card or how many you must buy. A special for everybody is compared with what everybody paid before; a card price with what people with a card paid.
 We call it real only when it is also 5% under what people with a card or a multi-buy mostly paid before.
 
-**The special starts** when the price got to where it is now (within 1%), or when the store put its label on, whichever is later. A label that was gone for less than a week was not gone.
+**The special starts** when the price got to where it is now (within 1%), or when the store put its label on, whichever is later. A label that was gone for less than a week was not gone, and
+less than a week at this price just before the label counts as part of the special.
 
 ## When we say "No real saving"
 
@@ -35,14 +36,14 @@ For a shop owner in one sentence: **we say it when people pay as much for your s
 the price from before. Any one of these:
 
 1. **The price went up first.** It rose by 5% or more in one step in the 30 days before the special, stayed up for most of the time until it began, and the special is no cheaper than
-   the price before the rise. The old price is the middle one of the 60 days before the rise, at least 21 of them known and without a special, so a normal special that comes back
+   the price before the rise. The old price is the middle one of the 60 days before the rise, at least 21 of them known and without a special, and the price just before the rise must be within 1% of it, so a normal special that comes back
    every month is not caught by this. The end of a special is not a rise, but when that special cost about what people paid without one before, we don't call
-   the new one real either. An offer on a card or for two leaves the shelf price as it was, so when that goes up it is a rise. A rise in one missed turn counts too, on the day halfway. Two smaller steps are not seen as one rise; rule 2 catches most of those.
+   the new one real either. An offer on a card or for two leaves the shelf price as it was, so when that goes up it is a rise. A rise in one missed turn counts too, on the day halfway, when the whole turn is in those 30 days. Two smaller steps are not seen as one rise; rule 2 catches most of those.
 2. **No lower than usual.** The special price is the usual price, or more, and on at least two days out of three before it the price was
-   about that low: lower, or less than 5% higher. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
+   about that low: lower, or so little higher that the special is less than 5% under it. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
    A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days
    without a special, so that gets no verdict: the sentence says on how many days it was as cheap.
-3. **It never ends.** It has cost the same for more than 60 days, and we also saw it for about that price without the special, for a week or more in a row. When it was on special from the first day we
+3. **It never ends.** It has been on special at the same price for more than 60 days (days that we know), and we also saw it for about that price without the special, for a week or more in a row. When it was on special from the first day we
    looked, or dearer before, we only say how long it has been: "a standing offer, not a short special", without a verdict. We can't know what it cost the week before we started. The same goes for
    card prices and multi-buys: with the card you do pay less than others, however long it lasts. One of those that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
 
@@ -61,7 +62,7 @@ also when the price here went up first.
 days out of three before it, we say just how often it was. So a special of 1 to 5% under the usual price can get this too, when the price moved a lot. A special of 5% or more
 under the usual price is a real saving, also when it was on special often: the sentence then says on how many days it was dearer. The one exception is a price that
 went up in the 30 days before and was about this low until then (above).
-`shared/history-cases.ts` has 74 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+`shared/history-cases.ts` has 78 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
 invented shops whose habits we know over a copy of the real data and counts how often an honest one gets this label. Its habits are guesses, so try others too:
 `--seed=2`, `--rises=0.7`, `--timed`, `--cheats=mixed`.
 
