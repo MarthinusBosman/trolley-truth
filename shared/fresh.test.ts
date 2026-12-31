@@ -18,6 +18,12 @@ describe("a price", () => {
   const o = (seen: string, promoEnds: string | null = null) => oldPrice({ seen, promoEnds }, day, "2026-12-23");
   test("seen at the last visit is fine", () => { expect(o("2026-12-23")).toBeNull(); expect(oldPrice({ seen: "2026-12-20" }, day, "2026-12-20")).toBeNull(); });
   test("not in the list at the last visit, too long ago, or a special that ended since", () => { expect([o("2026-12-22"), o("2026-12-19"), o("2026-12-23", "2026-12-23")]).toEqual(["gone", "days", "ended"]); });
+  test("a special that is over is over, however long ago we saw it: its price must not come back as an old one", () => {
+    expect([o("2026-12-19", "2026-12-21"), o("2026-12-22", "2026-12-22")]).toEqual(["ended", "ended"]);
+    // Files of the 24th, read on the 26th.
+    expect(["2026-12-24", "2026-12-26"].map((today) => oldPrice({ seen: "2026-12-19", promoEnds: "2026-12-25" }, day, "2026-12-23", today))).toEqual(["days", "ended"]);
+    expect(oldPrice({ seen: "2026-12-22", promoEnds: "2026-12-25" }, day, "2026-12-23", "2026-12-26")).toBe("ended");
+  });
   test("a special that had ended when we saw the price, or has not ended, is fine", () => { expect(o("2026-12-23", "2026-12-22")).toBeNull(); expect(o("2026-12-23", "2026-12-24")).toBeNull(); });
 });
 describe("the last visit", () => {

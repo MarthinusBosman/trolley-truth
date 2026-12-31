@@ -77,7 +77,7 @@
 		const sorted = d.offers
 			.filter((o) => !who.stores.length || who.stores.includes(o.store))
 			.map((o): Line => {
-				const s = stores.get(o.store), old = oldPrice(o, day, s?.lastDay) ?? (o.promoEnds && o.promoEnds < data.now && o.seen <= o.promoEnds ? 'ended' : null);
+				const s = stores.get(o.store), old = oldPrice(o, day, s?.lastDay, data.now);
 				// A card price or a multi-buy that is over leaves the normal price, which we saw next to it.
 				const normal = old === 'ended' && sawNormal(o), known = old !== 'ended' || normal, best = lowestEach(normal ? { price: o.price, perKg: o.perKg } : o, who.cards);
 				return { o, best, unit: known ? unitPrice(best.each, compared(d).qty, compared(d).unit, o.perKg) : null, old, known, note: s ? storeNote(s, false) : '' };

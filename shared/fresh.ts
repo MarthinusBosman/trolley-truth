@@ -20,11 +20,14 @@ export function trouble(s: Pick<StoreMeta, "lastDay" | "missed">, day: string): 
   return s.missed?.got ?? null;
 }
 
-/** Why a price may no longer hold, or null. `gone`: the store was read after we last saw this product. */
+/**
+ * Why a price may no longer hold, or null. `gone`: the store was read after we last saw this product. `day` is that of the files, `today` that of the
+ * reader. A special that is over comes first: an old price may still hold, that one does not.
+ */
 export type Old = "days" | "gone" | "ended";
-export function oldPrice(o: { seen: string; promoEnds?: string | null }, day: string, lastDay?: string | null): Old | null {
+export function oldPrice(o: { seen: string; promoEnds?: string | null }, day: string, lastDay?: string | null, today: string = day): Old | null {
+  if (o.promoEnds && o.promoEnds < (today > day ? today : day) && o.seen <= o.promoEnds) return "ended";
   if (daysBetween(o.seen, day) > STALE_AFTER_DAYS) return "days";
-  if (o.promoEnds && o.promoEnds < day && o.seen <= o.promoEnds) return "ended";
   return lastDay && o.seen < lastDay ? "gone" : null;
 }
 
