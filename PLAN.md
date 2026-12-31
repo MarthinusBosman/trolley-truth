@@ -65,7 +65,7 @@ cooldrink, rusks, biltong, boerewors, washing powder, amasi/maas, Afrikaans name
 Verdict per special, with the evidence sentence shown. The labels people see say what we found, not what a store meant; `fake` is "No real saving":
 - `genuine`: price at least 5% under the median of the last 60 days before the promo (needs 21+ days of history).
 - `fake`: you pay as much as before (less than 1% under it) or more: before the price was put up within 30 days before the special, or the usual price;
-  or it never ends (more than 60 days, not for card prices and multi-buys). Needs 21+ days, and two days out of three that say so; prices that point
+  or it never ends (more than 60 days, and it cost no more without the label; not for card prices and multi-buys). Needs 21+ days, and two days out of three that say so; prices that point
   both ways give `watching`. A special that really is
   5% or more under the usual price is `genuine` even when its "was" price is wrong; the sentence then says that it is wrong.
 - `weak`: cheaper than before, but by under 5%, also when the price went up in between.

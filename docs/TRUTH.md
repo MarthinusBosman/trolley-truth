@@ -9,7 +9,7 @@ taken to have stayed the same, and our sentences say "each time we looked" or "a
 |---|---|---|---|
 | **Real saving** | `genuine` | At least 5% under the usual price before the special | 21 days before the special |
 | **Tiny saving** | `weak` | Cheaper than before, but by less than 5%, also when the price went up in between | 21 days before the special |
-| **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days at the same price |
+| **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days at the same price, with and without the label |
 | **Cheaper elsewhere** | `beaten` | Another store sells exactly the same product for at least 1% less, without a special | none |
 | **Still checking** | `watching` | We can't tell yet, or the prices point both ways | - |
 
@@ -41,8 +41,9 @@ the price from before. Any one of these:
    about that low: lower, or less than 5% higher. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
    A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days
    without a special, so that gets no verdict: the sentence says on how many days it was as cheap.
-3. **It never ends.** It has cost the same for more than 60 days. This is not said of card prices and multi-buys: with the card you do pay less
-   than others, however long it lasts. Those are called a standing offer, without a verdict. One that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
+3. **It never ends.** It has cost the same for more than 60 days, and we also saw it for about that price without the special. When it was on special from the first day we
+   looked, or dearer before, we only say how long it has been: "a standing offer, not a short special", without a verdict. We can't know what it cost the week before we started. The same goes for
+   card prices and multi-buys: with the card you do pay less than others, however long it lasts. One of those that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
 
 From 1% to 5% under the price from before it is a **tiny saving**. The sentence still tells the whole story: that the price went up first, from what to what
 and when, or that we never saw the "was" price. That matters in January. A shop that puts its prices up once a year and then holds a planned special ends
@@ -59,7 +60,7 @@ also when the price here went up first.
 days out of three before it, we say just how often it was. So a special of 1 to 5% under the usual price can get this too, when the price moved a lot. A special of 5% or more
 under the usual price is a real saving, also when it was on special often: the sentence then says on how many days it was dearer. The one exception is a price that
 went up in the 30 days before and was about this low until then (above).
-`shared/history-cases.ts` has 73 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+`shared/history-cases.ts` has 74 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
 invented shops whose habits we know over a copy of the real data and counts how often an honest one gets this label. Its habits are guesses, so try others too:
 `--seed=2`, `--rises=0.7`, `--timed`, `--cheats=mixed`.
 
@@ -71,7 +72,8 @@ invented shops whose habits we know over a copy of the real data and counts how 
 - When there are more than five days between two good visits, the days between them are **unknown**. They are not counted as days of history, and not taken as "the price stayed the same".
   A run that found less than half of the store's normal number of products counts as a failed day.
 - If we missed a week or more in a row, or more than 15% of the days, we never say that we "never" saw a price.
-- A product we first saw while it was already on special stays on "watching" until it has been at that price for more than 60 days.
+- A product we first saw while it was already on special stays on "watching" for as long as that special lasts. On 23 December about 3 000 Dis-Chem prices were a steady 10% or so under
+  their "was" price: without this rule they would all be called "no real saving" on one day in February, on the strength of a price we never saw.
 - When the pack on the same product page gets another size, its history starts again: older prices were for another amount.
 - Prices from a store we have not read for more than four days are marked as old (each store is read every third day), and are not used to call another store's special beaten.
 

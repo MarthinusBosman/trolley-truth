@@ -193,8 +193,10 @@ export function checkSpecial(input: TruthInput): Truth {
       if (cents === normal) return [`${nowText} is the usual price: it cost that or less ${often(before.filter((p) => Math.round(p) <= cents).length, "")}.`, normal];
       return [neverAsked ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched. The usual price was ${rand(normal)}.` : tiny(normally!), normal];
     }
-    // With a card or a multi-buy you do pay less than others, however long it lasts.
-    if (lasted > ALWAYS_ON_DAYS && !card && !multi) {
+    // With a card or a multi-buy you do pay less than others, however long it lasts. And only when we saw that it cost no more without the label: a product that was on special
+    // when we started may well have been dearer the week before, and on one day in February that would be every special that has gone on since Christmas.
+    const bare = known(own.filter((_, i) => !t.special[i]));
+    if (lasted > ALWAYS_ON_DAYS && !card && !multi && bare.length > 0 && Math.max(...bare) < now * (1 + REAL)) {
       return [neverAsked && start === 0 ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched; it was about ${nowText} the whole time.`
         : `It has cost about ${nowText} for ${days(lasted)} now, so this is the normal price.`, now];
     }

@@ -43,7 +43,8 @@ export const CASES: Case[] = [
   { name: "a long Christmas special that keeps coming back: the special price is not the usual price", seen: 53, points: [s(1, 4769), p(23, 5299), s(30, 4769), p(43, 5299), s(53, 4769)], x: { was: 5299 }, want: "watching", usual: null, says: /as cheap on about 35 of the 52/, never: /usual price/ },
   // Without a special R59.99 on 38 of the 51 days; the middle of all days would be a special price in a shop that has more of them.
   { name: "a special that is dearer than the last ones, but 9% under the price without a special", seen: 60, points: [s(1, 3300), p(30, 3999), s(39, 3300), p(51, 3999), s(59, 3600)], x: { was: 3999 }, want: "watching", never: /more, not less/ },
-  { name: "\"on special\" since we started, for more than two months", seen: 65, points: [s(1, 2500)], x: { was: 3500 }, want: "fake", says: /65 days/ },
+  { name: "\"on special\" since we started, for more than two months", seen: 65, points: [s(1, 2500)], x: { was: 3500 }, want: "watching", usual: null, says: /65 days now: a standing offer/, never: /normal price/ },
+  { name: "sold at R25.00 for ten days, then the same R25.00 \"on special\" for more than two months", seen: 75, points: [p(1, 2500), s(11, 2500)], x: { was: 3500 }, want: "fake", usual: 2500, says: /R25\.00 for 65 days now, so this is the normal price|never saw it at R35\.00/ },
   { name: "a card price that is only the old shelf price", seen: 42, points: [p(1, 2500), s(40, 3000, { best: 2500 })], want: "fake", usual: 2500, says: /with the card/ },
   // 23 days at R25.00, a missed turn (days 24 to 28), R30.00 on day 29. Halfway is day 27, 14 days before the special.
   { name: "put up while we missed a turn", seen: 42, points: [p(1, 2500), p(29, 3000), s(41, 2500)], x: { was: 3000, gaps: [[on(24), on(28)]] }, want: "fake", usual: 2500, says: /went up from R25\.00 to R30\.00 around 18 Jan, about 14 days/ },
@@ -53,7 +54,7 @@ export const CASES: Case[] = [
   // Days 6 to 65 before it: 30 at R80 (specials), 22 at R100, 8 at R120. Without a special the middle one is R100, and R97 is R3 less.
   { name: "on special half of the time, then put up: the usual price in the data is the one in the sentence", seen: 67, points: [s(1, 8000), p(36, 10000), p(58, 12000), s(66, 9700)], x: { was: 12000 }, want: "weak", usual: 10000, says: /save only R3\.00/, never: /R80\.00/ },
   { name: "5 cents dearer than usual is not \"the usual price\"", seen: 41, points: [p(1, 2000), s(40, 2005)], want: "fake", usual: 2000, says: /R0\.05 more/ },
-  { name: "after more than 60 days the price of the special is the normal price, in the data too", seen: 105, points: [p(1, 10000), p(30, 12000), s(40, 9700)], x: { was: 12000 }, want: "fake", usual: 9700, says: /R97\.00 for 66 days/ },
+  { name: "it was dearer before, and the special goes on for more than 60 days: a standing offer, no accusation", seen: 105, points: [p(1, 10000), p(30, 12000), s(40, 9700)], x: { was: 12000 }, want: "watching", usual: null, says: /R97\.00 for 66 days now: a standing offer/ },
   // ---- thin evidence: nobody may be accused
   { name: "on special since we started, a month", seen: 30, points: [s(1, 2500)], x: { was: 3500 }, want: "watching" },
   { name: "on special since we started, six weeks: long specials exist and we never saw the price before", seen: 45, points: [s(1, 2500)], x: { was: 3500 }, want: "watching" },

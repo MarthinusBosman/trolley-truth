@@ -62,8 +62,9 @@ describe("fake", () => {
     const u = check([at(110, 2700), at(90, 2500), at(3, 2600)]);
     expect(u.verdict).toBe("fake"); expect(u.why).toBe("The usual price was R25.00, so R26.00 is R1.00 more, not less.");
   });
-  test("a 'special' older than two months is the normal price", () => {
-    expect(check([at(100, 3000), at(65, 2500)], { was: 3000 })).toMatchObject({ verdict: "fake", why: "It has cost about R25.00 for 66 days now, so this is the normal price." });
+  test("a 'special' older than two months: a standing offer when it was dearer before, the normal price when it was not", () => {
+    expect(check([at(100, 3000), at(65, 2500)], { was: 3000 })).toMatchObject({ verdict: "watching", why: "It has cost about R25.00 for 66 days now: a standing offer, not a short special." });
+    expect(check([at(100, 2550), at(65, 2500)], { was: 3000 }).verdict).toBe("fake");
     expect(check([at(100, 3000), at(40, 2500)], { was: 3000 }).verdict).toBe("genuine");
   });
   test("a deeper special just before doesn't hide the usual price", () => expect(check([at(100, 3000), at(9, 2000), at(3, 2400)])).toMatchObject({ verdict: "genuine", usual: 3000 }));
