@@ -36,7 +36,8 @@ the price from before. Any one of these:
 
 1. **The price went up first.** It rose by 5% or more in one step in the 30 days before the special, stayed up for most of the time until it began, and the special is no cheaper than
    the price before the rise. The old price is the middle one of the 60 days before the rise, at least 21 of them known and without a special, so a normal special that comes back
-   every month is not caught by this. The end of a special is not a rise. A rise in one missed turn counts too, on the day halfway. Two smaller steps are not seen as one rise; rule 2 catches most of those.
+   every month is not caught by this. The end of a special is not a rise, but when that special cost about what people paid without one before, we don't call
+   the new one real either. An offer on a card or for two leaves the shelf price as it was, so when that goes up it is a rise. A rise in one missed turn counts too, on the day halfway. Two smaller steps are not seen as one rise; rule 2 catches most of those.
 2. **No lower than usual.** The special price is the usual price, or more, and on at least two days out of three before it the price was
    about that low: lower, or less than 5% higher. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
    A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days

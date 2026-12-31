@@ -161,7 +161,7 @@ export function checkSpecial(input: TruthInput): Truth {
   let raised = null as { level: number; why: string } | null;
   /** What the saving is counted from: the usual price, or the price before such a rise when that was lower. */
   let base = lowest;
-  /** It rose like that, and before it the price was about this low, but we saw that for less than 21 days: too thin to say "no saving", too much to say "real". */
+  /** It rose like that, and before it the price was about this low, but we saw that for less than 21 days, or it had a label just before the rise: too thin to say "no saving", too much to say "real". */
   let sawLower = false;
   /** The sentence, and the price it is about. */
   const fake = ((): [string, number] | null => {
@@ -172,14 +172,14 @@ export function checkSpecial(input: TruthInput): Truth {
       let j = i - 1;
       while (j > 0 && own[j] == null) j--;
       const lo = own[j], up = i - ((i - j - 1) >> 1);
-      // A special that ended is not a rise.
-      if (lo == null || t.special[j] || i - j > LABEL_GAP || j < start - 1 - RAISE_WINDOW || hi < lo * (1 + REAL)) continue;
+      if (lo == null || i - j > LABEL_GAP || j < start - 1 - RAISE_WINDOW || hi < lo * (1 + REAL)) continue;
       // The old level must have been the normal price, not an earlier special ending.
       const at = Math.max(0, i - USUAL_WINDOW), old = own.slice(at, i).filter((e, k): e is number => e != null && !t.special[at + k]);
       const level = usualOf(old);
       if (lo > level * 0.99 && lo < level * 1.01 && usualOf(known(own.slice(i, start))) >= lo * (1 + REAL)) {
         if (now <= level * (1 - REAL)) { if (base != null) base = Math.min(base, level); continue; }
-        if (old.length < MIN_DAYS) { sawLower = true; continue; }
+        // The end of a special is not a rise. With an offer on a card or a multi-buy the shelf price was no special: that did go up.
+        if (old.length < MIN_DAYS || (t.special[j] && lo <= t.eff[j]!)) { sawLower = true; continue; }
         raised = { level, why: `The price went up from ${rand(level)} to ${rand(hi)} around ${shortDay(numDay(t.first + up), input.seen)}, about ${days(start - up)} before the special.`
           + (now < level ? ` Against the old price you save only ${rand(level - now)}.` : "") };
         if (sameAs(level)) return [raised.why, level];
