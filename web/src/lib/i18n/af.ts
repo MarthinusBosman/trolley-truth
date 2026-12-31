@@ -128,7 +128,8 @@ export const af: Strings = {
 		ended: (day) => `Aanbieding het op ${day} geëindig.`, normal: 'Dit was die gewone prys tydens die aanbieding.', unknown: 'Prys onbekend',
 		noNew: (stores) => `Ons het nog nie ’n nuwe prys by ${stores} gesien nie.`, noNewHere: 'Nog geen nuwe prys hier nie:',
 		endedAt: (day, store) => `Die aanbieding by ${store} het op ${day} geëindig. Ons het die nuwe prys nog nie gesien nie.`,
-		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`,
+		gone: (day) => `nie in die lys wat ons op ${day} gekry het nie`,
+		held: (day) => `Op ${day} het die winkel ’n heel ander prys gegee. Ons wys dit sodra ons dit ’n tweede keer gesien het.`, leftOut: (stores) => `Nie onlangs gelees nie, so uitgelaat: ${stores}.`,
 		oneBranch: 'Pick n Pay: pryse van een tak.'
 	},
 	failed: {

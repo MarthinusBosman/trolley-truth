@@ -69,6 +69,8 @@ export function loadSource(db: Database, o: LoadOptions): Source {
     last.set(s.id, good.at(-1) ?? null);
   }
 
+  // Seen at the last visit, at a price so different that it waits for the next one. Seen so at an earlier visit and missing since: really not in the list.
+  const held = new Map(columns(db, "held").size ? (db.query("SELECT item_id AS id, last_day AS day FROM held WHERE last_day <= ?").all(o.day) as { id: number; day: string }[]).map((r) => [r.id, r.day]) : []);
   let items: SrcItem[] = [];
   const q = db.query(`SELECT i.id, i.store, i.name, i.url, i.per_kg AS perKg, i.first_seen AS firstSeen, i.last_seen AS lastSeen, ip.product_id AS productId, ${opt(ic, "card", "card")}, ${opt(ic, "promo_ends", "ends")}, ${opt(ic, "in_stock", "stock")}, ${opt(ic, "barcode", "barcode")}
     FROM items i LEFT JOIN item_product ip ON ip.item_id = i.id WHERE i.last_seen >= ? ORDER BY i.id`);
@@ -79,7 +81,8 @@ export function loadSource(db: Database, o: LoadOptions): Source {
     if (r.stock != null) h[h.length - 1] = { ...h.at(-1)!, inStock: !!r.stock };
     // A card price without a named card can only be the store's own card.
     const card: CardId | null = r.card ?? cardOf.get(r.id) ?? (h.some((x) => x.cardPrice) ? known.find((s) => s.id === r.store)?.cards[0]?.id ?? null : null);
-    items.push({ id: r.id, store: r.store, name: r.name, url: r.url, perKg: !!r.perKg, firstSeen: r.firstSeen, lastSeen: r.lastSeen, productId: r.productId, card, promoEnds: (r.ends ?? endsOf.get(r.id) ?? null)?.slice(0, 10) ?? null, barcode: r.barcode, rows: h });
+    const heldOn = held.get(r.id);
+    items.push({ id: r.id, store: r.store, name: r.name, url: r.url, perKg: !!r.perKg, firstSeen: r.firstSeen, lastSeen: r.lastSeen, productId: r.productId, card, promoEnds: (r.ends ?? endsOf.get(r.id) ?? null)?.slice(0, 10) ?? null, barcode: r.barcode, rows: h, ...(heldOn && heldOn > r.lastSeen && heldOn >= (last.get(r.store) ?? "") ? { held: heldOn } : {}) });
   }
 
   let products = (db.query("SELECT id, slug, json FROM products").all() as { id: number; slug: string; json: string }[]).map((r): SrcProduct => {

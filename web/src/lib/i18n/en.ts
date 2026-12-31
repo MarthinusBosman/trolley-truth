@@ -136,7 +136,8 @@ export const en = {
 		/** Next to "Price not known", or to the normal price with `normal` after it. */ ended: (day: string) => `Special ended on ${day}.`, normal: 'This was the normal price during the special.', unknown: 'Price not known',
 		noNew: (stores: string) => `We have not seen a new price at ${stores} yet.`, noNewHere: 'No new price here yet:',
 		endedAt: (day: string, store: string) => `The special at ${store} ended on ${day}. We have not seen the new price yet.`,
-		gone: (day: string) => `not in the list we got on ${day}`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`,
+		gone: (day: string) => `not in the list we got on ${day}`,
+		/** A sentence of its own. */ held: (day: string) => `On ${day} the store gave a very different price. We show it once we have seen it a second time.`, leftOut: (stores: string) => `Not read lately, so left out: ${stores}.`,
 		/** Under prices that Pick n Pay is part of; see branch.ts. */ oneBranch: 'Pick n Pay: prices of one branch.'
 	},
 	failed: {

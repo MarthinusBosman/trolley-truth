@@ -136,6 +136,8 @@ export interface TypesFile { v: 1; types: TaxonomyType[] }
 export interface Offer {
   store: StoreId; name: string; url: string; price: number; was: number | null; cardPrice: number | null; card: CardId | null;
   deal: Deal | null; promo: string | null; promoEnds: string | null; perKg: boolean; inStock: boolean | null; seen: string; truth: Truth | null;
+  /** The day of the last visit, when the store did list this product, but at a price so far from `price` that we wait for a second visit to believe it. */
+  held?: string;
   /** Changes only, oldest first: [day, price, bestPriceForOne incl. card]. The last one holds until `seen`. */
   history: [string, number, number][];
 }

@@ -87,7 +87,7 @@ export function build(all: Source): Built {
     const offer: Offer = {
       store: item.store, name: item.name, url: item.url, price: row.price, was: row.was && row.was > row.price ? row.was : null,
       cardPrice: x.cardPrice, card: x.card, deal: x.deal, promo: row.promo, promoEnds: item.promoEnds, perKg: item.perKg, inStock: row.inStock,
-      seen: item.lastSeen, truth: null, history: toHistory(points),
+      seen: item.lastSeen, truth: null, history: toHistory(points), ...(item.held ? { held: item.held } : {}),
     };
     // A special that ended after our last visit: we don't know today's price, so it can't win anything.
     const ends = item.promoEnds && item.lastSeen <= item.promoEnds ? daysBetween(src.day, item.promoEnds) : null, old = staleStore.get(item.store)! || daysBetween(item.lastSeen, src.day) > STALE_AFTER_DAYS;

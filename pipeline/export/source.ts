@@ -8,6 +8,8 @@ export interface SrcItem {
   card: CardId | null; promoEnds: string | null;
   /** As the store gives it, unchecked. */
   barcode?: string | null;
+  /** The day we saw it at a price we do not believe yet (applyItems in db.ts); the last one we do believe is of `lastSeen`. */
+  held?: string;
   /** Oldest first, at least one. */
   rows: SrcRow[];
 }

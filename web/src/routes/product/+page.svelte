@@ -172,7 +172,7 @@
 								{:else}<Needs needs={l.best.needs} />{/if}
 								{#if l.old !== 'ended' && l.best.each < l.o.price}<span class="block opacity-80">{tr().product.normally(rand(l.o.price))}{l.o.perKg ? ` ${unitName('per kg')}` : ''}</span>{/if}
 								{#if l.old !== 'ended' && l.o.cardPrice && l.o.card && l.o.cardPrice < l.best.each}<span class="block opacity-80">{rand(l.o.cardPrice)} <Needs needs={{ card: l.o.card, buy: null }} class="font-normal" /></span>{/if}
-								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old === 'gone'}, {tr().fresh.gone(lastRead(l.o.store))}{:else if l.old && l.old !== 'ended' && !l.note}, {tr().product.changed}{/if}{#if l.o.promoEnds && l.old !== 'ended'}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
+								<span class="block opacity-80">{tr().row.seen(shortDay(l.o.seen, data.today))}{#if l.old && l.old !== 'ended' && l.o.held}. {tr().fresh.held(shortDay(l.o.held, data.today))}{:else if l.old === 'gone'}, {tr().fresh.gone(lastRead(l.o.store))}{:else if l.old && l.old !== 'ended' && !l.note}, {tr().product.changed}{/if}{#if l.o.promoEnds && l.old !== 'ended'}{' '}· {tr().product[l.o.promoEnds < data.today || l.o.promoEnds < data.meta!.day ? 'ended' : 'ends'](shortDay(l.o.promoEnds, data.today))}{/if}</span>
 								{#if l.note}<span class="block opacity-80">{l.note}</span>{/if}
 								{#if l.o.inStock === false}<b class="block">{tr().row.out}</b>{/if}
 							</p>

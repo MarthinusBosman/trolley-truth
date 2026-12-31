@@ -225,6 +225,15 @@ describe("from the database", () => {
     const r = await exportData({ db: at, out: join(tmp, "one"), day: DEMO_DAY, types: src.types, stores: src.stores.map((x) => x.id) }), o = r.built.shards.get(i.productId! % PRODUCT_SHARDS)![i.productId!]!.offers.find((x) => x.url === i.url)!;
     expect(o).toMatchObject({ price: 9699, was: 12000, deal: { n: 2, total: 18200 }, history: [[first, 9699, 9699]] });
   });
+  test("a price we hold back until the next visit is passed on as held, one that was really not in the list is not", async () => {
+    const at = join(tmp, "held.sqlite"), db = demoDb(at, src), three = src.items.filter((x) => x.store === "clicks" && x.lastSeen === DEMO_DAY).slice(0, 4), before = addDays(DEMO_DAY, -2);
+    db.run("CREATE TABLE held(item_id INTEGER PRIMARY KEY, price INTEGER, first_day TEXT, last_day TEXT, times INTEGER)");
+    const hold = db.prepare("INSERT INTO held VALUES (?, 3000, ?, ?, 1)"), late = db.prepare("UPDATE items SET last_seen = ? WHERE id = ?");
+    // Held at the last visit; held earlier and then missing; accepted at the last visit; just missing.
+    late.run(before, three[0]!.id); hold.run(three[0]!.id, DEMO_DAY, DEMO_DAY); late.run(addDays(DEMO_DAY, -4), three[1]!.id); hold.run(three[1]!.id, before, before); hold.run(three[2]!.id, before, DEMO_DAY); late.run(before, three[3]!.id); db.close();
+    const r = await exportData({ db: at, out: join(tmp, "held"), day: DEMO_DAY, types: src.types, stores: src.stores.map((x) => x.id) });
+    expect(three.map((i) => r.built.shards.get(i.productId! % PRODUCT_SHARDS)![i.productId!]!.offers.find((x) => x.url === i.url)!.held)).toEqual([DEMO_DAY, undefined, undefined, undefined]);
+  });
   test("no database: a clear message", () => expect(exportData({ db: join(tmp, "none.sqlite") })).rejects.toThrow("No database"));
 });
 
