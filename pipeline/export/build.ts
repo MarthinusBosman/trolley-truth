@@ -68,6 +68,8 @@ function toHistory(points: Point[]): [string, number, number][] {
 
 export function build(all: Source): Built {
   const src = onlyThisPack(all), packs = packDays(all);
+  /** With the prices of the older pack: the verdict leaves them out itself, but must not say "never" about one of them. */
+  const whole = new Map(all.items.filter((i) => packs.has(i.id)).map((i) => [i.id, i]));
   const storeNo = new Map(src.stores.map((s, i) => [s.id, i]));
   const typeNo = new Map(src.types.map((t, i) => [t.slug, i]));
   const products = new Map(src.products.map((p) => [p.id, p]));
@@ -105,7 +107,7 @@ export function build(all: Source): Built {
     lives.sort((a, b) => cheapest(a.offer) - cheapest(b.offer) || storeNo.get(a.item.store)! - storeNo.get(b.item.store)!);
     for (const l of lives) if (isSpecial(l.offer)) {
       l.offer.truth = checkSpecial({
-        points: l.points, seen: l.item.lastSeen, today: src.day, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null, dealCard: !!l.offer.deal?.card, packSince: packs.get(l.item.id) ?? null,
+        points: whole.has(l.item.id) ? toPoints(whole.get(l.item.id)!) : l.points, seen: l.item.lastSeen, today: src.day, was: l.offer.was, gaps: src.gaps[l.item.store] ?? [], dealN: l.offer.deal?.n ?? null, dealCard: !!l.offer.deal?.card, packSince: packs.get(l.item.id) ?? null,
         others: lives.filter((o) => o.item.store !== l.item.store && !o.stale && o.offer.inStock !== false && !isSpecial(o.offer) && o.offer.perKg === l.offer.perKg)
           .map((o) => ({ store: names.get(o.item.store)!, price: o.offer.price })),
       });

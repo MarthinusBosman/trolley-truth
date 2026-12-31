@@ -21,6 +21,11 @@ describe("a pack that got another size", () => {
   });
   test("the price that was still up when the size changed goes along", () => expect(offer(source([row(60, 5000), row(2, 4500, 5000)], 1000, 30)).history).toEqual([[ago(30), 5000, 5000], [ago(2), 4500, 4500]]));
   test("a bigger pack for more money is not a price put up", () => expect(offer(source([row(60, 3000), row(20, 5000), row(2, 3100, 5000)], 500, 20)).truth!.verdict).toBe("watching"));
+  test("the bigger pack did cost the 'was' price: then not \"we never saw it at\"", () => {
+    const why = (old: number) => offer(source([row(100, old), row(65, 4500, 5000)], 1000, 65)).truth!.why;
+    expect(why(5000)).toEndWith("a standing offer, not a short special.");
+    expect(why(4800)).toEndWith("We never saw it at R50.00 in the 66 days we watched.");
+  });
   test("the page about shrinking packs still sees the old price, and only smaller packs", () => {
     expect(build(source([row(60, 5000), row(3, 4900)], 1000, 3)).shrink).toMatchObject([{ fromPrice: 5000, toPrice: 4900 }]);
     expect(findShrink(source([row(60, 5000)], 500, 3))).toEqual([]);
