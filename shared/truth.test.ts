@@ -77,6 +77,11 @@ describe("fake", () => {
     expect(check(on).why).toBe(offer);
     expect(check([at(75, 2500, { special: true })], { was: 3500, gaps: [[ago(40), ago(34)]] }).why).toBe("It has cost about R25.00 for 69 days now: a standing offer, not a short special.");
   });
+  test("the old pack did cost the 'was' price: then no word of \"never\"", () => {
+    const points = [at(100, 3500), at(65, 2500, { special: true })], packSince = ago(65);
+    expect(check(points, { was: 3500, packSince }).why).toBe("It has cost about R25.00 for 66 days now: a standing offer, not a short special.");
+    expect(check([at(100, 3000), points[1]!], { was: 3500, packSince }).why).toEndWith("We never saw it at R35.00 in the 66 days we watched.");
+  });
   test("a deeper special just before doesn't hide the usual price", () => expect(check([at(100, 3000), at(9, 2000), at(3, 2400)])).toMatchObject({ verdict: "genuine", usual: 3000 }));
   test("on special for the whole time we watched, but only after two months", () => {
     expect(check([at(ALWAYS_ON_DAYS - 2, 2500)], { was: 3500 }).verdict).toBe("watching");

@@ -149,7 +149,8 @@ export function checkSpecial(input: TruthInput): Truth {
   let hole = 0, longest = 0;
   for (const e of t.eff) { hole = e == null ? hole + 1 : 0; longest = Math.max(longest, hole); }
   const solid = longest < LABEL_GAP && t.watched >= n * 0.85;
-  const neverAsked = was != null && solid && Math.max(...known(t.shelf)) < was * 0.99;
+  // The price of an older pack doesn't count as evidence, but we did see it on this page.
+  const neverAsked = was != null && solid && Math.max(...known(t.shelf), ...input.points.map((p) => p.price)) < was * 0.99;
   /** Exact when it was so at every visit; "about" otherwise, because we don't see the days between visits. */
   const often = (at: number, end: string) => (at >= had ? `each time we looked in the ${days(start - from)} before the special${end}` : `on about ${at} of the ${days(had)} we watched before the special${end}`);
   const lasted = known(own.slice(start)).length;
