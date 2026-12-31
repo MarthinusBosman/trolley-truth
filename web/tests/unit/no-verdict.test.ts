@@ -20,10 +20,13 @@ test('no promise where no answer comes', () => {
 });
 test('the help says what each label waits for: 21 days before a special is not the whole truth', () => {
 	// "Still checking" needs no 21 days: the price without the label was seen for a week or more, and the answer comes after 60 days on special.
-	expect(en.verdicts.watching.help).toBe('We saw it for about this price, or less, without a special too. If this special lasts longer than 60 days, we call this the normal price.');
-	expect(af.verdicts.watching.help).toBe('Ons het dit ook sonder ’n aanbieding teen omtrent hierdie prys of laer gesien. As die aanbieding langer as 60 dae aanhou, sê ons dis die gewone prys.');
+	expect(en.verdicts.watching.help).toBe('Without a special it cost about the same (less than 5% more), or less. If this special lasts longer than 60 days, we call this the normal price.');
+	expect(af.verdicts.watching.help).toBe('Sonder ’n aanbieding het dit omtrent dieselfde gekos (minder as 5% meer), of minder. As die aanbieding langer as 60 dae aanhou, sê ons dis die gewone prys.');
+	// "Still checking" at 4% under the price without a special: R247.99, then R237.99 (a real one, 30 December).
+	expect(label([plain(1, 24799), special(8, 23799)], 8)).toBe('watching');
 	expect(en.verdicts.none.help).toContain('usually need 21 days');
 	expect(af.verdicts.none.help).toContain('gewoonlik het ons 21 dae nodig');
+	expect(af.verdicts.none.help).toContain('die pryse wys nie almal dieselfde kant toe nie');
 });
 test('"Still checking" only where an answer can come: seen at this price without the special for a week, and on for 60 days or less', () => {
 	const points = [plain(1, 2500), special(11, 2500)];

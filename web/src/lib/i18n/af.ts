@@ -148,8 +148,8 @@ export const af: Strings = {
 	verdicts: {
 		genuine: { name: 'Egte besparing', help: 'Minstens 5% laer as die gewone prys in die 60 dae of minder voor die aanbieding.' }, fake: { name: 'Geen egte besparing', help: 'Jy betaal omtrent dieselfde as voorheen, of meer. Soms het die prys eers gestyg en toe weer gedaal.' },
 		weak: { name: 'Klein besparing', help: 'Goedkoper as voorheen, maar met minder as 5%.' }, beaten: { name: 'Elders goedkoper', help: '’n Ander winkel se gewone prys is nou laer.' },
-		watching: { name: 'Ons kyk nog', help: 'Ons het dit ook sonder ’n aanbieding teen omtrent hierdie prys of laer gesien. As die aanbieding langer as 60 dae aanhou, sê ons dis die gewone prys.' },
-		none: { name: 'Geen uitspraak', help: 'Ons kan nie sê of jy spaar nie. Ons het te min pryse van voor die aanbieding (gewoonlik het ons 21 dae nodig), die pryse wys nie een kant toe nie, of dit is al langer as 60 dae aan die gang.' }
+		watching: { name: 'Ons kyk nog', help: 'Sonder ’n aanbieding het dit omtrent dieselfde gekos (minder as 5% meer), of minder. As die aanbieding langer as 60 dae aanhou, sê ons dis die gewone prys.' },
+		none: { name: 'Geen uitspraak', help: 'Ons kan nie sê of jy spaar nie. Ons het te min pryse van voor die aanbieding (gewoonlik het ons 21 dae nodig), die pryse wys nie almal dieselfde kant toe nie, of dit is al langer as 60 dae aan die gang.' }
 	},
 	evidence,
 	chart: { oneDay: (day) => `Tot dusver een dag se pryse, ${day}. Dit word ’n lyngrafiek namate ons meer pryse sien.`, usual: (price, store) => `Die stippellyn is die gewone prys${store ? ` by ${store}` : ''}, ${price}.` },

@@ -11,7 +11,7 @@ taken to have stayed the same, and our sentences say "each time we looked" or "a
 | **Tiny saving** | `weak` | Cheaper than before, but by less than 5%, also when the price went up in between | 21 days before the special |
 | **No real saving** | `fake` | You pay about as much as before, or more. See below | 21 days before the special, or more than 60 days on special at the price it had without the label |
 | **Cheaper elsewhere** | `beaten` | Another store sells exactly the same product for more than 1% less, without a special | none |
-| **Still checking** | `watching` with `open` | We saw it for about this price, or less, without the special too, but not long enough to judge it now. The answer comes when it has been on for more than 60 days: then it is the normal price | a week at that price without the label |
+| **Still checking** | `watching` with `open` | Without the special it never cost 5% more than now, but we didn't see that for long enough to judge it now. The answer comes when it has been on for more than 60 days: then it is the normal price | a week without the label, never 5% or more dearer |
 | **No verdict** | `watching` | We can't tell, or the prices point both ways, and that doesn't change while this special lasts | - |
 
 "Still checking" is a promise, so it only stands where an answer can come. What we know from before a special doesn't grow while it lasts: with 20 days before it there will never be 21.
@@ -49,7 +49,7 @@ the price from before. Any one of these:
    about that low: lower, or so little higher that the special is less than 5% under it. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
    A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days
    without a special, so that gets no verdict: the sentence says on how many days it was as cheap.
-3. **It never ends.** It has been on special at the same price for more than 60 days (days that we know), and we also saw it for about that price without the special, for a week or more in a row. When it was on special from the first day we
+3. **It never ends.** It has been on special at the same price for more than 60 days (days that we know), and we also saw it without the special for a week or more in a row, for about that price (less than 5% more) or less. When it was on special from the first day we
    looked, or dearer before, we only say how long it has been: "a standing offer, not a short special", without a verdict. When we never saw the "was" price, the sentence says that too, with the number of days we watched: a fact, no accusation. We can't know what it cost the week before we started. The same goes for
    card prices and multi-buys: with the card you do pay less than others, however long it lasts. One of those that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
 
