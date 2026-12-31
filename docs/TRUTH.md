@@ -18,7 +18,9 @@ links (`/specials?verdict=fake`) stayed, so that old links and files saved on ph
 
 **The usual price** is the middle price (median) of the last 60 days before the special started, always one that was really asked. A few cheap
 or dear days don't move it. When the price went up by 5% or more in the 30 days before the special, the saving is counted from the price before that
-rise, if that is lower: who puts a price up for four weeks doesn't get a bigger saving for it. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
+rise, if that is lower: who puts a price up for four weeks doesn't get a bigger saving for it. That also holds when we saw the old price for less than 21 days,
+as for every rise before about 13 January. That is too short to say "no real saving", but when the special is less than 5% under such an old price we don't call it real either: it stays
+on "still checking", and the sentence says on how many days it was about as cheap. The days before only count as evidence when at least 21 of them were without a special, or when we know at least 51
 of the 60: a product that was on a Christmas special when we started has no known normal price yet.
 
 **The special price** is the lowest the store offers: the shelf price, the card price, or the price each in a multi-buy. The sentence says when it
@@ -34,9 +36,11 @@ the price from before. Any one of these:
 
 1. **The price went up first.** It rose by 5% or more in one step in the 30 days before the special, stayed up for most of the time until it began, and the special is no cheaper than
    the price before the rise. The old price is the middle one of the 60 days before the rise, at least 21 of them known and without a special, so a normal special that comes back
-   every month is not caught by this. A rise in one missed turn counts too, on the day halfway. Two smaller steps are not seen as one rise; rule 2 catches most of those.
+   every month is not caught by this. The end of a special is not a rise. A rise in one missed turn counts too, on the day halfway. Two smaller steps are not seen as one rise; rule 2 catches most of those.
 2. **No lower than usual.** The special price is the usual price, or more, and on at least two days out of three before it the price was
-   about that low: lower, or less than 5% higher.
+   about that low: lower, or less than 5% higher. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
+   A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days
+   without a special, so that gets no verdict: the sentence says on how many days it was as cheap.
 3. **It never ends.** It has cost the same for more than 60 days. This is not said of card prices and multi-buys: with the card you do pay less
    than others, however long it lasts. Those are called a standing offer, without a verdict. One that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
 
@@ -53,8 +57,9 @@ also when the price here went up first.
 
 **When in doubt we give no verdict.** If the special is less than 5% under the usual price and the price was about this low (as in rule 2) on fewer than two
 days out of three before it, we say just how often it was. So a special of 1 to 5% under the usual price can get this too, when the price moved a lot. A special of 5% or more
-under the usual price is a real saving, also when it was on special often: the sentence then says on how many days it was dearer.
-`shared/history-cases.ts` has 67 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+under the usual price is a real saving, also when it was on special often: the sentence then says on how many days it was dearer. The one exception is a price that
+went up in the 30 days before and was about this low until then (above).
+`shared/history-cases.ts` has 73 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
 invented shops whose habits we know over a copy of the real data and counts how often an honest one gets this label. Its habits are guesses, so try others too:
 `--seed=2`, `--rises=0.7`, `--timed`, `--cheats=mixed`.
 
