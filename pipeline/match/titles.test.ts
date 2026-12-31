@@ -32,6 +32,12 @@ describe("a brand that the shop filled in wrong", () => {
   });
 });
 
+test("the size of a product is one that a shop names, not the middle of \"700/500ml\"", () => {
+  const range = item("checkers", "Elvive Dream Lengths Conditioner 700/500ml", "Elvive"), sure = item("woolworths", "Elvive Dream Lengths Conditioner 500 ml", "Elvive"), size = (...items: Item[]) => describeGroup({ items, method: "barcode", confidence: 1 }).qty;
+  expect(range.facts.qty).toBe(600);
+  expect([size(range, sure), size(sure, range), size(range)]).toEqual([500, 500, 600]);
+});
+
 describe("two versions that share a barcode in no shop", () => {
   const apart: [string, string, string][] = [
     ["Garnier", "Garnier SkinActive All-in-1 Micellar Cleansing Water 400ml", "Garnier Micellar Cleansing Water Vitamin C 400ml"],

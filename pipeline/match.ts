@@ -112,7 +112,8 @@ export function describe(c: Cluster, usual?: ReadonlyMap<string, FullFacts["unit
   for (const i of mine) for (const [k, v] of Object.entries(i.facts.attrs)) { if (attrs[k] && attrs[k] !== v) bad.add(k); attrs[k] ??= v; }
   for (const k of bad) if (k !== "kind" && k !== "form" && k !== "for") delete attrs[k];
   const by = [...c.items].sort((a, b) => (NAMES.indexOf(a.store) + 99) % 99 - (NAMES.indexOf(b.store) + 99) % 99 || a.id - b.id);
-  const first = by[0]!, some = by.find((i) => i.facts.qty) ?? first, own = some.facts.unit === "each" ? undefined : usual?.get(type ?? "");
+  // "700/500ml" is read as 600 ml, in doubt: another shop that names one size knows better.
+  const first = by[0]!, some = by.find((i) => i.facts.qty && !i.facts.sizeDoubt) ?? by.find((i) => i.facts.qty) ?? first, own = some.facts.unit === "each" ? undefined : usual?.get(type ?? "");
   // "Clover Custard" is 1 kg in two shops and 1 l in the third: the measure most of its shelf has, or its price can't be put next to the others.
   const sized = by.find((i) => i.facts.unit === own && i.facts.qty === some.facts.qty && i.facts.packs === some.facts.packs) ?? some;
   // A shop that files "Lennons Borsdruppels" under Prosana is overruled by one whose title names its brand, when no title at all says Prosana.
