@@ -73,6 +73,10 @@ test('the line that explains "No verdict" stays for as long as such specials are
 });
 test('an old link to "still checking" shows what it showed then, when nothing has that label now', () => {
 	const none: Truth = { verdict: 'watching', why: '', daysWatched: 9 }, open: Truth = { ...none, open: true };
-	expect([filterFrom('watching', [none]), filterFrom('watching', [none, open]), filterFrom('watching', [])]).toEqual(['none', 'watching', 'watching']);
-	expect([filterFrom('fake', [none]), filterFrom('none', [open]), filterFrom('', [none])]).toEqual(['fake', 'none', '']);
+	const at = (store: string, truth: Truth) => ({ store, truth });
+	expect([filterFrom('watching', [at('a', none)], []), filterFrom('watching', [at('a', none), at('a', open)], []), filterFrom('watching', [], [])]).toEqual(['none', 'watching', 'watching']);
+	expect([filterFrom('fake', [at('a', none)], []), filterFrom('none', [at('a', open)], []), filterFrom('', [at('a', none)], [])]).toEqual(['fake', 'none', '']);
+	// One "Still checking" at a store this shopper left out must not give an empty page.
+	const rows = [at('a', none), at('b', open)];
+	expect([filterFrom('watching', rows, ['a']), filterFrom('watching', rows, ['a', 'b']), filterFrom('watching', rows, ['b'])]).toEqual(['none', 'watching', 'watching']);
 });

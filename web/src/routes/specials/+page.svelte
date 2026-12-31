@@ -51,7 +51,7 @@
 			const once = s.filter((x) => { const k = `${x.id} ${x.store}`; return !seen.has(k) && seen.add(k); });
 			// What we can judge first. The order inside each half stays: most saved on top.
 			all = [...once.filter((x) => x.truth.verdict !== 'watching'), ...once.filter((x) => x.truth.verdict === 'watching')];
-			verdict = filterFrom(verdict, all.map((x) => x.truth));
+			verdict = filterFrom(verdict, all, shopper().stores);
 			failed = false;
 		}, () => (failed = !all));
 		typeAisles().then((a) => (aisles = a)).catch(() => {});
