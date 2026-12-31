@@ -41,7 +41,7 @@ the price from before. Any one of these:
    about that low: lower, or less than 5% higher. Here the usual price is the middle one of the days *without* a special (or of all days, when that is higher), and we need 21 such days.
    A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days
    without a special, so that gets no verdict: the sentence says on how many days it was as cheap.
-3. **It never ends.** It has cost the same for more than 60 days, and we also saw it for about that price without the special. When it was on special from the first day we
+3. **It never ends.** It has cost the same for more than 60 days, and we also saw it for about that price without the special, for a week or more in a row. When it was on special from the first day we
    looked, or dearer before, we only say how long it has been: "a standing offer, not a short special", without a verdict. We can't know what it cost the week before we started. The same goes for
    card prices and multi-buys: with the card you do pay less than others, however long it lasts. One of those that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
 

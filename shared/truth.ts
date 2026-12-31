@@ -195,8 +195,11 @@ export function checkSpecial(input: TruthInput): Truth {
     }
     // With a card or a multi-buy you do pay less than others, however long it lasts. And only when we saw that it cost no more without the label: a product that was on special
     // when we started may well have been dearer the week before, and on one day in February that would be every special that has gone on since Christmas.
+    // A label that was away for less than a week was not gone: one visit without the signs of a store must not accuse all it sells.
     const bare = known(own.filter((_, i) => !t.special[i]));
-    if (lasted > ALWAYS_ON_DAYS && !card && !multi && bare.length > 0 && Math.max(...bare) < now * (1 + REAL)) {
+    let away = 0, longestAway = 0;
+    own.forEach((e, i) => { if (e != null) longestAway = Math.max(longestAway, (away = t.special[i] ? 0 : away + 1)); });
+    if (lasted > ALWAYS_ON_DAYS && !card && !multi && longestAway >= LABEL_GAP && Math.max(...bare) < now * (1 + REAL)) {
       return [neverAsked && start === 0 ? `We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched; it was about ${nowText} the whole time.`
         : `It has cost about ${nowText} for ${days(lasted)} now, so this is the normal price.`, now];
     }

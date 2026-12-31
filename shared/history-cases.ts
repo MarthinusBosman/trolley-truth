@@ -45,6 +45,9 @@ export const CASES: Case[] = [
   { name: "a special that is dearer than the last ones, but 9% under the price without a special", seen: 60, points: [s(1, 3300), p(30, 3999), s(39, 3300), p(51, 3999), s(59, 3600)], x: { was: 3999 }, want: "watching", never: /more, not less/ },
   { name: "\"on special\" since we started, for more than two months", seen: 65, points: [s(1, 2500)], x: { was: 3500 }, want: "watching", usual: null, says: /65 days now: a standing offer/, never: /normal price/ },
   { name: "sold at R25.00 for ten days, then the same R25.00 \"on special\" for more than two months", seen: 75, points: [p(1, 2500), s(11, 2500)], x: { was: 3500 }, want: "fake", usual: 2500, says: /R25\.00 for 65 days now, so this is the normal price|never saw it at R35\.00/ },
+  // The sign was gone at one visit, three days. That is no price from before the special.
+  { name: "\"on special\" since we started, and the label was missing at one visit: still a standing offer, no accusation", seen: 75, points: [s(1, 2500), p(40, 2500), s(43, 2500)], x: { was: 3500 }, want: "watching", usual: null, says: /75 days now: a standing offer/ },
+  { name: "the same, but a week without the label: then we did see it at that price", seen: 110, points: [s(1, 2500), p(40, 2500), s(47, 2500)], x: { was: 3500 }, want: "fake", usual: 2500 },
   { name: "a card price that is only the old shelf price", seen: 42, points: [p(1, 2500), s(40, 3000, { best: 2500 })], want: "fake", usual: 2500, says: /with the card/ },
   // 23 days at R25.00, a missed turn (days 24 to 28), R30.00 on day 29. Halfway is day 27, 14 days before the special.
   { name: "put up while we missed a turn", seen: 42, points: [p(1, 2500), p(29, 3000), s(41, 2500)], x: { was: 3000, gaps: [[on(24), on(28)]] }, want: "fake", usual: 2500, says: /went up from R25\.00 to R30\.00 around 18 Jan, about 14 days/ },
