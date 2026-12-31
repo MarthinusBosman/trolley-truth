@@ -103,8 +103,8 @@ export type IndexPrice = [store: number, price: number, cardPrice: number, dealN
 export const FLAG_SPECIAL = 1, FLAG_OUT_OF_STOCK = 2, FLAG_PER_KG = 4, FLAG_STALE = 8;
 /** Only next to `ends` (16 is taken, see price.ts): what ends is a card price or a multi-buy, and `price` is the normal price we saw next to it. */
 export const FLAG_NORMAL = 32;
-/** The price for anyone, buying one, is the normal one: only a lower card price or a multi-buy goes with the special. */
-export const sawNormal = (o: { was?: number | null; cardPrice?: number | null; deal?: object | null }): boolean => !o.was && !!(o.cardPrice || o.deal);
+/** The price for anyone, buying one, is the normal one: only a lower card price, a multi-buy or a price for several things together ("Combo for R64.99") goes with the special. */
+export const sawNormal = (o: { was?: number | null; cardPrice?: number | null; deal?: object | null; promo?: string | null }): boolean => !o.was && !!(o.cardPrice || o.deal || /\b(?:combo|bundle deal)\b/i.test(o.promo ?? ""));
 
 /** data/index.json: { v: 1, products: IndexRow[] }. Rows without a size have qty 0. */
 export type IndexRow = [

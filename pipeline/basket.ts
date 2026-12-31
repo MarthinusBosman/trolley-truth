@@ -62,7 +62,7 @@ export function over(i: SrcItem, day: string): boolean {
   const r = i.rows.at(-1);
   if (!r || !i.promoEnds || i.lastSeen > i.promoEnds || day <= i.promoEnds) return false;
   const p = parsePromo(r.promo, r.price, { card: null, was: r.was }), cardPrice = [r.cardPrice, p.cardPrice].find((c) => c && c < r.price);
-  return !sawNormal({ was: r.was && r.was > r.price ? r.was : null, cardPrice, deal: p.deal });
+  return !sawNormal({ was: r.was && r.was > r.price ? r.was : null, cardPrice, deal: p.deal, promo: r.promo });
 }
 
 /** Every day for two months, then once a week. */

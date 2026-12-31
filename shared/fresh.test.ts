@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { missedOn } from "../pipeline/export/load.ts";
 import { oldPrice, span, trouble } from "./fresh.ts";
+import { sawNormal } from "./types.ts";
 
 const day = "2026-12-24", s = (lastDay: string | null, got?: "part" | "nothing") => ({ lastDay, ...(got ? { missed: { day, got } } : {}) });
 describe("a store", () => {
@@ -38,4 +39,10 @@ describe("the last visit", () => {
     expect(missedOn([run("2026-12-23", "flagged", 900)])).toEqual({ day: "2026-12-23", got: "nothing" });
     expect(missedOn([run("2026-12-23", null, 9), run("2026-12-24", null, 0, "HTTP 503")])).toEqual({ day: "2026-12-24", got: "nothing" });
   });
+});
+test("after a special the price of one is still known when only a card, more than one, or other things with it made it cheaper", () => {
+  const known = (o: Partial<Parameters<typeof sawNormal>[0]>) => sawNormal({ was: null, cardPrice: null, deal: null, promo: null, ...o });
+  expect([known({ cardPrice: 1500 }), known({ deal: { n: 2, total: 100 } }), known({ promo: "Smart Shopper: Combo For R64.99" }), known({ promo: "Xtra Savings: Bundle Deal" })]).toEqual([true, true, true, true]);
+  // A lower price for everybody, also next to a combo, and a text that we can't read.
+  expect([known({ was: 3000 }), known({ was: 3000, promo: "Combo For R64.99" }), known({ promo: "Now R29.99" }), known({ promo: "140" }), known({})]).toEqual([false, false, false, false, false]);
 });
