@@ -30,7 +30,7 @@
 			<h2 class="mb-1.5 flex items-center gap-2"><Icon name={aisleIcon(a.aisle)} size={22} />{aisleName(a.aisle)}</h2>
 			<ul class="sheet divide-y divide-line">
 				{#each a.items as i (i.href)}
-					<li><a href={i.href} class="flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-sunk"><span class="min-w-0 leading-snug font-semibold underline decoration-1 underline-offset-3">{first(i.name)}</span><Turning now={i.best} later={i.later} as="span" class="text-right leading-tight">{#snippet children(b)}{#if b}<b class="fig text-xl">{rand(b.unitPrice)}</b> <span class="text-sm text-muted">{unitName(b.unitLabel)}</span><span class="block text-sm"><Store id={b.store} />{#if b.until}, {w.until(shortDay(b.until, data.day))}{/if}</span>{:else}<span class="text-sm text-muted">{tr().fresh.unknown}</span>{/if}{/snippet}</Turning></a></li>
+					<li><a href={i.href} class="flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-sunk"><span class="min-w-0 leading-snug font-semibold underline decoration-1 underline-offset-3">{first(i.name)}</span><Turning now={i.best} later={i.later} as="span" class="text-right leading-tight">{#snippet children(b)}{#if b}<b class="fig text-xl">{rand(b.unitPrice)}</b> <span class="text-sm text-muted">{unitName(b.unitLabel)}</span><span class="block text-sm"><Store id={b.store} />{#if b.buy}{' '}<b class="font-semibold">{tr().needs.buy(b.buy)}</b>{/if}{#if b.until}, {w.until(shortDay(b.until, data.day))}{/if}</span>{:else}<span class="text-sm text-muted">{tr().fresh.unknown}</span>{/if}{/snippet}</Turning></a></li>
 				{/each}
 			</ul>
 		</section>

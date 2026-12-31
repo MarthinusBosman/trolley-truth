@@ -52,7 +52,7 @@ test('recipes, the front page and "Where to shop" say it once when they have suc
 	expect(go('shoprite', 'shoprite', ['checkers', 'shoprite'])).toEqual([0, 0, 0, 0]);
 });
 /** Parts of a page: the page around them says it. */
-const PARTS = new Set(['lib/ui/PriceRow.svelte', 'lib/ui/OtherPack.svelte', 'lib/ui/ListRow.svelte', 'lib/ui/ListDock.svelte', 'lib/meals/Meal.svelte', 'lib/history/BasketWeeks.svelte', 'lib/ui/StepChart.svelte']);
+const PARTS = new Set(['lib/ui/PriceRow.svelte', 'lib/ui/OtherPack.svelte', 'lib/ui/AskKind.svelte', 'lib/ui/ListRow.svelte', 'lib/ui/ListDock.svelte', 'lib/meals/Meal.svelte', 'lib/history/BasketWeeks.svelte', 'lib/ui/StepChart.svelte']);
 test('every file that shows a store with a price knows about the branch', () => {
 	const src = path.join(import.meta.dir, '../../src'), files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith('.svelte'));
 	const priced = files.filter((f) => { const s = readFileSync(path.join(src, f), 'utf8'); return /<Store |storeName\(/.test(s) && /<Price |\brand\(/.test(s); });

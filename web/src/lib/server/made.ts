@@ -30,7 +30,7 @@ export function differ<T>(now: T, later: readonly Later<T>[]): Later<T>[] {
 	return later.filter((l) => { const s = JSON.stringify(l.is), other = s !== last; last = s; return other; });
 }
 export function groceryIndex(lang: Lang) {
-	const best = (p: GroceryPage) => ({ unitLabel: p.unitLabel, unitPrice: p.stores[0]!.unitPrice, store: p.stores[0]!.store, until: p.stores[0]!.special ? p.stores[0]!.until : undefined });
+	const best = (p: GroceryPage) => ({ unitLabel: p.unitLabel, unitPrice: p.stores[0]!.unitPrice, store: p.stores[0]!.store, buy: p.stores[0]!.buy ?? undefined, until: p.stores[0]!.special ? p.stores[0]!.until : undefined });
 	const rows = made.groceries.map((p) => ({ ...link(p.slug, lang), aisle: p.aisle, best: best(p), later: differ(best(p), (p.later ?? []).map((l) => ({ from: l.from, is: l.is && best(l.is) }))) }));
 	return { ...both((l) => rootPath('prices', l), lang), day: made.day, changed, compare: rootPath('compare', lang), aisles: [...Map.groupBy(rows, (r) => r.aisle)].map(([aisle, items]) => ({ aisle, items })) };
 }

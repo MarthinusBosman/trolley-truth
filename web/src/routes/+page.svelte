@@ -9,6 +9,7 @@
 	import { FRONT } from '#lib/front.ts';
 	import type { Answer, Filters } from '#lib/model.ts';
 	import { mine } from '#lib/store.svelte.ts';
+	import AskKind from '#lib/ui/AskKind.svelte';
 	import AnswerTicket from '#lib/ui/Answer.svelte';
 	import DataNote from '#lib/ui/DataNote.svelte';
 	import Failed from '#lib/ui/Failed.svelte';
@@ -210,9 +211,7 @@
 			<h2 id="which">{tr().home.which}</h2>
 			<p class="mt-1 text-muted">{tr().home.many}</p>
 			<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-				{#each answer.ask as c (c.label)}<button type="button" class="kind" onclick={() => choose(c.q)}>
-					<b class="leading-tight">{c.label}</b> <span class="text-[0.9375rem] leading-snug"><span class="whitespace-nowrap">{rand((c.offer.unitPrice ?? 0) * c.factor)} {c.unitLabel}</span> <span class="text-muted">{tr().row.at} {storeName(c.offer.store)}</span></span>
-				</button>{/each}
+				{#each answer.ask as c (c.label)}<button type="button" class="kind" onclick={() => choose(c.q)}><AskKind kind={c} /></button>{/each}
 			</div>
 		</section>
 	{/if}
