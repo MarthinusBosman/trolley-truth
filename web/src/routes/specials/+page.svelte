@@ -4,8 +4,6 @@
 	import { aisleName, dayYear, rand, shortDay, unitName } from '#lib/i18n/format.ts';
 	import { tr } from '#lib/i18n/index.svelte.ts';
 	import { oneBranch } from '#lib/branch.ts';
-	import { daysBetween } from '@tt/shared/format';
-	import { ALWAYS_ON_DAYS } from '@tt/shared/truth';
 	import type { SpecialRow } from '@tt/shared/types';
 	import { cardName, data, search, shopper, specials, typeAisles } from '#lib/data.svelte.ts';
 	import type { Row } from '#lib/model.ts';
@@ -20,7 +18,7 @@
 	import PriceRow from '#lib/ui/PriceRow.svelte';
 	import Store from '#lib/ui/Store.svelte';
 	import Verdict, { VERDICTS } from '#lib/ui/Verdict.svelte';
-	import { filterFrom, labelOf, whyOf, type Label } from '#lib/verdict.ts';
+	import { explainNone, filterFrom, labelOf, whyOf, type Label } from '#lib/verdict.ts';
 
 	let all = $state.raw<SpecialRow[] | null>(null);
 	let aisles = $state.raw<Record<string, string>>({});
@@ -66,14 +64,14 @@
 		return () => clearTimeout(wait);
 	});
 	const who = $derived(shopper());
-	/** Past the first three weeks, but specials from before we started can't be judged yet. */
-	const early = $derived(!!data.since && !data.young && daysBetween(data.since, data.day) <= ALWAYS_ON_DAYS);
 	const aisleOf = (s: SpecialRow) => aisles[s.type ?? ''] ?? 'Other';
 	const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 	const words = $derived(fold(q).split(/\s+/).filter(Boolean));
 	/** Over since the files were made. One with an earlier day was still on when we saw it after that day. */
 	const over = (s: SpecialRow) => !!s.ends && s.ends >= data.day && s.ends < data.now;
 	const mineOnly = $derived((all ?? []).filter((s) => !over(s) && (!who.stores.length || who.stores.includes(s.store))));
+	/** Past the first three weeks: why some have no verdict, for as long as this shopper's stores have such specials. */
+	const early = $derived(!!data.since && !data.young && explainNone(all && mineOnly.map((s) => s.truth)));
 	const near = $derived(mineOnly.filter((s) => (!store || s.store === store) && (!aisle || aisleOf(s) === aisle) && (!words.length || words.every((w) => fold(s.name).includes(w)))));
 	const rows = $derived(near.filter((s) => !verdict || labelOf(s.truth) === verdict));
 	/** The file has the biggest specials only. For a name, look through every price, so we never say "none" about a special that is there. */

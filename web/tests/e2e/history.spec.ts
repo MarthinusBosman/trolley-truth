@@ -72,13 +72,21 @@ const watchedFor = async (page: Page, days: number) => {
 	await page.goto('/specials');
 	await expect(page.locator('ol > li').first()).toBeVisible();
 };
-test('after three weeks the specials page says why so many are still being checked', async ({ page }) => {
+test('after three weeks the specials page says why some have no verdict, and a tap shows them', async ({ page }) => {
 	await watchedFor(page, 21);
-	await expect(page.getByRole('main')).toContainText('We started on 2 Dec 2026. A special that was already running then can only be judged after two months');
+	await expect(page.getByRole('main')).toContainText('Some specials say “No verdict”: they were already running when we started on 2 Dec 2026');
+	await page.getByRole('button', { name: /^No verdict/ }).click();
+	await expect(page).toHaveURL(/verdict=none/);
+	await expect(page.locator('ol > li').first()).toContainText('No verdict');
 });
-test('after two months the specials page no longer says that', async ({ page }) => {
+test('after two months the specials page still says that, for as long as there are such specials', async ({ page }) => {
 	const meta = page.waitForResponse('**/data/meta.json*');
 	await watchedFor(page, 61);
 	expect(((await (await meta).json()) as Json).historyFrom).toBe(day(61)); // or this would pass on any other first day
-	await expect(page.getByRole('main')).not.toContainText('can only be judged after two months');
+	await expect(page.getByRole('main')).toContainText('Some specials say “No verdict”');
+});
+test('without such specials the line is gone', async ({ page }) => {
+	await change(page, 'specials.json', (s: Json[]) => s.filter((x) => (x.truth as Json).verdict !== 'watching'));
+	await watchedFor(page, 61);
+	await expect(page.getByRole('main')).not.toContainText('No verdict');
 });

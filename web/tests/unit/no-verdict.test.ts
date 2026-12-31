@@ -6,7 +6,7 @@ import type { Truth } from '@tt/shared/types';
 import { af } from '../../src/lib/i18n/af.ts';
 import { en } from '../../src/lib/i18n/en.ts';
 import { known } from '../../src/lib/i18n/evidence.af.ts';
-import { filterFrom, labelOf, whyOf } from '../../src/lib/verdict.ts';
+import { explainNone, filterFrom, labelOf, whyOf } from '../../src/lib/verdict.ts';
 
 const label = (points: TruthInput['points'], seen: number, x: Partial<TruthInput> = {}) => labelOf(checkSpecial({ points, seen: on(seen), was: 3500, ...x }));
 const plain = (day: number, price: number) => ({ day: on(day), price }), special = (day: number, price: number) => ({ ...plain(day, price), special: true });
@@ -50,6 +50,16 @@ test('old files on the new site: without the field no promise is made, and yeste
 	expect(known(whyOf(t))).toBe('Dit was reeds teen hierdie prys toe ons 8 dae gelede begin kyk het, so ons kan nie sê nie.');
 	expect(known(t.why)).toEndWith('so ons kan nog nie sê nie.');
 	expect(known('It has cost about R25.00 for 65 days now: a standing offer, not a short special.')).toBe('Dit kos nou al 65 dae lank omtrent R25,00: ’n vaste aanbod, nie ’n kort aanbieding nie.');
+});
+test('the line that explains "No verdict" stays for as long as such specials are there, also after 60 days', () => {
+	const none: Truth = { verdict: 'watching', why: '', daysWatched: 90 }, open: Truth = { ...none, open: true }, real: Truth = { ...none, verdict: 'genuine' };
+	expect([explainNone([none, real]), explainNone([real, open]), explainNone([])]).toEqual([true, false, false]);
+	// Before the list is there the line stands already, or everything under it would jump.
+	expect(explainNone(null)).toBe(true);
+	const day = '23 Dec 2026';
+	expect(en.specials.early(day)).toBe('Some specials say “No verdict”: they were already running when we started on 23 Dec 2026, we have too few clear prices from before them, or they have been on for more than 60 days.');
+	expect(af.specials.early(day)).toBe('By party aanbiedings staan “Geen uitspraak”: hulle was reeds aan die gang toe ons op 23 Dec 2026 begin het, ons het te min duidelike pryse van voor hulle begin het, of hulle hou al langer as 60 dae aan.');
+	expect([en.specials.early(day).includes(`“${en.verdicts.none.name}”`), af.specials.early(day).includes(`“${af.verdicts.none.name}”`)]).toEqual([true, true]);
 });
 test('an old link to "still checking" shows what it showed then, when nothing has that label now', () => {
 	const none: Truth = { verdict: 'watching', why: '', daysWatched: 9 }, open: Truth = { ...none, open: true };
