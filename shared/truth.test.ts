@@ -67,6 +67,16 @@ describe("fake", () => {
     expect(check([at(100, 2550), at(65, 2500)], { was: 3000 }).verdict).toBe("fake");
     expect(check([at(100, 3000), at(40, 2500)], { was: 3000 }).verdict).toBe("genuine");
   });
+  test("a standing offer also says that we never saw the 'was' price, by the rules every \"never\" has", () => {
+    const offer = "It has cost about R25.00 for 66 days now: a standing offer, not a short special.", on = [at(65, 2500, { special: true })];
+    expect(check(on, { was: 3500 })).toMatchObject({ verdict: "watching", why: `${offer} We never saw it at R35.00 in the 66 days we watched.` });
+    // Dearer before, but never as dear as the sign says: the days we watched are more than the days of the offer.
+    expect(check([at(100, 3000), at(65, 2500, { special: true })], { was: 3500 }).why).toBe(`${offer} We never saw it at R35.00 in the 101 days we watched.`);
+    // We did see it, there is no "was", or a week is missing: then nothing about it.
+    expect(check([at(100, 3500), at(65, 2500, { special: true })], { was: 3500 }).why).toBe(offer);
+    expect(check(on).why).toBe(offer);
+    expect(check([at(75, 2500, { special: true })], { was: 3500, gaps: [[ago(40), ago(34)]] }).why).toBe("It has cost about R25.00 for 69 days now: a standing offer, not a short special.");
+  });
   test("a deeper special just before doesn't hide the usual price", () => expect(check([at(100, 3000), at(9, 2000), at(3, 2400)])).toMatchObject({ verdict: "genuine", usual: 3000 }));
   test("on special for the whole time we watched, but only after two months", () => {
     expect(check([at(ALWAYS_ON_DAYS - 2, 2500)], { was: 3500 }).verdict).toBe("watching");

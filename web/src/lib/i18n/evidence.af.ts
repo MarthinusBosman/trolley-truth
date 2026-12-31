@@ -22,7 +22,8 @@ const line = (re: string, to: (...m: string[]) => string): Line => [new RegExp(`
 const LINES: Line[] = [
 	line('We have no prices for this yet\\.', () => 'Ons het nog nie pryse hiervoor nie.'),
 	line(`We never saw it at ${P} in the ${D} we watched; it was about ${NOW} the whole time\\.`, (a, n, b) => `Ons het dit in die ${days(n!)} wat ons dit dophou, nooit teen ${money(a!)} gesien nie; dit was heeltyd omtrent ${now(b!)}.`),
-	line(`It has cost about ${NOW} for ${D} now: a standing offer, not a short special\\.`, (a, n) => `Dit kos nou al ${days(n!)} lank omtrent ${now(a!)}: ’n vaste aanbod, nie ’n kort aanbieding nie.`),
+	line(`It has cost about ${NOW} for ${D} now: a standing offer, not a short special\\.(?: We never saw it at ${P} in the ${D} we watched\\.)?`,
+		(a, n, w, m) => `Dit kos nou al ${days(n!)} lank omtrent ${now(a!)}: ’n vaste aanbod, nie ’n kort aanbieding nie.${w ? ` Ons het dit in die ${days(m!)} wat ons dit dophou, nooit teen ${money(w)} gesien nie.` : ''}`),
 	line(`It has cost about ${NOW} for ${D} now, so this is the normal price\\.`, (a, n) => `Dit kos nou al ${days(n!)} lank omtrent ${now(a!)}, so dit is die gewone prys.`),
 	line(`The price went up from ${P} to ${P} around ${DAY}, about ${D} before the special\\.(?: Against the old price you save only ${P}\\.)?`,
 		(a, b, d, n, e) => `Die prys het omstreeks ${day(d!)} van ${money(a!)} na ${money(b!)} gestyg, omtrent ${days(n!)} voor die aanbieding.${e ? ` Teenoor die ou prys spaar jy net ${money(e)}.` : ''}`),

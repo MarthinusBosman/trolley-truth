@@ -213,7 +213,7 @@ export function checkSpecial(input: TruthInput): Truth {
     return say("beaten", `${other.store} sells the same product for ${rand(other.price)} without a special, ${rand(now - other.price)} less.`
       + (raised ? raised.why.replace("The price", " The price here") : sure ? ` It is ${pct(off)} under its usual price here.` : ""), raised ? raised.level : sure ? base : noSaving ? normally : null);
   }
-  if (lasted > ALWAYS_ON_DAYS) return say("watching", `It has cost about ${nowText} for ${days(lasted)} now: a standing offer, not a short special.`, null);
+  if (lasted > ALWAYS_ON_DAYS) return say("watching", `It has cost about ${nowText} for ${days(lasted)} now: a standing offer, not a short special.${neverAsked ? ` We never saw it at ${rand(was!)} in the ${days(t.watched)} we watched.` : ""}`, null);
   if (raised) return say("weak", raised.why, raised.level);
   if (sure) {
     const said = often(low.filter((p) => Math.round(p) >= Math.round(base!)).length, ` it cost ${rand(base!)} or more`);

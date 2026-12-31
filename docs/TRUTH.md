@@ -44,7 +44,7 @@ the price from before. Any one of these:
    A product that is on special most of the time, or was on a long Christmas special, has a special price as its middle one. Who buys now does pay less than on the days
    without a special, so that gets no verdict: the sentence says on how many days it was as cheap.
 3. **It never ends.** It has been on special at the same price for more than 60 days (days that we know), and we also saw it for about that price without the special, for a week or more in a row. When it was on special from the first day we
-   looked, or dearer before, we only say how long it has been: "a standing offer, not a short special", without a verdict. We can't know what it cost the week before we started. The same goes for
+   looked, or dearer before, we only say how long it has been: "a standing offer, not a short special", without a verdict. When we never saw the "was" price, the sentence says that too, with the number of days we watched: a fact, no accusation. We can't know what it cost the week before we started. The same goes for
    card prices and multi-buys: with the card you do pay less than others, however long it lasts. One of those that was away for a while and came back gets no verdict either, when it is at least 5% under the shelf price.
 
 From 1% to 5% under the price from before it is a **tiny saving**. The sentence still tells the whole story: that the price went up first, from what to what
