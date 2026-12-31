@@ -113,4 +113,7 @@ test("two multi-buys in one sentence: the one with the lowest price each, as wit
   expect(parsePromo("Rehidrat Sachets 6x14g for 96.99 Per pack 2 for 182 per offer 3 for 254 per offer", 9699).deal).toEqual({ n: 3, total: 25400, card: null });
   expect(parsePromo("2 for R50 or 4 for R110", 3000).deal).toEqual({ n: 2, total: 5000, card: null });
   expect(parsePromo("2 for R50, 500g", 3000).deal).toEqual({ n: 2, total: 5000, card: null });
+  expect(parsePromo("2 for R50 or 5 for R100 mix and match", 3000).deal).toEqual({ n: 5, total: 10000, card: null });
+  // Words between the two: the second is about another product, or no offer at all.
+  for (const t of ["Wipes 80s 2 for R50, Nappies 3 for R60", "2 for R50 (or 4 for R80 on 500g)", "2 for R50 valid 24 for 7 days"]) expect([t, parsePromo(t, 3000).deal]).toEqual([t, { n: 2, total: 5000, card: null }]);
 });

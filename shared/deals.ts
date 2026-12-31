@@ -123,8 +123,8 @@ export function parsePromo(text: string | null | undefined, price: number, opts:
       const one = single(cents(v)), more = s.slice(m.index + m[0].length);
       return one.computable || !/^\D*\d{1,2} for\b/.test(more) ? one : parsePromo(more, price, { ...opts, card });
     }
-    // "2 for 182.00 per offer 3 for 254 per offer": the lowest price each, as with offers that stand apart.
-    const first = multi(n, m[5] ? n * cents(v) : cents(v)), rest = s.slice(m.index + m[0].length), more = first.deal && /\b\d{1,2} for r?\s?\d/.test(rest) ? parsePromo(rest, price, { ...opts, card }).deal : null;
+    // "2 for 182.00 per offer 3 for 254 per offer": the lowest price each, as with offers that stand apart. With other words in between it may be about another product or size.
+    const first = multi(n, m[5] ? n * cents(v) : cents(v)), rest = s.slice(m.index + m[0].length), more = first.deal && /^[\s,.;:/-]*(?:(?:per [a-z]+|each|or|and|buy|any)[\s,.;:/-]+)*\d{1,2} for r?\s?\d/.test(rest) ? parsePromo(rest, price, { ...opts, card }).deal : null;
     return more && more.n > 1 && more.total / more.n < first.deal!.total / first.deal!.n ? { ...first, deal: more } : first;
   }
   // Save 10%, save R10, 20% off: only a price when a card must still be swiped and the store shows no was-price (then it is not in the price yet)
