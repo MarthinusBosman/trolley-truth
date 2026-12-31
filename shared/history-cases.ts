@@ -63,6 +63,7 @@ export const CASES: Case[] = [
   { name: "5 cents dearer than usual is not \"the usual price\"", seen: 41, points: [p(1, 2000), s(40, 2005)], want: "fake", usual: 2000, says: /R0\.05 more/ },
   { name: "it was dearer before, and the special goes on for more than 60 days: a standing offer, no accusation", seen: 105, points: [p(1, 10000), p(30, 12000), s(40, 9700)], x: { was: 12000 }, want: "watching", usual: null, says: /R97\.00 for 66 days now: a standing offer/ },
   // ---- thin evidence: nobody may be accused
+  { name: "ten days at the price, then the same price \"on special\": the one case where an answer still comes, after 60 days", seen: 40, points: [p(1, 2500), s(11, 2500)], x: { was: 3500 }, want: "watching", says: /only 10 days/ },
   { name: "on special since we started, a month", seen: 30, points: [s(1, 2500)], x: { was: 3500 }, want: "watching" },
   { name: "on special since we started, six weeks: long specials exist and we never saw the price before", seen: 45, points: [s(1, 2500)], x: { was: 3500 }, want: "watching" },
   { name: "a Christmas special, a week at the normal price, on special again", seen: 26, points: [s(1, 2000), p(17, 3000), s(25, 2000)], x: { was: 3000 }, want: "watching" },

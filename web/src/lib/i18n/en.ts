@@ -156,9 +156,9 @@ export const en = {
 	verdicts: {
 		genuine: { name: 'Real saving', help: 'At least 5% under the usual price of up to 60 days before it.' }, fake: { name: 'No real saving', help: 'You pay about the same as before, or more. Sometimes the price went up first and then came back down.' },
 		weak: { name: 'Tiny saving', help: 'Cheaper than before, but by less than 5%.' }, beaten: { name: 'Cheaper elsewhere', help: 'Another store’s normal price is lower right now.' },
-		watching: { name: 'Still checking', help: 'We only judge a special when we have at least 21 days of clear prices from before it.' },
+		watching: { name: 'Still checking', help: 'We saw it for about this price, or less, without a special too. If this special lasts longer than 60 days, we call this the normal price.' },
 		/** Not in the data: "watching" where no answer comes while the special lasts (lib/verdict.ts). No "yet" and no "still" here. */
-		none: { name: 'No verdict', help: 'We can’t say whether you save. We have too few clear prices from before the special (we usually need 21 days), or it has been on for more than 60 days.' }
+		none: { name: 'No verdict', help: 'We can’t say whether you save. We have too few prices from before the special (we usually need 21 days), they point both ways, or it has been on for more than 60 days.' }
 	},
 	/** The sentences that come with the prices (why a special is real, whether to wait). They are made in English; see evidence.af.ts. */
 	evidence: (sentence: string): string => sentence,

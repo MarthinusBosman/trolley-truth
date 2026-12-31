@@ -68,7 +68,7 @@ also when the price here went up first.
 days out of three before it, we say just how often it was. So a special of 1 to 5% under the usual price can get this too, when the price moved a lot. A special of 5% or more
 under the usual price is a real saving, also when it was on special often: the sentence then says on how many days it was dearer. The one exception is a price that
 went up in the 30 days before and was about this low until then (above).
-`shared/history-cases.ts` has 78 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
+`shared/history-cases.ts` has 79 invented price histories with the answer worked out by hand; `bun pipeline/history/first-weeks.ts` runs weeks of
 invented shops whose habits we know over a copy of the real data and counts how often an honest one gets this label. Its habits are guesses, so try others too:
 `--seed=2`, `--rises=0.7`, `--timed`, `--cheats=mixed`.
 

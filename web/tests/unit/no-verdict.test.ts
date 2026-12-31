@@ -18,6 +18,13 @@ test('no promise where no answer comes', () => {
 	expect(label([plain(1, 3000), special(21, 2400)], 22)).toBe('none'); // 20 days before it; that number never grows while it is on
 	expect(label([plain(1, 3000), special(2, 2400)], 80)).toBe('none');
 });
+test('the help says what each label waits for: 21 days before a special is not the whole truth', () => {
+	// "Still checking" needs no 21 days: the price without the label was seen for a week or more, and the answer comes after 60 days on special.
+	expect(en.verdicts.watching.help).toBe('We saw it for about this price, or less, without a special too. If this special lasts longer than 60 days, we call this the normal price.');
+	expect(af.verdicts.watching.help).toBe('Ons het dit ook sonder ’n aanbieding teen omtrent hierdie prys of laer gesien. As die aanbieding langer as 60 dae aanhou, sê ons dis die gewone prys.');
+	expect(en.verdicts.none.help).toContain('usually need 21 days');
+	expect(af.verdicts.none.help).toContain('gewoonlik het ons 21 dae nodig');
+});
 test('"Still checking" only where an answer can come: seen at this price without the special for a week, and on for 60 days or less', () => {
 	const points = [plain(1, 2500), special(11, 2500)];
 	expect([label(points, 30), label(points, 70), label(points, 71)]).toEqual(['watching', 'watching', 'fake']);
