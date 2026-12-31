@@ -93,8 +93,8 @@ test("random text never throws and never gives a price at or above the shelf pri
 describe("a price that is only for two is not the price of one", () => {
   const one = (price: number, was: number | null, promo: string | null) => { const r = priceOfOne({ price, was, promo }), d = parsePromo(r.promo, r.price, { was: r.was }).deal; return [r.price, r.was, d && `${d.n} for ${d.total}`]; };
   test("the text names the price of one", () => {
-    expect(one(9100, 12000, "Rehidrat Sachets 6x14g 1 For 96.99 per pack 2 for 182.00 per offer 3 for 254 per offer | New lower prices. ClubCard customers instantly get 10% off")).toEqual([9699, 12000, "2 for 18200"]);
-    expect(one(9100, 12000, "Rehidrat Sachets 6x14g for 96.99 Per pack 2 for 182 per offer 3 for 254 per offer")).toEqual([9699, 12000, "2 for 18200"]);
+    expect(one(9100, 12000, "Rehidrat Sachets 6x14g 1 For 96.99 per pack 2 for 182.00 per offer 3 for 254 per offer | New lower prices. ClubCard customers instantly get 10% off")).toEqual([9699, 12000, "3 for 25400"]);
+    expect(one(9100, 12000, "Rehidrat Sachets 6x14g for 96.99 Per pack 2 for 182 per offer 3 for 254 per offer")).toEqual([9699, 12000, "3 for 25400"]);
     expect(one(13000, 16500, "Huggies Dry Comfort Disposable Nappies Value Pack, Buy 2 for 130 per pack or 1 for 149.99 per pack")).toEqual([14999, 16500, "2 for 26000"]);
     expect(one(27500, 29400, "Pediasure Nutritional Drink for Growing Children 850g, Buy 2 for 275 each or 1 for 286 each")).toEqual([28600, 29400, "2 for 55000"]);
   });
@@ -105,4 +105,12 @@ describe("a price that is only for two is not the price of one", () => {
     // R31.00 was the price of one before it was 2 for 62 too: the shop gives it as the normal price.
     for (const [price, was, promo] of [[3100, null, "Save R13.98 Sunlight Platinum Range 750ml Buy 2 for 62"], [24999, 33500, "Pampers Jumbo Pack, Buy 2 for 204.99 per pack or 1 for 249.99 per pack"], [16900, 17900, "2 for 130 per pack Or 1 for 169 per pack"], [2999, 3999, "Now R29.99"], [2999, 3999, null], [2999, 2999, "Buy 2 for 59.98"]] as const) expect(priceOfOne({ price, was, promo })).toEqual({ price, was, promo });
   });
+});
+
+test("two multi-buys in one sentence: the one with the lowest price each, as with offers that stand apart", () => {
+  const text = "Rehidrat Sachets 6x14g 1 For 96.99 per pack 2 for 182.00 per offer 3 for 254 per offer";
+  expect(parsePromo(text, 9699).deal).toEqual({ n: 3, total: 25400, card: null });
+  expect(parsePromo("Rehidrat Sachets 6x14g for 96.99 Per pack 2 for 182 per offer 3 for 254 per offer", 9699).deal).toEqual({ n: 3, total: 25400, card: null });
+  expect(parsePromo("2 for R50 or 4 for R110", 3000).deal).toEqual({ n: 2, total: 5000, card: null });
+  expect(parsePromo("2 for R50, 500g", 3000).deal).toEqual({ n: 2, total: 5000, card: null });
 });
