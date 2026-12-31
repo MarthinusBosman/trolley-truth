@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parsePromo } from "./deals.ts";
+import { parsePromo, priceOfOne } from "./deals.ts";
 
 /** Shorthand: what the text comes to. */
 const read = (text: string, price: number, opts = {}) => {
@@ -88,4 +88,21 @@ test("random text never throws and never gives a price at or above the shelf pri
     const each = Math.max(p.cardPrice ?? 1, p.deal ? p.deal.total / p.deal.n : 1);
     if (!(each > 0 && each < price)) throw new Error(`${text} @ ${price} -> ${each}`);
   }
+});
+
+describe("a price that is only for two is not the price of one", () => {
+  const one = (price: number, was: number | null, promo: string | null) => { const r = priceOfOne({ price, was, promo }), d = parsePromo(r.promo, r.price, { was: r.was }).deal; return [r.price, r.was, d && `${d.n} for ${d.total}`]; };
+  test("the text names the price of one", () => {
+    expect(one(9100, 12000, "Rehidrat Sachets 6x14g 1 For 96.99 per pack 2 for 182.00 per offer 3 for 254 per offer | New lower prices. ClubCard customers instantly get 10% off")).toEqual([9699, 12000, "2 for 18200"]);
+    expect(one(9100, 12000, "Rehidrat Sachets 6x14g for 96.99 Per pack 2 for 182 per offer 3 for 254 per offer")).toEqual([9699, 12000, "2 for 18200"]);
+    expect(one(13000, 16500, "Huggies Dry Comfort Disposable Nappies Value Pack, Buy 2 for 130 per pack or 1 for 149.99 per pack")).toEqual([14999, 16500, "2 for 26000"]);
+    expect(one(27500, 29400, "Pediasure Nutritional Drink for Growing Children 850g, Buy 2 for 275 each or 1 for 286 each")).toEqual([28600, 29400, "2 for 55000"]);
+  });
+  test("it does not: then the price without the special", () => {
+    expect(one(9100, 12000, "Buy 2 for 182")).toEqual([12000, null, "2 for 18200"]); expect(one(6000, 9000, "Buy any 3, pay for 2")).toEqual([9000, null, "3 for 18000"]);
+  });
+  test("every other price stays", () => {
+    // R31.00 was the price of one before it was 2 for 62 too: the shop gives it as the normal price.
+    for (const [price, was, promo] of [[3100, null, "Save R13.98 Sunlight Platinum Range 750ml Buy 2 for 62"], [24999, 33500, "Pampers Jumbo Pack, Buy 2 for 204.99 per pack or 1 for 249.99 per pack"], [16900, 17900, "2 for 130 per pack Or 1 for 169 per pack"], [2999, 3999, "Now R29.99"], [2999, 3999, null], [2999, 2999, "Buy 2 for 59.98"]] as const) expect(priceOfOne({ price, was, promo })).toEqual({ price, was, promo });
+  });
 });

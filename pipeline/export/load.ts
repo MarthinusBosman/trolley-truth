@@ -1,6 +1,7 @@
 /** Reads the collector's database (schema in PLAN.md) into the shape the exporter works with. */
 import type { Database } from "bun:sqlite";
 import { addDays, dayNum, daysBetween, median } from "@tt/shared/format";
+import { priceOfOne } from "@tt/shared/deals";
 import type { CardId, StoreId, TaxonomyType } from "@tt/shared/types";
 import type { SizeChange, Source, SrcItem, SrcProduct, SrcRow } from "./source.ts";
 import { shownName, slugOf } from "./names.ts";
@@ -51,7 +52,7 @@ export function loadSource(db: Database, o: LoadOptions): Source {
   const history = new Map<number, SrcRow[]>(), cardOf = new Map<number, string>(), endsOf = new Map<number, string | null>();
   const rows = db.query(`SELECT item_id AS i, day, price, was, card_price AS cardPrice, promo, in_stock AS inStock, ${opt(pc, "card", "card")}, ${opt(pc, "promo_ends", "ends")} FROM prices WHERE day <= ? ORDER BY item_id, day`);
   for (const r of rows.iterate(o.day) as Iterable<{ i: number; day: string; price: number; was: number | null; cardPrice: number | null; promo: string | null; inStock: number | null; card: string | null; ends: string | null }>) {
-    (history.get(r.i) ?? history.set(r.i, []).get(r.i)!).push({ day: r.day, price: r.price, was: r.was, cardPrice: r.cardPrice, promo: r.promo, inStock: bool(r.inStock) });
+    (history.get(r.i) ?? history.set(r.i, []).get(r.i)!).push(priceOfOne({ day: r.day, price: r.price, was: r.was, cardPrice: r.cardPrice, promo: r.promo, inStock: bool(r.inStock) }));
     if (r.card) cardOf.set(r.i, r.card);
     endsOf.set(r.i, r.ends);
   }

@@ -218,6 +218,13 @@ describe("from the database", () => {
     const r = await go(); db.close();
     expect(r.built.shrink).toHaveLength(4); expect(r.built.shrink[0]).toMatchObject({ store: "pnp", fromQty: 2000, toQty: 1800, day: next });
   });
+  test("a price that is only for two is the price of one on no day we ever saw it", async () => {
+    const at = join(tmp, "one.sqlite"), db = demoDb(at, src), i = src.items.find((x) => x.store === "clicks" && !x.perKg && x.lastSeen === DEMO_DAY)!, first = addDays(DEMO_DAY, -6);
+    db.run("DELETE FROM prices WHERE item_id = ?", [i.id]);
+    const put = db.prepare("INSERT INTO prices(item_id, day, price, was, promo) VALUES (?, ?, 9100, 12000, ?)"); put.run(i.id, first, "Sachets 6x14g for 96.99 Per pack 2 for 182 per offer"); put.run(i.id, addDays(DEMO_DAY, -2), "Sachets 6x14g 1 For 96.99 per pack 2 for 182.00 per offer"); db.close();
+    const r = await exportData({ db: at, out: join(tmp, "one"), day: DEMO_DAY, types: src.types, stores: src.stores.map((x) => x.id) }), o = r.built.shards.get(i.productId! % PRODUCT_SHARDS)![i.productId!]!.offers.find((x) => x.url === i.url)!;
+    expect(o).toMatchObject({ price: 9699, was: 12000, deal: { n: 2, total: 18200 }, history: [[first, 9699, 9699]] });
+  });
   test("no database: a clear message", () => expect(exportData({ db: join(tmp, "none.sqlite") })).rejects.toThrow("No database"));
 });
 

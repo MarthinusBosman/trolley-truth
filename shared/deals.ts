@@ -32,6 +32,26 @@ const MONEY = "(\\d{1,3}(?:[ ,]\\d{3})+(?:[.,]\\d{2}(?!\\d)|(?=\\s*(?:$|[).]|eac
 const RAND = new RegExp(`\\br\\s?${MONEY}(?!\\s*%)`, "i");
 const N_FOR = new RegExp(`(?:^|\\b)(\\d{1,2})(?=\\s|for)(?:\\s+or more)?((?:(?!(?<![a-z])for(?![a-z]))[^\\d])*?)(?<![a-z])for\\s*(?:only\\s+)?(r\\s?)?${MONEY}(\\s*(?:each|ea\\b|per (?:pack|item|unit|bottle|tin|can|box|bag|tub|tube|one)|a (?:pack|piece)))?`, "i");
 
+const SHARE = "(?:each|ea\\b|per (?:pack|item|unit|bottle|tin|can|box|bag|tub|tube|one))";
+/** "1 for 96.99", "or 1 for 286 each", and "Sachets 6x14g for 96.99 per pack", where the one is not said. */
+const ONE_FOR = new RegExp(`(?:(?<![\\d.,x])1 for\\s*(?:r\\s?)?${MONEY}|[a-z)]\\s+for\\s*(?:r\\s?)?${MONEY}\\s*${SHARE})`, "gi");
+/**
+ * What one really costs. Some shops (Clicks) give the price with the special in it, and for "1 for 96.99, 2 for 182" that is R91.00: what each costs
+ * when you buy two. Then the price of one is the one the text names, or else the shop's price without the special (`was`). Every other row stays as it is.
+ */
+export function priceOfOne<R extends { price: number; was?: number | null; promo?: string | null }>(r: R): R {
+  const { price, was, promo } = r;
+  if (!promo || !was || was <= price) return r;
+  for (const part of promo.split(/\s*(?:\||;|\n)\s*/)) {
+    const shares = [...part.matchAll(new RegExp(N_FOR, "gi"))].filter((m) => +m[1]! > 1).map((m) => (m[5] ? cents(m[4]!) : cents(m[4]!) / +m[1]!)), d = parsePromo(part, was).deal;
+    if (d && d.n > 1) shares.push(d.total / d.n);
+    if (!shares.some((s) => Math.abs(s - price) <= 1)) continue;
+    const one = [...part.matchAll(ONE_FOR)].map((m) => cents((m[1] ?? m[2])!)).find((x) => x > price && x <= was) ?? was;
+    return { ...r, price: one, was: one < was ? was : null };
+  }
+  return r;
+}
+
 /**
  * @param text   the promotion as shown, e.g. "Smart Shopper: 2 For R32.00"
  * @param price  shelf price of one, in cents
@@ -98,7 +118,11 @@ export function parsePromo(text: string | null | undefined, price: number, opts:
     const n = +m[1]!, words = m[2]!, isRand = !!m[3], v = m[4]!;
     if (/\b(and|with|plus|or)\b|&/.test(words.replace(/mix (?:and|&|or) match/, ""))) return none("combo", card);
     if (!isRand && /^\d{1,2}$/.test(v) && +v < n) return multi(n, +v * price); // 3 for 2
-    if (n === 1) return single(cents(v));
+    if (n === 1) {
+      // "1 for 96.99 per pack 2 for 182 per offer": the price of one is known already, what follows is the special.
+      const one = single(cents(v)), more = s.slice(m.index + m[0].length);
+      return one.computable || !/^\D*\d{1,2} for\b/.test(more) ? one : parsePromo(more, price, { ...opts, card });
+    }
     return multi(n, m[5] ? n * cents(v) : cents(v));
   }
   // Save 10%, save R10, 20% off: only a price when a card must still be swiped and the store shows no was-price (then it is not in the price yet)
